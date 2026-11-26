@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from app.closing import Scale, plain
+from app.content import Point
 from app.repository_reading import (
     ChangedFile,
     Credit,
@@ -91,6 +94,7 @@ def not_read_text(declaration: Declaration) -> str:
 
 class PanelFact(BaseModel):
     point: PointId
+    statement: str | None
     text: str
     credited_to: Credit
     link: str | None
@@ -98,8 +102,15 @@ class PanelFact(BaseModel):
     files: list[ChangedFile] = []
 
 
+class NothingFound(BaseModel):
+    point: PointId
+    statement: str | None
+    to_get_there: str | None
+
+
 class ReceivedPoint(BaseModel):
     point: PointId
+    statement: str | None
     text: str
     facts: list[PanelFact]
 
@@ -114,6 +125,7 @@ def received_text(credits: list[Credit]) -> str:
 
 class NotVisible(BaseModel):
     point: PointId
+    statement: str | None
     text: str
 
 
@@ -157,7 +169,7 @@ class EvidencePanel(BaseModel):
     empty: bool
     empty_text: str | None
     facts: list[PanelFact]
-    nothing_found: list[PointId]
+    nothing_found: list[NothingFound]
     nothing_found_text: str | None
     received: list[ReceivedPoint]
     not_visible: list[NotVisible]
@@ -166,10 +178,31 @@ class EvidencePanel(BaseModel):
     help: DeclarationHelp
 
 
-def _fact(fact: Fact) -> PanelFact:
+class CoursePoints:
+    def __init__(self, points: Sequence[Point], scale: Scale):
+        self._points = {point.id: point for point in points}
+        self._scale = scale
+
+    def statement(self, point: PointId) -> str | None:
+        found = self._points.get(point)
+        return plain(found.statement_html) if found else None
+
+    def to_get_there(self, point: PointId) -> str | None:
+        found = self._points.get(point)
+        if found is None:
+            return None
+        written = found.to_get_there_html
+        level = next(
+            (lv for lv in reversed(self._scale.below_top) if written.get(lv)), None
+        )
+        return plain(written[level]) if level else None
+
+
+def _fact(fact: Fact, points: CoursePoints) -> PanelFact:
     files = fact.detail.get("files") if fact.point == PointId.CHANGED_FILES else None
     return PanelFact(
         point=fact.point,
+        statement=points.statement(fact.point),
         text=fact.text,
         credited_to=fact.credited_to,
         link=fact.link,
@@ -183,7 +216,10 @@ def _fact(fact: Fact) -> PanelFact:
 
 
 def build_panel(
-    competency: str, reading: RepositoryReading, declaration: Declaration | None
+    competency: str,
+    points: CoursePoints,
+    reading: RepositoryReading,
+    declaration: Declaration | None,
 ) -> EvidencePanel:
     found = reading[competency]
     received = found.received()
@@ -202,26 +238,34 @@ def build_panel(
         empty_text=empty_text(reading.branches_read, reading.pull_requests_read)
         if reading.empty
         else None,
-        facts=[_fact(f) for f in found.facts if f.point not in received],
-        nothing_found=list(found.nothing_found),
+        facts=[_fact(f, points) for f in found.facts if f.point not in received],
+        nothing_found=[
+            NothingFound(
+                point=p,
+                statement=points.statement(p),
+                to_get_there=points.to_get_there(p),
+            )
+            for p in nothing
+        ],
         nothing_found_text=(
-            f"Looked for on your Evidence Project ({looked} read), "
-            "nothing found yet: "
-            f"{', '.join(nothing)}."
+            f"Looked for on your Evidence Project ({looked} read), nothing found yet:"
             if nothing
             else None
         ),
         received=[
             ReceivedPoint(
                 point=p,
+                statement=points.statement(p),
                 text=received_text(credits),
-                facts=[_fact(f) for f in found.facts_for(p)],
+                facts=[_fact(f, points) for f in found.facts_for(p)],
             )
             for p, credits in received.items()
         ],
         not_visible=[
             NotVisible(
-                point=p, text=NOT_VISIBLE_C3 if competency == "C3" else NOT_VISIBLE
+                point=p,
+                statement=points.statement(p),
+                text=NOT_VISIBLE_C3 if competency == "C3" else NOT_VISIBLE,
             )
             for p in found.not_visible
         ],
