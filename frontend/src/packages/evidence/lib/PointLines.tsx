@@ -47,41 +47,76 @@ function ChangedFiles({ fact }: { fact: PanelFact }) {
   );
 }
 
-function FactDetail({ fact }: { fact: PanelFact }) {
+function FactItem({
+  fact,
+  found = false,
+  testId,
+}: {
+  fact: PanelFact;
+  found?: boolean;
+  testId?: string;
+}) {
   return (
-    <>
-      <Sentence text={fact.text} />
-      {fact.link && (
-        <>
-          {" "}
-          <a
-            className="underline"
-            href={fact.link}
-            target="_blank"
-            rel="noreferrer"
-          >
-            see it
-          </a>
-        </>
-      )}
-    </>
-  );
-}
-
-export function FactLine({ fact }: { fact: PanelFact }) {
-  return (
-    <PointLine
-      testId={`fact-${fact.point}`}
-      point={fact.point}
-      statement={fact.statement}
-    >
-      <span className="text-muted-foreground">
-        Found: <FactDetail fact={fact} />
-        {fact.received_from &&
+    <li data-testid={testId} className="flex flex-col gap-1">
+      <span>
+        {found && "Found: "}
+        <Sentence text={fact.text} />
+        {fact.link && (
+          <>
+            {" "}
+            <a
+              className="underline"
+              href={fact.link}
+              target="_blank"
+              rel="noreferrer"
+            >
+              see it
+            </a>
+          </>
+        )}
+        {found &&
+          fact.received_from &&
           ` (received from the course: ${fact.received_from})`}
       </span>
       <ChangedFiles fact={fact} />
+    </li>
+  );
+}
+
+function FoundLine({ point, facts }: { point: PanelFact; facts: PanelFact[] }) {
+  return (
+    <PointLine
+      testId={`fact-${point.point}`}
+      point={point.point}
+      statement={point.statement}
+    >
+      <ul className="flex flex-col gap-1 text-muted-foreground">
+        {facts.map((fact) => (
+          <FactItem
+            key={`${fact.credited_to}-${fact.text}`}
+            fact={fact}
+            found
+          />
+        ))}
+      </ul>
     </PointLine>
+  );
+}
+
+export function FoundLines({ facts }: { facts: PanelFact[] }) {
+  const firsts = facts.filter(
+    (fact, at) => facts.findIndex((f) => f.point === fact.point) === at
+  );
+  return (
+    <ul className="flex flex-col gap-2">
+      {firsts.map((first) => (
+        <FoundLine
+          key={first.point}
+          point={first}
+          facts={facts.filter((fact) => fact.point === first.point)}
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -100,16 +135,11 @@ export function ReceivedLine({ point }: { point: ReceivedPoint }) {
       </span>
       <ul className="list-disc pl-5 text-muted-foreground">
         {point.facts.map((fact) => (
-          <li
+          <FactItem
             key={`${fact.credited_to}-${fact.text}`}
-            data-testid={`fact-${fact.point}`}
-            className="flex flex-col gap-1"
-          >
-            <span>
-              <FactDetail fact={fact} />
-            </span>
-            <ChangedFiles fact={fact} />
-          </li>
+            fact={fact}
+            testId={`fact-${fact.point}`}
+          />
         ))}
       </ul>
     </PointLine>

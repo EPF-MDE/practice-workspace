@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { evidencePanelKey, useEvidencePanel } from "./lib/panel";
 import {
-  FactLine,
+  FoundLines,
   NothingFoundLine,
   NotVisibleLine,
   ReceivedLine,
@@ -84,13 +84,7 @@ function PanelFindings({ panel }: { panel: EvidencePanel }) {
           {panel.not_judged}
         </p>
       )}
-      {panel.facts.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {panel.facts.map((fact) => (
-            <FactLine key={`${fact.point}-${fact.text}`} fact={fact} />
-          ))}
-        </ul>
-      )}
+      {panel.facts.length > 0 && <FoundLines facts={panel.facts} />}
       {panel.received.length > 0 && (
         <ul className="flex flex-col gap-2">
           {panel.received.map((point) => (

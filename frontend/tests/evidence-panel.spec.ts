@@ -102,6 +102,10 @@ test("each point on the Evidence panel gives its statement, then what was found,
   );
   await expect(found).toContainText("Found: The ruleset on main requires");
 
+  const twoFacts = panel.getByTestId("fact-C2.d");
+  await expect(twoFacts).toHaveCount(1);
+  await expect(twoFacts.getByText("Found:")).toHaveCount(2);
+
   await expect(panel.getByTestId("received-C2.b")).toContainText(
     "I can make a job required before a merge."
   );
