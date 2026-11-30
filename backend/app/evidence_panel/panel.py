@@ -192,9 +192,7 @@ class CoursePoints:
         if found is None:
             return None
         written = found.to_get_there_html
-        level = next(
-            (lv for lv in reversed(self._scale.below_top) if written.get(lv)), None
-        )
+        level = self._scale.highest_below_top(written)
         return plain(written[level]) if level else None
 
 
