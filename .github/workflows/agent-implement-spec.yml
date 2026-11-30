@@ -222,7 +222,7 @@ jobs:
           fi
 
           # 3. The frontier: the lowest open position whose blockers are all
-          #    closed, where closed means merged. See ADR-0019.
+          #    closed, where closed means merged.
           jq -r '
             [ .[]
               | { number,
@@ -457,7 +457,8 @@ jobs:
           # nullglob: none means no --attach.
           shopt -s nullglob
 
-          # The issue number each position became. See ADR-0019.
+          # The issue number each position became, for the `blocked by`
+          # relations of the tickets created after it.
           declare -A issue_of
           for i in $(jq -r '.tickets | to_entries | sort_by(.value.position) | .[].key' "$queue"); do
             title=$(jq -r ".tickets[$i].title" "$queue")

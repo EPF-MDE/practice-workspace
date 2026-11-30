@@ -84,6 +84,6 @@ if (found.length > 0) {
 Trigger them on pull_request instead, where a fork's pull request gets the
 check and no secret. A pull_request_target workflow must skip a fork's pull
 request, use no action, call no git, check out nothing and interpolate no expression in a
-script (ADR-0017).`);
+script (ADR-0014).`);
   process.exit(1);
 }

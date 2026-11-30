@@ -23,7 +23,9 @@ name: Agent — Review A Pull Request
 #   And one thing that is not the implementer's: the PR's earlier review
 #   threads, each finding with the answers a person gave on it. The review
 #   applies an answer rather than asking again, and the workflow replies on
-#   the thread with the commit (ADR-0017).
+#   the thread with the commit, so the next review reads it as applied and
+#   does not ask again. Only the workflow replies, never the agent
+#   (ADR-0013), and only for a commit this run pushed.
 #
 #   That independence is the whole value. An implementer that has argued
 #   itself into a shortcut will argue a reviewer that shares its context into

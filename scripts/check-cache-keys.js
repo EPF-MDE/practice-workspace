@@ -101,7 +101,7 @@ if (found.length > 0) {
   }
   console.error(`
 An agent job only reads the caches, and ${WRITER} alone writes them, on main
-(ADR-0019). Give the step the key ${WRITER} writes, or write the new key there;
+(ADR-0014). Give the step the key ${WRITER} writes, or write the new key there;
 an agent job that saves a cache restores it instead.`);
   process.exit(1);
 }

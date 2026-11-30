@@ -23,9 +23,15 @@ name: Agent — Rebase The Pull Requests That Conflict
 #   against the head this run read: if anyone pushed meanwhile, nothing is
 #   overwritten.
 #
-# THE REVIEW STANDS WHEN NOTHING IT READ CHANGED (ADR-0018)
+# THE REVIEW STANDS WHEN NOTHING IT READ CHANGED
 #   Only a script's rebase that leaves the pull request's own diff as it
-#   was keeps the review; any other push goes to `agent:review`.
+#   was keeps the review; any other push goes to `agent:review`. Asking for
+#   a review after every rebase cost a review cycle per merge, though most
+#   rebases changed nothing the review had read. The diff is compared with
+#   `git patch-id --stable`, which leaves out line numbers: a base that only
+#   moved the pull request's lines keeps it, one that changed them, or the
+#   context around them, does not. An agent's resolution always asks for a
+#   review: it is code nobody has read.
 #
 # WITH THE MERGE QUEUE (#110)
 #   The queue merges each pull request onto `main` through a merge group
@@ -278,7 +284,7 @@ jobs:
               outcome=superseded
             else
               outcome=rebased
-              # The diff the review read, and the one it would read now (ADR-0018).
+              # The diff the review read, and the one it would read now.
               fork_point=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")
               read_before=$(git diff "$fork_point" "$HEAD_SHA" | git patch-id --stable)
               read_now=$(git diff "origin/$BASE_REF" HEAD | git patch-id --stable)
