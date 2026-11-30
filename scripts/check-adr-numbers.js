@@ -8,6 +8,8 @@ const ALLOWED = new Set([
   "scripts/check-adr-numbers.test.js",
 ]);
 
+const adrName = (number) => `ADR-${String(number).padStart(4, "0")}`;
+
 const files = process.argv.slice(2);
 
 const adrsByNumber = new Map();
@@ -22,16 +24,13 @@ const shared = [...adrsByNumber.entries()]
   .filter(([, adrs]) => adrs.length > 1)
   .map(
     ([number, adrs]) =>
-      `ADR-${String(number).padStart(4, "0")} is ${adrs.length} files: ${adrs.join(", ")}`
+      `${adrName(number)} is ${adrs.length} files: ${adrs.join(", ")}`
   );
 
 const highest = Math.max(0, ...adrsByNumber.keys());
 const missing = Array.from({ length: highest }, (_, index) => index + 1)
   .filter((number) => !adrsByNumber.has(number))
-  .map(
-    (number) =>
-      `ADR-${String(number).padStart(4, "0")} is missing, below ADR-${String(highest).padStart(4, "0")}`
-  );
+  .map((number) => `${adrName(number)} is missing, below ${adrName(highest)}`);
 
 const citationsIn = (file) => {
   if (ALLOWED.has(file) || !statSync(file).isFile()) return [];
