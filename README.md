@@ -51,6 +51,33 @@ flowchart LR
 uv run python -m app verify <course folder>
 ```
 
+## Run a release
+
+Each [release](https://github.com/EPF-MDE/practice-workspace/releases) attaches one artefact, `practice-workspace-<version>.tar.gz`, built and started on the Demo course before it is published. Its notes, written in [`docs/releases/`](./docs/releases/) before the tag, have a "For a Course" section listing the settings and content directives added or changed, to decide whether to move a pin.
+
+```mermaid
+flowchart LR
+    tag["Version tag"] --> check["npm run check"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
+```
+
+| In the artefact | What it is                                                      |
+| --------------- | --------------------------------------------------------------- |
+| `app/`          | The back end                                                    |
+| `static/`       | The front end's build, served by the back end                   |
+| `vendor/`       | The back end's Python packages, for Python 3.13 on x86_64 Linux |
+| `REVISION`      | The version and commit, answered by `/api/health`               |
+
+It holds no Course folder. To run it, a Course needs Python 3.13, its Course folder and its Instance settings, and nothing else:
+
+```sh
+tar -xzf practice-workspace-v0.1.tar.gz
+cd practice-workspace-v0.1
+export WORKSPACE_COURSE_FOLDER=/path/to/course-folder   # and every other Instance setting
+PYTHONPATH=vendor python3.13 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+`GET /api/health` answers `{"status": "ok", "revision": "v0.1 <commit>"}` once it serves.
+
 ## Run the Demo course
 
 You need Node 24 and [uv](https://docs.astral.sh/uv/).

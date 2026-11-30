@@ -1,0 +1,175 @@
+# Publishes the Engine as a GitHub Release when a version tag is pushed, so
+# a Course pins a version that cannot change under it (ADR-0001).
+#
+# Four jobs, each needing the one before: `npm run check`, the build of one
+# artefact, its start on the Demo course with a health check, then the
+# release. A release that cannot start is never published.
+#
+# The artefact is a tarball holding the back end's `app`, the front end's
+# build as `static/`, the back end's Python packages vendored for Python 3.13
+# on x86_64 Linux in `vendor/`, `REVISION` and the licence. It holds no
+# Course folder: a Course starts it on its own (README, "Run a release").
+#
+# The notes are `docs/releases/<tag>.md`, with their "For a Course" section;
+# a tag without them stops at the first job. The only token is the
+# workflow's own, and nothing goes to a package registry. No cache is read
+# or written: a release is rare, and it builds from the lock files alone.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: "0"
+  ARTEFACT: practice-workspace-${{ github.ref_name }}
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: The release notes exist
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          test -s "$notes" || { echo "No release notes at $notes" >&2; exit 1; }
+          grep -q '^## For a Course$' "$notes" ||
+            { echo "$notes has no \"For a Course\" section" >&2; exit 1; }
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: false
+      - run: |
+          npm ci --no-audit --no-fund
+          npm --prefix frontend ci --no-audit --no-fund
+          (cd frontend && npx playwright install --with-deps chromium)
+      - run: npm run check
+
+  build:
+    name: build
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: false
+      - name: Build the front end
+        run: |
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix frontend run build
+      - name: Assemble the artefact, with no Course folder
+        run: |
+          out="build/$ARTEFACT"
+          mkdir -p "$out"
+          (cd backend && uv export --frozen --no-dev --no-emit-project --quiet \
+            -o ../build/requirements.txt)
+          uv pip install --target "$out/vendor" --python-version 3.13 \
+            --python-platform x86_64-manylinux_2_28 --only-binary :all: \
+            --require-hashes -r build/requirements.txt
+          cp -R backend/app "$out/app"
+          find "$out/app" -name __pycache__ -prune -exec rm -rf {} +
+          cp -R frontend/dist "$out/static"
+          cp LICENSE "$out/LICENSE"
+          echo "$GITHUB_REF_NAME $GITHUB_SHA" > "$out/REVISION"
+          tar -czf "build/$ARTEFACT.tar.gz" -C build "$ARTEFACT"
+      - name: The artefact holds no Course folder
+        run: |
+          found=$(tar -tzf "build/$ARTEFACT.tar.gz" |
+            grep -E '(^|/)(course\.toml|roster\.csv|demo-course/)' || true)
+          [ -z "$found" ] || { echo "Course files in the artefact:" >&2; echo "$found" >&2; exit 1; }
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artefact
+          path: build/${{ env.ARTEFACT }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  health:
+    name: start and health
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Only the Demo course: the artefact is started as a Course starts it,
+      # with nothing from the repository but a Course folder.
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: demo-course
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: artefact
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: false
+      - name: Start the artefact on the Demo course and ask /api/health
+        env:
+          WORKSPACE_COURSE_FOLDER: ${{ github.workspace }}/demo-course
+          WORKSPACE_ROSTER_FILE: ${{ github.workspace }}/demo-course/roster.csv
+          WORKSPACE_STORE: memory
+          WORKSPACE_SIGN_IN: fake
+          WORKSPACE_SESSION_SECRET: release-health-check
+        run: |
+          uv python install 3.13
+          python=$(uv python find 3.13)
+          mkdir run
+          tar -xzf "$ARTEFACT.tar.gz" -C run
+          cd "run/$ARTEFACT"
+          PYTHONPATH=vendor "$python" -m uvicorn app.main:app --port 8000 \
+            > ../server.log 2>&1 &
+          server=$!
+          for _ in $(seq 60); do
+            health=$(curl -fsS http://localhost:8000/api/health 2>/dev/null) && break
+            sleep 1
+          done
+          kill "$server" || true
+          echo "/api/health: ${health:-no answer}"
+          case "$health" in
+            *'"status":"ok"'*"\"revision\":\"$GITHUB_REF_NAME "*) ;;
+            *) cat ../server.log; exit 1 ;;
+          esac
+
+  release:
+    name: release
+    needs: health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/releases
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: artefact
+      - name: Create the GitHub Release with the artefact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ARTEFACT.tar.gz" \
+            --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md"
