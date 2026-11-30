@@ -76,7 +76,7 @@ export WORKSPACE_COURSE_FOLDER=/path/to/course-folder   # and every other Instan
 PYTHONPATH=vendor python3.13 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-`GET /api/health` answers `{"status": "ok", "revision": "v0.1 <commit>"}` once it serves.
+`GET /api/health` answers `{"status":"ok","revision":"v0.1 <commit>"}` once it serves.
 
 ## Run the Demo course
 
