@@ -1,4 +1,4 @@
-# Publishes the Engine as a GitHub Release on a version tag (ADR-0020).
+# Publishes the Engine as a GitHub Release on a version tag (ADR-0017).
 name: Release
 
 on:
