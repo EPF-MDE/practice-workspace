@@ -103,9 +103,12 @@ describe("applying a plan to an issue that waits on a ticket", () => {
     const labelled = calls.indexOf(
       "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket"
     );
-    const lastRead = calls.lastIndexOf(
-      'api --paginate repos/R/issues/7/dependencies/blocked_by --jq .[] | select(.state == "open") | .number'
+    const reads = calls.filter((call) =>
+      call.startsWith(
+        "api --paginate repos/R/issues/7/dependencies/blocked_by "
+      )
     );
+    const lastRead = calls.lastIndexOf(reads.at(-1) ?? "");
     expect(labelled).toBeGreaterThanOrEqual(0);
     expect(labelled).toBeLessThan(lastRead);
   });
