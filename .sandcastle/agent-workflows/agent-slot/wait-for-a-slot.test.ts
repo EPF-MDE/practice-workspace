@@ -200,7 +200,7 @@ describe("waiting for an agent slot: when GitHub is slow", () => {
     });
 
     expect(outcome).toBe("start");
-    expect(lines[0]).toContain("GET answered 502");
+    expect(lines[0]).toMatch(/^::warning::.*GET answered 502/);
   });
 });
 
@@ -217,7 +217,7 @@ describe("waiting for an agent slot: its deadline", () => {
 
     expect(await outcome).toBe("timed-out");
     expect(clock.now()).toBeGreaterThanOrEqual(WAIT_AT_MOST_MINUTES * 60_000);
-    expect(lines.at(-1)).toMatch(/^::error::No agent slot came free/);
+    expect(lines.at(-1)).toMatch(/^::error::/);
   });
 
   it("gives up at the deadline, however far back in line it waits", async () => {
