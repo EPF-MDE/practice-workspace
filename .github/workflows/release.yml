@@ -1,19 +1,4 @@
-# Publishes the Engine as a GitHub Release when a version tag is pushed, so
-# a Course pins a version that cannot change under it (ADR-0001).
-#
-# Four jobs, each needing the one before: `npm run check`, the build of one
-# artefact, its start on the Demo course with a health check, then the
-# release. A release that cannot start is never published.
-#
-# The artefact is a tarball holding the back end's `app`, the front end's
-# build as `static/`, the back end's Python packages vendored for Python 3.13
-# on x86_64 Linux in `vendor/`, `REVISION` and the licence. It holds no
-# Course folder: a Course starts it on its own (README, "Run a release").
-#
-# The notes are `docs/releases/<tag>.md`, with their "For a Course" section;
-# a tag without them stops at the first job. The only token is the
-# workflow's own, and nothing goes to a package registry. No cache is read
-# or written: a release is rare, and it builds from the lock files alone.
+# Publishes the Engine as a GitHub Release on a version tag (ADR-0020).
 name: Release
 
 on:
@@ -112,8 +97,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # Only the Demo course: the artefact is started as a Course starts it,
-      # with nothing from the repository but a Course folder.
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
