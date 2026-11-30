@@ -17,6 +17,7 @@ concurrency:
 env:
   HUSKY: "0"
   ARTEFACT: practice-workspace-${{ github.ref_name }}
+  PYTHON: "3.13"
 
 jobs:
   check:
@@ -70,7 +71,7 @@ jobs:
           mkdir -p "$out"
           (cd backend && uv export --frozen --no-dev --no-emit-project --quiet \
             -o ../build/requirements.txt)
-          uv pip install --target "$out/vendor" --python-version 3.13 \
+          uv pip install --target "$out/vendor" --python-version "$PYTHON" \
             --python-platform x86_64-manylinux_2_28 --only-binary :all: \
             --require-hashes -r build/requirements.txt
           cp -R backend/app "$out/app"
@@ -115,8 +116,8 @@ jobs:
           WORKSPACE_SIGN_IN: fake
           WORKSPACE_SESSION_SECRET: release-health-check
         run: |
-          uv python install 3.13
-          python=$(uv python find 3.13)
+          uv python install "$PYTHON"
+          python=$(uv python find "$PYTHON")
           mkdir run
           tar -xzf "$ARTEFACT.tar.gz" -C run
           cd "run/$ARTEFACT"
