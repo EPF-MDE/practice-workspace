@@ -202,7 +202,9 @@ describe("waiting for an agent slot: when GitHub is slow", () => {
     expect(outcome).toBe("start");
     expect(lines[0]).toContain("GET answered 502");
   });
+});
 
+describe("waiting for an agent slot: its deadline", () => {
   it("gives up, saying so, when no slot frees up in time", async () => {
     const full = [
       page(2, [
@@ -216,5 +218,29 @@ describe("waiting for an agent slot: when GitHub is slow", () => {
     expect(await outcome).toBe("timed-out");
     expect(clock.now()).toBeGreaterThanOrEqual(WAIT_AT_MOST_MINUTES * 60_000);
     expect(lines.at(-1)).toMatch(/^::error::No agent slot came free/);
+  });
+
+  it("gives up at the deadline, however far back in line it waits", async () => {
+    const queue = [
+      page(2, [
+        { id: 20, runner: "a", gate: "passed" },
+        { id: 21, runner: "b", gate: "passed" },
+      ]),
+      ...Array.from({ length: 7 }, (_, n) =>
+        page(3 + n, [
+          {
+            id: 30 + n,
+            runner: `ahead-${n}`,
+            gate: "waiting" as const,
+            since: "2026-11-26T17:08:00Z",
+          },
+        ])
+      ),
+      me(),
+    ];
+    const { outcome, clock } = waits([queue]);
+
+    expect(await outcome).toBe("timed-out");
+    expect(clock.now()).toBe(WAIT_AT_MOST_MINUTES * 60_000);
   });
 });
