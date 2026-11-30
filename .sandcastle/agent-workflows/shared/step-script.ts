@@ -1,20 +1,35 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 
-type Step = { name?: string; run?: string };
-type Workflow = { jobs: Record<string, { steps: Step[] }> };
+type Step = {
+  name?: string;
+  run?: string;
+  env?: Record<string, unknown>;
+};
+type Workflow = { jobs: Record<string, { steps?: Step[] }> };
+
+const WORKFLOWS = join(import.meta.dirname, "../../../.github/workflows");
+
+const workflow = (file: string): Workflow =>
+  parse(readFileSync(join(WORKFLOWS, file), "utf8")) as Workflow;
 
 export const stepScript = (file: string, job: string, step: string): string => {
-  const workflow = parse(
-    readFileSync(
-      join(import.meta.dirname, "../../../.github/workflows", file),
-      "utf8"
-    )
-  ) as Workflow;
-  const run = workflow.jobs[job]?.steps.find(({ name }) => name === step)?.run;
+  const run = workflow(file).jobs[job]?.steps?.find(
+    ({ name }) => name === step
+  )?.run;
   if (run === undefined) {
     throw new Error(`${file} has no step "${step}" in job "${job}".`);
   }
   return run;
 };
+
+export const everyJob = (): { where: string; steps: Step[] }[] =>
+  readdirSync(WORKFLOWS)
+    .filter((file) => file.endsWith(".yml"))
+    .flatMap((file) =>
+      Object.entries(workflow(file).jobs).map(([job, { steps = [] }]) => ({
+        where: `${file}, job ${job}`,
+        steps,
+      }))
+    );
