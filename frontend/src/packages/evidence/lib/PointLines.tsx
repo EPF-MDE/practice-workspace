@@ -29,8 +29,7 @@ function PointLine({
   );
 }
 
-function ChangedFiles({ fact }: { fact: PanelFact }) {
-  const files = fact.files ?? [];
+function ChangedFiles({ files }: { files: NonNullable<PanelFact["files"]> }) {
   if (files.length === 0) return null;
   return (
     <details className="text-xs text-muted-foreground">
@@ -78,7 +77,7 @@ function FactItem({
           fact.received_from &&
           ` (received from the course: ${fact.received_from})`}
       </span>
-      <ChangedFiles fact={fact} />
+      <ChangedFiles files={fact.files ?? []} />
     </li>
   );
 }
