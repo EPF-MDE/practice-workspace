@@ -1,12 +1,8 @@
-import {
-  AGENT_SLOTS,
-  CHECK_EVERY_MS,
-  CONFIRM_AFTER_MS,
-  type Slots,
-  type ThisJob,
-  turnOf,
-  WAIT_AT_MOST_MINUTES,
-} from "./slots";
+import { AGENT_SLOTS, type Slots, type ThisJob, turnOf } from "./slots";
+
+export const WAIT_AT_MOST_MINUTES = 180;
+const CHECK_EVERY_MS = 60_000;
+const CONFIRM_AFTER_MS = 15_000;
 
 export type Clock = {
   now: () => number;

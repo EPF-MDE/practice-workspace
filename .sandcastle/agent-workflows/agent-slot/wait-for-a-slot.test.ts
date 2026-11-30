@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_SLOTS, slotsOf, SLOT_STEP, WAIT_AT_MOST_MINUTES } from "./slots";
-import { type Clock, waitForASlot } from "./wait-for-a-slot";
+import { AGENT_SLOTS, slotsOf, SLOT_STEP } from "./slots";
+import {
+  type Clock,
+  WAIT_AT_MOST_MINUTES,
+  waitForASlot,
+} from "./wait-for-a-slot";
 
 type Job = {
   id: number;

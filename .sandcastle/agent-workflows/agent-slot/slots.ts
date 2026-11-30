@@ -22,10 +22,6 @@ export const JobsPage = z.object({
   ),
 });
 
-export const RunsPage = z.object({
-  workflow_runs: z.array(z.object({ id: z.number(), path: z.string() })),
-});
-
 export type Waiting = {
   job: number;
   run: number;
@@ -78,7 +74,3 @@ export const turnOf = (slots: Slots, me: ThisJob): Turn => {
     ? { kind: "start" }
     : { kind: "wait", taken: slots.taken, ahead: before };
 };
-
-export const CHECK_EVERY_MS = 60_000;
-export const CONFIRM_AFTER_MS = 15_000;
-export const WAIT_AT_MOST_MINUTES = 180;

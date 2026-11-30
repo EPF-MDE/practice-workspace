@@ -1,8 +1,13 @@
+import { z } from "zod";
 import { required } from "../shared/common";
-import { JobsPage, RunsPage, type Slots, slotsOf } from "./slots";
-import { waitForASlot } from "./wait-for-a-slot";
+import { JobsPage, slotsOf } from "./slots";
+import { type Read, waitForASlot } from "./wait-for-a-slot";
 
 const AGENT_WORKFLOWS = ".github/workflows/agent-";
+
+const RunsPage = z.object({
+  workflow_runs: z.array(z.object({ id: z.number(), path: z.string() })),
+});
 
 const repo = required("GH_REPO");
 const token = required("GITHUB_TOKEN");
@@ -25,7 +30,7 @@ const get = async (path: string): Promise<unknown> => {
   return response.json();
 };
 
-const read = async (): Promise<Slots | { failed: string }> => {
+const read: Read = async () => {
   try {
     const runs = RunsPage.parse(
       await get("actions/runs?status=in_progress&per_page=100")
