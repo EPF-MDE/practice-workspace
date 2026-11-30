@@ -4,7 +4,7 @@
 
 - **A blocker is an open issue.** The plan check refuses one that is not open when the batch is listed: a closed one would send the issue straight back to explore, to be found blocked again. For a pull request, explore names the issue the pull request closes.
 - **The label goes on before apply reads the blockers.** A blocker that closes after that point finds the label, and `unblock` releases the issue. If every blocker closed before then, apply releases the issue itself.
-- **`unblock` only moves issues labelled `agent:blocked-by-ticket`.** A relation that someone drew by hand on an issue the factory does not hold starts nothing.
+- **`unblock` only moves issues labelled `agent:blocked-by-ticket`.** A relation that someone drew by hand on an issue the factory does not hold starts nothing. Nor does one between a spec's tickets: those wait through the same relation, and [the survey](./0019-a-specs-tickets-wait-on-each-other-through-githubs-blocked-by-relation.md) reads it.
 - **An issue that is explored again loses `agent:blocked-by-ticket`** when its batch is listed, so an old blocker that closes cannot send it back once it is being implemented.
 - **A name or a two-way choice that the glossary, an ADR or CODING_STANDARDS.md settles is no decision for a person.** Explore makes the choice and gives its reasoning in the comment, and the implementer carries that reasoning into its pull request, where the review can turn it back.
 
