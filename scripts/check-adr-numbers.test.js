@@ -8,7 +8,7 @@ const checkFiles = (files) => checkOn("node", script, files);
 
 const adr = "# A decision\n";
 
-describe("check-adr-numbers", () => {
+describe("check-adr-numbers on the numbers", () => {
   it("passes ADRs numbered from 0001 with no gap, and citations of them", () => {
     const result = checkFiles({
       "docs/adr/0001-one-engine.md": adr,
@@ -43,6 +43,25 @@ describe("check-adr-numbers", () => {
 
     expect(result.stderr).toContain("ADR-0002 is missing, below ADR-0003");
     expect(result.status).toBe(1);
+  });
+
+  it("refuses ADRs that do not start at 0001", () => {
+    const result = checkFiles({ "docs/adr/0002-one-process.md": adr });
+
+    expect(result.stderr).toContain("ADR-0001 is missing, below ADR-0002");
+    expect(result.status).toBe(1);
+  });
+});
+
+describe("check-adr-numbers on the citations", () => {
+  it("reads no citation in its own files, whose examples cite no real ADR", () => {
+    const result = checkFiles({
+      "docs/adr/0001-one-engine.md": adr,
+      "scripts/check-adr-numbers.js": "// ADR-0099\n",
+    });
+
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
   });
 
   it("refuses a citation of an ADR that does not exist, in any form", () => {
