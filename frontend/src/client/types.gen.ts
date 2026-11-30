@@ -439,9 +439,9 @@ export type EvidencePanel = {
      */
     empty_text: string | null;
     /**
-     * Facts
+     * Found
      */
-    facts: Array<PanelFact>;
+    found: Array<FoundPoint>;
     /**
      * Nothing Found
      */
@@ -591,6 +591,21 @@ export type FieldBlock = {
 };
 
 /**
+ * FoundPoint
+ */
+export type FoundPoint = {
+    point: PointId;
+    /**
+     * Statement
+     */
+    statement: string | null;
+    /**
+     * Facts
+     */
+    facts: Array<PanelFact>;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -721,10 +736,6 @@ export type NothingFound = {
  */
 export type PanelFact = {
     point: PointId;
-    /**
-     * Statement
-     */
-    statement: string | null;
     /**
      * Text
      */

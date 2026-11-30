@@ -116,13 +116,13 @@ def test_each_fact_names_the_point_it_supports(
     panel = panel_client.get("/api/competencies/C1/evidence-panel").json()
 
     c2 = panel_client.get("/api/competencies/C2/evidence-panel").json()
-    assert [(f["point"], f["text"]) for f in c2["facts"]][0] == (
+    assert [(f["point"], f["text"]) for f in c2["found"][0]["facts"]][0] == (
         "C2.c",
         "The ruleset on `main` requires `architecture` and `test`.",
     )
     received = c2["received"][0]["facts"][0]
     assert received["credited_to"] == "course-2026-fallback-clean-bench"
-    assert panel["facts"][0]["point"] == "C1"
+    assert panel["found"][0]["facts"][0]["point"] == "C1"
 
 
 def test_a_point_the_repository_cannot_show_gives_its_statement_and_says_to_show_it_at_the_eval(  # noqa: E501
@@ -207,12 +207,10 @@ def test_a_fact_and_a_received_point_give_the_statement_of_the_point(
 
     c2 = panel_client.get("/api/competencies/C2/evidence-panel").json()
 
-    assert [(f["point"], f["statement"]) for f in c2["facts"]] == [("C2.c", None)]
-    required = "REQUIRED-STATEMENT: a job required before a merge."
+    assert [(f["point"], f["statement"]) for f in c2["found"]] == [("C2.c", None)]
     assert [(r["point"], r["statement"]) for r in c2["received"]] == [
-        ("C2.b", required)
+        ("C2.b", "REQUIRED-STATEMENT: a job required before a merge.")
     ]
-    assert [f["statement"] for f in c2["received"][0]["facts"]] == [required]
 
 
 def test_c1s_changed_files_come_with_a_sentence_saying_the_workspace_does_not_judge_them(  # noqa: E501
@@ -225,10 +223,10 @@ def test_c1s_changed_files_come_with_a_sentence_saying_the_workspace_does_not_ju
     c1 = panel_client.get("/api/competencies/C1/evidence-panel").json()
 
     assert "does not judge them" in c1["not_judged"]
-    assert c1["facts"][0]["files"] == [
+    assert c1["found"][0]["facts"][0]["files"] == [
         {"path": "app/cache.py", "additions": 30, "changes": None}
     ]
-    assert c1["facts"][0]["link"] == (
+    assert c1["found"][0]["facts"][0]["link"] == (
         f"https://github.com/{student.evidence_project}/compare/a...b"
     )
     assert (
@@ -254,7 +252,7 @@ def test_an_empty_repository_says_where_it_looked_what_to_do_and_that_it_is_not_
     )
     assert "What to do next" in text
     assert "a provisional reading, not a zero" in text
-    assert c1["facts"] == []
+    assert c1["found"] == []
 
 
 def test_the_panel_shows_when_the_repository_was_read_and_a_refresh_writes_nothing_to_the_record(  # noqa: E501

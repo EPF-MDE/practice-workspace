@@ -94,12 +94,17 @@ def not_read_text(declaration: Declaration) -> str:
 
 class PanelFact(BaseModel):
     point: PointId
-    statement: str | None
     text: str
     credited_to: Credit
     link: str | None
     received_from: str | None
     files: list[ChangedFile] = []
+
+
+class FoundPoint(BaseModel):
+    point: PointId
+    statement: str | None
+    facts: list[PanelFact]
 
 
 class NothingFound(BaseModel):
@@ -168,7 +173,7 @@ class EvidencePanel(BaseModel):
     pull_requests_read: int
     empty: bool
     empty_text: str | None
-    facts: list[PanelFact]
+    found: list[FoundPoint]
     nothing_found: list[NothingFound]
     nothing_found_text: str | None
     received: list[ReceivedPoint]
@@ -196,11 +201,10 @@ class CoursePoints:
         return plain(written[level]) if level else None
 
 
-def _fact(fact: Fact, points: CoursePoints) -> PanelFact:
+def _fact(fact: Fact) -> PanelFact:
     files = fact.detail.get("files") if fact.point == PointId.CHANGED_FILES else None
     return PanelFact(
         point=fact.point,
-        statement=points.statement(fact.point),
         text=fact.text,
         credited_to=fact.credited_to,
         link=fact.link,
@@ -236,7 +240,15 @@ def build_panel(
         empty_text=empty_text(reading.branches_read, reading.pull_requests_read)
         if reading.empty
         else None,
-        facts=[_fact(f, points) for f in found.facts if f.point not in received],
+        found=[
+            FoundPoint(
+                point=p,
+                statement=points.statement(p),
+                facts=[_fact(f) for f in found.facts_for(p)],
+            )
+            for p in dict.fromkeys(f.point for f in found.facts)
+            if p not in received
+        ],
         nothing_found=[
             NothingFound(
                 point=p,
@@ -255,7 +267,7 @@ def build_panel(
                 point=p,
                 statement=points.statement(p),
                 text=received_text(credits),
-                facts=[_fact(f, points) for f in found.facts_for(p)],
+                facts=[_fact(f) for f in found.facts_for(p)],
             )
             for p, credits in received.items()
         ],
@@ -294,7 +306,7 @@ def unavailable_panel(
         pull_requests_read=0,
         empty=False,
         empty_text=None,
-        facts=[],
+        found=[],
         nothing_found=[],
         nothing_found_text=None,
         received=[],
@@ -308,7 +320,8 @@ def unavailable_panel(
 def snapshot(panel: EvidencePanel) -> dict[str, Any]:
     data = panel.model_dump(mode="json", exclude={"help"})
     if len(json.dumps(data, ensure_ascii=False)) > SNAPSHOT_MAX_CHARS:
-        for fact in data["facts"] + [f for r in data["received"] for f in r["facts"]]:
-            fact["files"] = []
+        for point in data["found"] + data["received"]:
+            for fact in point["facts"]:
+                fact["files"] = []
         data["files_dropped"] = True
     return data

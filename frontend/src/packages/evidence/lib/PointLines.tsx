@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type {
+  FoundPoint,
   NothingFound,
   NotVisible,
   PanelFact,
@@ -82,7 +83,7 @@ function FactItem({
   );
 }
 
-function FoundLine({ point, facts }: { point: PanelFact; facts: PanelFact[] }) {
+export function FoundLine({ point }: { point: FoundPoint }) {
   return (
     <PointLine
       testId={`fact-${point.point}`}
@@ -90,7 +91,7 @@ function FoundLine({ point, facts }: { point: PanelFact; facts: PanelFact[] }) {
       statement={point.statement}
     >
       <ul className="flex flex-col gap-1 text-muted-foreground">
-        {facts.map((fact) => (
+        {point.facts.map((fact) => (
           <FactItem
             key={`${fact.credited_to}-${fact.text}`}
             fact={fact}
@@ -99,23 +100,6 @@ function FoundLine({ point, facts }: { point: PanelFact; facts: PanelFact[] }) {
         ))}
       </ul>
     </PointLine>
-  );
-}
-
-export function FoundLines({ facts }: { facts: PanelFact[] }) {
-  const firsts = facts.filter(
-    (fact, at) => facts.findIndex((f) => f.point === fact.point) === at
-  );
-  return (
-    <ul className="flex flex-col gap-2">
-      {firsts.map((first) => (
-        <FoundLine
-          key={first.point}
-          point={first}
-          facts={facts.filter((fact) => fact.point === first.point)}
-        />
-      ))}
-    </ul>
   );
 }
 

@@ -90,20 +90,26 @@ def test_a_declared_github_repository_is_read_for_every_competency(
         shown = panel(signed_in, competency)
         assert shown["unavailable"] is None
         assert shown["evidence_project"] == "ada/bakery"
-    assert panel(signed_in, "C2")["facts"][0]["text"] == "The ruleset `on the bakery`."
+    assert (
+        panel(signed_in, "C2")["found"][0]["facts"][0]["text"]
+        == "The ruleset `on the bakery`."
+    )
 
 
 def test_withdrawing_the_declaration_reads_the_rosters_evidence_project_again(
     signed_in: TestClient, student: OnTheRoster
 ) -> None:
     declare(signed_in, "https://github.com/ada/bakery")
-    assert panel(signed_in, "C2")["facts"][0]["text"] == "The ruleset `on the bakery`."
+    assert (
+        panel(signed_in, "C2")["found"][0]["facts"][0]["text"]
+        == "The ruleset `on the bakery`."
+    )
 
     signed_in.delete(DECLARATION)
 
     shown = panel(signed_in, "C2")
     assert shown["evidence_project"] == student.evidence_project
-    assert shown["facts"][0]["text"] == "The ruleset `on the roster's`."
+    assert shown["found"][0]["facts"][0]["text"] == "The ruleset `on the roster's`."
 
 
 @pytest.mark.parametrize(
@@ -121,7 +127,7 @@ def test_a_project_the_app_cannot_read_is_said_as_such_never_a_zero(
         shown = panel(signed_in, competency)
         assert shown["unavailable"]
         assert shown["empty"] is False
-        assert shown["facts"] == []
+        assert shown["found"] == []
         assert shown["evidence_project"] in url
     assert repositories.asked == []
 
@@ -187,7 +193,7 @@ def test_a_repository_of_its_own_history_is_read_and_a_change_reads_the_new_one(
 
     assert bakery["unavailable"] is None
     assert bakery["empty"] is False
-    assert [f["path"] for f in bakery["facts"][0]["files"]] == [
+    assert [f["path"] for f in bakery["found"][0]["facts"][0]["files"]] == [
         "README.md",
         "src/oven.py",
     ]
@@ -196,7 +202,7 @@ def test_a_repository_of_its_own_history_is_read_and_a_change_reads_the_new_one(
     mill = panel(client, "C1")
 
     assert mill["evidence_project"] == "ada/mill"
-    assert [f["path"] for f in mill["facts"][0]["files"]] == ["README.md"]
+    assert [f["path"] for f in mill["found"][0]["facts"][0]["files"]] == ["README.md"]
 
 
 def test_a_repository_linked_to_the_upstream_it_cannot_be_compared_with_shows_no_files(
@@ -215,7 +221,7 @@ def test_a_repository_linked_to_the_upstream_it_cannot_be_compared_with_shows_no
 
     declare(client, "https://github.com/ada/linked-fork")
 
-    assert panel(client, "C1")["facts"] == []
+    assert panel(client, "C1")["found"] == []
 
 
 ARCHITECTURE_JOB = "jobs:\n  architecture:\n    runs-on: ubuntu-latest\n"
@@ -257,7 +263,8 @@ def test_the_architecture_check_is_found_only_in_a_workflow_github_runs(
 
     found = [
         f["text"]
-        for f in panel(client, "C2")["facts"]
+        for point in panel(client, "C2")["found"]
+        for f in point["facts"]
         if f["text"].startswith("The Architecture Check runs from")
     ]
     assert found == ([f"The Architecture Check runs from `{ci}` on `main`."] * shown)
