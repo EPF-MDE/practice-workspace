@@ -212,9 +212,7 @@ def test_a_fact_and_a_received_point_give_the_statement_of_the_point(
     assert [(r["point"], r["statement"]) for r in c2["received"]] == [
         ("C2.b", required)
     ]
-    assert [f["statement"] for f in c2["received"][0]["facts"]] == [
-        required
-    ]
+    assert [f["statement"] for f in c2["received"][0]["facts"]] == [required]
 
 
 def test_c1s_changed_files_come_with_a_sentence_saying_the_workspace_does_not_judge_them(  # noqa: E501
