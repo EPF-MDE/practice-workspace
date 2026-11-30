@@ -118,6 +118,7 @@ describe("the explore workflow's plan check, on blocked and needs-a-human", () =
       {},
       { decision: { question: "Which one?", options: ["This one"] } },
       { decision: { question: " ", options: ["This", "That"] } },
+      { decision: { question: "Pick one.", options: ["This", "That"] } },
     ]) {
       const result = check([3], {
         issues: [entry(3, { tag: "needs-a-human", ...asked })],

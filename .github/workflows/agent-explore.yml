@@ -381,7 +381,7 @@ jobs:
                 # A survivor tagged `needs-a-human` asks one question, with
                 # options, and only it does.
                 ($plan[] | select(.duplicate_of | not) | select(.tag == "needs-a-human")
-                 | select((.decision.question // "" | test("\\S") | not)
+                 | select((.decision.question // "" | test("\\S[?]\\s*$") | not)
                           or ((.decision.options // []) | length) < 2)
                  | "#\(.number) needs a human but asks no question with options."),
                 ($plan[] | select(.decision)
