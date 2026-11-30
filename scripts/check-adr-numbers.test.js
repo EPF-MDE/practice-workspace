@@ -72,13 +72,25 @@ describe("check-adr-numbers on the citations", () => {
     });
 
     expect(result.stderr).toContain(
-      "docs/adr/0001-one-engine.md:2: cites ADR-0002, which no file in docs/adr/ is"
+      "docs/adr/0001-one-engine.md:2: links to 0002-gone.md, which docs/adr/ does not hold"
     );
     expect(result.stderr).toContain(
       "scripts/check-something.js:1: cites ADR-0007, which no file in docs/adr/ is"
     );
     expect(result.stderr).toContain(
-      "CLAUDE.md:1: cites ADR-0009, which no file in docs/adr/ is"
+      "CLAUDE.md:1: links to 0009-gone.md, which docs/adr/ does not hold"
+    );
+    expect(result.status).toBe(1);
+  });
+
+  it("refuses a link to an ADR whose number another file now holds", () => {
+    const result = checkFiles({
+      "docs/adr/0001-one-engine.md": adr,
+      "README.md": "[it](./docs/adr/0001-an-older-decision.md)\n",
+    });
+
+    expect(result.stderr).toContain(
+      "README.md:1: links to 0001-an-older-decision.md, which docs/adr/ does not hold"
     );
     expect(result.status).toBe(1);
   });

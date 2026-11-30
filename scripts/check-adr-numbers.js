@@ -1,7 +1,11 @@
 import { readFileSync, statSync } from "node:fs";
 
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
-const CITATIONS = [/ADR-(\d{4})/g, /adr\/(\d{4})-/g, /\]\(\.\/(\d{4})-/g];
+const NUMBER_CITATION = /ADR-(\d{4})/g;
+const FILE_CITATIONS = [
+  /adr\/(\d{4}-[^/)\s#]*\.md)/g,
+  /\]\(\.\/(\d{4}-[^/)\s#]*\.md)/g,
+];
 
 const ALLOWED = new Set([
   "scripts/check-adr-numbers.js",
@@ -13,11 +17,13 @@ const adrName = (number) => `ADR-${String(number).padStart(4, "0")}`;
 const files = process.argv.slice(2);
 
 const adrsByNumber = new Map();
+const adrNames = new Set();
 for (const file of files) {
   const match = ADR_FILE.exec(file);
   if (!match) continue;
   const number = Number(match[1]);
   adrsByNumber.set(number, [...(adrsByNumber.get(number) ?? []), file]);
+  adrNames.add(file.slice("docs/adr/".length));
 }
 
 const shared = [...adrsByNumber.entries()]
@@ -36,14 +42,24 @@ const citationsIn = (file) => {
   if (ALLOWED.has(file) || !statSync(file).isFile()) return [];
   const text = readFileSync(file, "utf8");
   if (text.includes("\0")) return [];
-  return text.split("\n").flatMap((line, index) =>
-    CITATIONS.flatMap((pattern) => [...line.matchAll(pattern)])
+  return text.split("\n").flatMap((line, index) => {
+    const where = `${file}:${index + 1}`;
+    const numbers = [...line.matchAll(NUMBER_CITATION)]
       .filter((match) => !adrsByNumber.has(Number(match[1])))
       .map(
         (match) =>
-          `${file}:${index + 1}: cites ADR-${match[1]}, which no file in docs/adr/ is`
-      )
-  );
+          `${where}: cites ${adrName(Number(match[1]))}, which no file in docs/adr/ is`
+      );
+    const names = FILE_CITATIONS.flatMap((pattern) => [
+      ...line.matchAll(pattern),
+    ])
+      .filter((match) => !adrNames.has(match[1]))
+      .map(
+        (match) =>
+          `${where}: links to ${match[1]}, which docs/adr/ does not hold`
+      );
+    return [...numbers, ...names];
+  });
 };
 
 const found = [...shared, ...missing, ...files.flatMap(citationsIn)];
