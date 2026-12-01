@@ -9,6 +9,7 @@ import {
   FoundLine,
   NothingFoundLine,
   NotVisibleLine,
+  PointList,
   ReceivedLine,
 } from "./lib/PointLines";
 import { Sentence } from "./lib/Sentence";
@@ -84,37 +85,13 @@ function PanelFindings({ panel }: { panel: EvidencePanel }) {
           {panel.not_judged}
         </p>
       )}
-      {panel.found.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {panel.found.map((point) => (
-            <FoundLine key={point.point} point={point} />
-          ))}
-        </ul>
-      )}
-      {panel.received.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {panel.received.map((point) => (
-            <ReceivedLine key={point.point} point={point} />
-          ))}
-        </ul>
-      )}
+      <PointList lines={panel.found} Line={FoundLine} />
+      <PointList lines={panel.received} Line={ReceivedLine} />
       {panel.nothing_found_text && (
         <p className="text-muted-foreground">{panel.nothing_found_text}</p>
       )}
-      {panel.nothing_found.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {panel.nothing_found.map((point) => (
-            <NothingFoundLine key={point.point} point={point} />
-          ))}
-        </ul>
-      )}
-      {panel.not_visible.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {panel.not_visible.map((point) => (
-            <NotVisibleLine key={point.point} point={point} />
-          ))}
-        </ul>
-      )}
+      <PointList lines={panel.nothing_found} Line={NothingFoundLine} />
+      <PointList lines={panel.not_visible} Line={NotVisibleLine} />
     </>
   );
 }

@@ -30,6 +30,23 @@ function PointLine({
   );
 }
 
+export function PointList<Point extends { point: string }>({
+  lines,
+  Line,
+}: {
+  lines: Point[];
+  Line: (props: { point: Point }) => ReactNode;
+}) {
+  if (lines.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-2">
+      {lines.map((line) => (
+        <Line key={line.point} point={line} />
+      ))}
+    </ul>
+  );
+}
+
 function ChangedFiles({ files }: { files: NonNullable<PanelFact["files"]> }) {
   if (files.length === 0) return null;
   return (
