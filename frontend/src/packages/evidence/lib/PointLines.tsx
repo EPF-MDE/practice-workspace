@@ -136,10 +136,11 @@ export function NothingFoundLine({ point }: { point: NothingFound }) {
       point={point.point}
       statement={point.statement}
     >
-      <span className="text-muted-foreground">
-        Nothing found yet.
-        {point.to_get_there && <> To get there: {point.to_get_there}</>}
-      </span>
+      {point.to_get_there && (
+        <span className="text-muted-foreground">
+          To get there: {point.to_get_there}
+        </span>
+      )}
     </PointLine>
   );
 }
