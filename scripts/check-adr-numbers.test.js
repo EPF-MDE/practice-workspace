@@ -95,3 +95,36 @@ describe("check-adr-numbers on the citations", () => {
     expect(result.status).toBe(1);
   });
 });
+
+describe("check-adr-numbers on what reads as a citation", () => {
+  it("refuses a bare link to a sibling that docs/adr/ does not hold", () => {
+    const result = checkFiles({
+      "docs/adr/0001-one-engine.md": "[the next one](0002-gone.md)\n",
+    });
+
+    expect(result.stderr).toContain(
+      "docs/adr/0001-one-engine.md:1: links to 0002-gone.md, which docs/adr/ does not hold"
+    );
+    expect(result.status).toBe(1);
+  });
+
+  it("reads a link to a sibling as an ADR only inside docs/adr/", () => {
+    const result = checkFiles({
+      "docs/adr/0001-one-engine.md": adr,
+      "docs/notes/README.md": "[the plan](./0002-plan.md)\n",
+    });
+
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+
+  it("reads no citation in a longer number", () => {
+    const result = checkFiles({
+      "docs/adr/0001-one-engine.md": adr,
+      "README.md": "ADR-00020 and ADR-0002a are not ADRs\n",
+    });
+
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+});

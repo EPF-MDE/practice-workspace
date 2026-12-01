@@ -1,11 +1,9 @@
 import { readFileSync, statSync } from "node:fs";
 
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
-const NUMBER_CITATION = /ADR-(\d{4})/g;
-const FILE_CITATIONS = [
-  /adr\/(\d{4}-[^/)\s#]*\.md)/g,
-  /\]\(\.\/(\d{4}-[^/)\s#]*\.md)/g,
-];
+const NUMBER_CITATION = /\bADR-(\d{4})\b/g;
+const PATH_CITATION = /adr\/(\d{4}-[^/)\s#]*\.md)/g;
+const SIBLING_CITATION = /\]\((?:\.\/)?(\d{4}-[^/)\s#]*\.md)/g;
 
 const ALLOWED = new Set([
   "scripts/check-adr-numbers.js",
@@ -17,13 +15,13 @@ const adrName = (number) => `ADR-${String(number).padStart(4, "0")}`;
 const files = process.argv.slice(2);
 
 const adrsByNumber = new Map();
-const adrNames = new Set();
+const adrFiles = new Set();
 for (const file of files) {
   const match = ADR_FILE.exec(file);
   if (!match) continue;
   const number = Number(match[1]);
   adrsByNumber.set(number, [...(adrsByNumber.get(number) ?? []), file]);
-  adrNames.add(file.slice("docs/adr/".length));
+  adrFiles.add(file.slice("docs/adr/".length));
 }
 
 const shared = [...adrsByNumber.entries()]
@@ -50,10 +48,12 @@ const citationsIn = (file) => {
         (match) =>
           `${where}: cites ${adrName(Number(match[1]))}, which no file in docs/adr/ is`
       );
-    const names = FILE_CITATIONS.flatMap((pattern) => [
-      ...line.matchAll(pattern),
-    ])
-      .filter((match) => !adrNames.has(match[1]))
+    const patterns = ADR_FILE.test(file)
+      ? [PATH_CITATION, SIBLING_CITATION]
+      : [PATH_CITATION];
+    const names = patterns
+      .flatMap((pattern) => [...line.matchAll(pattern)])
+      .filter((match) => !adrFiles.has(match[1]))
       .map(
         (match) =>
           `${where}: links to ${match[1]}, which docs/adr/ does not hold`
