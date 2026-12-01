@@ -128,11 +128,12 @@ describe("reviewThreads, on who answered", () => {
   });
 
   it("never takes the review's own reply as an answer, even as the author", () => {
-    const [thread] = reviewThreads(
-      [finding(1), reply(1, "Opened this pull request", "factory")],
-      { ...people, author: "factory" }
-    );
+    const [thread] = reviewThreads([finding(1), appliedReply(1)], {
+      ...people,
+      author: "factory",
+    });
 
+    expect(thread?.answers).toEqual([]);
     expect(thread?.state).toBe("open");
   });
 
@@ -147,6 +148,47 @@ describe("reviewThreads, on who answered", () => {
     );
 
     expect(threads.map(({ id }) => id)).toEqual([1]);
+  });
+});
+
+describe("reviewThreads, when a writer answers under the review's login", () => {
+  it("takes a writer's answer posted under the review's own login", () => {
+    const [thread] = reviewThreads(
+      [finding(1), reply(1, "Keep refusing", "factory")],
+      { ...people, writers: ["factory"] }
+    );
+
+    expect(thread?.state).toBe("answered");
+    expect(thread?.answers.map(({ by }) => by)).toEqual(["factory"]);
+  });
+
+  it("applies once, then waits for a new answer under the same login", () => {
+    const shared = { ...people, writers: ["factory"] };
+    const applied = reviewThreads(
+      [finding(1), reply(1, "Keep refusing", "factory"), appliedReply(1)],
+      shared
+    );
+    const answeredAgain = reviewThreads(
+      [
+        finding(1),
+        reply(1, "Keep refusing", "factory"),
+        appliedReply(1),
+        reply(1, "Say why in the error", "factory"),
+      ],
+      shared
+    );
+
+    expect(applied[0]?.state).toBe("applied");
+    expect(answeredAgain[0]?.state).toBe("answered");
+  });
+
+  it("does not take the review's login as an answer when it may not answer", () => {
+    const [thread] = reviewThreads(
+      [finding(1), reply(1, "Keep refusing", "factory")],
+      people
+    );
+
+    expect(thread?.state).toBe("open");
   });
 });
 
