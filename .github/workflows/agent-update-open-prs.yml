@@ -1,0 +1,218 @@
+name: Agent — Bring The Open Pull Requests Onto A Factory Fix
+
+# A fix to the factory reaches an open pull request only once that pull
+# request is on top of `main`: the review checks out the pull request's head
+# and runs `.sandcastle/agent-workflows/review/review.ts` from it, with the
+# code-review skill from `.claude/skills/`. On 1 December #129 fixed the
+# review (#128), and #116's next review still ran the old code (#133).
+#
+# WHAT TRIGGERS IT
+#   A push to `main` that touches `.sandcastle/` or `.claude/skills/`. The
+#   merge queue merges through a push to `main` too; `merge_group` would be
+#   too early, before the queue has merged anything. Or by hand:
+#     gh workflow run agent-update-open-prs.yml
+#   The workflow files are not in the paths: a `pull_request` run takes its
+#   workflow from the pull request merged with its base, so a change to one
+#   reaches every open pull request already.
+#
+# WHICH PULL REQUESTS
+#   The factory's: a branch of this repository starting `agent/`, onto
+#   `main`. A person's branch is left alone: rewriting it would break their
+#   checkout. Left out as well, each to whoever holds it:
+#     `agent:in-progress` — an agent is working on it;
+#     `agent:review`      — a review waits for its slot, and would push its
+#                           fixes onto the head it was labelled on;
+#     `agent:rebase`      — agent-rebase.yml takes it;
+#     in the merge queue  — it passed; a push would take it out.
+#
+# NO AGENT, AND IT STARTS NONE
+#   A script rebases each one, and pushes with `--force-with-lease` against
+#   the head it read, through FACTORY_PAT so that `check` runs on the new
+#   head. That push starts `check` only: agent-review.yml answers a label,
+#   never a push. This workflow adds no label either, so it costs no agent
+#   run, whatever the number of pull requests.
+#   The review stands, as in agent-rebase.yml, when `git patch-id` says the
+#   pull request's own diff is unchanged: its `agent-review` status goes on
+#   the new head. When the diff changed, a comment asks for `agent:review`.
+#   A pull request that conflicts is skipped, with a comment: agent-rebase.yml
+#   takes it on the same push to `main`, and is not called from here.
+#
+# WHAT IT NEEDS
+#   secrets.FACTORY_PAT — Contents: write to push, Pull requests: write to
+#     comment, Commit statuses: write to carry the review over.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".sandcastle/**"
+      - ".claude/skills/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read # the checkout
+
+# One run at a time, never cancelled: a run that stopped between a push and
+# its status would leave a pull request with no review. A fix merged during
+# a run waits, then brings them onto the newer `main`.
+concurrency:
+  group: agent-update-open-prs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PRS: /tmp/prs.json
+      RESULTS: /tmp/results.jsonl
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the factory's open pull requests
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          list=$(mktemp)
+          # GitHub computes `mergeable` lazily: a pull request nobody has
+          # looked at lately reads UNKNOWN at first.
+          for _ in 1 2 3 4 5; do
+            gh api graphql -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -f query='
+              query($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequests(states: OPEN, baseRefName: "main", first: 100) {
+                    nodes {
+                      number headRefName headRefOid isCrossRepository
+                      isInMergeQueue mergeable labels(first: 50) { nodes { name } }
+                    }
+                  }
+                }
+              }' > "$list"
+            jq -e 'any(.data.repository.pullRequests.nodes[]; .mergeable == "UNKNOWN")' \
+              "$list" > /dev/null || break
+            sleep "${SETTLE_SECONDS:-20}"
+          done
+          jq -c '[.data.repository.pullRequests.nodes[]
+            | select(.isCrossRepository | not)
+            | select(.headRefName | startswith("agent/"))
+            | select(.isInMergeQueue | not)
+            | select([.labels.nodes[].name]
+                | any(. == "agent:in-progress" or . == "agent:review" or . == "agent:rebase")
+                | not)
+            | {number, branch: .headRefName, head: .headRefOid,
+               conflicting: (.mergeable == "CONFLICTING")}]' "$list" > "$PRS"
+          echo "To update: $(jq -c 'map(.number)' "$PRS")"
+
+      - name: Update each one with a script
+        id: update
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          REMOTE: https://github.com/${{ github.repository }}.git
+          GIT_COMMITTER_NAME: agent-factory[bot]
+          GIT_COMMITTER_EMAIL: agent-factory[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          : > "$RESULTS"
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN:-}" | base64 | tr -d '\n')"
+          remote() {
+            git -c core.hooksPath=/dev/null \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"
+          }
+          base=$(git rev-parse HEAD)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          while read -r pr <&3; do
+            number=$(jq -r .number <<< "$pr")
+            branch=$(jq -r .branch <<< "$pr")
+            head=$(jq -r .head <<< "$pr")
+            result() {
+              jq -cn --argjson number "$number" --arg old "$head" --arg outcome "$1" \
+                --arg new "${2:-}" --arg diff "${3:-}" \
+                '{$number, $old, $outcome, $new, $diff}' >> "$RESULTS"
+              echo "#$number: $*"
+            }
+            if [ "$(jq -r .conflicting <<< "$pr")" = "true" ]; then
+              result conflicts
+              continue
+            fi
+            if ! remote fetch -q "$REMOTE" "+refs/heads/$branch:refs/update/$number" \
+              || [ "$(git rev-parse "refs/update/$number")" != "$head" ]; then
+              result moved
+              continue
+            fi
+            git checkout -q --detach "$head"
+            if git merge-base --is-ancestor "$base" HEAD; then
+              result up-to-date
+              continue
+            fi
+            if ! git -c core.hooksPath=/dev/null rebase -q "$base" > /dev/null 2>&1; then
+              git rebase --abort
+              result conflicts
+              continue
+            fi
+            if git diff --quiet "$base" HEAD; then
+              result superseded
+              continue
+            fi
+            # The diff the review read, and the one it would read now.
+            fork_point=$(git merge-base "$base" "$head")
+            read_before=$(git diff "$fork_point" "$head" | git patch-id --stable)
+            read_now=$(git diff "$base" HEAD | git patch-id --stable)
+            diff=changed
+            [ "$read_before" = "$read_now" ] && diff=unchanged
+            if remote push -q --force-with-lease="refs/heads/$branch:$head" \
+              "$REMOTE" "HEAD:refs/heads/$branch"; then
+              result updated "$(git rev-parse HEAD)" "$diff"
+            else
+              result moved
+            fi
+          done 3< <(jq -c '.[]' "$PRS")
+          git checkout -q --detach "$base"
+
+      - name: Report on each one
+        if: always() && steps.update.outputs.base != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          BASE: ${{ steps.update.outputs.base }}
+        run: |
+          set -euo pipefail
+          fix="the factory as of \`main\` at $BASE"
+          while read -r line <&3; do
+            number=$(jq -r .number <<< "$line")
+            old=$(jq -r .old <<< "$line")
+            new=$(jq -r .new <<< "$line")
+            case "$(jq -r '"\(.outcome) \(.diff)"' <<< "$line")" in
+              "updated unchanged")
+                if ! statuses=$(gh api "repos/$GH_REPO/commits/$old/status" < /dev/null); then
+                  echo "::warning::The statuses of $old could not be read."
+                  statuses='{}'
+                fi
+                jq -c '.statuses[]? | select(.context == "agent-review")
+                    | select(.state == "success" or .state == "failure")
+                    | {state, context, description, target_url}
+                    | with_entries(select(.value != null))' <<< "$statuses" > /tmp/status.json
+                if [ -s /tmp/status.json ]; then
+                  gh api --method POST "repos/$GH_REPO/statuses/$new" \
+                    --input /tmp/status.json < /dev/null > /dev/null \
+                    || echo "::warning::The agent-review status of $old could not go on $new."
+                fi
+                body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. Its own diff is unchanged, so its review stands. [Logs](${RUN_URL})." ;;
+              "updated changed")
+                body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. \`main\` changed lines in or beside its diff, so its review no longer stands: add \`agent:review\` once an agent slot is free. [Logs](${RUN_URL})." ;;
+              "conflicts "*)
+                body="Not brought onto \`main\`: it conflicts with it. Until it is rebased, its next review runs the factory's code from this branch, not $fix. agent-rebase.yml takes a pull request that conflicts on its own. [Logs](${RUN_URL})." ;;
+              "moved "*)
+                body="Not brought onto \`main\`: its branch moved during [this run](${RUN_URL}), and nothing is pushed over someone's work. \`gh workflow run agent-update-open-prs.yml\` tries again." ;;
+              *) continue ;;
+            esac
+            gh pr comment "$number" --body "$body" < /dev/null
+          done 3< "$RESULTS"
