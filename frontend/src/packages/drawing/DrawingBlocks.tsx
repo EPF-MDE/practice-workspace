@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useState } from "react";
 import type { Editor } from "tldraw";
 import {
   type CanvasBlock,
+  type CheckPointOut,
   type DrawingIn,
   type ExampleDrawingBlock,
   type ReferenceDrawingBlock,
@@ -312,18 +313,41 @@ function CheckPoints({
         matching point as a hint.
       </p>
       {(block.check_points ?? []).map((check) => (
-        <label key={check.id} className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            name={check.id}
-            className="mt-1"
-            checked={missed.includes(check.id)}
-            disabled={closed}
-            onChange={(event) => tick(check.id, event.target.checked)}
-          />
-          <Html html={check.html} />
-        </label>
+        <CheckPointBox
+          key={check.id}
+          check={check}
+          missed={missed.includes(check.id)}
+          closed={closed}
+          onTick={(checked) => tick(check.id, checked)}
+        />
       ))}
     </fieldset>
+  );
+}
+
+function CheckPointBox({
+  check,
+  missed,
+  closed,
+  onTick,
+}: {
+  check: CheckPointOut;
+  missed: boolean;
+  closed: boolean;
+  onTick: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex items-start gap-2">
+      <input
+        type="checkbox"
+        name={check.id}
+        data-point={check.point}
+        className="mt-1"
+        checked={missed}
+        disabled={closed}
+        onChange={(event) => onTick(event.target.checked)}
+      />
+      <Html html={check.html} />
+    </label>
   );
 }

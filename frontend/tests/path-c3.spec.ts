@@ -9,6 +9,7 @@ import {
   expectOwnGroupOnly,
   type Group,
   LINK,
+  missCheckPointOn,
   openCompetency,
   path,
   redraw,
@@ -76,7 +77,7 @@ for (const student of STUDENTS) {
       "Ranking",
     ]);
     await expect(checkPoints).toHaveCount(student.checkPoints);
-    await checkPoints.last().check();
+    await missCheckPointOn(checkPoints, "C3.c");
     await followTheFix(page, student);
     await sendFields(step(page, "transfer"), {
       project: BAKERY,

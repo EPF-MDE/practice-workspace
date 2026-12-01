@@ -8,6 +8,7 @@ import {
   expectOwnGroupOnly,
   type Group,
   LINK,
+  missCheckPointOn,
   openCompetency,
   path,
   redraw,
@@ -120,7 +121,7 @@ async function estimate(page: Page, student: Student) {
 async function redrawAndChange(page: Page, student: Student) {
   const checkPoints = await redraw(page, step(page, "redraw"), student.chain);
   await expect(checkPoints).toHaveCount(student.checkPoints);
-  await checkPoints.nth(1).check();
+  await missCheckPointOn(checkPoints, "C1.c");
   await expectFinished(page, "redraw");
 
   const changes = step(page, "the-number-changes");
