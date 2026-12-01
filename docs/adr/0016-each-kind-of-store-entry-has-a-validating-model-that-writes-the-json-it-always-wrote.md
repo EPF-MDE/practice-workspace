@@ -4,7 +4,7 @@ Every Store entry's payload was a plain dict, and what each kind held was only w
 
 - **Pydantic, not TypedDict.** What GitHub answers is untrusted input, parsed with a schema at the edge (CODING_STANDARDS.md), and a TypedDict validates nothing at runtime.
 - **A field left at its default is not written.** An optional field is written only when it holds something, so no `null` or `false` key appears that the dicts never wrote. A Self-assessment level's `link` has no default, so it is written as `null` as before.
-- **Reading is lenient on what it does not know.** A key no model names is ignored, so an older Engine reads entries a newer one wrote, as it skips an unknown kind. A drawing's `commit` is optional, since the memory Store writes none; the GitHub Store reads a drawing without one from the data branch's tip.
+- **Reading is lenient on what it does not know.** An unknown kind is skipped, and a key no model names is ignored, so an older Engine reads entries a newer one wrote. A drawing's `commit` is optional, since the memory Store writes none; the GitHub Store reads a drawing without one from the data branch's tip.
 - **A Send whose payload does not parse is skipped**, like an unknown kind, rather than failing the Student's whole record.
 - **Withdrawing a declaration is its own method and its own model**, still written as an empty payload under the `declaration` kind, so its versions count with the declarations'.
 - **The model is the payload, read by type.** A record is asked for the entries of a model, such as `record.latest(AnswerPayload, competency, step)`, and returns entries typed by it. The kind stays the stored string; each model names its own.
