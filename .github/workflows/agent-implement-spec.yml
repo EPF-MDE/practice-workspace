@@ -222,7 +222,7 @@ jobs:
           fi
 
           # 3. The frontier: the lowest open position whose blockers are all
-          #    closed, where closed means merged. See ADR-0019.
+          #    closed, where closed means merged.
           jq -r '
             [ .[]
               | { number,
@@ -405,7 +405,7 @@ jobs:
       - name: Wait for an agent slot
         # At most AGENT_SLOTS agent runs talk to Claude at once, across the
         # agent workflows (.sandcastle/agent-workflows/agent-slot/slots.ts).
-        # This job waits its turn here, for up to three hours (ADR-0020).
+        # This job waits its turn here, for up to three hours (ADR-0018).
         timeout-minutes: 185
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -457,7 +457,8 @@ jobs:
           # nullglob: none means no --attach.
           shopt -s nullglob
 
-          # The issue number each position became. See ADR-0019.
+          # The issue number each position became, for the `blocked by`
+          # relations of the tickets created after it.
           declare -A issue_of
           for i in $(jq -r '.tickets | to_entries | sort_by(.value.position) | .[].key' "$queue"); do
             title=$(jq -r ".tickets[$i].title" "$queue")
@@ -661,7 +662,7 @@ jobs:
       - name: Wait for an agent slot
         # At most AGENT_SLOTS agent runs talk to Claude at once, across the
         # agent workflows (.sandcastle/agent-workflows/agent-slot/slots.ts).
-        # This job waits its turn here, for up to three hours (ADR-0020).
+        # This job waits its turn here, for up to three hours (ADR-0018).
         timeout-minutes: 185
         env:
           GITHUB_TOKEN: ${{ github.token }}

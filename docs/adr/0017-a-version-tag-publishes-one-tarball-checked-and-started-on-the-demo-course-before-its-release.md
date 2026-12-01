@@ -6,7 +6,7 @@ ADR-0001 has a Course pin a released version of the Engine, and says each tag pu
 - **The health job starts the tarball as a Course does:** it checks out only the Demo course, not the Engine, and runs the extracted `app` with `PYTHONPATH=vendor`. Anything the tarball forgets fails there, not on a Course's host.
 - **Each tag has its notes, written before it, with a "For a Course" section** listing the settings and content directives added or changed, which is what a Course reads to decide whether to move its pin. A tag without them stops at the first job, before anything is built.
 - **The only token is the workflow's own**, with `contents: write` on the release job alone. Nothing goes to a package registry, so there is nothing else to publish to and no other secret to hold.
-- **No cache is read or written.** A release is rare, and building from the lock files alone keeps a cache another workflow wrote (ADR-0019) out of what a Course runs.
+- **No cache is read or written.** A release is rare, and building from the lock files alone keeps a cache another workflow wrote (ADR-0014) out of what a Course runs.
 
 ## Considered options
 

@@ -1,6 +1,20 @@
-# Writes, on `main`, the caches the agent workflows only read (ADR-0019).
-# scripts/check-cache-keys.js refuses an agent workflow that looks one up
-# under a key this workflow does not write.
+# Writes, on `main`, the caches the agent workflows only read.
+#
+# WHY THE AGENTS CANNOT WRITE THEM
+#   GitHub gives a read-only cache token to a job started by an event that
+#   someone without write access can start, when it uses `main`'s scope. The
+#   explore and implement runs start on `issues: labeled`, so they only read
+#   `main`'s caches; the review runs write a pull request's scope, which no
+#   later run reads. No agent job may ask for `cache-mode: write` instead
+#   (ADR-0014): it would let text a stranger wrote poison what every later
+#   run on `main` restores.
+#
+# SO THIS WORKFLOW WRITES THEM
+#   On a push to `main` that changes a lock file, twice a week so that
+#   GitHub's seven-day eviction does not empty them, and on demand. It runs
+#   no agent and holds no secret. scripts/check-cache-keys.js refuses an
+#   agent workflow that looks a cache up under a key this workflow does not
+#   write: that run would stay cold, and nothing else would say so.
 name: Warm the caches
 
 on:

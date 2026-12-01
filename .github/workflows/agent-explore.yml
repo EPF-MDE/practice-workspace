@@ -52,7 +52,12 @@ name: Agent — Explore The Tickets
 #                        GitHub's own "blocked by" relation. When the last of
 #                        them closes, the unblock job puts `agent:explore`
 #                        back on it. Nobody has to come and look. Why:
-#                        docs/adr/0019-an-issue-waiting-on-another-ticket-*.
+#                        as `needs-a-human`, an issue whose blockers had
+#                        all merged still waited for a person; re-reading
+#                        every blocked issue at night would leave one
+#                        waiting up to a day. Closing a blocker is the
+#                        event that matters, and GitHub's relation shows
+#                        it on both issues.
 #     needs-a-human   →  swap it for `needs-a-human` and stop. The comment
 #                        ends with the one decision a person has to make, as
 #                        a question with its options.
@@ -286,7 +291,7 @@ jobs:
       - name: Wait for an agent slot
         # At most AGENT_SLOTS agent runs talk to Claude at once, across the
         # agent workflows (.sandcastle/agent-workflows/agent-slot/slots.ts).
-        # This job waits its turn here, for up to three hours (ADR-0020).
+        # This job waits its turn here, for up to three hours (ADR-0018).
         # An empty batch has no agent to start, and no Node set up to wait.
         if: steps.batch.outputs.numbers != '[]'
         timeout-minutes: 185

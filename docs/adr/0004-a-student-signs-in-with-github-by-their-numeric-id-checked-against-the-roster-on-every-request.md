@@ -4,3 +4,4 @@ A GitHub login can be renamed, and once freed it can be taken by someone else. T
 
 - **The Roster is `roster.csv` on the Instance's data branch**, re-read at most every five minutes, so the Instructor adds a Student by pushing to it, and removing a row signs that Student out at their next request.
 - **A renamed account still gets in**; someone who took over a login on the Roster does not. `backend/tests/test_sign_in.py` guards it.
+- **The session is rolling**: each request that finds the Student on the Roster signs the cookie again, and the session ends only after sixty days without one, read from the injected clock. A fixed lifetime counted from sign-in signed a Student out in the middle of a Course whose Reading Day fell later. Working the lifetime out from the Reading Day was rejected: every restart would shorten the sessions already signed in, and a Reading Day moved after sign-in would leave them holding the old one.

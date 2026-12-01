@@ -82,7 +82,7 @@ Each request that changes something checks, by itself, that the person sending i
 
 ### A decision lives in an ADR, not a comment
 
-Name and extract until the code needs no comment. A decision goes in an ADR in [docs/adr/](./docs/adr/), where it can be found and superseded; a comment holding one goes stale the moment someone changes the code without reading it. When a change touches a comment that records a decision, it deletes the comment, writes the ADR if the decision still stands, and names both in the pull request. Several such comments in one area mean decisions are skipping the ADR: the pull request flags that too.
+Name and extract until the code needs no comment. A comment holding a decision goes stale the moment someone changes the code without reading it. A decision goes in an ADR in [docs/adr/](./docs/adr/), where it can be found and superseded, only if it is hard to reverse, surprising without context, and the result of a real trade-off. If it fails any of the three, the behaviour is pinned by a test, the pull request says why, and a workflow's why goes in that workflow's header comment. Where an ADR on the same subject exists, extend it rather than starting another. A new ADR takes the number after the highest on the base branch. When a change touches a comment that records a decision, it deletes the comment, writes the ADR if the decision still stands and passes that test, and names both in the pull request. Several such comments in one area mean decisions are skipping the ADR: the pull request flags that too.
 
 ### A split the token check forced is in scope
 

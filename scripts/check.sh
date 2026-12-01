@@ -17,6 +17,8 @@ repository() {
   node scripts/check-workflow-triggers.js .github/workflows/*.yml
   step "Repository: caches (every agent workflow reads a key warm-caches.yml writes)"
   node scripts/check-cache-keys.js .github/workflows/*.yml
+  step "Repository: ADRs (numbers unique and contiguous, every ADR-NNNN cited exists)"
+  git ls-files -z | xargs -0 node scripts/check-adr-numbers.js
   step "Repository: Markdown (no hard-wrapped paragraph or list item)"
   git ls-files -z '*.md' | xargs -0 node scripts/check-markdown-wraps.js
   step "Repository: names (none the glossary retired)"
