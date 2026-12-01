@@ -125,10 +125,6 @@ jobs:
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked" || true
 
-          # GitHub's API fails now and then on a call that works a minute
-          # later ("GraphQL: Something went wrong while executing your
-          # query", run 46678955849). Three tries, 5 then 15 seconds apart,
-          # before the run fails as it did without them.
           with_retries() {
             for wait in 5 15 ""; do
               "$@" && return 0
