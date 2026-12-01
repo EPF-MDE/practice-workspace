@@ -86,7 +86,7 @@ function FactItem({
 export function FoundLine({ point }: { point: FoundPoint }) {
   return (
     <PointLine
-      testId={`fact-${point.point}`}
+      testId={`found-${point.point}`}
       point={point.point}
       statement={point.statement}
     >
