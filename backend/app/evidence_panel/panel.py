@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from app.closing import Scale, plain
+from app.content import Point
 from app.repository_reading import (
     ChangedFile,
     Credit,
@@ -98,8 +101,21 @@ class PanelFact(BaseModel):
     files: list[ChangedFile] = []
 
 
+class FoundPoint(BaseModel):
+    point: PointId
+    statement: str | None
+    facts: list[PanelFact]
+
+
+class NothingFound(BaseModel):
+    point: PointId
+    statement: str | None
+    to_get_there: str | None
+
+
 class ReceivedPoint(BaseModel):
     point: PointId
+    statement: str | None
     text: str
     facts: list[PanelFact]
 
@@ -114,6 +130,7 @@ def received_text(credits: list[Credit]) -> str:
 
 class NotVisible(BaseModel):
     point: PointId
+    statement: str | None
     text: str
 
 
@@ -156,14 +173,36 @@ class EvidencePanel(BaseModel):
     pull_requests_read: int
     empty: bool
     empty_text: str | None
-    facts: list[PanelFact]
-    nothing_found: list[PointId]
+    found: list[FoundPoint]
+    nothing_found: list[NothingFound]
     nothing_found_text: str | None
     received: list[ReceivedPoint]
     not_visible: list[NotVisible]
     not_judged: str | None
     declaration: Declaration | None
     help: DeclarationHelp
+
+
+class CoursePoints:
+    def __init__(
+        self, points: Sequence[Point], scale: Scale, levels: Mapping[str, str]
+    ):
+        self._points = {point.id: point for point in points}
+        self._first = scale.levels[0].id
+        self._levels = levels
+
+    def statement(self, point: PointId) -> str | None:
+        course_point = self._points.get(point)
+        return plain(course_point.statement_html) if course_point else None
+
+    def to_get_there(self, point: PointId) -> str | None:
+        course_point = self._points.get(point)
+        if course_point is None:
+            return None
+        written = course_point.to_get_there_html.get(
+            self._levels.get(point, self._first)
+        )
+        return plain(written) if written else None
 
 
 def _fact(fact: Fact) -> PanelFact:
@@ -183,7 +222,10 @@ def _fact(fact: Fact) -> PanelFact:
 
 
 def build_panel(
-    competency: str, reading: RepositoryReading, declaration: Declaration | None
+    competency: str,
+    points: CoursePoints,
+    reading: RepositoryReading,
+    declaration: Declaration | None,
 ) -> EvidencePanel:
     found = reading[competency]
     received = found.received()
@@ -202,18 +244,32 @@ def build_panel(
         empty_text=empty_text(reading.branches_read, reading.pull_requests_read)
         if reading.empty
         else None,
-        facts=[_fact(f) for f in found.facts if f.point not in received],
-        nothing_found=list(found.nothing_found),
+        found=[
+            FoundPoint(
+                point=p,
+                statement=points.statement(p),
+                facts=[_fact(f) for f in found.facts_for(p)],
+            )
+            for p in dict.fromkeys(f.point for f in found.facts)
+            if p not in received
+        ],
+        nothing_found=[
+            NothingFound(
+                point=p,
+                statement=points.statement(p),
+                to_get_there=points.to_get_there(p),
+            )
+            for p in nothing
+        ],
         nothing_found_text=(
-            f"Looked for on your Evidence Project ({looked} read), "
-            "nothing found yet: "
-            f"{', '.join(nothing)}."
+            f"Looked for on your Evidence Project ({looked} read), nothing found yet:"
             if nothing
             else None
         ),
         received=[
             ReceivedPoint(
                 point=p,
+                statement=points.statement(p),
                 text=received_text(credits),
                 facts=[_fact(f) for f in found.facts_for(p)],
             )
@@ -221,7 +277,9 @@ def build_panel(
         ],
         not_visible=[
             NotVisible(
-                point=p, text=NOT_VISIBLE_C3 if competency == "C3" else NOT_VISIBLE
+                point=p,
+                statement=points.statement(p),
+                text=NOT_VISIBLE_C3 if competency == "C3" else NOT_VISIBLE,
             )
             for p in found.not_visible
         ],
@@ -252,7 +310,7 @@ def unavailable_panel(
         pull_requests_read=0,
         empty=False,
         empty_text=None,
-        facts=[],
+        found=[],
         nothing_found=[],
         nothing_found_text=None,
         received=[],
@@ -266,7 +324,8 @@ def unavailable_panel(
 def snapshot(panel: EvidencePanel) -> dict[str, Any]:
     data = panel.model_dump(mode="json", exclude={"help"})
     if len(json.dumps(data, ensure_ascii=False)) > SNAPSHOT_MAX_CHARS:
-        for fact in data["facts"] + [f for r in data["received"] for f in r["facts"]]:
-            fact["files"] = []
+        for point in data["found"] + data["received"]:
+            for fact in point["facts"]:
+                fact["files"] = []
         data["files_dropped"] = True
     return data

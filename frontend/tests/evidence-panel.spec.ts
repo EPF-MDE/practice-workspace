@@ -40,7 +40,7 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await expect(panel.getByTestId("evidence-panel-project")).toHaveText(
     "alan/bakery"
   );
-  await expect(panel.getByTestId("fact-C1")).toHaveCount(0);
+  await expect(panel.getByTestId("found-C1")).toHaveCount(0);
   await page.goto("/competencies/C2");
   await expect(sidebar(page).getByTestId("evidence-panel-project")).toHaveText(
     "alan/bakery"
@@ -59,17 +59,16 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await expect(sidebar(page).getByTestId("evidence-panel-project")).toHaveText(
     "alan-willow/lendly"
   );
-  await expect(sidebar(page).getByTestId("fact-C1")).toContainText(
+  await expect(sidebar(page).getByTestId("found-C1")).toContainText(
     "feature/order-timeout"
   );
 });
 
 async function readThePanel(page: Page) {
   const panel = sidebar(page);
-  await expect(panel.getByTestId("fact-C1")).toContainText(
+  await expect(panel.getByTestId("found-C1")).toContainText(
     "feature/order-timeout changes 3 files"
   );
-  await expect(panel.getByTestId("fact-C1")).toContainText("→ C1");
   await expect(panel.getByTestId("evidence-panel-not-judged")).toContainText(
     "does not judge them"
   );
@@ -89,6 +88,40 @@ async function readThePanel(page: Page) {
     page.getByRole("textbox", { name: "Your question on Read the scenario" })
   ).toBeFocused();
 }
+
+test("each point on the Evidence panel gives its statement, then what was found, what to do to get there, or to show it at the Eval", async ({
+  page,
+}) => {
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const panel = sidebar(page);
+
+  const found = panel.getByTestId("found-C2.c");
+  await expect(found).toContainText(
+    "I can let a release reach production only on a signal."
+  );
+  await expect(found).toContainText("Found: The ruleset on main requires");
+
+  const twoFacts = panel.getByTestId("found-C2.d");
+  await expect(twoFacts).toHaveCount(1);
+  await expect(twoFacts.getByText("Found:")).toHaveCount(2);
+
+  await expect(panel.getByTestId("received-C2.b")).toContainText(
+    "I can make a job required before a merge."
+  );
+
+  const notFound = panel.getByTestId("nothing-found-C2.a");
+  await expect(notFound).toContainText(
+    "I can say which job stops which kind of mistake."
+  );
+  await expect(notFound).toContainText(
+    "To get there: Read your service's pipeline again."
+  );
+
+  await expect(panel.getByTestId("not-visible-C2.f")).toContainText(
+    "show it at the Eval"
+  );
+});
 
 async function checkAccess(evidence: Locator) {
   await expect(evidence.getByTestId("notice")).toContainText(
@@ -194,5 +227,5 @@ test("a point the Student only received from a Fallback Branch shows as received
   await expect(
     panel.getByTestId("received-C2.b").getByTestId("fact-C2.b")
   ).toBeVisible();
-  await expect(panel.getByTestId("fact-C2.b")).toHaveCount(1);
+  await expect(panel.getByTestId("found-C2.b")).toHaveCount(0);
 });

@@ -18,8 +18,11 @@ from .models import (
     DeclarationIn,
     ProjectIn,
 )
+from .review import _course_points
 from .steps import (
+    _page,
     _refuse_after_the_reading_day,
+    _scale,
     _store,
     _upstream,
 )
@@ -45,9 +48,11 @@ def _read_panel(
     request: Request, student: Student, competency: str, refresh: bool
 ) -> EvidencePanel:
     c = _competency(request, competency, student)
-    declared = _store(request).record(student).declaration()
+    record = _store(request).record(student)
+    declared = record.declaration()
     return evidence_panel.read_panel(
         c,
+        _course_points(_page(request, c, student), record, _scale(request)),
         request.app.state.repository_reading,
         student,
         _upstream(request, student),
