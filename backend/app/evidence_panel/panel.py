@@ -189,14 +189,14 @@ class CoursePoints:
         self._scale = scale
 
     def statement(self, point: PointId) -> str | None:
-        found = self._points.get(point)
-        return plain(found.statement_html) if found else None
+        course_point = self._points.get(point)
+        return plain(course_point.statement_html) if course_point else None
 
     def to_get_there(self, point: PointId) -> str | None:
-        found = self._points.get(point)
-        if found is None:
+        course_point = self._points.get(point)
+        if course_point is None:
             return None
-        written = found.to_get_there_html
+        written = course_point.to_get_there_html
         level = self._scale.highest_below_top(written)
         return plain(written[level]) if level else None
 
