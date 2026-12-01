@@ -336,7 +336,7 @@ jobs:
       - name: Wait for an agent slot
         # At most AGENT_SLOTS agent runs talk to Claude at once, across the
         # agent workflows (.sandcastle/agent-workflows/agent-slot/slots.ts).
-        # This job waits its turn here, for up to three hours (ADR-0020).
+        # This job waits its turn here, for up to three hours (ADR-0018).
         if: >-
           steps.script.outputs.outcome == 'conflicts' ||
           steps.check.outcome == 'failure'
