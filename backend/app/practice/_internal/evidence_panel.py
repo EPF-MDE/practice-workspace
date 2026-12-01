@@ -48,10 +48,11 @@ def _read_panel(
     request: Request, student: Student, competency: str, refresh: bool
 ) -> EvidencePanel:
     c = _competency(request, competency, student)
-    declared = _store(request).record(student).declaration()
+    record = _store(request).record(student)
+    declared = record.declaration()
     return evidence_panel.read_panel(
         c,
-        _course_points(_page(request, c, student), _scale(request)),
+        _course_points(_page(request, c, student), record, _scale(request)),
         request.app.state.repository_reading,
         student,
         _upstream(request, student),

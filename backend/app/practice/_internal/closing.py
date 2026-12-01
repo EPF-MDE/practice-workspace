@@ -144,7 +144,7 @@ def close_competency(
         current = StoredDeclaration.from_payload(changed, _now(request))
     panel = evidence_panel.read_panel(
         competency,
-        _course_points(page, _scale(request)),
+        _course_points(page, record, _scale(request)),
         request.app.state.repository_reading,
         student,
         _upstream(request, student),

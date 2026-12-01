@@ -151,7 +151,7 @@ def test_a_point_the_repository_cannot_show_gives_its_statement_and_says_to_show
     assert all("show your PostHog at the Eval" in n["text"] for n in c3["not_visible"])
 
 
-def test_a_point_not_found_yet_gives_its_statement_and_its_to_get_there(
+def test_a_point_not_found_yet_gives_its_statement_and_the_first_to_get_there(
     panel_client: TestClient,
     repositories: OfflineRepositoryReading,
     student: OnTheRoster,
@@ -168,34 +168,45 @@ def test_a_point_not_found_yet_gives_its_statement_and_its_to_get_there(
         {
             "point": "C2.a",
             "statement": "JOB-STATEMENT: which job stops which mistake.",
-            "to_get_there": "JOB-REDO: turn your own pipeline red.",
+            "to_get_there": "JOB-NOT-YET: read the pipeline.",
         },
         {"point": "C2.d", "statement": None, "to_get_there": None},
         {"point": "C2.e", "statement": None, "to_get_there": None},
     ]
 
 
-def test_a_point_without_a_to_get_there_just_below_the_top_takes_the_highest_it_has(
+def nothing_found_but(point: PointId, student: OnTheRoster) -> RepositoryReading:
+    found = reading(student)
+    c2 = found.competencies["C2"]
+    found.competencies["C2"] = CompetencyReading("C2", [], [point], c2.not_visible)
+    return found
+
+
+@pytest.mark.parametrize(
+    ("point", "level", "to_get_there"),
+    [
+        ("C2.a", "redo", "JOB-REDO: turn your own pipeline red."),
+        ("C2.b", "understand", "REQUIRED-UNDERSTAND: find which jobs are required."),
+        ("C2.b", "redo", None),
+    ],
+)
+def test_a_point_not_found_yet_gives_the_to_get_there_of_the_level_the_student_gave(
     panel_client: TestClient,
     repositories: OfflineRepositoryReading,
     student: OnTheRoster,
+    point: str,
+    level: str,
+    to_get_there: str | None,
 ) -> None:
-    found = reading(student)
-    c2 = found.competencies["C2"]
-    found.competencies["C2"] = CompetencyReading(
-        "C2", [], [PointId.C2_B], c2.not_visible
-    )
-    repositories.put(found)
+    repositories.put(nothing_found_but(PointId(point), student))
+    panel_client.post(
+        "/api/competencies/C2/self-assessment",
+        json={"levels": {point: {"level": level, "link": None}}},
+    ).raise_for_status()
 
-    c2_panel = panel_client.get("/api/competencies/C2/evidence-panel").json()
+    c2 = panel_client.get("/api/competencies/C2/evidence-panel").json()
 
-    assert c2_panel["nothing_found"] == [
-        {
-            "point": "C2.b",
-            "statement": "REQUIRED-STATEMENT: a job required before a merge.",
-            "to_get_there": "REQUIRED-UNDERSTAND: find which jobs are required.",
-        }
-    ]
+    assert [n["to_get_there"] for n in c2["nothing_found"]] == [to_get_there]
 
 
 def test_a_fact_and_a_received_point_give_the_statement_of_the_point(

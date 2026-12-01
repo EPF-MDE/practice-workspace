@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -55,9 +54,6 @@ class Scale:
 
     def just_below_top(self, level: str) -> bool:
         return len(self.levels) > 1 and self.levels[-2].id == level
-
-    def highest_below_top(self, written: Mapping[str, str]) -> str | None:
-        return next((lv for lv in reversed(self.below_top) if written.get(lv)), None)
 
 
 class Refused(Exception):

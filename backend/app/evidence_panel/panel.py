@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any, Literal
 
@@ -184,9 +184,12 @@ class EvidencePanel(BaseModel):
 
 
 class CoursePoints:
-    def __init__(self, points: Sequence[Point], scale: Scale):
+    def __init__(
+        self, points: Sequence[Point], scale: Scale, levels: Mapping[str, str]
+    ):
         self._points = {point.id: point for point in points}
-        self._scale = scale
+        self._first = scale.levels[0].id
+        self._levels = levels
 
     def statement(self, point: PointId) -> str | None:
         course_point = self._points.get(point)
@@ -196,9 +199,10 @@ class CoursePoints:
         course_point = self._points.get(point)
         if course_point is None:
             return None
-        written = course_point.to_get_there_html
-        level = self._scale.highest_below_top(written)
-        return plain(written[level]) if level else None
+        written = course_point.to_get_there_html.get(
+            self._levels.get(point, self._first)
+        )
+        return plain(written) if written else None
 
 
 def _fact(fact: Fact) -> PanelFact:

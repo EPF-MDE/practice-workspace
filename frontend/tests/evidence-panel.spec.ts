@@ -115,7 +115,7 @@ test("each point on the Evidence panel gives its statement, then what was found,
     "I can say which job stops which kind of mistake."
   );
   await expect(notFound).toContainText(
-    "To get there: Turn your own pipeline red on purpose."
+    "To get there: Read your service's pipeline again."
   );
 
   await expect(panel.getByTestId("not-visible-C2.f")).toContainText(
