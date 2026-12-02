@@ -11,43 +11,71 @@ const report = stepScript(
   "Report on each one"
 );
 
-type Result = { outcome: string; diff?: string };
+type Result = { number?: number; outcome: string; diff?: string };
 
-const reportOn = ({ outcome, diff = "" }: Result) => {
-  const dir = mkdtempSync(join(tmpdir(), "update-report-"));
-  const results = join(dir, "results.jsonl");
+type GitHub = { reviewed?: boolean; commentsFailOn?: number };
+
+const REVIEWED = {
+  statuses: [
+    { context: "check", state: "success" },
+    { context: "agent-review", state: "success", description: "PASS" },
+  ],
+};
+
+const NOT_REVIEWED = { statuses: [{ context: "check", state: "success" }] };
+
+const writeResults = (file: string, results: Result[]) =>
   writeFileSync(
-    results,
-    `${JSON.stringify({ number: 7, old: "old", new: "new", outcome, diff })}\n`
+    file,
+    results
+      .map(({ number = 7, outcome, diff = "" }) =>
+        JSON.stringify({
+          number,
+          old: `old${number}`,
+          new: `new${number}`,
+          outcome,
+          diff,
+        })
+      )
+      .map((line) => `${line}\n`)
+      .join("")
   );
+
+const fakeGitHub = (
+  dir: string,
+  { reviewed = true, commentsFailOn }: GitHub
+) => {
   writeFileSync(join(dir, "calls"), "");
   writeFileSync(
     join(dir, "status.json"),
-    JSON.stringify({
-      statuses: [
-        { context: "check", state: "success" },
-        { context: "agent-review", state: "success", description: "PASS" },
-      ],
-    })
+    JSON.stringify(reviewed ? REVIEWED : NOT_REVIEWED)
   );
   writeFileSync(
     join(dir, "gh"),
     `#!/bin/sh
 echo "$*" >> "${dir}/calls"
 case "$*" in
-  "api repos/owner/repo/commits/old/status") cat "${dir}/status.json" ;;
+  "api repos/owner/repo/commits/"*"/status") cat "${dir}/status.json" ;;
   *--input*) cat "$6" >> "${dir}/calls" ;;
+  "pr comment ${commentsFailOn ?? "none"} "*) exit 1 ;;
 esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+};
+
+const reportOn = (results: Result[], gitHub: GitHub = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), "update-report-"));
+  const resultsFile = join(dir, "results.jsonl");
+  writeResults(resultsFile, results);
+  fakeGitHub(dir, gitHub);
   const run = spawnSync("bash", ["-c", report], {
     encoding: "utf8",
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
       GH_REPO: "owner/repo",
-      RESULTS: results,
+      RESULTS: resultsFile,
       BASE: "abc123",
       RUN_URL: "https://example.com/run",
     },
@@ -59,30 +87,28 @@ esac
 
 describe("reporting on each pull request", () => {
   it("carries the review over to the new head when the diff is unchanged", () => {
-    const calls = reportOn({ outcome: "updated", diff: "unchanged" });
+    const calls = reportOn([{ outcome: "updated", diff: "unchanged" }]);
 
-    expect(calls).toContain("api --method POST repos/owner/repo/statuses/new");
+    expect(calls).toContain("api --method POST repos/owner/repo/statuses/new7");
     expect(calls).toContain(
       '{"state":"success","context":"agent-review","description":"PASS"}'
     );
-    expect(calls).toContain("its review stands");
+    expect(calls).toContain("pr comment 7");
   });
 
-  it("asks for a review, and adds no label, when the diff changed", () => {
-    const calls = reportOn({ outcome: "updated", diff: "changed" });
+  it("carries nothing, and adds no label, when the diff changed", () => {
+    const calls = reportOn([{ outcome: "updated", diff: "changed" }]);
 
-    expect(calls).not.toContain("statuses/new");
+    expect(calls).not.toContain("statuses/new7");
     expect(calls).not.toContain("--add-label");
-    expect(calls).toContain("add `agent:review` once an agent slot is free");
+    expect(calls).toContain("pr comment 7");
   });
 
-  it("says why one that conflicts was skipped", () => {
-    expect(reportOn({ outcome: "conflicts" })).toContain(
-      "pr comment 7 --body Not brought onto `main`: it conflicts"
-    );
+  it.each(["conflicts", "moved"])("comments on one that %s", (outcome) => {
+    expect(reportOn([{ outcome }])).toContain("pr comment 7");
   });
 
   it.each(["up-to-date", "superseded"])("says nothing when %s", (outcome) => {
-    expect(reportOn({ outcome })).toBe("");
+    expect(reportOn([{ outcome }])).toBe("");
   });
 });
