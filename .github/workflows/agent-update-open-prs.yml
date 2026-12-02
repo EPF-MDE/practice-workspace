@@ -3,13 +3,16 @@ name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 # A fix to the factory reaches an open pull request only once that pull
 # request is on top of `main`: the review checks out the pull request's head
 # and runs `.sandcastle/agent-workflows/review/review.ts` from it, with the
-# code-review skill from `.claude/skills/`. On 1 December #129 fixed the
+# code-review skill from `.claude/skills/` and the rules it checks,
+# `CODING_STANDARDS.md` and `GLOSSARY.md`. On 1 December #129 fixed the
 # review (#128), and #116's next review still ran the old code (#133).
 #
 # WHAT TRIGGERS IT
-#   A push to `main` that touches `.sandcastle/` or `.claude/skills/`. The
-#   merge queue merges through a push to `main` too; `merge_group` would be
-#   too early, before the queue has merged anything. Or by hand:
+#   A push to `main` that touches `.sandcastle/`, `.claude/skills/`,
+#   `CODING_STANDARDS.md` or `GLOSSARY.md` (the review reads all four from
+#   the head, agent-review.yml:191; Xavier, 2 December, #133). The merge
+#   queue merges through a push to `main` too; `merge_group` would be too
+#   early, before the queue has merged anything. Or by hand:
 #     gh workflow run agent-update-open-prs.yml
 #   The workflow files are not in the paths: a `pull_request` run takes its
 #   workflow from the pull request merged with its base, so a change to one
@@ -18,7 +21,8 @@ name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 # WHICH PULL REQUESTS
 #   The factory's: a branch of this repository starting `agent/`, onto
 #   `main`. A person's branch is left alone: rewriting it would break their
-#   checkout. Left out as well, each to whoever holds it:
+#   checkout (Xavier, 2 December, #133). Left out as well, each to whoever
+#   holds it:
 #     `agent:in-progress` — an agent is working on it;
 #     `agent:review`      — a review waits for its slot, and would push its
 #                           fixes onto the head it was labelled on;
@@ -47,6 +51,8 @@ on:
     paths:
       - ".sandcastle/**"
       - ".claude/skills/**"
+      - "CODING_STANDARDS.md"
+      - "GLOSSARY.md"
   workflow_dispatch:
 
 permissions:
