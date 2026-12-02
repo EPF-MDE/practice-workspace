@@ -21,6 +21,10 @@ name: Agent — Implement A Ticket
 #   is there to reject the push and no run's work is lost. Two runs on one
 #   ticket means two pull requests; close the one you do not want.
 #
+#   Putting `agent:in-progress` on is tried three times, 5 then 15 seconds
+#   apart, before the run fails: GitHub's API now and then fails a call that
+#   works a moment later, and a run that failed there had built nothing yet.
+#
 #   The agent itself is a Sandcastle script:
 #   .sandcastle/agent-workflows/implement/implement.ts, with its prompt next
 #   to it in prompt.md.
