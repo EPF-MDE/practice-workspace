@@ -175,5 +175,6 @@ jobs:
                 body="Not brought onto \`main\`: its branch moved during [this run](${RUN_URL}), and nothing is pushed over someone's work. \`gh workflow run agent-update-open-prs.yml\` tries again." ;;
               *) continue ;;
             esac
-            gh pr comment "$number" --body "$body" < /dev/null
+            gh pr comment "$number" --body "$body" < /dev/null \
+              || echo "::warning::#$number could not be told: $body"
           done 3< "$RESULTS"

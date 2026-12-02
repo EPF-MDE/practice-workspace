@@ -111,4 +111,16 @@ describe("reporting on each pull request", () => {
   it.each(["up-to-date", "superseded"])("says nothing when %s", (outcome) => {
     expect(reportOn([{ outcome }])).toBe("");
   });
+
+  it("carries the next one's review over when a comment fails", () => {
+    const calls = reportOn(
+      [
+        { number: 7, outcome: "updated", diff: "changed" },
+        { number: 8, outcome: "updated", diff: "unchanged" },
+      ],
+      { commentsFailOn: 7 }
+    );
+
+    expect(calls).toContain("api --method POST repos/owner/repo/statuses/new8");
+  });
 });
