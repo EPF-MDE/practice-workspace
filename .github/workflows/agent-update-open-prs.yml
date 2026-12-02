@@ -1,50 +1,5 @@
 name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 
-# A fix to the factory reaches an open pull request only once that pull
-# request is on top of `main`: the review checks out the pull request's head
-# and runs `.sandcastle/agent-workflows/review/review.ts` from it, with the
-# code-review skill from `.claude/skills/` and the rules it checks,
-# `CODING_STANDARDS.md` and `GLOSSARY.md`. On 1 December #129 fixed the
-# review (#128), and #116's next review still ran the old code (#133).
-#
-# WHAT TRIGGERS IT
-#   A push to `main` that touches `.sandcastle/`, `.claude/skills/`,
-#   `CODING_STANDARDS.md` or `GLOSSARY.md` (the review reads all four from
-#   the head, agent-review.yml:191; Xavier, 2 December, #133). The merge
-#   queue merges through a push to `main` too; `merge_group` would be too
-#   early, before the queue has merged anything. Or by hand:
-#     gh workflow run agent-update-open-prs.yml
-#   The workflow files are not in the paths: a `pull_request` run takes its
-#   workflow from the pull request merged with its base, so a change to one
-#   reaches every open pull request already.
-#
-# WHICH PULL REQUESTS
-#   The factory's: a branch of this repository starting `agent/`, onto
-#   `main`. A person's branch is left alone: rewriting it would break their
-#   checkout (Xavier, 2 December, #133). Left out as well, each to whoever
-#   holds it:
-#     `agent:in-progress` — an agent is working on it;
-#     `agent:review`      — a review waits for its slot, and would push its
-#                           fixes onto the head it was labelled on;
-#     `agent:rebase`      — agent-rebase.yml takes it;
-#     in the merge queue  — it passed; a push would take it out.
-#
-# NO AGENT, AND IT STARTS NONE
-#   A script rebases each one, and pushes with `--force-with-lease` against
-#   the head it read, through FACTORY_PAT so that `check` runs on the new
-#   head. That push starts `check` only: agent-review.yml answers a label,
-#   never a push. This workflow adds no label either, so it costs no agent
-#   run, whatever the number of pull requests.
-#   The review stands, as in agent-rebase.yml, when `git patch-id` says the
-#   pull request's own diff is unchanged: its `agent-review` status goes on
-#   the new head. When the diff changed, a comment asks for `agent:review`.
-#   A pull request that conflicts is skipped, with a comment: agent-rebase.yml
-#   takes it on the same push to `main`, and is not called from here.
-#
-# WHAT IT NEEDS
-#   secrets.FACTORY_PAT — Contents: write to push, Pull requests: write to
-#     comment, Commit statuses: write to carry the review over.
-
 on:
   push:
     branches: [main]
