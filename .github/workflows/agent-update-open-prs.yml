@@ -161,12 +161,13 @@ jobs:
                     | select(.state == "success" or .state == "failure")
                     | {state, context, description, target_url}
                     | with_entries(select(.value != null))' <<< "$statuses" > /tmp/status.json
-                if [ -s /tmp/status.json ]; then
-                  gh api --method POST "repos/$GH_REPO/statuses/$new" \
-                    --input /tmp/status.json < /dev/null > /dev/null \
-                    || echo "::warning::The agent-review status of $old could not go on $new."
-                fi
-                body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. Its own diff is unchanged, so its review stands. [Logs](${RUN_URL})." ;;
+                if [ -s /tmp/status.json ] && gh api --method POST "repos/$GH_REPO/statuses/$new" \
+                    --input /tmp/status.json < /dev/null > /dev/null; then
+                  body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. Its own diff is unchanged, so its review stands. [Logs](${RUN_URL})."
+                else
+                  echo "::warning::No agent-review status of $old went on $new."
+                  body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. Its own diff is unchanged, but its review could not be carried over: add \`agent:review\` once an agent slot is free. [Logs](${RUN_URL})."
+                fi ;;
               "updated changed")
                 body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. \`main\` changed lines in or beside its diff, so its review no longer stands: add \`agent:review\` once an agent slot is free. [Logs](${RUN_URL})." ;;
               "conflicts "*)

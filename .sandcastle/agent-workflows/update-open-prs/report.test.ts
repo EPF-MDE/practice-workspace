@@ -96,6 +96,15 @@ describe("reporting on each pull request", () => {
     expect(calls).toContain("pr comment 7");
   });
 
+  it("carries nothing, and still comments, when the old head had no review", () => {
+    const calls = reportOn([{ outcome: "updated", diff: "unchanged" }], {
+      reviewed: false,
+    });
+
+    expect(calls).not.toContain("statuses/new7");
+    expect(calls).toContain("pr comment 7");
+  });
+
   it("carries nothing, and adds no label, when the diff changed", () => {
     const calls = reportOn([{ outcome: "updated", diff: "changed" }]);
 
