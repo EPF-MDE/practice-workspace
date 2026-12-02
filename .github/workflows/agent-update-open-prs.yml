@@ -116,7 +116,7 @@ jobs:
               continue
             fi
             if ! git -c core.hooksPath=/dev/null rebase -q "$base" > /dev/null 2>&1; then
-              git rebase --abort
+              git rebase --abort 2> /dev/null || true
               result conflicts
               continue
             fi
