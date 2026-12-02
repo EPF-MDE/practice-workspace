@@ -174,4 +174,17 @@ describe("a factory pull request already on main", { timeout: 20_000 }, () => {
 
     expect(result).toMatchObject({ outcome: "up-to-date" });
   });
+
+  it("pushes nothing for one whose diff main already has", () => {
+    const { result, pushed } = update({
+      onTheBranch: [["feature.txt", "the feature"]],
+      onMainSince: [
+        ["other.txt", "the factory fix"],
+        ["feature.txt", "the feature"],
+      ],
+    });
+
+    expect(result).toMatchObject({ outcome: "superseded" });
+    expect(pushed).toBe(result.old);
+  });
 });
