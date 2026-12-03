@@ -20,6 +20,13 @@ type Step = {
   files?: Record<string, string>;
 };
 
+const applyThePlan = (call: string, files: Record<string, string>): Step => ({
+  job: "apply",
+  name: "Apply the plan",
+  call,
+  files,
+});
+
 const steps: Step[] = [
   {
     job: "explore",
@@ -34,36 +41,26 @@ const steps: Step[] = [
       "pr list": "[]",
     },
   },
-  {
-    job: "apply",
-    name: "Apply the plan",
-    call: "issue edit 7 --remove-label agent:in-progress",
-    files: plan({ tag: "easy-call", duplicate_of: 3 }),
-  },
-  {
-    job: "apply",
-    name: "Apply the plan",
-    call: "issue edit 7 --remove-label agent:in-progress --add-label agent:implement",
-    files: plan({ tag: "easy-call" }),
-  },
-  {
-    job: "apply",
-    name: "Apply the plan",
-    call: "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket",
-    files: plan({ tag: "blocked", blocked_by: [] }),
-  },
-  {
-    job: "apply",
-    name: "Apply the plan",
-    call: "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore",
-    files: plan({ tag: "blocked", blocked_by: [] }),
-  },
-  {
-    job: "apply",
-    name: "Apply the plan",
-    call: "issue edit 7 --remove-label agent:in-progress --add-label needs-a-human",
-    files: plan({ tag: "needs-a-human" }),
-  },
+  applyThePlan(
+    "issue edit 7 --remove-label agent:in-progress",
+    plan({ tag: "easy-call", duplicate_of: 3 })
+  ),
+  applyThePlan(
+    "issue edit 7 --remove-label agent:in-progress --add-label agent:implement",
+    plan({ tag: "easy-call" })
+  ),
+  applyThePlan(
+    "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket",
+    plan({ tag: "blocked", blocked_by: [] })
+  ),
+  applyThePlan(
+    "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore",
+    plan({ tag: "blocked", blocked_by: [] })
+  ),
+  applyThePlan(
+    "issue edit 7 --remove-label agent:in-progress --add-label needs-a-human",
+    plan({ tag: "needs-a-human" })
+  ),
   {
     job: "unblock",
     name: "Send the issues it blocked back to explore",
