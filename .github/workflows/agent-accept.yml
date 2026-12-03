@@ -1,0 +1,133 @@
+name: Agent — Accept The Review's Findings
+
+# A review that passes both axes but leaves a finding for a person sets
+# `agent-review` to failure, and until now only a full review run could turn
+# it green: on #132 a person answered the one thread, and the pull request
+# still had to wait for a second agent run to read a diff it had passed.
+# This workflow runs no agent. It turns that one failure into a success once
+# a person with write access has accepted the findings.
+#
+# WHAT TRIGGERS IT
+#   Someone puts the `agent:accept` label on a pull request. It comes off
+#   again however the run ends, so adding it again is how you retry. The
+#   workflow posts `agent-review=success` on the pull request's head only if
+#   all of these hold, and otherwise posts no status and one comment naming
+#   the first that did not:
+#     1. whoever added the label has write, maintain or admin on the repo;
+#     2. the latest `agent-review` status on the head is the review's
+#        "Both axes pass, and the review left findings for a person" failure
+#        (review/status.ts), so no push came after the review, and the
+#        review failed for nothing else: not an axis, not a broken run, not
+#        `npm run check`;
+#     3. that status was posted by someone with write access, not by a
+#        workflow's GITHUB_TOKEN;
+#     4. every review thread on the pull request is resolved.
+#
+# WHO MAY ADD THE LABEL, AND WHY THE WORKFLOW CHECKS IT ITSELF
+#   The label stands in for a passing review, and `agent-review` is a
+#   required check: the only thing between the pull request and the merge
+#   queue. GitHub lets the triage role add labels, so a label appearing
+#   proves nothing. Only a person with write access or above may accept,
+#   and the workflow asks GitHub for the sender's permission on every run.
+#
+# WHY `pull_request_target`, AND WHY NO CODE OF THE PULL REQUEST RUNS HERE
+#   `pull_request_target` runs the workflow as it is on the base branch, so
+#   a pull request cannot rewrite the checks that let it through, and it
+#   also answers a label on a pull request that conflicts. It runs with a
+#   token that can post a merge gate on any commit, so code of the pull
+#   request running next to it could pass anything. So this workflow checks
+#   out nothing, uses no action, calls no `git`, runs nothing but `gh` and
+#   `jq`, reads only the pull request's number and the sender's login, and
+#   skips a fork's pull request: ADR-0014's rules, which
+#   `scripts/check-workflow-triggers.js` enforces.
+#
+# WHAT IT NEEDS
+#   The GITHUB_TOKEN only, no secret: Commit statuses: write for the status,
+#   Pull requests: write for the comment and the label, as
+#   `queue-only-agent-review` in agent-review.yml posts `agent-review` too.
+#   No agent runs, so it takes no agent slot (ADR-0018).
+#   The `agent:accept` label. A fresh clone of this repository does not have
+#   it. Create it once:
+#     gh label create "agent:accept" --color 0E8A16 \
+#       --description "A person with write access accepts the review's findings"
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  accept:
+    if: >-
+      github.event.label.name == 'agent:accept' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+      pull-requests: write
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      SENDER: ${{ github.event.sender.login }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Accept the findings
+        run: |
+          set -euo pipefail
+          findings_left="Both axes pass, and the review left findings for a person: resolve the threads, then add agent:accept."
+          gh pr edit "$PR_NUMBER" --remove-label "agent:accept" || true
+          refuse() {
+            gh pr comment "$PR_NUMBER" --body "\`agent:accept\` left \`agent-review\` as it was: $1"
+            exit 0
+          }
+          writes() {
+            local permission
+            permission=$(gh api "repos/$GH_REPO/collaborators/$1/permission" 2>/dev/null | jq -r .permission) \
+              || permission=none
+            case "$permission" in admin | maintain | write) return 0 ;; *) return 1 ;; esac
+          }
+
+          writes "$SENDER" \
+            || refuse "$SENDER does not have write access, and only a person with write access may accept the review's findings."
+
+          head=$(gh pr view "$PR_NUMBER" --json headRefOid | jq -r .headRefOid)
+          latest=$(gh api --paginate "repos/$GH_REPO/commits/$head/statuses?per_page=100" \
+            | jq -c '.[] | select(.context == "agent-review")')
+          latest=${latest%%$'\n'*}
+          [ -n "$latest" ] \
+            || refuse "the head \`${head:0:7}\` has no \`agent-review\` status: a push came after the review. Add \`agent:review\` to review it."
+          state=$(jq -r .state <<<"$latest")
+          description=$(jq -r .description <<<"$latest")
+          creator=$(jq -r '.creator.login // ""' <<<"$latest")
+          [ "$state" = failure ] && [ "$description" = "$findings_left" ] \
+            || refuse "the latest \`agent-review\` on \`${head:0:7}\` is not a review that passed both axes and left findings for a person. It is $state: $description"
+          writes "$creator" \
+            || refuse "the latest \`agent-review\` on \`${head:0:7}\` was not posted by someone with write access."
+
+          query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+            repository(owner: $owner, name: $name) {
+              pullRequest(number: $number) {
+                reviewThreads(first: 100, after: $endCursor) {
+                  nodes { isResolved }
+                  pageInfo { hasNextPage endCursor }
+                }
+              }
+            }
+          }'
+          unresolved=$(gh api graphql --paginate -f query="$query" \
+            -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -F number="$PR_NUMBER" \
+            | jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)' \
+            | jq -s length)
+          [ "$unresolved" -eq 0 ] \
+            || refuse "$unresolved review thread(s) on this pull request are not resolved. Resolve them, then add \`agent:accept\` again."
+
+          gh api --method POST "repos/$GH_REPO/statuses/$head" \
+            -f state=success -f context=agent-review \
+            -f description="Both axes passed, and $SENDER accepted the findings the review left for a person." \
+            -f target_url="$RUN_URL" --silent
+          echo "agent-review is success on $head: $SENDER accepted the findings."

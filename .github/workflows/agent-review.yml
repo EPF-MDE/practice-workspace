@@ -60,6 +60,10 @@ name: Agent — Review A Pull Request
 #   after them, failure otherwise. With `agent-review` a required check, a
 #   head no review has read never merges: a new push has no `agent-review`
 #   status yet.
+#   When both axes pass and the only cause of the failure is findings left
+#   for a person, the status says so in a description of its own, and a
+#   person with write access who accepts them turns it green with the
+#   `agent:accept` label, without another review run (agent-accept.yml).
 #
 # HOW A PULL REQUEST MERGES: THROUGH THE MERGE QUEUE (#110)
 #   `gh pr merge <n> --auto` once the Instructor has read it. GitHub puts it
@@ -456,7 +460,9 @@ jobs:
             echo ""
             echo "Reviewed by the review workflow — [logs](${RUN_URL}). This run"
             echo "saw the diff, the standards, the ticket and the earlier review"
-            echo "threads, and nothing else."
+            echo "threads, and nothing else. If both axes pass and it left"
+            echo "findings for a person, resolve their threads, then add"
+            echo "\`agent:accept\` to accept them."
           } >> /tmp/review-verdict.md
           # Uploads the agent's screenshots and swaps each /tmp/evidence path
           # in the body for its URL. nullglob: none means no --attach.

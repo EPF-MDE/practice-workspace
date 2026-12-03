@@ -6,6 +6,9 @@ export type ReviewStatus = {
 const passes = (verdict: string, axis: string): boolean =>
   new RegExp(`^## ${axis}: PASS\\s*$`, "m").test(verdict);
 
+const findings = (count: number): string =>
+  `${count} finding${count === 1 ? "" : "s"}`;
+
 export const reviewStatus = (
   verdict: string | undefined,
   findingsLeft: number
@@ -13,16 +16,20 @@ export const reviewStatus = (
   if (verdict === undefined) {
     return { state: "failure", description: "The review produced no verdict." };
   }
-  if (findingsLeft > 0) {
-    return {
-      state: "failure",
-      description: `The review left ${findingsLeft} finding${findingsLeft === 1 ? "" : "s"} for a person.`,
-    };
-  }
   if (!passes(verdict, "Standards") || !passes(verdict, "Spec")) {
     return {
       state: "failure",
-      description: "The verdict requests changes.",
+      description:
+        findingsLeft > 0
+          ? `The verdict requests changes, and the review left ${findings(findingsLeft)} for a person.`
+          : "The verdict requests changes.",
+    };
+  }
+  if (findingsLeft > 0) {
+    return {
+      state: "failure",
+      description:
+        "Both axes pass, and the review left findings for a person: resolve the threads, then add agent:accept.",
     };
   }
   return {

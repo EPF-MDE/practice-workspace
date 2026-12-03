@@ -19,10 +19,31 @@ describe("reviewStatus", () => {
   });
 
   it("fails a passing verdict that still left a finding", () => {
-    expect(reviewStatus(verdict("PASS", "PASS"), 2)).toEqual({
-      state: "failure",
-      description: "The review left 2 findings for a person.",
-    });
+    expect(reviewStatus(verdict("PASS", "PASS"), 2).state).toBe("failure");
+  });
+
+  it("tells findings left on a passing verdict from findings left on a failing one", () => {
+    const passing = reviewStatus(verdict("PASS", "PASS"), 1).description;
+
+    expect(reviewStatus(verdict("PASS", "PASS"), 3).description).toBe(passing);
+    expect(
+      reviewStatus(verdict("PASS", "CHANGES REQUESTED"), 1).description
+    ).not.toBe(passing);
+    expect(
+      reviewStatus(verdict("CHANGES REQUESTED", "PASS"), 1).description
+    ).not.toBe(passing);
+  });
+
+  it("writes every description within the 140 characters GitHub keeps", () => {
+    const descriptions = [0, 1, 99].flatMap((left) => [
+      reviewStatus(undefined, left).description,
+      reviewStatus(verdict("PASS", "PASS"), left).description,
+      reviewStatus(verdict("CHANGES REQUESTED", "PASS"), left).description,
+    ]);
+
+    for (const description of descriptions) {
+      expect(description.length).toBeLessThanOrEqual(140);
+    }
   });
 
   it("fails a run with no verdict", () => {
