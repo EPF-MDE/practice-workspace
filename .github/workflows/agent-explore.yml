@@ -78,6 +78,14 @@ name: Agent — Explore The Tickets
 #   A Sandcastle script: .sandcastle/agent-workflows/explore/explore.ts, with
 #   its prompt next to it in prompt.md.
 #
+# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
+#   GitHub's API now and then fails a call that works a moment later. Each
+#   label call that would fail the run is tried three times, 5 then 15
+#   seconds apart, before it does. `with_retries` is one line, copied into
+#   each step that labels, as in agent-implement.yml: sharing it means
+#   reading a script from the checkout, and the apply and unblock jobs, which
+#   do most of the labelling, check nothing out.
+#
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
 #   secrets.POSTHOG_API_KEY — the project token of the factory's own PostHog
@@ -198,6 +206,8 @@ jobs:
             gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
           fi
+          # As in agent-implement.yml. The header says why.
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           for n in $(jq -r '.[]' <<< "$numbers"); do
             gh issue edit "$n" --remove-label "agent:explore" || true
             gh issue edit "$n" --remove-label "agent:blocked" || true
@@ -205,7 +215,7 @@ jobs:
             # label would send it back here when an old blocker closes, even
             # once it is being implemented.
             gh issue edit "$n" --remove-label "agent:blocked-by-ticket" || true
-            gh issue edit "$n" --add-label "agent:in-progress"
+            with_retries gh issue edit "$n" --add-label "agent:in-progress"
           done
 
       - name: Setup Node.js 24
@@ -454,6 +464,9 @@ jobs:
           gh label create "agent:blocked-by-ticket" --color C5DEF5 \
             --description "Waits on the issues GitHub lists as blocking it, and goes back to explore when they close" || true
 
+          # As in agent-implement.yml. The header says why.
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+
           # nullglob: an issue with no screenshots gets no --attach.
           shopt -s nullglob
 
@@ -490,11 +503,11 @@ jobs:
             # The branch. Every path takes `agent:in-progress` off: this
             # issue is done, and the finish job leaves it alone.
             if [ -n "$dup" ]; then
-              gh issue edit "$n" --remove-label "agent:in-progress"
+              with_retries gh issue edit "$n" --remove-label "agent:in-progress"
               gh api --method PATCH "repos/$GH_REPO/issues/$n" \
                 -f state=closed -f state_reason=duplicate --silent
             elif [ "$tag" = "easy-call" ]; then
-              gh issue edit "$n" \
+              with_retries gh issue edit "$n" \
                 --remove-label "agent:in-progress" --add-label "agent:implement"
             elif [ "$tag" = "blocked" ]; then
               # GitHub's own "blocked by" relation, which takes the blocker's
@@ -505,7 +518,7 @@ jobs:
                 gh api --method POST "repos/$GH_REPO/issues/$n/dependencies/blocked_by" \
                   -F issue_id="$(jq -r --argjson b "$b" '.[] | select(.number == $b) | .id' <<< "$OPEN")" --silent
               done
-              gh issue edit "$n" \
+              with_retries gh issue edit "$n" \
                 --remove-label "agent:in-progress" --add-label "agent:blocked-by-ticket"
               # Read after the label is on: a blocker that closes from then on
               # finds it, and the unblock job sends it back. One that closed
@@ -513,11 +526,11 @@ jobs:
               still_open="$(gh api --paginate "repos/$GH_REPO/issues/$n/dependencies/blocked_by" \
                 --jq '.[] | select(.state == "open") | .number')"
               if [ -z "$still_open" ]; then
-                gh issue edit "$n" \
+                with_retries gh issue edit "$n" \
                   --remove-label "agent:blocked-by-ticket" --add-label "agent:explore"
               fi
             else
-              gh issue edit "$n" \
+              with_retries gh issue edit "$n" \
                 --remove-label "agent:in-progress" --add-label "needs-a-human"
             fi
           done
@@ -587,11 +600,13 @@ jobs:
             --jq '.[] | select(.state == "open")
                       | select(any(.labels[].name; . == "agent:blocked-by-ticket"))
                       | .number')"
+          # As in agent-implement.yml. The header says why.
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           for n in $waiting; do
             open="$(gh api --paginate "repos/$GH_REPO/issues/$n/dependencies/blocked_by" \
               --jq '.[] | select(.state == "open") | .number')"
             [ -z "$open" ] || continue
-            gh issue edit "$n" \
+            with_retries gh issue edit "$n" \
               --remove-label "agent:blocked-by-ticket" --add-label "agent:explore"
             gh issue comment "$n" --body \
               "Its last blocker, #$CLOSED, is closed: back to explore. <!-- factory:status -->"

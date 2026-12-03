@@ -50,6 +50,15 @@ name: Agent — Implement A Spec
 #   The workflow has no memory between runs; the queue on GitHub is the state.
 #   That is the trick — the issues are the program counter.
 #
+# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
+#   GitHub's API now and then fails a call that works a moment later. Each
+#   label call that would fail the run is tried three times, 5 then 15
+#   seconds apart, before it does. `with_retries` is one line, copied into
+#   each step that labels, as in agent-implement.yml: sharing it means
+#   reading a script from the checkout, and the hand-off and the park run
+#   after the agent has written to the checkout, with FACTORY_PAT in their
+#   environment.
+#
 # WHAT IT NEEDS
 #
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. Both agents are
@@ -613,7 +622,9 @@ jobs:
           set -euo pipefail
           gh label create "agent:in-progress" --color FBCA04 \
             --description "An agent is working on this right now" || true
-          gh issue edit "$TICKET" \
+          # As in agent-implement.yml. The header says why.
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh issue edit "$TICKET" \
             --remove-label "agent:queued" \
             --add-label "agent:in-progress"
           gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
@@ -774,7 +785,9 @@ jobs:
           # No `|| true` and no `::warning` fallback here, on purpose. If this
           # fails the factory has stopped at its last hop, and a green tick over
           # a chain that ended is worse than a red one.
-          gh pr edit "$BRANCH" --add-label "agent:review"
+          # As in agent-implement.yml. The header says why.
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh pr edit "$BRANCH" --add-label "agent:review"
 
       - name: Leave the ticket to its pull request, or park it
         if: always()
@@ -784,6 +797,8 @@ jobs:
         run: |
           set -euo pipefail
           gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
+          # As in agent-implement.yml. The header says why.
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
 
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then
             gh issue comment "$TICKET" \
@@ -794,7 +809,7 @@ jobs:
             # it is parked for a person.
             gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
-            gh issue edit "$TICKET" --add-label "agent:blocked"
+            with_retries gh issue edit "$TICKET" --add-label "agent:blocked"
             gh issue comment "$TICKET" \
               --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
           fi

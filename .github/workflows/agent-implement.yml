@@ -21,13 +21,19 @@ name: Agent — Implement A Ticket
 #   is there to reject the push and no run's work is lost. Two runs on one
 #   ticket means two pull requests; close the one you do not want.
 #
-#   Putting `agent:in-progress` on is tried three times, 5 then 15 seconds
-#   apart, before the run fails: GitHub's API now and then fails a call that
-#   works a moment later, and a run that failed there had built nothing yet.
-#
 #   The agent itself is a Sandcastle script:
 #   .sandcastle/agent-workflows/implement/implement.ts, with its prompt next
 #   to it in prompt.md.
+#
+# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
+#   GitHub's API now and then fails a call that works a moment later. Each
+#   label call that would fail the run is tried three times, 5 then 15
+#   seconds apart, before it does. `with_retries` is one line, copied into
+#   each step that labels: sharing it means reading a script from the
+#   checkout, and the first label step runs before the checkout, the hand-off
+#   after the agent has written to it, with FACTORY_PAT in its environment.
+#   The same line is in agent-review.yml, agent-rebase.yml, agent-explore.yml
+#   and agent-implement-spec.yml.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. To change the
@@ -128,15 +134,7 @@ jobs:
             --description "An agent run failed here. Its comment says how to retry" || true
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
           gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked" || true
-
-          with_retries() {
-            for wait in 5 15 ""; do
-              "$@" && return 0
-              [ -z "$wait" ] && return 1
-              echo "Retrying in ${wait}s: $*" >&2
-              sleep "$wait"
-            done
-          }
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           with_retries gh issue edit "$ISSUE_NUMBER" --add-label "agent:in-progress"
 
       - name: Checkout
@@ -371,7 +369,8 @@ jobs:
           # No `|| true` here, on purpose. If this fails, the chain has
           # stopped at its last hop, and a red run says so. A green run over
           # a chain that stopped says nothing.
-          gh pr edit "$PR_URL" --add-label "agent:review"
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh pr edit "$PR_URL" --add-label "agent:review"
 
       - name: Mark blocked on failure
         if: failure()
