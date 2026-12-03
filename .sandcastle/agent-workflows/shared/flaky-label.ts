@@ -112,7 +112,7 @@ export const runWithAFlakyLabel = ({
   };
 };
 
-const RETRIED = {
+const OUTCOMES = {
   answeredAtOnce: { status: 0, tries: 1, sleeps: [] as string[] },
   recoveredOnTheThirdTry: {
     status: 0,
@@ -122,7 +122,7 @@ const RETRIED = {
   failedThreeTimes: { status: 1, tries: 3, sleeps: ["sleep 5", "sleep 15"] },
 };
 
-type Outcome = typeof RETRIED.answeredAtOnce;
+type Outcome = typeof OUTCOMES.answeredAtOnce;
 type Run = (failures: number) => ReturnType<typeof runWithAFlakyLabel>;
 
 export const itRetriesTheLabel = (
@@ -135,14 +135,14 @@ export const itRetriesTheLabel = (
   });
 
   it("labels once when GitHub answers", () => {
-    expect(run(0)).toEqual(after(RETRIED.answeredAtOnce));
+    expect(run(0)).toEqual(after(OUTCOMES.answeredAtOnce));
   });
 
   it("tries again after a failure GitHub recovers from", () => {
-    expect(run(2)).toEqual(after(RETRIED.recoveredOnTheThirdTry));
+    expect(run(2)).toEqual(after(OUTCOMES.recoveredOnTheThirdTry));
   });
 
   it("fails the run after three failed tries", () => {
-    expect(run(3)).toEqual(after(RETRIED.failedThreeTimes));
+    expect(run(3)).toEqual(after(OUTCOMES.failedThreeTimes));
   });
 };
