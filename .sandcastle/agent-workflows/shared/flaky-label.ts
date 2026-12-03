@@ -1,3 +1,4 @@
+import { expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -9,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-export type FlakyLabel = {
+type FlakyLabel = {
   stepScript: string;
   flakyCall: string;
   failuresBeforeItWorks: number;
@@ -111,7 +112,7 @@ export const runWithAFlakyLabel = ({
   };
 };
 
-export const RETRIED = {
+const RETRIED = {
   answeredAtOnce: { status: 0, tries: 1, sleeps: [] as string[] },
   recoveredOnTheThirdTry: {
     status: 0,
@@ -119,4 +120,29 @@ export const RETRIED = {
     sleeps: ["sleep 5", "sleep 15"],
   },
   failedThreeTimes: { status: 1, tries: 3, sleeps: ["sleep 5", "sleep 15"] },
+};
+
+type Outcome = typeof RETRIED.answeredAtOnce;
+type Run = (failures: number) => ReturnType<typeof runWithAFlakyLabel>;
+
+export const itRetriesTheLabel = (
+  run: Run,
+  sleepsOfTheStepItself: string[] = []
+) => {
+  const after = (expected: Outcome) => ({
+    ...expected,
+    sleeps: [...sleepsOfTheStepItself, ...expected.sleeps],
+  });
+
+  it("labels once when GitHub answers", () => {
+    expect(run(0)).toEqual(after(RETRIED.answeredAtOnce));
+  });
+
+  it("tries again after a failure GitHub recovers from", () => {
+    expect(run(2)).toEqual(after(RETRIED.recoveredOnTheThirdTry));
+  });
+
+  it("fails the run after three failed tries", () => {
+    expect(run(3)).toEqual(after(RETRIED.failedThreeTimes));
+  });
 };

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { RETRIED, runWithAFlakyLabel } from "../shared/flaky-label";
+import { describe } from "vitest";
+import { itRetriesTheLabel, runWithAFlakyLabel } from "../shared/flaky-label";
 import { stepScript } from "../shared/step-script";
 
 const step = (name: string) =>
@@ -29,16 +29,6 @@ describe.each(steps)(
         env,
       });
 
-    it("labels once when GitHub answers", () => {
-      expect(run(0)).toEqual(RETRIED.answeredAtOnce);
-    });
-
-    it("tries again after a failure GitHub recovers from", () => {
-      expect(run(2)).toEqual(RETRIED.recoveredOnTheThirdTry);
-    });
-
-    it("fails the run after three failed tries", () => {
-      expect(run(3)).toEqual(RETRIED.failedThreeTimes);
-    });
+    itRetriesTheLabel(run);
   }
 );
