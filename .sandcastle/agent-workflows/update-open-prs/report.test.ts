@@ -13,7 +13,12 @@ const report = stepScript(
 
 type Result = { number?: number; outcome: string; diff?: string };
 
-type GitHub = { reviewed?: boolean; commentsFailOn?: number };
+type GitHub = {
+  reviewed?: boolean;
+  commentsFailOn?: number;
+  statusReadFails?: boolean;
+  statusWriteFails?: boolean;
+};
 
 const REVIEWED = {
   statuses: [
@@ -43,7 +48,12 @@ const writeResults = (file: string, results: Result[]) =>
 
 const fakeGitHub = (
   dir: string,
-  { reviewed = true, commentsFailOn }: GitHub
+  {
+    reviewed = true,
+    commentsFailOn,
+    statusReadFails = false,
+    statusWriteFails = false,
+  }: GitHub
 ) => {
   writeFileSync(join(dir, "calls"), "");
   writeFileSync(
@@ -55,8 +65,8 @@ const fakeGitHub = (
     `#!/bin/sh
 echo "$*" >> "${dir}/calls"
 case "$*" in
-  "api repos/owner/repo/commits/"*"/status") cat "${dir}/status.json" ;;
-  *--input*) cat "$6" >> "${dir}/calls" ;;
+  "api repos/owner/repo/commits/"*"/status") ${statusReadFails ? "exit 1" : `cat "${dir}/status.json"`} ;;
+  *--input*) ${statusWriteFails ? "exit 1" : `cat "$6" >> "${dir}/calls"`} ;;
   "pr comment ${commentsFailOn ?? "none"} "*) exit 1 ;;
 esac
 `
@@ -101,8 +111,8 @@ const OUTCOMES: Result[] = [
   { outcome: "superseded" },
 ];
 
-describe("reporting on each pull request", () => {
-  it("carries the review over, and says nothing, when the diff is unchanged", () => {
+describe("a pull request whose diff is unchanged", () => {
+  it("carries the review over, and says nothing", () => {
     const { calls } = reportOn([{ outcome: "updated", diff: "unchanged" }]);
 
     expect(calls).toContain("api --method POST repos/owner/repo/statuses/new7");
@@ -121,6 +131,20 @@ describe("reporting on each pull request", () => {
     expect(calls).toContain("pr comment 7");
   });
 
+  it.each([
+    ["its statuses cannot be read", { statusReadFails: true }],
+    ["its status cannot be written", { statusWriteFails: true }],
+  ])("comments when %s", (_, gitHub) => {
+    const { calls } = reportOn(
+      [{ outcome: "updated", diff: "unchanged" }],
+      gitHub
+    );
+
+    expect(calls).toContain("pr comment 7");
+  });
+});
+
+describe("reporting on each pull request", () => {
   it("carries nothing, adds no label, and comments, when the diff changed", () => {
     const { calls } = reportOn([{ outcome: "updated", diff: "changed" }]);
 
