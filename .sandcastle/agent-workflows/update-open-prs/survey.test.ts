@@ -121,7 +121,7 @@ describe("finding the factory's open pull requests", () => {
     ]);
   });
 
-  it("marks one that conflicts, for a comment", () => {
+  it("marks one GitHub calls conflicting", () => {
     expect(survey([[{ number: 1, mergeable: "CONFLICTING" }]])).toMatchObject([
       { number: 1, conflicting: true },
     ]);
