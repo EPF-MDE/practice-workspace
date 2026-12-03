@@ -622,7 +622,6 @@ jobs:
           set -euo pipefail
           gh label create "agent:in-progress" --color FBCA04 \
             --description "An agent is working on this right now" || true
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           with_retries gh issue edit "$TICKET" \
             --remove-label "agent:queued" \
@@ -785,7 +784,6 @@ jobs:
           # No `|| true` and no `::warning` fallback here, on purpose. If this
           # fails the factory has stopped at its last hop, and a green tick over
           # a chain that ended is worse than a red one.
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           with_retries gh pr edit "$BRANCH" --add-label "agent:review"
 
@@ -797,7 +795,6 @@ jobs:
         run: |
           set -euo pipefail
           gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
 
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then

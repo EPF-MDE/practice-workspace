@@ -220,7 +220,6 @@ jobs:
             echo "::error::An agent started on #$PR_NUMBER since the survey: it is left to that agent."
             exit 1
           fi
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           with_retries gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
           echo "taken=true" >> "$GITHUB_OUTPUT"
@@ -522,7 +521,6 @@ jobs:
             where=$(gh issue create --label "needs-a-human" \
               --title "Rebase #${PR_NUMBER} onto $BASE_REF by hand" --body-file /tmp/issue.md)
           fi
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           with_retries gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
           waiting=""
@@ -593,7 +591,6 @@ jobs:
             gh pr comment "$PR_NUMBER" --body \
               "GitHub does not call this pull request mergeable yet, so \`agent:review\` may start no review. If none starts, take the label off and put it back."
           fi
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           if gh pr view "$PR_NUMBER" --json labels \
             | jq -e '[.labels[].name] | index("agent:review")' > /dev/null; then

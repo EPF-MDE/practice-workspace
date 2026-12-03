@@ -166,7 +166,6 @@ jobs:
             --description "An agent run failed here. Its comment says how to retry" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           with_retries gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 

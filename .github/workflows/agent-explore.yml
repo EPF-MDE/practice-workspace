@@ -206,7 +206,6 @@ jobs:
             gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
           fi
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           for n in $(jq -r '.[]' <<< "$numbers"); do
             gh issue edit "$n" --remove-label "agent:explore" || true
@@ -464,7 +463,6 @@ jobs:
           gh label create "agent:blocked-by-ticket" --color C5DEF5 \
             --description "Waits on the issues GitHub lists as blocking it, and goes back to explore when they close" || true
 
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
 
           # nullglob: an issue with no screenshots gets no --attach.
@@ -600,7 +598,6 @@ jobs:
             --jq '.[] | select(.state == "open")
                       | select(any(.labels[].name; . == "agent:blocked-by-ticket"))
                       | .number')"
-          # As in agent-implement.yml. The header says why.
           with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           for n in $waiting; do
             open="$(gh api --paginate "repos/$GH_REPO/issues/$n/dependencies/blocked_by" \
