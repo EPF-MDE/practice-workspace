@@ -75,6 +75,15 @@ name: Agent — Review A Pull Request
 #   queue waits for a status nobody sends, and drops the pull request at
 #   its timeout.
 #
+# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
+#   GitHub's API now and then fails a call that works a moment later. Each
+#   label call that would fail the run is tried three times, 5 then 15
+#   seconds apart, before it does. `with_retries` is one line, copied into
+#   each step that labels, as in agent-implement.yml: sharing it means
+#   reading a script from the checkout, and this checkout is the pull
+#   request's head, which must never run with FACTORY_PAT; the label step
+#   runs before it anyway.
+#
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
 #   secrets.POSTHOG_API_KEY — the project token of the factory's own PostHog
@@ -157,7 +166,8 @@ jobs:
             --description "An agent run failed here. Its comment says how to retry" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
-          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
       - name: Mark the review pending
         # The head GitHub may not merge yet while `agent-review` is required.
