@@ -122,7 +122,7 @@ jobs:
             fi
             if ! git -c core.hooksPath=/dev/null rebase -q "$base" > /dev/null 2>&1; then
               git rebase --abort 2> /dev/null || true
-              result conflicts
+              result stopped
               continue
             fi
             if git diff --quiet "$base" HEAD; then
@@ -189,6 +189,9 @@ jobs:
                 body="Not brought onto \`main\`: its branch moved during [this run](${RUN_URL}), or the fetch or push failed, and nothing is pushed over someone's work. \`gh workflow run agent-update-open-prs.yml\` tries again." ;;
               "conflicts "*)
                 summary="not rebased: it conflicts with \`main\`, which agent-rebase.yml handles." ;;
+              "stopped "*)
+                summary="not rebased: its rebase stopped on a conflict GitHub does not see, so agent-rebase.yml does not take it: needs \`agent:rebase\`."
+                body="Not brought onto \`main\`: rebasing it commit by commit stopped on a conflict, though GitHub does not call it conflicting, so agent-rebase.yml does not take it on its own. Its next review runs the factory from its branch, not $fix. Add \`agent:rebase\` once an agent slot is free. [Logs](${RUN_URL})." ;;
               "up-to-date "*)
                 summary="already on \`main\`." ;;
               *)

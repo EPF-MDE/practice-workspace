@@ -95,6 +95,7 @@ const OUTCOMES: Result[] = [
   { outcome: "updated", diff: "unchanged" },
   { outcome: "updated", diff: "changed" },
   { outcome: "conflicts" },
+  { outcome: "stopped" },
   { outcome: "moved" },
   { outcome: "up-to-date" },
   { outcome: "superseded" },
@@ -128,9 +129,12 @@ describe("reporting on each pull request", () => {
     expect(calls).toContain("pr comment 7");
   });
 
-  it.each(["moved", "superseded"])("comments on one that %s", (outcome) => {
-    expect(reportOn([{ outcome }]).calls).toContain("pr comment 7");
-  });
+  it.each(["moved", "superseded", "stopped"])(
+    "comments on one that %s",
+    (outcome) => {
+      expect(reportOn([{ outcome }]).calls).toContain("pr comment 7");
+    }
+  );
 
   it.each(["up-to-date", "conflicts"])("says nothing when %s", (outcome) => {
     expect(reportOn([{ outcome }]).calls).toBe("");

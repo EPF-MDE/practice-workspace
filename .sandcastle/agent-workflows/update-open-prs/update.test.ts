@@ -131,13 +131,13 @@ describe("updating a factory pull request with a script", {
     expect(result).toMatchObject({ outcome: "updated", diff: "changed" });
   });
 
-  it("skips one whose rebase conflicts, and leaves no rebase behind", () => {
+  it("skips one whose rebase stops, and leaves no rebase behind", () => {
     const { result, pushed, midRebase } = update({
       onTheBranch: [["story.txt", TEN_LINES.replace("5\n", "five\n")]],
       onMainSince: [["story.txt", TEN_LINES.replace("5\n", "FIVE\n")]],
     });
 
-    expect(result).toMatchObject({ outcome: "conflicts" });
+    expect(result).toMatchObject({ outcome: "stopped" });
     expect(pushed).toBe(result.old);
     expect(midRebase).toBe(false);
   });
