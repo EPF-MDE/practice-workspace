@@ -1,5 +1,10 @@
 name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 
+# A push to `main` touching the factory (.sandcastle/, .claude/skills/,
+# CODING_STANDARDS.md, GLOSSARY.md), or by hand, rebases the factory's open
+# `agent/` pull requests onto it with a script, so their next review runs the
+# fixed factory. It starts no agent and adds no label.
+
 on:
   push:
     branches: [main]
