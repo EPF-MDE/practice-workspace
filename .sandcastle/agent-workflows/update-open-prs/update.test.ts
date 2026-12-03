@@ -25,12 +25,14 @@ type Story = {
   onMainSince: [file: string, text: string][];
   conflicting?: boolean;
   movedSince?: boolean;
+  deletedSince?: boolean;
 };
 
 const aRepository = ({
   onTheBranch,
   onMainSince,
   movedSince = false,
+  deletedSince = false,
 }: Story) => {
   const dir = mkdtempSync(join(tmpdir(), "update-"));
   const origin = join(dir, "origin.git");
@@ -56,6 +58,7 @@ const aRepository = ({
   const head = git("rev-parse", "HEAD");
   if (movedSince) commit("later.txt", "someone else's push");
   git("push", "-q", "origin", "agent/issue-1-1");
+  if (deletedSince) git("push", "-q", "origin", "--delete", "agent/issue-1-1");
   git("checkout", "-q", "main");
   for (const [file, text] of onMainSince) commit(file, text);
   git("push", "-q", "origin", "main");
@@ -87,7 +90,7 @@ const update = (story: Story) => {
       REMOTE: origin,
     },
   });
-  expect(run.stderr).toBe("");
+  if (!story.deletedSince) expect(run.stderr).toBe("");
   expect(run.status).toBe(0);
   const [result] = readFileSync(results, "utf8")
     .split("\n")
@@ -152,7 +155,9 @@ describe("updating a factory pull request with a script", {
     expect(result).toMatchObject({ outcome: "conflicts" });
     expect(pushed).toBe(result.old);
   });
+});
 
+describe("a branch the update must not push over", { timeout: 20_000 }, () => {
   it("pushes nothing over a branch that moved since the survey", () => {
     const { result, pushed } = update({
       onTheBranch: [["feature.txt", "the feature"]],
@@ -162,6 +167,17 @@ describe("updating a factory pull request with a script", {
 
     expect(result).toMatchObject({ outcome: "moved" });
     expect(pushed).not.toBe(result.old);
+  });
+
+  it("pushes nothing when its branch cannot be fetched", () => {
+    const { result, pushed } = update({
+      onTheBranch: [["feature.txt", "the feature"]],
+      onMainSince: [["other.txt", "the factory fix"]],
+      deletedSince: true,
+    });
+
+    expect(result).toMatchObject({ outcome: "moved" });
+    expect(pushed).toBe("");
   });
 });
 
