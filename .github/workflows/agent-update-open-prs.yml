@@ -151,11 +151,15 @@ jobs:
           BASE: ${{ steps.update.outputs.base }}
         run: |
           set -euo pipefail
+          # A comment only when a person must act; every outcome goes to
+          # the job summary, one line per pull request.
           fix="the factory as of \`main\` at $BASE"
+          echo "**Open pull requests against \`main\` at $BASE**" >> "$GITHUB_STEP_SUMMARY"
           while read -r line <&3; do
             number=$(jq -r .number <<< "$line")
             old=$(jq -r .old <<< "$line")
             new=$(jq -r .new <<< "$line")
+            body=""
             case "$(jq -r '"\(.outcome) \(.diff)"' <<< "$line")" in
               "updated unchanged")
                 if ! statuses=$(gh api "repos/$GH_REPO/commits/$old/status" < /dev/null); then
@@ -168,19 +172,30 @@ jobs:
                     | with_entries(select(.value != null))' <<< "$statuses" > /tmp/status.json
                 if [ -s /tmp/status.json ] && gh api --method POST "repos/$GH_REPO/statuses/$new" \
                     --input /tmp/status.json < /dev/null > /dev/null; then
-                  body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. Its own diff is unchanged, so its review stands. [Logs](${RUN_URL})."
+                  summary="rebased onto $new, diff unchanged, its review carried over."
                 else
                   echo "::warning::No agent-review status of $old went on $new."
+                  summary="rebased onto $new, diff unchanged, but its review could not be carried over: needs \`agent:review\`."
                   body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. Its own diff is unchanged, but its review could not be carried over: add \`agent:review\` once an agent slot is free. [Logs](${RUN_URL})."
                 fi ;;
               "updated changed")
+                summary="rebased onto $new, diff changed: needs \`agent:review\`."
                 body="Rebased onto \`main\` by a script, no agent, so that its next review runs $fix. \`main\` changed lines in or beside its diff, so its review no longer stands: add \`agent:review\` once an agent slot is free. [Logs](${RUN_URL})." ;;
-              "conflicts "*)
-                body="Not brought onto \`main\`: it conflicts with it. Until it is rebased, its next review runs the factory's code from this branch, not $fix. agent-rebase.yml takes a pull request that conflicts on its own. [Logs](${RUN_URL})." ;;
+              "superseded "*)
+                summary="not rebased: \`main\` already holds its whole diff, it can be closed."
+                body="\`main\` already holds this pull request's whole diff: it can be closed. [Logs](${RUN_URL})." ;;
               "moved "*)
-                body="Not brought onto \`main\`: its branch moved during [this run](${RUN_URL}), and nothing is pushed over someone's work. \`gh workflow run agent-update-open-prs.yml\` tries again." ;;
-              *) continue ;;
+                summary="not rebased: its branch moved, or the fetch or push failed."
+                body="Not brought onto \`main\`: its branch moved during [this run](${RUN_URL}), or the fetch or push failed, and nothing is pushed over someone's work. \`gh workflow run agent-update-open-prs.yml\` tries again." ;;
+              "conflicts "*)
+                summary="not rebased: it conflicts with \`main\`, which agent-rebase.yml handles." ;;
+              "up-to-date "*)
+                summary="already on \`main\`." ;;
+              *)
+                summary="unknown outcome: $(jq -r .outcome <<< "$line")." ;;
             esac
+            echo "- #$number: $summary" >> "$GITHUB_STEP_SUMMARY"
+            [ -n "$body" ] || continue
             gh pr comment "$number" --body "$body" < /dev/null \
               || echo "::warning::#$number could not be told: $body"
           done 3< "$RESULTS"

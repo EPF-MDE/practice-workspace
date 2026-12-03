@@ -69,6 +69,8 @@ const reportOn = (results: Result[], gitHub: GitHub = {}) => {
   const resultsFile = join(dir, "results.jsonl");
   writeResults(resultsFile, results);
   fakeGitHub(dir, gitHub);
+  const summaryFile = join(dir, "summary.md");
+  writeFileSync(summaryFile, "");
   const run = spawnSync("bash", ["-c", report], {
     encoding: "utf8",
     env: {
@@ -78,26 +80,39 @@ const reportOn = (results: Result[], gitHub: GitHub = {}) => {
       RESULTS: resultsFile,
       BASE: "abc123",
       RUN_URL: "https://example.com/run",
+      GITHUB_STEP_SUMMARY: summaryFile,
     },
   });
   expect(run.stderr).toBe("");
   expect(run.status).toBe(0);
-  return readFileSync(join(dir, "calls"), "utf8");
+  return {
+    calls: readFileSync(join(dir, "calls"), "utf8"),
+    summary: readFileSync(summaryFile, "utf8"),
+  };
 };
 
+const OUTCOMES: Result[] = [
+  { outcome: "updated", diff: "unchanged" },
+  { outcome: "updated", diff: "changed" },
+  { outcome: "conflicts" },
+  { outcome: "moved" },
+  { outcome: "up-to-date" },
+  { outcome: "superseded" },
+];
+
 describe("reporting on each pull request", () => {
-  it("carries the review over to the new head when the diff is unchanged", () => {
-    const calls = reportOn([{ outcome: "updated", diff: "unchanged" }]);
+  it("carries the review over, and says nothing, when the diff is unchanged", () => {
+    const { calls } = reportOn([{ outcome: "updated", diff: "unchanged" }]);
 
     expect(calls).toContain("api --method POST repos/owner/repo/statuses/new7");
     expect(calls).toContain(
       '{"state":"success","context":"agent-review","description":"PASS"}'
     );
-    expect(calls).toContain("pr comment 7");
+    expect(calls).not.toContain("pr comment");
   });
 
-  it("carries nothing, and still comments, when the old head had no review", () => {
-    const calls = reportOn([{ outcome: "updated", diff: "unchanged" }], {
+  it("carries nothing, and comments, when the old head had no review", () => {
+    const { calls } = reportOn([{ outcome: "updated", diff: "unchanged" }], {
       reviewed: false,
     });
 
@@ -105,24 +120,24 @@ describe("reporting on each pull request", () => {
     expect(calls).toContain("pr comment 7");
   });
 
-  it("carries nothing, and adds no label, when the diff changed", () => {
-    const calls = reportOn([{ outcome: "updated", diff: "changed" }]);
+  it("carries nothing, adds no label, and comments, when the diff changed", () => {
+    const { calls } = reportOn([{ outcome: "updated", diff: "changed" }]);
 
     expect(calls).not.toContain("statuses/new7");
     expect(calls).not.toContain("--add-label");
     expect(calls).toContain("pr comment 7");
   });
 
-  it.each(["conflicts", "moved"])("comments on one that %s", (outcome) => {
-    expect(reportOn([{ outcome }])).toContain("pr comment 7");
+  it.each(["moved", "superseded"])("comments on one that %s", (outcome) => {
+    expect(reportOn([{ outcome }]).calls).toContain("pr comment 7");
   });
 
-  it.each(["up-to-date", "superseded"])("says nothing when %s", (outcome) => {
-    expect(reportOn([{ outcome }])).toBe("");
+  it.each(["up-to-date", "conflicts"])("says nothing when %s", (outcome) => {
+    expect(reportOn([{ outcome }]).calls).toBe("");
   });
 
   it("carries the next one's review over when a comment fails", () => {
-    const calls = reportOn(
+    const { calls } = reportOn(
       [
         { number: 7, outcome: "updated", diff: "changed" },
         { number: 8, outcome: "updated", diff: "unchanged" },
@@ -131,5 +146,21 @@ describe("reporting on each pull request", () => {
     );
 
     expect(calls).toContain("api --method POST repos/owner/repo/statuses/new8");
+  });
+});
+
+describe("the job summary", () => {
+  it("writes one line per pull request to the job summary", () => {
+    const { summary } = reportOn(
+      OUTCOMES.map((result, index) => ({ ...result, number: index + 1 }))
+    );
+
+    const lines = summary.split("\n").filter((line) => line.includes("#"));
+    expect(lines).toHaveLength(OUTCOMES.length);
+    OUTCOMES.forEach((_, index) =>
+      expect(
+        lines.filter((line) => line.includes(`#${index + 1}`))
+      ).toHaveLength(1)
+    );
   });
 });
