@@ -210,7 +210,7 @@ def test_any_step_but_the_closing_one_may_be_optional() -> None:
 
 
 def test_the_closing_step_is_never_optional() -> None:
-    with pytest.raises(ContentError):
+    with pytest.raises(ContentError, match="the closing step is never optional"):
         parse(CLOSING.replace("kind=closing", "kind=closing optional=yes"))
 
 
