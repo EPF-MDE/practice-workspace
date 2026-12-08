@@ -55,7 +55,7 @@
 }
 
 .content {
-  @apply flex flex-col gap-3 leading-relaxed;
+  @apply flex min-w-0 flex-col gap-3 leading-relaxed wrap-anywhere;
 }
 .content h3 {
   @apply mt-2 text-lg font-semibold;
@@ -75,8 +75,14 @@
 .content code {
   @apply rounded bg-muted px-1 text-sm;
 }
+.content pre {
+  @apply max-w-full overflow-x-auto rounded-md border bg-muted p-3 text-sm;
+}
+.content pre code {
+  @apply bg-transparent p-0;
+}
 .content table {
-  @apply border-collapse text-sm;
+  @apply block max-w-full overflow-x-auto border-collapse text-sm wrap-normal;
 }
 .content th,
 .content td {

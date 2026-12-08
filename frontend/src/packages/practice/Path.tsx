@@ -67,7 +67,7 @@ function PathView({
   );
   const { finished, greyed, current } = progressOf(page, read);
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 p-6 lg:grid-cols-[18rem_1fr]">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 p-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <Sidebar
         competency={scope.competency}
         competencies={competencies}
