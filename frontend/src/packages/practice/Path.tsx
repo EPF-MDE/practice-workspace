@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { CompetencyOut, CompetencyPage } from "@/client";
 import { courseQuery } from "@/course";
 import { Html } from "@/packages/shared/Html";
@@ -48,14 +48,14 @@ function PathHeader({ page }: { page: CompetencyPage }) {
 }
 
 function useOpenedPath({ studentId, competency }: DraftScope) {
-  useEffect(
-    () => lastPath.set({ studentId, competency }),
-    [studentId, competency]
+  const [started] = useState(
+    () => startedAt.get({ studentId, competency }) ?? Date.now()
   );
-  return useMemo(
-    () => startedAt({ studentId, competency }),
-    [studentId, competency]
-  );
+  useEffect(() => {
+    lastPath.set({ studentId, competency });
+    startedAt.keep({ studentId, competency }, started);
+  }, [studentId, competency, started]);
+  return started;
 }
 
 function PathView({
@@ -122,6 +122,7 @@ export function Path({
     );
   return (
     <PathView
+      key={competency}
       scope={{ studentId, competency }}
       page={page.data}
       competencies={course.data.competencies}

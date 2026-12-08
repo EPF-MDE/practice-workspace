@@ -98,14 +98,12 @@ export const readSteps = {
     write(key(scope, "read"), [...new Set([...readSteps.get(scope), step])]),
 };
 
-export function startedAt(scope: DraftScope): number {
-  const name = key(scope, "started");
-  const started = read<number | null>(name, null);
-  if (started !== null) return started;
-  const now = Date.now();
-  write(name, now);
-  return now;
-}
+export const startedAt = {
+  get: (scope: DraftScope) => read<number | null>(key(scope, "started"), null),
+  keep: (scope: DraftScope, at: number) => {
+    if (startedAt.get(scope) === null) write(key(scope, "started"), at);
+  },
+};
 
 const lastPathKey = (studentId: number) =>
   ["practice-workspace", studentId, "last-path"].join(":");
