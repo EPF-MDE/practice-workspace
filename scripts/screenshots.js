@@ -120,8 +120,9 @@ const shoot = (name) => {
 const walkThePath = async (baseURL) => {
   browser("set", "viewport", "1280", "860");
   browser("open", `${baseURL}/auth/login?github_id=${ADA}`);
-  browser("wait", "--text", "Your path");
-  shoot("1-workspace");
+  browser("wait", '[data-testid="home-plan"]');
+  browser("wait", '[data-testid="evidence-panel-project"]');
+  shoot("1-home");
 
   browser("open", `${baseURL}/competencies/C1`);
   browser("wait", "section#read-the-scenario img");

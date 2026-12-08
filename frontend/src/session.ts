@@ -25,3 +25,9 @@ export async function requireStudent(queryClient: QueryClient): Promise<Me> {
   }
   return me;
 }
+
+const signedIn = new AbortController();
+
+export const untilSignOut = signedIn.signal;
+
+export const dropWaitingRequests = () => signedIn.abort();

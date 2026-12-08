@@ -9,6 +9,7 @@ import { type DraftScope, drafts, readSteps } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { FigureColumn } from "./material/Material";
 import { useStepMaterial } from "./material/useStepMaterial";
+import { fieldBlocks, isKind } from "./progress";
 import { QuestionField } from "./QuestionField";
 import { StepBlock } from "./StepBlock";
 import { pathKey } from "@/packages/shared/pathKeys";
@@ -46,9 +47,7 @@ function useAnswer({ studentId, competency, step }: Props) {
     setFields(next);
     drafts.set(scope, step.id, next);
   };
-  const fieldIds = step.blocks.flatMap((b) =>
-    b.type === "field" ? [b.id] : []
-  );
+  const fieldIds = fieldBlocks(step).map((block) => block.id);
   const changed =
     !step.sent ||
     fieldIds.some((id) => (fields[id] ?? "") !== (step.sent?.fields[id] ?? ""));
@@ -192,7 +191,7 @@ export function StepSection(props: Props) {
       <div className="flex min-w-0 flex-col gap-4">
         <StepHeading step={step} />
         <StepBlocks {...props} answer={answer} material={material} />
-        {step.kind === "closing" && (
+        {isKind(step, "closing") && (
           <ClosingStep
             studentId={studentId}
             competency={competency}
@@ -203,7 +202,7 @@ export function StepSection(props: Props) {
         {answer.hasFields && (
           <AnswerSendBar step={step} closed={closed} answer={answer} />
         )}
-        {step.kind === "read" && <ReadButton {...props} />}
+        {isKind(step, "read") && <ReadButton {...props} />}
         <QuestionField
           studentId={studentId}
           competency={competency}

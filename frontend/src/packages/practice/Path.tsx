@@ -1,29 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import {
-  type CompetencyOut,
-  type CompetencyPage,
-  PracticeService,
-} from "@/client";
+import { useEffect, useState } from "react";
+import type { CompetencyOut, CompetencyPage } from "@/client";
 import { courseQuery } from "@/course";
 import { Html } from "@/packages/shared/Html";
 import {
   type DraftScope,
+  lastPath,
   readSteps,
   startedAt,
 } from "@/packages/shared/drafts";
-import { finishedSteps, greyedSteps } from "./lib/progress";
+import { pageQuery } from "./lib/pageQuery";
+import { finishedSteps, greyedSteps, isKind } from "./lib/progress";
 import { StepSection } from "./lib/StepSection";
+import { TICK } from "./lib/time";
 import { TopBar } from "./lib/TopBar";
-import { pathKey } from "@/packages/shared/pathKeys";
 
 function progressOf(page: CompetencyPage, read: string[]) {
   const { steps } = page;
   const finished = finishedSteps(steps, read);
   if (page.evidence_plan?.confirmed)
     for (const step of steps)
-      if (step.kind === "closing") finished.add(step.id);
+      if (isKind(step, "closing")) finished.add(step.id);
   const current = (
     steps.find((s) => !finished.has(s.id) && !s.optional) ?? steps.at(-1)
   )?.id;
@@ -34,7 +32,7 @@ function PathHeader({ page }: { page: CompetencyPage }) {
   return (
     <header className="mx-auto flex w-full max-w-[34rem] flex-col gap-2">
       <Link to="/" className="text-sm underline">
-        Back to the workspace
+        Back to the home page
       </Link>
       <h1 className="text-3xl font-semibold">
         {page.competency}: {page.title}
@@ -50,6 +48,22 @@ function PathHeader({ page }: { page: CompetencyPage }) {
   );
 }
 
+function useOpenedPath({ studentId, competency }: DraftScope) {
+  const [started] = useState(() =>
+    startedAt.get({ studentId, competency }, Date.now())
+  );
+  useEffect(() => {
+    const scope = { studentId, competency };
+    lastPath.set(scope);
+    startedAt.set(scope, started);
+    const stillOpen = () => startedAt.stillOpen(scope, Date.now());
+    stillOpen();
+    const timer = setInterval(stillOpen, TICK);
+    return () => clearInterval(timer);
+  }, [studentId, competency, started]);
+  return started;
+}
+
 function PathView({
   scope,
   page,
@@ -60,11 +74,7 @@ function PathView({
   competencies: CompetencyOut[];
 }) {
   const [read, setRead] = useState(() => readSteps.get(scope));
-  const started = useMemo(
-    () =>
-      startedAt({ studentId: scope.studentId, competency: scope.competency }),
-    [scope.studentId, scope.competency]
-  );
+  const started = useOpenedPath(scope);
   const { finished, greyed, current } = progressOf(page, read);
   return (
     <div>
@@ -75,7 +85,6 @@ function PathView({
         finished={finished}
         greyed={greyed}
         startedAt={started}
-        evidencePlan={page.evidence_plan?.text ?? page.evidence_plan_draft}
         currentStep={current}
       />
       <main className="isolate mx-auto flex max-w-[96rem] flex-col gap-8 p-6">
@@ -106,11 +115,7 @@ export function Path({
   competency: string;
 }) {
   const course = useQuery(courseQuery);
-  const page = useQuery({
-    queryKey: pathKey(competency),
-    queryFn: async () =>
-      (await PracticeService.competencyPage({ path: { competency } })).data,
-  });
+  const page = useQuery(pageQuery(competency));
 
   if (page.isPending || course.isPending)
     return <main className="p-8">Loading {competency}…</main>;
@@ -118,11 +123,12 @@ export function Path({
     return (
       <main className="p-8">
         This Competency cannot be shown.{" "}
-        <Link to="/">Back to the workspace</Link>
+        <Link to="/">Back to the home page</Link>
       </main>
     );
   return (
     <PathView
+      key={competency}
       scope={{ studentId, competency }}
       page={page.data}
       competencies={course.data.competencies}

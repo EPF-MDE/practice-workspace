@@ -100,9 +100,9 @@ async function expectWaiting(page: Page) {
     waiting.getByRole("button", { name: "Send my answer" })
   ).toHaveCount(0);
   await expect(waiting).not.toContainText("Why fix");
-  await expect(path(page).getByTestId("path-follow-the-fix")).toContainText(
-    "(after Rank the errors)"
-  );
+  await expect(
+    path(page).getByTestId("path-follow-the-fix").getByRole("link")
+  ).toHaveAccessibleName(/\(after Rank the errors\)/);
 }
 
 async function rank(page: Page, student: Student) {
@@ -125,9 +125,9 @@ async function followTheFix(page: Page, student: Student) {
   const fix = step(page, "follow-the-fix");
   await expect(fix).toContainText("Pantry's fix");
   await expect(fix.getByTestId("waiting")).toHaveCount(0);
-  await expect(path(page).getByTestId("path-follow-the-fix")).not.toContainText(
-    "(after"
-  );
+  await expect(
+    path(page).getByTestId("path-follow-the-fix").getByRole("link")
+  ).not.toHaveAccessibleName(/\(after/);
   const followed = await answerStep(fix, {
     after: "The error shows 0 times.",
     "why-first": "It harmed each person it reached.",

@@ -25,7 +25,7 @@ test("the sign-in page says what is stored, where, who reads it, and until when"
 });
 
 for (const student of [ADA, GRACE]) {
-  test(`${student.name} lands on the opening screen with their Group`, async ({
+  test(`${student.name} lands on the home page with their Group`, async ({
     page,
   }) => {
     await signIn(page, student.id);
@@ -38,7 +38,7 @@ for (const student of [ADA, GRACE]) {
   });
 }
 
-test("the opening page names the Course, as its Course folder's settings say", async ({
+test("the home page names the Course, as its Course folder's settings say", async ({
   page,
 }) => {
   await signIn(page, ADA.id);
@@ -67,5 +67,26 @@ test("signing out returns to the sign-in page", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("signing out first drops the request still waiting, whose late answer would sign the Student in again", async ({
+  page,
+}) => {
+  const panel = "**/api/competencies/C1/evidence-panel";
+  await page.route(panel, () => {});
+  const asked = page.waitForRequest(panel);
+  const dropped = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("/evidence-panel")
+  );
+  await page.route("**/auth/logout", async (route) => {
+    await dropped;
+    await route.continue();
+  });
+  await signIn(page, GRACE.id);
+  await asked;
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+
   await expect(page).toHaveURL(/\/sign-in$/);
 });

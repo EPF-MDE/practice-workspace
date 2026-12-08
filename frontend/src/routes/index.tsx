@@ -1,20 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { courseQuery } from "@/course";
-import { requireStudent } from "@/session";
+import { Home } from "@/packages/practice/Home";
+import { dropWaitingRequests, requireStudent } from "@/session";
 
 export const Route = createFileRoute("/")({
   beforeLoad: async ({ context }) => ({
     student: await requireStudent(context.queryClient),
     course: await context.queryClient.fetchQuery(courseQuery),
   }),
-  component: Opening,
+  component: HomePage,
 });
 
-function Opening() {
+function HomePage() {
   const { student, course } = Route.useRouteContext();
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-8 p-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 p-6 md:p-8">
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">Practice workspace</p>
@@ -26,37 +27,18 @@ function Opening() {
             <strong data-testid="group">{student.group}</strong>.
           </p>
         </div>
-        <form method="post" action="/auth/logout">
+        <form
+          method="post"
+          action="/auth/logout"
+          onSubmit={dropWaitingRequests}
+        >
           <Button variant="outline" size="sm" type="submit">
             Sign out
           </Button>
         </form>
       </header>
 
-      <section aria-labelledby="path" className="flex flex-col gap-3">
-        <h2 id="path" className="text-xl font-semibold">
-          Your path:{" "}
-          {course.competencies
-            .map(
-              (competency) => `${competency.id}, ${competency.minutes} minutes`
-            )
-            .join("; ")}
-        </h2>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {course.competencies.map((competency) => (
-            <li key={competency.id} className="rounded-lg border p-4">
-              <Link
-                to="/competencies/$competency"
-                params={{ competency: competency.id }}
-                className="hover:underline"
-              >
-                <span className="font-semibold">{competency.id}</span>{" "}
-                {competency.title}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Home studentId={student.github_id} competencies={course.competencies} />
     </main>
   );
 }

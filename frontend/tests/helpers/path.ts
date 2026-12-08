@@ -19,9 +19,14 @@ export async function signIn(page: Page, githubId: number) {
   await page.goto(`/auth/login?github_id=${githubId}`);
 }
 
+export function chooser(page: Page, competency: string): Locator {
+  return page.getByRole("button", { name: new RegExp(`^${competency} `) });
+}
+
 export async function openCompetency(page: Page, competency: string) {
   await page.goto("/");
-  await page.getByRole("link", { name: new RegExp(`^${competency} `) }).click();
+  await chooser(page, competency).click();
+  await page.getByRole("link", { name: /^Open the path/ }).click();
   await expect(page).toHaveURL(new RegExp(`/competencies/${competency}$`));
 }
 
@@ -31,10 +36,6 @@ export function step(page: Page, id: string): Locator {
 
 export function path(page: Page): Locator {
   return page.getByRole("complementary", { name: "Your path" });
-}
-
-export async function togglePathPanel(page: Page) {
-  await path(page).getByText("Path, evidence and time").click();
 }
 
 export async function expectFinished(page: Page, stepId: string) {

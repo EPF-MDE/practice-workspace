@@ -5,8 +5,13 @@ import ReactDOM from "react-dom/client";
 import { client } from "./client/client.gen";
 import "./index.css";
 import { routeTree } from "./routeTree.gen";
+import { untilSignOut } from "./session";
 
-client.setConfig({ baseURL: "", withCredentials: true });
+client.setConfig({
+  baseURL: "",
+  withCredentials: true,
+  signal: untilSignOut,
+});
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

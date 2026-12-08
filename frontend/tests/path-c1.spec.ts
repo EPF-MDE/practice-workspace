@@ -59,7 +59,7 @@ for (const student of STUDENTS) {
   }, async ({ page }) => {
     await signIn(page, student.id);
     await openCompetency(page, "C1");
-    await expect(page.getByTestId("time-spent")).toContainText("out of 40");
+    await expect(page.getByTestId("time-spent")).toContainText("of 40 min");
     await readAndAsk(page, student);
     await estimate(page, student);
     await redrawAndChange(page, student);
@@ -71,6 +71,10 @@ for (const student of STUDENTS) {
     await rateC1(page);
     await editAndConfirmC1(page);
     for (const id of STEPS) await expectFinished(page, id);
+    await page.goto("/");
+    await expect(page.getByTestId("home-plan")).toContainText(
+      "And a line of my own."
+    );
   });
 }
 
@@ -131,9 +135,9 @@ async function redrawAndChange(page: Page, student: Student) {
   });
   await expect(reference).toContainText(student.change);
 
-  await expect(path(page).getByTestId("path-redraw-more")).toContainText(
-    "(optional)"
-  );
+  await expect(
+    path(page).getByTestId("path-redraw-more").getByRole("link")
+  ).toHaveAccessibleName(/\(optional\)/);
 }
 
 async function rateC1(page: Page) {
@@ -172,7 +176,4 @@ async function editAndConfirmC1(page: Page) {
   await expect(close.plan).toHaveValue(/And a line of my own\.$/);
   await expect(close.plan).not.toHaveValue(/C1\.c/);
   await expect(close.level("C1.c", "Not yet")).toBeChecked();
-  await expect(path(page).getByTestId("path-plan")).toContainText(
-    "And a line of my own."
-  );
 }

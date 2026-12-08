@@ -98,11 +98,34 @@ export const readSteps = {
     write(key(scope, "read"), [...new Set([...readSteps.get(scope), step])]),
 };
 
-export function startedAt(scope: DraftScope): number {
-  const name = key(scope, "started");
-  const started = read<number | null>(name, null);
-  if (started !== null) return started;
-  const now = Date.now();
-  write(name, now);
-  return now;
+const LONGEST_BREAK = 2 * 60 * 60_000;
+
+function writeIfRoom(name: string, value: unknown) {
+  try {
+    write(name, value);
+  } catch {
+    return;
+  }
 }
+
+export const startedAt = {
+  get: (scope: DraftScope, now: number) => {
+    const started = read<number | null>(key(scope, "started"), null);
+    if (started === null) return now;
+    const lastOpen = read<number>(key(scope, "last-open"), started);
+    return now - lastOpen > LONGEST_BREAK ? now : started;
+  },
+  set: (scope: DraftScope, at: number) =>
+    writeIfRoom(key(scope, "started"), at),
+  stillOpen: (scope: DraftScope, now: number) =>
+    writeIfRoom(key(scope, "last-open"), now),
+};
+
+const lastPathKey = (studentId: number) =>
+  ["practice-workspace", studentId, "last-path"].join(":");
+
+export const lastPath = {
+  get: (studentId: number) => read<string | null>(lastPathKey(studentId), null),
+  set: ({ studentId, competency }: DraftScope) =>
+    writeIfRoom(lastPathKey(studentId), competency),
+};
