@@ -19,3 +19,4 @@ frontend/dist/
 frontend/openapi.json
 frontend/playwright-report/
 frontend/test-results/
+frontend/tsconfig.tsbuildinfo
