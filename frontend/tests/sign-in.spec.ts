@@ -25,7 +25,7 @@ test("the sign-in page says what is stored, where, who reads it, and until when"
 });
 
 for (const student of [ADA, GRACE]) {
-  test(`${student.name} lands on the opening screen with their Group`, async ({
+  test(`${student.name} lands on the home page with their Group`, async ({
     page,
   }) => {
     await signIn(page, student.id);
@@ -38,7 +38,7 @@ for (const student of [ADA, GRACE]) {
   });
 }
 
-test("the opening page names the Course, as its Course folder's settings say", async ({
+test("the home page names the Course, as its Course folder's settings say", async ({
   page,
 }) => {
   await signIn(page, ADA.id);

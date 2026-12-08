@@ -9,10 +9,10 @@ export const Route = createFileRoute("/")({
     student: await requireStudent(context.queryClient),
     course: await context.queryClient.fetchQuery(courseQuery),
   }),
-  component: Opening,
+  component: HomePage,
 });
 
-function Opening() {
+function HomePage() {
   const { student, course } = Route.useRouteContext();
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 p-6 md:p-8">

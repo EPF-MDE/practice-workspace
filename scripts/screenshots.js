@@ -122,7 +122,7 @@ const walkThePath = async (baseURL) => {
   browser("open", `${baseURL}/auth/login?github_id=${ADA}`);
   browser("wait", '[data-testid="home-plan"]');
   browser("wait", '[data-testid="evidence-panel-project"]');
-  shoot("1-workspace");
+  shoot("1-home");
 
   browser("open", `${baseURL}/competencies/C1`);
   browser("wait", "section#read-the-scenario img");
