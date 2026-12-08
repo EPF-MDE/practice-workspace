@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { type CompetencyPage, PracticeService, type StepOut } from "@/client";
 import { Button } from "@/components/ui/button";
@@ -84,10 +85,22 @@ function AnswerSendBar({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
+        className="relative"
         disabled={closed || send.isPending || !changed}
         onClick={() => send.mutate()}
       >
-        {step.sent ? "Send my new version" : "Send my answer"}
+        <span className={cn(send.isPending && "invisible")}>
+          {step.sent ? "Send my new version" : "Send my answer"}
+        </span>
+        {send.isPending && (
+          <span className="absolute inset-0 flex items-center justify-center gap-2">
+            <LoaderCircle
+              aria-hidden
+              className="size-4 motion-safe:animate-spin"
+            />
+            Sending…
+          </span>
+        )}
       </Button>
       {step.sent && (
         <span className="text-sm text-muted-foreground" data-testid="sent">
@@ -95,7 +108,7 @@ function AnswerSendBar({
           {new Date(step.sent.sent_at).toLocaleString()}.
         </span>
       )}
-      {!step.sent && !send.isPending && (
+      {!step.sent && (
         <span className="text-sm text-muted-foreground">
           What you type stays in this browser until you send it.
         </span>
@@ -105,9 +118,7 @@ function AnswerSendBar({
           {errorMessage(send.error)}
         </span>
       )}
-      <output className="text-sm text-muted-foreground">
-        {send.isPending && "Sending…"}
-      </output>
+      <output className="sr-only">{send.isPending && "Sending…"}</output>
     </div>
   );
 }

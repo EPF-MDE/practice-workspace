@@ -24,12 +24,27 @@ test("a Send in progress says so until the workspace answers, and a failed one s
   await section.getByRole("radio", { name: "Five" }).check();
   const progress = section.getByRole("status");
   await expect(progress).toBeEmpty();
+  const send = section.getByRole("button", { name: "Send my answer" });
+  const sending = section.getByRole("button", { name: "Sending…" });
+  const spinner = section.locator("button svg.lucide-loader-circle");
+  await expect(spinner).toHaveCount(0);
+  await send.scrollIntoViewIfNeeded();
+  const atRest = await send.boundingBox();
 
-  await section.getByRole("button", { name: "Send my answer" }).click();
+  await send.click();
   await expect(progress).toHaveText("Sending…");
+  await expect(sending).toBeDisabled();
+  await expect(spinner).toBeVisible();
+  await expect(spinner).toHaveCSS("animation-name", "spin");
+  expect(await sending.boundingBox()).toEqual(atRest);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(spinner).toBeVisible();
+  await expect(spinner).toHaveCSS("animation-name", "none");
   await expect(section.getByRole("alert")).toHaveCount(0);
 
   answer();
   await expect(section.getByRole("alert")).toHaveText("Try later.");
   await expect(progress).toBeEmpty();
+  await expect(spinner).toHaveCount(0);
+  await expect(send).toBeEnabled();
 });
