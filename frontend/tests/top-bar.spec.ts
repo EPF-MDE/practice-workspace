@@ -1,17 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
 import { path, signIn, step } from "./helpers/path";
+import { rewriteResponse } from "./helpers/rewrite";
 
 const MINUTE = 60_000;
 const MINUTES: Record<string, number> = { C1: 30, C2: 25, C3: 20 };
 
 async function giveMinutes(page: Page) {
-  await page.route("**/api/course", async (route) => {
-    const response = await route.fetch();
-    const course = await response.json();
-    for (const competency of course.competencies)
-      competency.minutes = MINUTES[competency.id];
-    await route.fulfill({ response, json: course });
-  });
+  await rewriteResponse(
+    page,
+    "**/api/course",
+    (course: { competencies: { id: string; minutes?: number }[] }) => {
+      for (const competency of course.competencies)
+        competency.minutes = MINUTES[competency.id];
+    }
+  );
 }
 
 async function open(page: Page, competency = "C2") {
