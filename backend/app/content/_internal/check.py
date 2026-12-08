@@ -42,12 +42,6 @@ def _check(
         for id, count in shared_ids.items()
         if count > 1
     ]
-    optional = [s.id for s in steps if s.optional]
-    if len(optional) > 1:
-        problems.append(
-            f"{source}, steps {', '.join(optional)}: one optional redraw per "
-            "Competency, not more"
-        )
     points: list[_PointAt] = []
     transfers: list[_PointAt] = []
     check_points: list[_PointAt] = []
@@ -58,8 +52,10 @@ def _check(
         )
         if step.kind not in (None, *STEP_KINDS):
             problems.append(f"{where}: kind is one of {STEP_KINDS}")
-        if step.optional and step.kind != "drawing":
-            problems.append(f"{where}: only a redraw (kind=drawing) may be optional")
+        if step.optional and step.kind == "closing":
+            problems.append(
+                f"{where}: the closing step is never optional, any other step may be"
+            )
         if step.kind == "transfer" and not step.fills:
             problems.append(
                 f'{where}: a Transfer says which point\'s "To get there" it fills '
