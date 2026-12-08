@@ -2,7 +2,12 @@ import { Html } from "@/packages/shared/Html";
 import { Figure } from "./Figure";
 import { type FigurePiece, type Piece, piecesOf } from "./pieces";
 
-export type PlacedFigure = { id: string; label: string; piece: FigurePiece };
+export type PlacedFigure = {
+  id: string;
+  label: string;
+  titled: boolean;
+  piece: FigurePiece;
+};
 
 const NAMES = { schema: "Schema", code: "Code" };
 
@@ -15,6 +20,7 @@ export function placeBeside(stepId: string, pieces: Piece[]): PlacedFigure[] {
       id: `${stepId}-${piece.kind}-${number}`,
       label:
         alike.length > 1 ? `${NAMES[piece.kind]} ${number}` : NAMES[piece.kind],
+      titled: piece.kind === "code" || alike.length > 1,
       piece,
     };
   });
@@ -69,19 +75,14 @@ export function MaterialHtml({ html }: { html: string }) {
 export function FigureColumn({ figures }: { figures: PlacedFigure[] }) {
   return (
     <div className="sticky top-[calc(var(--path-bar)+1rem)] flex max-h-[calc(100dvh-var(--path-bar)-2rem)] min-w-0 flex-col gap-4 self-start overflow-y-auto">
-      {figures.map(({ id, label, piece }) => (
+      {figures.map(({ id, label, titled, piece }) => (
         <div
           key={id}
           id={id}
           tabIndex={-1}
           className="shrink-0 rounded-md border-2 border-transparent outline-none focus:border-ring"
         >
-          <Figure
-            piece={piece}
-            label={
-              piece.kind === "code" || /\d$/.test(label) ? label : undefined
-            }
-          />
+          <Figure piece={piece} label={titled ? label : undefined} />
         </div>
       ))}
     </div>
