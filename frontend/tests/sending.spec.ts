@@ -1,13 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openStepWith } from "./helpers/material";
-
-const QUESTION = {
-  type: "field",
-  id: "limit",
-  kind: "choice",
-  label_html: "<p>What is the limit?</p>",
-  options: ["Five", "Six"],
-};
+import { openStepWith, QUESTION } from "./helpers/material";
 
 test("a Send in progress says so until the workspace answers, and a failed one says why", async ({
   page,

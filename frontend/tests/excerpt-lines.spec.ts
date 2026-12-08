@@ -1,7 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { openStepWith } from "./helpers/material";
-
-const FILE = "https://github.com/me/bakery/blob/main/orders.py";
+import { FILE, openStepWith } from "./helpers/material";
 
 const source = (lines: string, anchor: string) =>
   `<p><a href="${FILE}${anchor}"><code>orders2.py</code>, ${lines}</a></p>`;

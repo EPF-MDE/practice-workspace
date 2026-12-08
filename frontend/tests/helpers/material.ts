@@ -4,6 +4,16 @@ import { signIn, step } from "./path";
 export const SCHEMA =
   '<p><img src="/api/course/images/one-number-decides.svg" alt="The Schema"></p>';
 
+export const FILE = "https://github.com/me/bakery/blob/main/orders.py";
+
+export const QUESTION = {
+  type: "field",
+  id: "limit",
+  kind: "choice",
+  label_html: "<p>What is the limit?</p>",
+  options: ["Five", "Six"],
+};
+
 const FIRST_STEP = "material";
 
 export async function openStepWith(

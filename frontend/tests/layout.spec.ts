@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openStepWith, SCHEMA } from "./helpers/material";
+import { FILE, openStepWith, QUESTION, SCHEMA } from "./helpers/material";
 import { togglePathPanel, path, signIn, step } from "./helpers/path";
 
 const LONG_LINE = `[FAIL] ${"a-name-that-never-ends.".repeat(20)}`;
@@ -29,13 +29,6 @@ const paragraphs = (count: number) =>
     ""
   );
 const READING = `<p>Before the Schema.</p>${SCHEMA}<p>The limit is this line:</p><pre><code>limit = 5\n</code></pre>${paragraphs(40)}`;
-const QUESTION = {
-  type: "field",
-  id: "limit",
-  kind: "choice",
-  label_html: "<p>What is the limit?</p>",
-  options: ["Five", "Six"],
-};
 
 test("on a wide screen, a Step's Schema stays in view below the top bar while its text scrolls", async ({
   page,
@@ -113,8 +106,7 @@ test("the top bar opens what a Student keeps beside the Path, and a step's link 
   await expect(step(page, "closing")).toBeInViewport();
 });
 
-const SOURCE =
-  '<p><a href="https://github.com/me/bakery/blob/main/orders.py#L3">orders.py, line 3</a></p>';
+const SOURCE = `<p><a href="${FILE}#L3">orders.py, line 3</a></p>`;
 
 for (const { what, html, wraps } of [
   {
