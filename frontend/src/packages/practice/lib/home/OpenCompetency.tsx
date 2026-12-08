@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CompetencyOut, CompetencyPage, StepOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { EvidencePanelView } from "@/packages/evidence/EvidencePanel";
+import { closingStep, transferSteps } from "../progress";
 import { QuestionForm } from "../QuestionField";
 import { PlanSent, TransferSent } from "./SentWork";
 
@@ -44,7 +45,7 @@ function MissingWork({
 function EvidenceFound({ studentId, competency, page }: Props) {
   const [asking, setAsking] = useState(false);
   const steps = page.data?.steps ?? [];
-  const step = steps.find(({ kind }) => kind === "closing") ?? steps.at(-1);
+  const step = closingStep(steps) ?? steps.at(-1);
   return (
     <EvidencePanelView
       competency={competency.id}
@@ -58,14 +59,12 @@ function EvidenceFound({ studentId, competency, page }: Props) {
 }
 
 function WhatWasSent({ page }: { page: CompetencyPage }) {
-  const closing = page.steps.find(({ kind }) => kind === "closing");
+  const closing = closingStep(page.steps);
   return (
     <>
-      {page.steps
-        .filter(({ kind }) => kind === "transfer")
-        .map((step) => (
-          <TransferSent key={step.id} page={page} step={step} />
-        ))}
+      {transferSteps(page.steps).map((step) => (
+        <TransferSent key={step.id} page={page} step={step} />
+      ))}
       {closing && (
         <section data-testid="home-plan" className="flex flex-col gap-2">
           <h3 className="font-semibold">Your Evidence Plan</h3>

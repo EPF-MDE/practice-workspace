@@ -5,14 +5,14 @@ import { cn } from "@/lib/utils";
 import { lastPath } from "@/packages/shared/drafts";
 import { OpenCompetency } from "./lib/home/OpenCompetency";
 import { pageQuery } from "./lib/pageQuery";
-import { isSent } from "./lib/progress";
+import { closingStep, isSent, transferSteps } from "./lib/progress";
 import { clock, schedule } from "./lib/time";
 
 function sentSoFar(page: CompetencyPage) {
   const { steps, evidence_plan: plan } = page;
   if (!plan && !page.self_assessment && !steps.some(isSent))
     return "Nothing sent yet";
-  const transfers = steps.filter(({ kind }) => kind === "transfer");
+  const transfers = transferSteps(steps);
   const states = [];
   if (transfers.length > 0)
     states.push(
@@ -20,8 +20,7 @@ function sentSoFar(page: CompetencyPage) {
     );
   if (plan)
     states.push(`Evidence Plan ${plan.confirmed ? "confirmed" : "sent"}`);
-  else if (steps.some(({ kind }) => kind === "closing"))
-    states.push("Evidence Plan not sent yet");
+  else if (closingStep(steps)) states.push("Evidence Plan not sent yet");
   return states.join(", ") || "Started";
 }
 

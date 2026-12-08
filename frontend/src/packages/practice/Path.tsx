@@ -11,7 +11,7 @@ import {
   startedAt,
 } from "@/packages/shared/drafts";
 import { pageQuery } from "./lib/pageQuery";
-import { finishedSteps, greyedSteps } from "./lib/progress";
+import { finishedSteps, greyedSteps, isKind } from "./lib/progress";
 import { StepSection } from "./lib/StepSection";
 import { TopBar } from "./lib/TopBar";
 
@@ -20,7 +20,7 @@ function progressOf(page: CompetencyPage, read: string[]) {
   const finished = finishedSteps(steps, read);
   if (page.evidence_plan?.confirmed)
     for (const step of steps)
-      if (step.kind === "closing") finished.add(step.id);
+      if (isKind(step, "closing")) finished.add(step.id);
   const current = (
     steps.find((s) => !finished.has(s.id) && !s.optional) ?? steps.at(-1)
   )?.id;
