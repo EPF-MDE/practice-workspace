@@ -48,6 +48,8 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Step**: One position on a Path, with what it gives the Student to read and what it asks them to send. _Avoid_: page, lesson
 
+**Schema**: A drawing of a system the Instructor made, shown to the Student as an image in a Step. _Avoid_: diagram
+
 **Locked answer**: The Instructor's answer to a Step, withheld by the server until the Student's own answer to that Step is stored: hiding it in the browser would still send it. A Step that waits for an earlier Step's answer is withheld the same way. _Avoid_: solution, hidden answer
 
 **Check**: A question with a few choices, set on the material a Student has just read, corrected and explained once they send it. It tells a Student whether they understood; it is not graded, and it is not their Self-assessment. _Avoid_: quiz, test, exercise
@@ -70,7 +72,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Repository reading**: What the Practice workspace reads of a Student's Evidence Project, to show the Student and the Instructor where it stands for each Competency. It never changes what a Path shows. _Avoid_: fork reading, scan
 
-**Evidence panel**: For one Student and each Competency, shown beside their Path and at its closing step: what the Repository reading finds on their Evidence Project, as the Roster names it or as the Student changed it. It shows one line per point, with the point's statement from the Course folder: the facts found for it, never a grade; or, for a point not found yet, its _to get there_; or, for a point the Repository reading cannot see, that the Student shows it at the Eval; when it could not read the Evidence Project, it says why, and that it is not a zero. What it showed at the closing step is kept with their Evidence Plan. _Avoid_: fork panel
+**Evidence panel**: For one Student and each Competency, shown in the top bar of their Path and at its closing step: what the Repository reading finds on their Evidence Project, as the Roster names it or as the Student changed it. It shows one line per point, with the point's statement from the Course folder: the facts found for it, never a grade; or, for a point not found yet, its _to get there_; or, for a point the Repository reading cannot see, that the Student shows it at the Eval; when it could not read the Evidence Project, it says why, and that it is not a zero. What it showed at the closing step is kept with their Evidence Plan. _Avoid_: fork panel
 
 **Credit**: Whose work a fact of the Evidence panel shows: the Student's own, or the code of a Course's branch that their Evidence Project is built on, named by that branch. A point whose facts are all credited to a Course's branch is **received from the course**: neither found nor nothing found yet, it counts as found once a fact credited to the Student supports it.
 

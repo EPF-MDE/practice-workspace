@@ -172,7 +172,7 @@ async function editAndConfirmC1(page: Page) {
   await expect(close.plan).toHaveValue(/And a line of my own\.$/);
   await expect(close.plan).not.toHaveValue(/C1\.c/);
   await expect(close.level("C1.c", "Not yet")).toBeChecked();
-  await expect(path(page).getByTestId("sidebar-plan")).toContainText(
+  await expect(path(page).getByTestId("path-plan")).toContainText(
     "And a line of my own."
   );
 }

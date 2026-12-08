@@ -6,6 +6,7 @@ import type {
   PanelFact,
   ReceivedPoint,
 } from "@/client";
+import { NewTabLink } from "./NewTabLink";
 import { Sentence } from "./Sentence";
 
 function PointLine({
@@ -81,14 +82,7 @@ function FactItem({
         {fact.link && (
           <>
             {" "}
-            <a
-              className="underline"
-              href={fact.link}
-              target="_blank"
-              rel="noreferrer"
-            >
-              see it
-            </a>
+            <NewTabLink href={fact.link}>see it</NewTabLink>
           </>
         )}
         {found &&

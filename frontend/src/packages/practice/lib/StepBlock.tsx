@@ -5,11 +5,31 @@ import {
   StudentCanvas,
 } from "@/packages/drawing/DrawingBlocks";
 import { Html, plainText } from "@/packages/shared/Html";
+import { Material, MaterialHtml, type PlacedFigure } from "./material/Material";
+import type { Piece } from "./material/pieces";
 
 type Fields = {
   fields: Record<string, string>;
   update: (id: string, value: string) => void;
 };
+
+function OptionText({ option }: { option: string }) {
+  const parts = option.split(/(`[^`]+`)/);
+  return (
+    <span className="min-w-0 wrap-anywhere">
+      {parts.map((part, index) =>
+        /^`[^`]+`$/.test(part) ? (
+          // oxlint-disable-next-line react/no-array-index-key -- the parts of one option never change order: the position is their identity
+          <code key={index} className="rounded bg-muted px-1">
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          part
+        )
+      )}
+    </span>
+  );
+}
 
 function FieldInput({
   step,
@@ -22,18 +42,19 @@ function FieldInput({
       <div
         role="radiogroup"
         aria-label={plainText(block.label_html)}
-        className="flex flex-wrap gap-x-4 gap-y-1"
+        className="flex flex-col gap-2"
       >
         {(block.options ?? []).map((option) => (
-          <label key={option} className="flex items-center gap-1 text-sm">
+          <label key={option} className="flex items-start gap-2 text-sm">
             <input
               type="radio"
+              className="mt-1 shrink-0"
               name={`${step.id}-${block.id}`}
               value={option}
               checked={fields[block.id] === option}
               onChange={() => update(block.id, option)}
             />
-            {option}
+            <OptionText option={option} />
           </label>
         ))}
       </div>
@@ -69,7 +90,7 @@ function Answer({ block }: { block: AnswerBlock }) {
   ) : (
     <div data-testid="answer" className="rounded-lg border bg-muted p-4">
       <h3 className="mb-2 font-semibold">The Instructor's answer</h3>
-      <Html html={block.html ?? ""} />
+      <MaterialHtml html={block.html ?? ""} />
     </div>
   );
 }
@@ -93,6 +114,8 @@ export type StepBlockProps = Fields & {
   competency: string;
   step: StepOut;
   block: StepOut["blocks"][number];
+  pieces: Piece[];
+  beside: PlacedFigure[];
   closed: boolean;
   licenseKey: string;
 };
@@ -104,7 +127,7 @@ export function StepBlock(props: StepBlockProps) {
     case "point":
       return null;
     case "markdown":
-      return <Html html={block.html} />;
+      return <Material pieces={props.pieces} beside={props.beside} />;
     case "field":
       return (
         <div className="flex flex-col gap-1">

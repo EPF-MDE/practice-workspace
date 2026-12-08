@@ -33,6 +33,10 @@ export function path(page: Page): Locator {
   return page.getByRole("complementary", { name: "Your path" });
 }
 
+export async function togglePathPanel(page: Page) {
+  await path(page).getByText("Path, evidence and time").click();
+}
+
 export async function expectFinished(page: Page, stepId: string) {
   await expect(path(page).getByTestId(`path-${stepId}`)).toHaveAttribute(
     "data-finished",

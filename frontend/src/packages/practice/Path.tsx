@@ -14,8 +14,8 @@ import {
   startedAt,
 } from "@/packages/shared/drafts";
 import { finishedSteps, greyedSteps } from "./lib/progress";
-import { Sidebar } from "./lib/Sidebar";
 import { StepSection } from "./lib/StepSection";
+import { TopBar } from "./lib/TopBar";
 import { pathKey } from "@/packages/shared/pathKeys";
 
 function progressOf(page: CompetencyPage, read: string[]) {
@@ -32,7 +32,7 @@ function progressOf(page: CompetencyPage, read: string[]) {
 
 function PathHeader({ page }: { page: CompetencyPage }) {
   return (
-    <header className="flex flex-col gap-2">
+    <header className="mx-auto flex w-full max-w-[34rem] flex-col gap-2">
       <Link to="/" className="text-sm underline">
         Back to the workspace
       </Link>
@@ -67,8 +67,8 @@ function PathView({
   );
   const { finished, greyed, current } = progressOf(page, read);
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 p-6 lg:grid-cols-[18rem_1fr]">
-      <Sidebar
+    <div>
+      <TopBar
         competency={scope.competency}
         competencies={competencies}
         steps={page.steps}
@@ -78,7 +78,7 @@ function PathView({
         evidencePlan={page.evidence_plan?.text ?? page.evidence_plan_draft}
         currentStep={current}
       />
-      <main className="flex min-w-0 flex-col gap-8">
+      <main className="isolate mx-auto flex max-w-[96rem] flex-col gap-8 p-6">
         <PathHeader page={page} />
         {page.steps.map((step) => (
           <StepSection

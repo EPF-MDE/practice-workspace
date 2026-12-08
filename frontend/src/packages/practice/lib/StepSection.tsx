@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { type CompetencyPage, PracticeService, type StepOut } from "@/client";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { ClosingStep } from "./closing/ClosingStep";
 import { type DraftScope, drafts, readSteps } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
+import { FigureColumn } from "./material/Material";
+import { useStepMaterial } from "./material/useStepMaterial";
 import { QuestionField } from "./QuestionField";
 import { StepBlock } from "./StepBlock";
 import { pathKey } from "@/packages/shared/pathKeys";
@@ -82,10 +85,23 @@ function AnswerSendBar({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
+        className="relative"
         disabled={closed || send.isPending || !changed}
         onClick={() => send.mutate()}
       >
-        {step.sent ? "Send my new version" : "Send my answer"}
+        <span className={cn(send.isPending && "invisible")}>
+          {step.sent ? "Send my new version" : "Send my answer"}
+        </span>
+        {send.isPending && (
+          <span className="absolute inset-0 flex items-center justify-center gap-2">
+            <LoaderCircle
+              aria-hidden
+              data-testid="spinner"
+              className="size-4 motion-safe:animate-spin"
+            />
+            Sending…
+          </span>
+        )}
       </Button>
       {step.sent && (
         <span className="text-sm text-muted-foreground" data-testid="sent">
@@ -103,6 +119,7 @@ function AnswerSendBar({
           {errorMessage(send.error)}
         </span>
       )}
+      <output className="sr-only">{send.isPending && "Sending…"}</output>
     </div>
   );
 }
@@ -124,9 +141,41 @@ function ReadButton({ studentId, competency, step, finished, onRead }: Props) {
   );
 }
 
+function StepBlocks({
+  studentId,
+  competency,
+  step,
+  closed,
+  licenseKey,
+  answer,
+  material: { pieces, beside },
+}: Props & {
+  answer: ReturnType<typeof useAnswer>;
+  material: ReturnType<typeof useStepMaterial>;
+}) {
+  return step.blocks.map((block, index) => (
+    <StepBlock
+      // oxlint-disable-next-line react/no-array-index-key -- a step's blocks have no id of their own and come in the content file's fixed order: the position is their identity
+      key={`${step.id}-${index}`}
+      studentId={studentId}
+      competency={competency}
+      step={step}
+      block={block}
+      pieces={pieces[index] ?? []}
+      beside={beside}
+      closed={closed}
+      licenseKey={licenseKey}
+      fields={answer.fields}
+      update={answer.update}
+    />
+  ));
+}
+
 export function StepSection(props: Props) {
   const { studentId, competency, step, closed, greyed } = props;
   const answer = useAnswer(props);
+  const material = useStepMaterial(step);
+  const { draws, beside } = material;
 
   return (
     <section
@@ -134,43 +183,35 @@ export function StepSection(props: Props) {
       aria-labelledby={`${step.id}-title`}
       data-greyed={greyed}
       className={cn(
-        "flex scroll-mt-4 flex-col gap-4 border-t pt-8",
+        "mx-auto grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-10 border-t pt-8",
+        beside.length > 0 && "grid-cols-[34rem_minmax(0,1fr)]",
+        beside.length === 0 && (draws ? "max-w-5xl" : "max-w-[34rem]"),
         greyed && "opacity-50"
       )}
     >
-      <StepHeading step={step} />
-      {step.blocks.map((block, index) => (
-        <StepBlock
-          // oxlint-disable-next-line react/no-array-index-key -- a step's blocks have no id of their own and come in the content file's fixed order: the position is their identity
-          key={`${step.id}-${index}`}
+      <div className="flex min-w-0 flex-col gap-4">
+        <StepHeading step={step} />
+        <StepBlocks {...props} answer={answer} material={material} />
+        {step.kind === "closing" && (
+          <ClosingStep
+            studentId={studentId}
+            competency={competency}
+            step={step}
+            page={props.page}
+          />
+        )}
+        {answer.hasFields && (
+          <AnswerSendBar step={step} closed={closed} answer={answer} />
+        )}
+        {step.kind === "read" && <ReadButton {...props} />}
+        <QuestionField
           studentId={studentId}
           competency={competency}
           step={step}
-          block={block}
           closed={closed}
-          licenseKey={props.licenseKey}
-          fields={answer.fields}
-          update={answer.update}
         />
-      ))}
-      {step.kind === "closing" && (
-        <ClosingStep
-          studentId={studentId}
-          competency={competency}
-          step={step}
-          page={props.page}
-        />
-      )}
-      {answer.hasFields && (
-        <AnswerSendBar step={step} closed={closed} answer={answer} />
-      )}
-      {step.kind === "read" && <ReadButton {...props} />}
-      <QuestionField
-        studentId={studentId}
-        competency={competency}
-        step={step}
-        closed={closed}
-      />
+      </div>
+      {beside.length > 0 && <FigureColumn figures={beside} />}
     </section>
   );
 }
