@@ -12,7 +12,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       <main className="mx-auto max-w-xl p-8">
         <h1 className="text-xl font-semibold">This page does not exist</h1>
         <a className="underline" href="/">
-          Back to the workspace
+          Back to the home page
         </a>
       </main>
     ),

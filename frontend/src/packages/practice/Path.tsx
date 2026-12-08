@@ -31,7 +31,7 @@ function PathHeader({ page }: { page: CompetencyPage }) {
   return (
     <header className="mx-auto flex w-full max-w-[34rem] flex-col gap-2">
       <Link to="/" className="text-sm underline">
-        Back to the workspace
+        Back to the home page
       </Link>
       <h1 className="text-3xl font-semibold">
         {page.competency}: {page.title}
@@ -117,7 +117,7 @@ export function Path({
     return (
       <main className="p-8">
         This Competency cannot be shown.{" "}
-        <Link to="/">Back to the workspace</Link>
+        <Link to="/">Back to the home page</Link>
       </main>
     );
   return (
