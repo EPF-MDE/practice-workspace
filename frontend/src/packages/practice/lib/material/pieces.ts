@@ -1,9 +1,12 @@
+import { firstLines } from "./lineNumbers";
+
 type TextPiece = { kind: "text"; html: string };
 export type SchemaPiece = { kind: "schema"; html: string };
+export type Excerpt = { text: string; firstLine?: number };
 export type CodePiece = {
   kind: "code";
   source: string | null;
-  excerpts: string[];
+  excerpts: Excerpt[];
 };
 export type Piece = TextPiece | SchemaPiece | CodePiece;
 export type FigurePiece = SchemaPiece | CodePiece;
@@ -27,14 +30,22 @@ function sourceLink(element: Element | null) {
 }
 
 function codeAt(pre: Element): CodePiece {
-  const excerpts = [];
+  const texts: string[] = [];
   let next: Element | null = pre;
   while (next?.matches("pre")) {
-    excerpts.push(next.textContent?.replace(/\n$/, "") ?? "");
+    texts.push(next.textContent?.replace(/\n$/, "") ?? "");
     next = next.nextElementSibling;
   }
   const source = sourceLink(pre.previousElementSibling);
-  return { kind: "code", source: source?.link.outerHTML ?? null, excerpts };
+  const starts = source && firstLines(source.link, texts);
+  return {
+    kind: "code",
+    source: source?.link.outerHTML ?? null,
+    excerpts: texts.map((text, index) => ({
+      text,
+      firstLine: starts?.[index],
+    })),
+  };
 }
 
 function pieceAt(element: Element): Piece | null {

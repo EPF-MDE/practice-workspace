@@ -1,5 +1,26 @@
 import { Html } from "@/packages/shared/Html";
-import type { CodePiece, FigurePiece } from "./pieces";
+import type { CodePiece, Excerpt, FigurePiece } from "./pieces";
+
+function Lines({ excerpt: { text, firstLine } }: { excerpt: Excerpt }) {
+  if (firstLine === undefined)
+    return <code className="block w-max min-w-full px-3">{text}</code>;
+  const lines = text
+    .split("\n")
+    .map((line, index) => ({ line, number: firstLine + index }));
+  return (
+    <code className="block w-max min-w-full pr-3">
+      {lines.map(({ line, number }) => (
+        <span
+          key={number}
+          data-line={number}
+          className="before:sticky before:left-0 before:mr-3 before:inline-block before:w-14 before:border-r before:bg-muted before:pr-3 before:text-right before:text-muted-foreground before:content-[attr(data-line)]"
+        >
+          {`${line}\n`}
+        </span>
+      ))}
+    </code>
+  );
+}
 
 function Code({ piece, label }: { piece: CodePiece; label?: string }) {
   return (
@@ -16,7 +37,7 @@ function Code({ piece, label }: { piece: CodePiece; label?: string }) {
           key={index}
           className="overflow-x-auto bg-muted py-3 not-last:border-b"
         >
-          <code className="block w-max min-w-full px-3">{excerpt}</code>
+          <Lines excerpt={excerpt} />
         </pre>
       ))}
     </div>
