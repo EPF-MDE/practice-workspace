@@ -106,3 +106,12 @@ export function startedAt(scope: DraftScope): number {
   write(name, now);
   return now;
 }
+
+const lastPathKey = (studentId: number) =>
+  ["practice-workspace", studentId, "last-path"].join(":");
+
+export const lastPath = {
+  get: (studentId: number) => read<string | null>(lastPathKey(studentId), null),
+  set: ({ studentId, competency }: DraftScope) =>
+    write(lastPathKey(studentId), competency),
+};

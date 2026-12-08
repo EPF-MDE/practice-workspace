@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import type { ReactNode } from "react";
 import { type EvidencePanel, PracticeService } from "@/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,9 +24,11 @@ function when(iso: string | null | undefined) {
 export function EvidencePanelView({
   competency,
   onMyWorkMissing,
+  children,
 }: {
   competency: string;
   onMyWorkMissing: () => void;
+  children?: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const panel = useEvidencePanel(competency);
@@ -65,6 +68,7 @@ export function EvidencePanelView({
           {errorMessage(refresh.error)}
         </p>
       )}
+      {children}
     </section>
   );
 }

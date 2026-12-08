@@ -69,3 +69,24 @@ test("signing out returns to the sign-in page", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test("signing out first drops the request still waiting, whose late answer would sign the Student in again", async ({
+  page,
+}) => {
+  const panel = "**/api/competencies/C1/evidence-panel";
+  await page.route(panel, () => {});
+  const asked = page.waitForRequest(panel);
+  const dropped = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("/evidence-panel")
+  );
+  await page.route("**/auth/logout", async (route) => {
+    await dropped;
+    await route.continue();
+  });
+  await signIn(page, GRACE.id);
+  await asked;
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  await expect(page).toHaveURL(/\/sign-in$/);
+});

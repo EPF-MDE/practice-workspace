@@ -34,48 +34,54 @@ function useQuestion({ studentId, competency, step }: Props) {
   return { text, type, ask };
 }
 
-export function QuestionField(props: Props) {
+export function QuestionForm(props: Props) {
   const { step, closed } = props;
   const { text, type, ask } = useQuestion(props);
   return (
+    <div className="mt-3 flex flex-col gap-2">
+      {step.questions.length > 0 && (
+        <ul className="list-disc pl-5" aria-label="Your questions">
+          {step.questions.map((q) => (
+            <li key={q.asked_at}>{q.text}</li>
+          ))}
+        </ul>
+      )}
+      <textarea
+        aria-label={`Your question on ${step.title}`}
+        rows={3}
+        className="rounded-md border p-2"
+        value={text}
+        onChange={(event) => type(event.target.value)}
+      />
+      <div className="flex items-center gap-3">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={closed || ask.isPending || !text.trim()}
+          onClick={() => ask.mutate()}
+        >
+          Send my question
+        </Button>
+        {ask.isError && (
+          <span role="alert" className="text-destructive">
+            {errorMessage(ask.error)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function QuestionField(props: Props) {
+  return (
     <details
-      id={`${step.id}-question`}
+      id={`${props.step.id}-question`}
       className="rounded-lg border p-3 text-sm"
     >
       <summary className="cursor-pointer">
         Ask the Instructor a question
       </summary>
-      <div className="mt-3 flex flex-col gap-2">
-        {step.questions.length > 0 && (
-          <ul className="list-disc pl-5" aria-label="Your questions">
-            {step.questions.map((q) => (
-              <li key={q.asked_at}>{q.text}</li>
-            ))}
-          </ul>
-        )}
-        <textarea
-          aria-label={`Your question on ${step.title}`}
-          rows={3}
-          className="rounded-md border p-2"
-          value={text}
-          onChange={(event) => type(event.target.value)}
-        />
-        <div className="flex items-center gap-3">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={closed || ask.isPending || !text.trim()}
-            onClick={() => ask.mutate()}
-          >
-            Send my question
-          </Button>
-          {ask.isError && (
-            <span role="alert" className="text-destructive">
-              {errorMessage(ask.error)}
-            </span>
-          )}
-        </div>
-      </div>
+      <QuestionForm {...props} />
     </details>
   );
 }

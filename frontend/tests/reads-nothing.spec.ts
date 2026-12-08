@@ -1,10 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
-import { path, signIn } from "./helpers/path";
+import { chooser, signIn, step } from "./helpers/path";
 
 const IRIS = 5001;
+const OLIVE = 5002;
 
-const pathPanel = (page: Page) => path(page).getByTestId("evidence-panel");
+const closingPanel = (page: Page) =>
+  step(page, "closing").getByTestId("evidence-panel");
 
 test("on a Course reading nothing until a Student declares, the Evidence panel asks for a declaration, then reads the one declared until it is withdrawn", async ({
   page,
@@ -13,10 +15,10 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
   await page.goto("/competencies/C1");
 
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-unavailable")
+    closingPanel(page).getByTestId("evidence-panel-unavailable")
   ).toContainText("You have not declared your Evidence Project yet");
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-project")
+    closingPanel(page).getByTestId("evidence-panel-project")
   ).toHaveCount(0);
   const close = closing(page);
   await expect(close.evidence.getByTestId("nothing-declared")).toBeVisible();
@@ -36,7 +38,7 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
     "https://github.com/iris/orchard"
   );
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-project")
+    closingPanel(page).getByTestId("evidence-panel-project")
   ).toHaveText("iris/orchard");
 
   await close.evidence
@@ -46,6 +48,31 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
     .click();
   await expect(close.evidence.getByTestId("nothing-declared")).toBeVisible();
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-unavailable")
+    closingPanel(page).getByTestId("evidence-panel-unavailable")
   ).toContainText("You have not declared your Evidence Project yet");
+});
+
+test("on a Path with no Transfer and no closing Step, the home page leaves them out and sends a question to its last Step", async ({
+  page,
+}) => {
+  await signIn(page, OLIVE);
+  await chooser(page, "C2").click();
+
+  await expect(
+    page.getByRole("link", { name: /^Open the path/ })
+  ).toBeVisible();
+  const panel = page.getByTestId("evidence-panel");
+  await panel
+    .getByRole("button", { name: "My work doesn't show here" })
+    .click();
+  await panel
+    .getByRole("textbox", { name: "Your question on Read" })
+    .fill("Where is my work?");
+  await panel.getByRole("button", { name: "Send my question" }).click();
+
+  await expect(
+    panel.getByRole("list", { name: "Your questions" })
+  ).toContainText("Where is my work?");
+  await expect(page.getByTestId("home-transfer")).toHaveCount(0);
+  await expect(page.getByTestId("home-plan")).toHaveCount(0);
 });

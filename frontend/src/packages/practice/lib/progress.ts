@@ -1,6 +1,6 @@
 import type { StepOut } from "@/client";
 
-const isSent = (step: StepOut) => Boolean(step.sent || step.drawing);
+export const isSent = (step: StepOut) => Boolean(step.sent || step.drawing);
 
 export function finishedSteps(steps: StepOut[], read: string[]): Set<string> {
   const finished = new Set<string>();

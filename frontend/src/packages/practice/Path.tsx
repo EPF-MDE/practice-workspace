@@ -1,22 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import {
-  type CompetencyOut,
-  type CompetencyPage,
-  PracticeService,
-} from "@/client";
+import { useEffect, useMemo, useState } from "react";
+import type { CompetencyOut, CompetencyPage } from "@/client";
 import { courseQuery } from "@/course";
 import { Html } from "@/packages/shared/Html";
 import {
   type DraftScope,
+  lastPath,
   readSteps,
   startedAt,
 } from "@/packages/shared/drafts";
+import { pageQuery } from "./lib/pageQuery";
 import { finishedSteps, greyedSteps } from "./lib/progress";
 import { StepSection } from "./lib/StepSection";
 import { TopBar } from "./lib/TopBar";
-import { pathKey } from "@/packages/shared/pathKeys";
 
 function progressOf(page: CompetencyPage, read: string[]) {
   const { steps } = page;
@@ -50,6 +47,17 @@ function PathHeader({ page }: { page: CompetencyPage }) {
   );
 }
 
+function useOpenedPath({ studentId, competency }: DraftScope) {
+  useEffect(
+    () => lastPath.set({ studentId, competency }),
+    [studentId, competency]
+  );
+  return useMemo(
+    () => startedAt({ studentId, competency }),
+    [studentId, competency]
+  );
+}
+
 function PathView({
   scope,
   page,
@@ -60,11 +68,7 @@ function PathView({
   competencies: CompetencyOut[];
 }) {
   const [read, setRead] = useState(() => readSteps.get(scope));
-  const started = useMemo(
-    () =>
-      startedAt({ studentId: scope.studentId, competency: scope.competency }),
-    [scope.studentId, scope.competency]
-  );
+  const started = useOpenedPath(scope);
   const { finished, greyed, current } = progressOf(page, read);
   return (
     <div>
@@ -75,7 +79,6 @@ function PathView({
         finished={finished}
         greyed={greyed}
         startedAt={started}
-        evidencePlan={page.evidence_plan?.text ?? page.evidence_plan_draft}
         currentStep={current}
       />
       <main className="isolate mx-auto flex max-w-[96rem] flex-col gap-8 p-6">
@@ -106,11 +109,7 @@ export function Path({
   competency: string;
 }) {
   const course = useQuery(courseQuery);
-  const page = useQuery({
-    queryKey: pathKey(competency),
-    queryFn: async () =>
-      (await PracticeService.competencyPage({ path: { competency } })).data,
-  });
+  const page = useQuery(pageQuery(competency));
 
   if (page.isPending || course.isPending)
     return <main className="p-8">Loading {competency}…</main>;

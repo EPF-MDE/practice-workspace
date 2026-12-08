@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { FILE, openStepWith, QUESTION, SCHEMA } from "./helpers/material";
-import { togglePathPanel, path, signIn, step } from "./helpers/path";
+import { path } from "./helpers/path";
 
 const LONG_LINE = `[FAIL] ${"a-name-that-never-ends.".repeat(20)}`;
 const WIDE = { width: 1280, height: 800 };
@@ -87,23 +87,6 @@ test("on a narrow screen, a Step is one column in reading order", async ({
   );
 
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
-});
-
-test("the top bar opens what a Student keeps beside the Path, and a step's link closes it", async ({
-  page,
-}) => {
-  await signIn(page, 1001);
-  await page.goto("/competencies/C2");
-  const spent = path(page).getByTestId("time-spent");
-  await expect(spent).toBeHidden();
-
-  await togglePathPanel(page);
-  await expect(spent).toBeVisible();
-  await expect(path(page).getByTestId("evidence-panel")).toBeVisible();
-  await path(page).getByTestId("path-closing").getByRole("link").click();
-
-  await expect(spent).toBeHidden();
-  await expect(step(page, "closing")).toBeInViewport();
 });
 
 const SOURCE = `<p><a href="${FILE}#L3">orders.py, line 3</a></p>`;

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
-import { path, signIn, togglePathPanel } from "./helpers/path";
+import { signIn } from "./helpers/path";
 
 const READS_A_BRANCH = 1041;
 const READS_EMPTY = 1042;
@@ -9,7 +9,8 @@ const GRACE = 1002;
 const notReadable = (repository: string) => `${repository}-private`;
 const onGitHub = (repository: string) => `https://github.com/${repository}`;
 
-const pathPanel = (page: Page) => path(page).getByTestId("evidence-panel");
+const closingPanel = (page: Page) =>
+  closing(page).section.getByTestId("evidence-panel");
 
 test("the Evidence panel says what the Reading Day would find, then the closing step declares an Evidence Project for every Competency", async ({
   page,
@@ -19,9 +20,6 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await readThePanel(page);
 
   const close = closing(page);
-  await expect(close.section.getByTestId("evidence-panel")).toContainText(
-    "feature/order-timeout"
-  );
   await checkAccess(close.evidence);
 
   await close.rate("C1.a", "I understand");
@@ -36,14 +34,14 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
     "https://github.com/alan/bakery"
   );
 
-  const panel = pathPanel(page);
+  const panel = closingPanel(page);
   await expect(panel.getByTestId("evidence-panel-project")).toHaveText(
     "alan/bakery"
   );
   await expect(panel.getByTestId("found-C1")).toHaveCount(0);
   await page.goto("/competencies/C2");
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-project")
+    closingPanel(page).getByTestId("evidence-panel-project")
   ).toHaveText("alan/bakery");
   await expect(closing(page).evidence.getByTestId("declared")).toContainText(
     "https://github.com/alan/bakery"
@@ -57,22 +55,15 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   ).toBeVisible();
   await page.goto("/competencies/C1");
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-project")
+    closingPanel(page).getByTestId("evidence-panel-project")
   ).toHaveText("alan-willow/lendly");
-  await expect(pathPanel(page).getByTestId("found-C1")).toContainText(
+  await expect(closingPanel(page).getByTestId("found-C1")).toContainText(
     "feature/order-timeout"
   );
 });
 
-async function expectPathNotRead(page: Page, repository: string) {
-  await togglePathPanel(page);
-  await expectNotRead(pathPanel(page), repository);
-  await togglePathPanel(page);
-}
-
 async function readThePanel(page: Page) {
-  await togglePathPanel(page);
-  const panel = pathPanel(page);
+  const panel = closingPanel(page);
   await expect(panel.getByTestId("found-C1")).toContainText(
     "feature/order-timeout changes 3 files"
   );
@@ -92,9 +83,8 @@ async function readThePanel(page: Page) {
     .getByRole("button", { name: "My work doesn't show here" })
     .click();
   await expect(
-    page.getByRole("textbox", { name: "Your question on Read the scenario" })
+    page.getByRole("textbox", { name: "Your question on Close C1" })
   ).toBeFocused();
-  await togglePathPanel(page);
 }
 
 test("each point on the Evidence panel gives its statement, then what was found, what to do to get there, or to show it at the Eval", async ({
@@ -102,7 +92,7 @@ test("each point on the Evidence panel gives its statement, then what was found,
 }) => {
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
-  const panel = pathPanel(page);
+  const panel = closingPanel(page);
 
   const found = panel.getByTestId("found-C2.c");
   await expect(found).toContainText(
@@ -163,12 +153,12 @@ test("an empty repository reads as a provisional reading; a GitLab project and a
   await page.goto("/competencies/C1");
 
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-empty")
+    closingPanel(page).getByTestId("evidence-panel-empty")
   ).toContainText(
     "On your Evidence Project, no branch or pull request changes a file beyond the course's code (1 branch, 0 pull requests read)."
   );
   await expect(
-    pathPanel(page).getByTestId("evidence-panel-empty")
+    closingPanel(page).getByTestId("evidence-panel-empty")
   ).toContainText("a provisional reading, not a zero");
 
   const close = closing(page);
@@ -180,7 +170,7 @@ test("an empty repository reads as a provisional reading; a GitLab project and a
   await expect(close.section.getByTestId("sa-sent")).toContainText("Version 1");
   await close.example.fill("The radio's README.");
   await close.confirm.click();
-  await expectPathNotRead(page, "hedy/radio");
+  await expectNotRead(closingPanel(page), "hedy/radio");
 
   await close.declare(onGitHub(notReadable("hedy/radio")), "The README first.");
   await close.evidence
@@ -192,9 +182,9 @@ test("an empty repository reads as a provisional reading; a GitLab project and a
   await expect(
     close.evidence.getByTestId("declared").getByRole("link")
   ).toHaveAttribute("target", "_blank");
-  await expectPathNotRead(page, notReadable("hedy/radio"));
+  await expectNotRead(closingPanel(page), notReadable("hedy/radio"));
   await page.goto("/competencies/C3");
-  await expectPathNotRead(page, notReadable("hedy/radio"));
+  await expectNotRead(closingPanel(page), notReadable("hedy/radio"));
 });
 
 test("a draft of an Evidence Project kept before its note was named what to read still fills the closing step", async ({
@@ -228,8 +218,7 @@ test("a point the Student only received from a Fallback Branch shows as received
 }) => {
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
-  await togglePathPanel(page);
-  const panel = pathPanel(page);
+  const panel = closingPanel(page);
 
   await expect(panel.getByTestId("received-C2.b")).toContainText(
     "received from the course"
