@@ -13,6 +13,24 @@ type Fields = {
   update: (id: string, value: string) => void;
 };
 
+function OptionText({ option }: { option: string }) {
+  const parts = option.split(/(`[^`]+`)/);
+  return (
+    <span className="min-w-0 wrap-anywhere">
+      {parts.map((part, index) =>
+        /^`[^`]+`$/.test(part) ? (
+          // oxlint-disable-next-line react/no-array-index-key -- the parts of one option never change order: the position is their identity
+          <code key={index} className="rounded bg-muted px-1">
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          part
+        )
+      )}
+    </span>
+  );
+}
+
 function FieldInput({
   step,
   block,
@@ -24,18 +42,19 @@ function FieldInput({
       <div
         role="radiogroup"
         aria-label={plainText(block.label_html)}
-        className="flex flex-wrap gap-x-4 gap-y-1"
+        className="flex flex-col gap-2"
       >
         {(block.options ?? []).map((option) => (
-          <label key={option} className="flex items-center gap-1 text-sm">
+          <label key={option} className="flex items-start gap-2 text-sm">
             <input
               type="radio"
+              className="mt-1 shrink-0"
               name={`${step.id}-${block.id}`}
               value={option}
               checked={fields[block.id] === option}
               onChange={() => update(block.id, option)}
             />
-            {option}
+            <OptionText option={option} />
           </label>
         ))}
       </div>
