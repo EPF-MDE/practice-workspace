@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { evidencePanelKey, useEvidencePanel } from "./lib/panel";
+import { NewTabLink } from "./lib/NewTabLink";
 import { Sentence } from "./lib/Sentence";
 
 export { evidencePanelsKey } from "./lib/panel";
@@ -56,14 +57,7 @@ function Fact({
         {fact.link && (
           <>
             {" "}
-            <a
-              className="underline"
-              href={fact.link}
-              target="_blank"
-              rel="noreferrer"
-            >
-              see it
-            </a>
+            <NewTabLink href={fact.link}>see it</NewTabLink>
           </>
         )}
       </span>

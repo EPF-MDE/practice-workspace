@@ -13,6 +13,7 @@ import {
   evidencePanelsKey,
   useEvidencePanel,
 } from "./lib/panel";
+import { NewTabLink } from "./lib/NewTabLink";
 import { Sentence } from "./lib/Sentence";
 import { pathsKey } from "@/packages/shared/pathKeys";
 
@@ -91,11 +92,9 @@ function Declared({
     >
       <p>
         For every Competency, the Reading Day reads{" "}
-        <a className="underline" href={declared.url}>
-          {declared.url}
-        </a>{" "}
-        (declared {new Date(declared.declared_at).toLocaleString()}). What to
-        read: {declared.what_to_read}
+        <NewTabLink href={declared.url}>{declared.url}</NewTabLink> (declared{" "}
+        {new Date(declared.declared_at).toLocaleString()}). What to read:{" "}
+        {declared.what_to_read}
       </p>
       <AccessView access={declared.access} />
       <div className="flex flex-wrap gap-3">

@@ -156,6 +156,9 @@ test("an empty repository reads as a provisional reading; a GitLab project and a
   await expect(
     close.evidence.getByTestId("declared").getByTestId("access")
   ).toHaveAttribute("data-status", "not-readable");
+  await expect(
+    close.evidence.getByTestId("declared").getByRole("link")
+  ).toHaveAttribute("target", "_blank");
   await expectPathNotRead(page, notReadable("hedy/radio"));
   await page.goto("/competencies/C3");
   await expectPathNotRead(page, notReadable("hedy/radio"));
