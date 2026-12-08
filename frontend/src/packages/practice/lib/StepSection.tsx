@@ -95,7 +95,7 @@ function AnswerSendBar({
           {new Date(step.sent.sent_at).toLocaleString()}.
         </span>
       )}
-      {!step.sent && (
+      {!step.sent && !send.isPending && (
         <span className="text-sm text-muted-foreground">
           What you type stays in this browser until you send it.
         </span>
@@ -105,6 +105,9 @@ function AnswerSendBar({
           {errorMessage(send.error)}
         </span>
       )}
+      <output className="text-sm text-muted-foreground">
+        {send.isPending && "Sending…"}
+      </output>
     </div>
   );
 }
