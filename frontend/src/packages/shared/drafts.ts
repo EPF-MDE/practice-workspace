@@ -127,5 +127,5 @@ const lastPathKey = (studentId: number) =>
 export const lastPath = {
   get: (studentId: number) => read<string | null>(lastPathKey(studentId), null),
   set: ({ studentId, competency }: DraftScope) =>
-    write(lastPathKey(studentId), competency),
+    writeIfRoom(lastPathKey(studentId), competency),
 };
