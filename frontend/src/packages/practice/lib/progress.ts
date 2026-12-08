@@ -1,4 +1,4 @@
-import type { StepOut } from "@/client";
+import type { FieldBlock, StepOut } from "@/client";
 
 type StepKind = "read" | "answer" | "drawing" | "transfer" | "closing";
 
@@ -9,6 +9,11 @@ export const closingStep = (steps: StepOut[]) =>
 
 export const transferSteps = (steps: StepOut[]) =>
   steps.filter((step) => isKind(step, "transfer"));
+
+export const fieldBlocks = (step: StepOut) =>
+  step.blocks.filter(
+    (block): block is FieldBlock & { type: "field" } => block.type === "field"
+  );
 
 export const isSent = (step: StepOut) => Boolean(step.sent || step.drawing);
 

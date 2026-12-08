@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { CompetencyPage, FieldBlock, StepOut } from "@/client";
+import type { CompetencyPage, StepOut } from "@/client";
 import { Html } from "@/packages/shared/Html";
+import { fieldBlocks } from "../progress";
 
 function StepLink({
   page,
@@ -27,9 +28,7 @@ function StepLink({
 type Props = { page: CompetencyPage; step: StepOut };
 
 function TransferAnswers({ step }: { step: StepOut }) {
-  const fields = step.blocks.filter(
-    (block): block is FieldBlock & { type: "field" } => block.type === "field"
-  );
+  const fields = fieldBlocks(step);
   return (
     <dl className="flex flex-col gap-2 wrap-anywhere">
       {fields.map((field) => (

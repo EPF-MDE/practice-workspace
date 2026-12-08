@@ -9,7 +9,7 @@ import { type DraftScope, drafts, readSteps } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { FigureColumn } from "./material/Material";
 import { useStepMaterial } from "./material/useStepMaterial";
-import { isKind } from "./progress";
+import { fieldBlocks, isKind } from "./progress";
 import { QuestionField } from "./QuestionField";
 import { StepBlock } from "./StepBlock";
 import { pathKey } from "@/packages/shared/pathKeys";
@@ -47,9 +47,7 @@ function useAnswer({ studentId, competency, step }: Props) {
     setFields(next);
     drafts.set(scope, step.id, next);
   };
-  const fieldIds = step.blocks.flatMap((b) =>
-    b.type === "field" ? [b.id] : []
-  );
+  const fieldIds = fieldBlocks(step).map((block) => block.id);
   const changed =
     !step.sent ||
     fieldIds.some((id) => (fields[id] ?? "") !== (step.sent?.fields[id] ?? ""));
