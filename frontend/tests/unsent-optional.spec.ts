@@ -3,20 +3,20 @@ import { choose, path, send, signIn, step } from "./helpers/path";
 
 const OPTIONAL = ["what-the-gate-misses", "transfer"];
 
-async function makeOptional(page: Page, ids: string[]) {
-  await page.route("**/api/competencies/C2", async (route) => {
+async function makeOptional(page: Page, competency: string, ids: string[]) {
+  await page.route(`**/api/competencies/${competency}`, async (route) => {
     const response = await route.fetch();
-    const competency = await response.json();
-    for (const step of competency.steps)
+    const json = await response.json();
+    for (const step of json.steps)
       if (ids.includes(step.id)) step.optional = true;
-    await route.fulfill({ response, json: competency });
+    await route.fulfill({ response, json });
   });
 }
 
 test("two optional Steps left unsent do not grey the closing Step, which is the current one", async ({
   page,
 }) => {
-  await makeOptional(page, OPTIONAL);
+  await makeOptional(page, "C2", OPTIONAL);
   await signIn(page, 1021);
   await page.goto("/competencies/C2");
   const closing = path(page).getByTestId("path-closing");
