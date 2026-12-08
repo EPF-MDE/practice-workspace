@@ -13,6 +13,7 @@ import {
 import { pageQuery } from "./lib/pageQuery";
 import { finishedSteps, greyedSteps, isKind } from "./lib/progress";
 import { StepSection } from "./lib/StepSection";
+import { TICK } from "./lib/time";
 import { TopBar } from "./lib/TopBar";
 
 function progressOf(page: CompetencyPage, read: string[]) {
@@ -48,12 +49,17 @@ function PathHeader({ page }: { page: CompetencyPage }) {
 }
 
 function useOpenedPath({ studentId, competency }: DraftScope) {
-  const [started] = useState(
-    () => startedAt.get({ studentId, competency }) ?? Date.now()
+  const [started] = useState(() =>
+    startedAt.get({ studentId, competency }, Date.now())
   );
   useEffect(() => {
-    lastPath.set({ studentId, competency });
-    startedAt.keep({ studentId, competency }, started);
+    const scope = { studentId, competency };
+    lastPath.set(scope);
+    startedAt.set(scope, started);
+    const stillOpen = () => startedAt.stillOpen(scope, Date.now());
+    stillOpen();
+    const timer = setInterval(stillOpen, TICK);
+    return () => clearInterval(timer);
   }, [studentId, competency, started]);
   return started;
 }

@@ -3,6 +3,7 @@ import { path, signIn, step } from "./helpers/path";
 import { rewriteResponse } from "./helpers/rewrite";
 
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const MINUTES: Record<string, number> = { C1: 30, C2: 25, C3: 20 };
 
 async function giveMinutes(page: Page) {
@@ -90,6 +91,94 @@ test("past the Competency's minutes, the top bar says how many minutes over", as
   await expect(spent(page)).toHaveText("34 of 25 min, 9 min over");
   await expect.poll(() => filled(page, "closing")).toBe(100);
 });
+
+test("back on a Path after more than 2 hours away, the time spent restarts from zero", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(spent(page)).toHaveText("0 of 25 min");
+  await page.clock.runFor(10 * MINUTE);
+  await expect(spent(page)).toHaveText("10 of 25 min");
+
+  await page.goto("/");
+  await page.clock.runFor(2 * HOUR + MINUTE);
+  await page.goto("/competencies/C2");
+  await expect(spent(page)).toHaveText("0 of 25 min");
+
+  await page.clock.runFor(5 * MINUTE);
+  await page.reload();
+  await expect(spent(page)).toHaveText("5 of 25 min");
+});
+
+test("back on a Path after a shorter break, the time spent goes on", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(spent(page)).toHaveText("0 of 25 min");
+  await page.clock.runFor(90 * MINUTE);
+  await expect(spent(page)).toHaveText("90 of 25 min, 65 min over");
+
+  await page.goto("/");
+  await page.clock.runFor(100 * MINUTE);
+  await page.goto("/competencies/C2");
+
+  await expect(spent(page)).toHaveText("190 of 25 min, 165 min over");
+});
+
+test("a Path open for more than 2 hours keeps its time spent, there and in a second tab", async ({
+  page,
+  context,
+}) => {
+  await open(page);
+  await expect(spent(page)).toHaveText("0 of 25 min");
+  await page.clock.runFor(3 * HOUR);
+  await expect(spent(page)).toHaveText("180 of 25 min, 155 min over");
+
+  const second = await context.newPage();
+  await giveMinutes(second);
+  await second.goto("/competencies/C2");
+  await expect(spent(second)).toHaveText("180 of 25 min, 155 min over");
+
+  await page.reload();
+  await expect(spent(page)).toHaveText("180 of 25 min, 155 min over");
+});
+
+test("a Path left open while the computer sleeps keeps its time spent", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(spent(page)).toHaveText("0 of 25 min");
+
+  await page.clock.fastForward(3 * HOUR);
+  await expect(spent(page)).toHaveText("180 of 25 min, 155 min over");
+
+  await page.reload();
+  await expect(spent(page)).toHaveText("180 of 25 min, 155 min over");
+});
+
+for (const { age, shown } of [
+  { age: 3 * HOUR, shown: "0 of 25 min" },
+  { age: HOUR, shown: "60 of 25 min, 35 min over" },
+])
+  test(`a browser that kept only the Path's start, ${age / HOUR} h ago, shows ${shown}`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await giveMinutes(page);
+    await signIn(page, 1001);
+    await page.evaluate(
+      (ago) =>
+        localStorage.setItem(
+          "practice-workspace:1001:C2:started",
+          JSON.stringify(Date.now() - ago)
+        ),
+      age
+    );
+
+    await page.goto("/competencies/C2");
+
+    await expect(spent(page)).toHaveText(shown);
+  });
 
 test("a Step's box in the top bar shows the Step", async ({ page }) => {
   await open(page);

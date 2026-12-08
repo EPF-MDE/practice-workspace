@@ -98,11 +98,27 @@ export const readSteps = {
     write(key(scope, "read"), [...new Set([...readSteps.get(scope), step])]),
 };
 
+const LONGEST_BREAK = 2 * 60 * 60_000;
+
+function writeIfRoom(name: string, value: unknown) {
+  try {
+    write(name, value);
+  } catch {
+    return;
+  }
+}
+
 export const startedAt = {
-  get: (scope: DraftScope) => read<number | null>(key(scope, "started"), null),
-  keep: (scope: DraftScope, at: number) => {
-    if (startedAt.get(scope) === null) write(key(scope, "started"), at);
+  get: (scope: DraftScope, now: number) => {
+    const started = read<number | null>(key(scope, "started"), null);
+    if (started === null) return now;
+    const lastOpen = read<number>(key(scope, "last-open"), started);
+    return now - lastOpen > LONGEST_BREAK ? now : started;
   },
+  set: (scope: DraftScope, at: number) =>
+    writeIfRoom(key(scope, "started"), at),
+  stillOpen: (scope: DraftScope, now: number) =>
+    writeIfRoom(key(scope, "last-open"), now),
 };
 
 const lastPathKey = (studentId: number) =>
