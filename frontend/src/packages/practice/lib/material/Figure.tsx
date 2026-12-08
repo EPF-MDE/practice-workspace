@@ -1,9 +1,19 @@
+import { cn } from "@/lib/utils";
 import { Html } from "@/packages/shared/Html";
 import type { CodePiece, Excerpt, FigurePiece } from "./pieces";
 
-function Lines({ excerpt: { text, firstLine } }: { excerpt: Excerpt }) {
+function Lines({ excerpt: { text, firstLine, wraps } }: { excerpt: Excerpt }) {
   if (firstLine === undefined)
-    return <code className="block w-max min-w-full px-3">{text}</code>;
+    return (
+      <code
+        className={cn(
+          "block px-3",
+          wraps ? "whitespace-pre-wrap wrap-anywhere" : "w-max min-w-full"
+        )}
+      >
+        {text}
+      </code>
+    );
   const lines = text
     .split("\n")
     .map((line, index) => ({ line, number: firstLine + index }));

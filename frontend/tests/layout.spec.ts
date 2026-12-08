@@ -112,3 +112,36 @@ test("the top bar opens what a Student keeps beside the Path, and a step's link 
   await expect(spent).toBeHidden();
   await expect(step(page, "closing")).toBeInViewport();
 });
+
+const SOURCE =
+  '<p><a href="https://github.com/me/bakery/blob/main/orders.py#L3">orders.py, line 3</a></p>';
+
+for (const { what, html, wraps } of [
+  {
+    what: "a log's overlong line wraps inside its block",
+    html: `<pre><code class="language-text">${LONG_LINE}\n</code></pre>`,
+    wraps: true,
+  },
+  {
+    what: "an overlong line of source code scrolls inside its block",
+    html: `<pre><code class="language-python">${LONG_LINE}\n</code></pre>`,
+    wraps: false,
+  },
+  {
+    what: "an overlong numbered line scrolls inside its block",
+    html: `${SOURCE}<pre><code class="language-text">${LONG_LINE}\n</code></pre>`,
+    wraps: false,
+  },
+])
+  test(what, async ({ page }) => {
+    await page.setViewportSize(WIDE);
+    const section = await openStepWith(page, html);
+    const block = section.locator("pre");
+    await expect(block).toContainText(LONG_LINE);
+
+    const fits = await block.evaluate(
+      (pre) => pre.scrollWidth <= pre.clientWidth
+    );
+
+    expect(fits).toBe(wraps);
+  });
