@@ -95,7 +95,7 @@ After `npm run setup`, `npm run screenshots` builds the front end, starts the De
 
 The workspace, with the Student's three Competencies:
 
-![The workspace: the Student's three Competencies](docs/screenshots/1-workspace.png)
+![The home page: the Student's Competencies, one open](docs/screenshots/1-workspace.png)
 
 A Step after the Student's own answer: the Instructor's answer shows.
 
