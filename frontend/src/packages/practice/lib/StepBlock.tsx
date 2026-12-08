@@ -5,6 +5,8 @@ import {
   StudentCanvas,
 } from "@/packages/drawing/DrawingBlocks";
 import { Html, plainText } from "@/packages/shared/Html";
+import { Material, MaterialHtml, type PlacedFigure } from "./material/Material";
+import type { Piece } from "./material/pieces";
 
 type Fields = {
   fields: Record<string, string>;
@@ -69,7 +71,7 @@ function Answer({ block }: { block: AnswerBlock }) {
   ) : (
     <div data-testid="answer" className="rounded-lg border bg-muted p-4">
       <h3 className="mb-2 font-semibold">The Instructor's answer</h3>
-      <Html html={block.html ?? ""} />
+      <MaterialHtml html={block.html ?? ""} />
     </div>
   );
 }
@@ -93,6 +95,8 @@ export type StepBlockProps = Fields & {
   competency: string;
   step: StepOut;
   block: StepOut["blocks"][number];
+  pieces: Piece[];
+  beside: PlacedFigure[];
   closed: boolean;
   licenseKey: string;
 };
@@ -104,7 +108,7 @@ export function StepBlock(props: StepBlockProps) {
     case "point":
       return null;
     case "markdown":
-      return <Html html={block.html} />;
+      return <Material pieces={props.pieces} beside={props.beside} />;
     case "field":
       return (
         <div className="flex flex-col gap-1">

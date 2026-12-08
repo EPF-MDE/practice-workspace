@@ -48,6 +48,8 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Step**: One position on a Path, with what it gives the Student to read and what it asks them to send. _Avoid_: page, lesson
 
+**Schema**: A drawing of a system the Instructor made, shown to the Student as an image in a Step. _Avoid_: diagram
+
 **Locked answer**: The Instructor's answer to a Step, withheld by the server until the Student's own answer to that Step is stored: hiding it in the browser would still send it. A Step that waits for an earlier Step's answer is withheld the same way. _Avoid_: solution, hidden answer
 
 **Check**: A question with a few choices, set on the material a Student has just read, corrected and explained once they send it. It tells a Student whether they understood; it is not graded, and it is not their Self-assessment. _Avoid_: quiz, test, exercise

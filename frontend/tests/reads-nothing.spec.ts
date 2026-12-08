@@ -4,7 +4,7 @@ import { path, signIn } from "./helpers/path";
 
 const IRIS = 5001;
 
-const sidebar = (page: Page) => path(page).getByTestId("evidence-panel");
+const pathPanel = (page: Page) => path(page).getByTestId("evidence-panel");
 
 test("on a Course reading nothing until a Student declares, the Evidence panel asks for a declaration, then reads the one declared until it is withdrawn", async ({
   page,
@@ -13,11 +13,11 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
   await page.goto("/competencies/C1");
 
   await expect(
-    sidebar(page).getByTestId("evidence-panel-unavailable")
+    pathPanel(page).getByTestId("evidence-panel-unavailable")
   ).toContainText("You have not declared your Evidence Project yet");
-  await expect(sidebar(page).getByTestId("evidence-panel-project")).toHaveCount(
-    0
-  );
+  await expect(
+    pathPanel(page).getByTestId("evidence-panel-project")
+  ).toHaveCount(0);
   const close = closing(page);
   await expect(close.evidence.getByTestId("nothing-declared")).toBeVisible();
   await expect(
@@ -35,9 +35,9 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
   await expect(close.evidence.getByTestId("declared")).toContainText(
     "https://github.com/iris/orchard"
   );
-  await expect(sidebar(page).getByTestId("evidence-panel-project")).toHaveText(
-    "iris/orchard"
-  );
+  await expect(
+    pathPanel(page).getByTestId("evidence-panel-project")
+  ).toHaveText("iris/orchard");
 
   await close.evidence
     .getByRole("button", {
@@ -46,6 +46,6 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
     .click();
   await expect(close.evidence.getByTestId("nothing-declared")).toBeVisible();
   await expect(
-    sidebar(page).getByTestId("evidence-panel-unavailable")
+    pathPanel(page).getByTestId("evidence-panel-unavailable")
   ).toContainText("You have not declared your Evidence Project yet");
 });

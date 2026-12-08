@@ -45,7 +45,28 @@ type PathProps = {
   steps: StepOut[];
   finished: Set<string>;
   greyed: Set<string>;
+  onLeave: () => void;
 };
+
+function PathStepTitle({ step }: { step: StepOut }) {
+  return (
+    <>
+      {step.title}
+      {step.optional && (
+        <span className="text-muted-foreground"> (optional)</span>
+      )}
+      {step.waits_for && (
+        <span
+          className="text-muted-foreground"
+          data-testid={`waits-${step.id}`}
+        >
+          {" "}
+          (after {step.waits_for.title})
+        </span>
+      )}
+    </>
+  );
+}
 
 function PathStep({
   step,
@@ -54,7 +75,9 @@ function PathStep({
   offset,
   done,
   greyed,
+  onLeave,
 }: ReturnType<typeof schedule>[number] & {
+  onLeave: () => void;
   offset: number;
   done: boolean;
   greyed: boolean;
@@ -69,20 +92,12 @@ function PathStep({
       <span className="mt-0.5 w-4 shrink-0">
         {done && <Check aria-label="finished" className="size-4" />}
       </span>
-      <a className="flex-1 hover:underline" href={`#${step.id}`}>
-        {step.title}
-        {step.optional && (
-          <span className="text-muted-foreground"> (optional)</span>
-        )}
-        {step.waits_for && (
-          <span
-            className="text-muted-foreground"
-            data-testid={`waits-${step.id}`}
-          >
-            {" "}
-            (after {step.waits_for.title})
-          </span>
-        )}
+      <a
+        className="flex-1 hover:underline"
+        href={`#${step.id}`}
+        onClick={onLeave}
+      >
+        <PathStepTitle step={step} />
       </a>
       {step.minutes > 0 && (
         <span className="text-muted-foreground tabular-nums">
@@ -99,6 +114,7 @@ function PathSection({
   finished,
   greyed,
   offset,
+  onLeave,
 }: PathProps & { offset: number }) {
   return (
     <section className="rounded-lg border p-4">
@@ -109,6 +125,7 @@ function PathSection({
             key={slot.step.id}
             {...slot}
             offset={offset}
+            onLeave={onLeave}
             done={finished.has(slot.step.id)}
             greyed={greyed.has(slot.step.id)}
           />
@@ -130,7 +147,7 @@ function PlanSection({
       <h2 className="font-semibold">Your Evidence Plan</h2>
       {evidencePlan ? (
         <p
-          data-testid="sidebar-plan"
+          data-testid="path-plan"
           className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap"
         >
           {evidencePlan}
@@ -175,7 +192,7 @@ function TimeSection({
   );
 }
 
-export function Sidebar({
+export function PathPanels({
   startedAt,
   evidencePlan,
   currentStep,
@@ -192,17 +209,17 @@ export function Sidebar({
   const mine = times.find((time) => time.competency.id === competency);
   if (!mine) throw new Error(`No Competency ${competency} in the Course`);
   return (
-    <aside
-      aria-label="Your path"
-      className="flex flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
-    >
+    <div className="mx-auto grid max-w-[96rem] grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
       <PathSection {...ownPath} offset={mine.from} />
       <EvidencePanelView
         competency={competency}
-        onMyWorkMissing={() => currentStep && openQuestion(currentStep)}
+        onMyWorkMissing={() => {
+          ownPath.onLeave();
+          if (currentStep) openQuestion(currentStep);
+        }}
       />
       <PlanSection competency={competency} evidencePlan={evidencePlan} />
       <TimeSection mine={mine} times={times} startedAt={startedAt} />
-    </aside>
+    </div>
   );
 }

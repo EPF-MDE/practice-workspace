@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --path-bar: 3.5rem;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -71,6 +72,9 @@
 }
 .content img {
   @apply h-auto max-w-full rounded-md border;
+}
+.schema img {
+  @apply max-h-[calc(100dvh-var(--path-bar)-4rem)] w-full object-contain;
 }
 .content code {
   @apply rounded bg-muted px-1 text-sm;
