@@ -37,13 +37,22 @@ const byReviewer =
   ({ user }: GitHubComment): boolean =>
     user?.login === reviewer;
 
+const isAppliedReply =
+  (people: People) =>
+  (comment: GitHubComment): boolean =>
+    byReviewer(people)(comment) && comment.body.includes(APPLIED_MARKER);
+
 const canAnswer =
-  ({ reviewer, author, writers }: People) =>
-  ({ user }: GitHubComment): boolean =>
-    user !== null &&
-    user.type !== "Bot" &&
-    user.login !== reviewer &&
-    (user.login === author || writers.includes(user.login));
+  (people: People) =>
+  (comment: GitHubComment): boolean => {
+    const { user } = comment;
+    return (
+      user !== null &&
+      user.type !== "Bot" &&
+      !isAppliedReply(people)(comment) &&
+      (user.login === people.author || people.writers.includes(user.login))
+    );
+  };
 
 const stateOf = (answers: GitHubComment[], applied: GitHubComment[]) => {
   const lastAnswer = answers.at(-1);
@@ -66,10 +75,7 @@ export const reviewThreads = (comments: unknown, people: People): Thread[] => {
     .map((root) => {
       const replies = repliesTo(root);
       const answers = replies.filter(canAnswer(people));
-      const applied = replies.filter(
-        (comment) =>
-          byReviewer(people)(comment) && comment.body.includes(APPLIED_MARKER)
-      );
+      const applied = replies.filter(isAppliedReply(people));
       return {
         id: root.id,
         path: root.path,

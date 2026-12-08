@@ -60,6 +60,10 @@ name: Agent — Review A Pull Request
 #   after them, failure otherwise. With `agent-review` a required check, a
 #   head no review has read never merges: a new push has no `agent-review`
 #   status yet.
+#   When both axes pass and the only cause of the failure is findings left
+#   for a person, the status says so in a description of its own, and a
+#   person with write access who accepts them turns it green with the
+#   `agent:accept` label, without another review run (agent-accept.yml).
 #
 # HOW A PULL REQUEST MERGES: THROUGH THE MERGE QUEUE (#110)
 #   `gh pr merge <n> --auto` once the Instructor has read it. GitHub puts it
@@ -74,6 +78,15 @@ name: Agent — Review A Pull Request
 #   `agent-review` to success on the merge group's commit. Without it the
 #   queue waits for a status nobody sends, and drops the pull request at
 #   its timeout.
+#
+# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
+#   GitHub's API now and then fails a call that works a moment later. Each
+#   label call that would fail the run is tried three times, 5 then 15
+#   seconds apart, before it does. `with_retries` is one line, copied into
+#   each step that labels, as in agent-implement.yml: sharing it means
+#   reading a script from the checkout, and this checkout is the pull
+#   request's head, which must never run with FACTORY_PAT; the label step
+#   runs before it anyway.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
@@ -157,7 +170,8 @@ jobs:
             --description "An agent run failed here. Its comment says how to retry" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
-          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
 
       - name: Mark the review pending
         # The head GitHub may not merge yet while `agent-review` is required.
@@ -210,8 +224,9 @@ jobs:
           # 4. The earlier review threads, and who may answer them: the PR's
           #    author or anyone with write access. review.ts keeps each
           #    finding with their replies, and leaves out a bot's. A finding
-          #    and an "applied" reply count only from FACTORY_PAT's own
-          #    account, which posts both, and its replies are never answers.
+          #    counts only from FACTORY_PAT's own account. A reply from that
+          #    account is the review's own only when it carries the applied
+          #    marker. Without it, the reply is a person's answer.
           gh api user --jq .login > /tmp/review-reviewer.txt
           gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/comments?per_page=100" \
             | jq -s 'add // []' > /tmp/review-thread-comments.json
@@ -445,7 +460,9 @@ jobs:
             echo ""
             echo "Reviewed by the review workflow — [logs](${RUN_URL}). This run"
             echo "saw the diff, the standards, the ticket and the earlier review"
-            echo "threads, and nothing else."
+            echo "threads, and nothing else. If both axes pass and it left"
+            echo "findings for a person, resolve their threads, then add"
+            echo "\`agent:accept\` to accept them."
           } >> /tmp/review-verdict.md
           # Uploads the agent's screenshots and swaps each /tmp/evidence path
           # in the body for its URL. nullglob: none means no --attach.

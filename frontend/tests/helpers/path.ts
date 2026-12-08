@@ -124,3 +124,10 @@ export async function redraw(
   ).toBeVisible();
   return reference.getByRole("checkbox");
 }
+
+export async function missCheckPointOn(checkPoints: Locator, point: string) {
+  await checkPoints
+    .and(checkPoints.page().locator(`[data-point="${point}"]`))
+    .first()
+    .check();
+}

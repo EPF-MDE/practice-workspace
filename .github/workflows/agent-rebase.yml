@@ -52,6 +52,15 @@ name: Agent — Rebase The Pull Requests That Conflict
 #   what to decide. The nightly survey skips blocked pull requests. The issue
 #   closes once the pull request is rebased, merged, closed or unblocked.
 #
+# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
+#   GitHub's API now and then fails a call that works a moment later. Each
+#   label call that would fail the run is tried three times, 5 then 15
+#   seconds apart, before it does. `with_retries` is one line, copied into
+#   each step that labels, as in agent-implement.yml: sharing it means
+#   reading a script from the checkout, and this checkout is the pull
+#   request's head, which must never run with FACTORY_PAT; the first label
+#   step runs before it anyway.
+#
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN and secrets.POSTHOG_API_KEY, on the
 #     agent's step only.
@@ -211,7 +220,8 @@ jobs:
             echo "::error::An agent started on #$PR_NUMBER since the survey: it is left to that agent."
             exit 1
           fi
-          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
           echo "taken=true" >> "$GITHUB_OUTPUT"
           gh pr edit "$PR_NUMBER" --remove-label "agent:rebase" || true
           gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
@@ -511,7 +521,8 @@ jobs:
             where=$(gh issue create --label "needs-a-human" \
               --title "Rebase #${PR_NUMBER} onto $BASE_REF by hand" --body-file /tmp/issue.md)
           fi
-          gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh pr edit "$PR_NUMBER" --add-label "agent:blocked"
           waiting=""
           if gh pr view "$PR_NUMBER" --json labels \
             | jq -e '[.labels[].name] | index("agent:review")' > /dev/null; then
@@ -580,8 +591,9 @@ jobs:
             gh pr comment "$PR_NUMBER" --body \
               "GitHub does not call this pull request mergeable yet, so \`agent:review\` may start no review. If none starts, take the label off and put it back."
           fi
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           if gh pr view "$PR_NUMBER" --json labels \
             | jq -e '[.labels[].name] | index("agent:review")' > /dev/null; then
-            gh pr edit "$PR_NUMBER" --remove-label "agent:review"
+            with_retries gh pr edit "$PR_NUMBER" --remove-label "agent:review"
           fi
-          gh pr edit "$PR_NUMBER" --add-label "agent:review"
+          with_retries gh pr edit "$PR_NUMBER" --add-label "agent:review"

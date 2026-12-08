@@ -57,10 +57,34 @@
           "link": null,
           "point": "C2.b",
           "text": "`main` contains the Clean Bench Fallback Branch (it is built on `course-2026-fallback-clean-bench`)."
+        },
+        {
+          "credited_to": "student",
+          "detail": {
+            "branch": "feature/order-timeout",
+            "conclusion": "failure",
+            "date": "2026-11-17",
+            "run": 12
+          },
+          "link": "https://github.com/alan-oceens/OceENS/actions/runs/12",
+          "point": "C2.d",
+          "text": "The last run, “test” on `feature/order-timeout`, ended failure on 2026-11-17."
+        },
+        {
+          "credited_to": "student",
+          "detail": {
+            "branch": "main",
+            "conclusion": "success",
+            "date": "2026-11-17",
+            "run": 11
+          },
+          "link": "https://github.com/alan-oceens/OceENS/actions/runs/11",
+          "point": "C2.d",
+          "text": "The last run on `main`, “test”, ended success on 2026-11-17."
         }
       ],
       "not_visible": ["C2.f", "C2.g"],
-      "nothing_found": ["C2.a", "C2.d", "C2.e"]
+      "nothing_found": ["C2.a", "C2.e"]
     },
     "C3": {
       "competency": "C3",

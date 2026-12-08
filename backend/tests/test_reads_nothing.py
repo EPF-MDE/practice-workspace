@@ -51,7 +51,7 @@ def test_a_student_who_declared_nothing_is_asked_to_and_nothing_is_read(
 
         assert panel.status_code == 200
         assert panel.json()["evidence_project"] is None
-        assert panel.json()["facts"] == []
+        assert panel.json()["found"] == []
         assert "not declared your Evidence Project" in panel.json()["unavailable"]
     assert readings.asked == []
 
