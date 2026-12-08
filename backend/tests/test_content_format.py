@@ -191,12 +191,27 @@ def test_a_group_receives_its_own_reference_drawing() -> None:
     assert "Cedar chain" in step.reference.caption_html
 
 
-def test_one_redraw_per_competency_may_be_optional() -> None:
-    step = parse_drawing(
-        drawing_step(head="{#more minutes=0 kind=drawing optional=yes}") + CLOSING
-    )
+def test_any_step_but_the_closing_one_may_be_optional() -> None:
+    page = parse_drawing(
+        "## Read {#read minutes=5 optional=yes}\n\nx\n\n"
+        "## Redo {#redo minutes=5 optional=yes}\n\n::: field {#f}\nx\n:::\n\n"
+        + drawing_step(head="{#more minutes=0 kind=drawing optional=yes}")
+        + TRANSFER.replace("kind=transfer", "kind=transfer optional=yes")
+        + CLOSING
+    ).for_group("Willow")
 
-    assert step.for_group("Willow").steps[0].optional
+    assert [(s.kind, s.optional) for s in page.steps] == [
+        ("read", True),
+        ("answer", True),
+        ("drawing", True),
+        ("transfer", True),
+        ("closing", False),
+    ]
+
+
+def test_the_closing_step_is_never_optional() -> None:
+    with pytest.raises(ContentError):
+        parse(CLOSING.replace("kind=closing", "kind=closing optional=yes"))
 
 
 @pytest.mark.parametrize(
@@ -228,16 +243,6 @@ def test_one_redraw_per_competency_may_be_optional() -> None:
         pytest.param(
             drawing_step().replace("src=example.json", "src=missing.json") + CLOSING,
             id="a drawing that isn't there",
-        ),
-        pytest.param(
-            drawing_step(head="{#a minutes=0 kind=drawing optional=yes}")
-            + drawing_step(head="{#b minutes=0 kind=drawing optional=yes}")
-            + CLOSING,
-            id="two optional redraws",
-        ),
-        pytest.param(
-            "## S {#s minutes=5 optional=yes}\n\n::: field {#f}\nx\n:::\n" + CLOSING,
-            id="optional, but not a redraw",
         ),
     ],
 )
