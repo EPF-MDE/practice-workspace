@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { type ComponentProps, useRef } from "react";
+import { type ComponentProps, type RefObject, useEffect, useRef } from "react";
 import type { StepOut } from "@/client";
 import { cn } from "@/lib/utils";
 import { PathPanels } from "./PathPanels";
@@ -10,17 +10,20 @@ function Segment({
   finished,
   greyed,
   current,
+  onLeave,
 }: {
   step: StepOut;
   number: number;
   finished: boolean;
   greyed: boolean;
   current: boolean;
+  onLeave: () => void;
 }) {
   return (
     <li className="min-w-6" style={{ flexGrow: step.minutes, flexBasis: 0 }}>
       <a
         href={`#${step.id}`}
+        onClick={onLeave}
         title={step.title}
         aria-label={`${number}. ${step.title}${finished ? ", finished" : ""}`}
         aria-current={current ? "step" : undefined}
@@ -38,6 +41,18 @@ function Segment({
   );
 }
 
+function useCloseOnEscape(fold: RefObject<HTMLDetailsElement | null>) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !fold.current?.open) return;
+      fold.current.open = false;
+      fold.current.querySelector("summary")?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [fold]);
+}
+
 export function TopBar(
   props: Omit<ComponentProps<typeof PathPanels>, "onLeave">
 ) {
@@ -46,6 +61,7 @@ export function TopBar(
   const close = () => {
     if (fold.current) fold.current.open = false;
   };
+  useCloseOnEscape(fold);
   return (
     <aside
       aria-label="Your path"
@@ -62,6 +78,7 @@ export function TopBar(
               finished={finished.has(step.id)}
               greyed={greyed.has(step.id)}
               current={step.id === currentStep}
+              onLeave={close}
             />
           ))}
         </ol>
