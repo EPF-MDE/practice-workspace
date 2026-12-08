@@ -96,6 +96,7 @@ function AnswerSendBar({
           <span className="absolute inset-0 flex items-center justify-center gap-2">
             <LoaderCircle
               aria-hidden
+              data-testid="spinner"
               className="size-4 motion-safe:animate-spin"
             />
             Sending…

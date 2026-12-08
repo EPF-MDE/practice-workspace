@@ -18,7 +18,7 @@ test("a Send in progress says so until the workspace answers, and a failed one s
   await expect(progress).toBeEmpty();
   const send = section.getByRole("button", { name: "Send my answer" });
   const sending = section.getByRole("button", { name: "Sending…" });
-  const spinner = section.locator("button svg.lucide-loader-circle");
+  const spinner = section.getByRole("button").getByTestId("spinner");
   await expect(spinner).toHaveCount(0);
   await send.scrollIntoViewIfNeeded();
   const atRest = await send.boundingBox();
