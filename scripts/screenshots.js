@@ -171,6 +171,28 @@ const walkThePath = async (baseURL) => {
   shoot("5-self-assessment");
 };
 
+const sendACheck = (baseURL) => {
+  const predict = "section#predict-the-pipeline";
+  browser("open", `${baseURL}/competencies/C2`);
+  browser("wait", `${predict} [role="radiogroup"]`);
+  const picks = {
+    "change-1-fails": "lint",
+    "change-1-merges": "no",
+    "change-2-fails": "test",
+    "change-2-merges": "yes",
+  };
+  for (const [field, option] of Object.entries(picks)) {
+    browser(
+      "click",
+      `${predict} input[name="predict-the-pipeline-${field}"][value="${option}"]`
+    );
+  }
+  press(predict, "Send my answer");
+  browser("wait", `${predict} [data-testid="answer"]`);
+  scrollTo(`${predict} [role="radiogroup"]`);
+  shoot("6-check-sent");
+};
+
 mkdirSync(out, { recursive: true });
 execFileSync("npm", ["--prefix", "frontend", "run", "--silent", "build"], {
   cwd: root,
@@ -180,6 +202,7 @@ const { baseURL, server } = startDemoCourse(await freePort());
 try {
   await healthy(baseURL);
   await walkThePath(baseURL);
+  sendACheck(baseURL);
 } finally {
   try {
     browser("close");

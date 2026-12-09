@@ -104,6 +104,7 @@ def _flatten(nodes: Iterable[_Node], block_id: str | None, out: list[Block]) -> 
                     node.attrs.get("kind", "line"),
                     _text_html(node.children),
                     _options(node.attrs),
+                    node.attrs.get("correct"),
                 )
             )
         elif node.name == "answer":

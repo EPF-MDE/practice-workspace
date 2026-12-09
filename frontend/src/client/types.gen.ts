@@ -588,6 +588,10 @@ export type FieldBlock = {
      * Options
      */
     options?: Array<string> | null;
+    /**
+     * Correct
+     */
+    correct?: string | null;
 };
 
 /**

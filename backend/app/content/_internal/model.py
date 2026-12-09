@@ -59,6 +59,7 @@ class Field:
     kind: str
     label_html: str
     options: tuple[str, ...] = ()
+    correct: str | None = None
 
 
 @dataclass(frozen=True)

@@ -19,6 +19,7 @@ class FieldBlock(BaseModel):
     kind: str
     label_html: str
     options: list[str] | None = None
+    correct: str | None = None
 
 
 class AnswerBlock(BaseModel):

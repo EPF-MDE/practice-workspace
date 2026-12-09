@@ -4,7 +4,9 @@ import {
   ReferenceDrawingView,
   StudentCanvas,
 } from "@/packages/drawing/DrawingBlocks";
+import { cn } from "@/lib/utils";
 import { Html, plainText } from "@/packages/shared/Html";
+import { ChoiceField, choiceVerdict, type Verdict } from "./ChoiceField";
 import { Material, MaterialHtml, type PlacedFigure } from "./material/Material";
 import type { Piece } from "./material/pieces";
 
@@ -12,24 +14,6 @@ type Fields = {
   fields: Record<string, string>;
   update: (id: string, value: string) => void;
 };
-
-function OptionText({ option }: { option: string }) {
-  const parts = option.split(/(`[^`]+`)/);
-  return (
-    <span className="min-w-0 wrap-anywhere">
-      {parts.map((part, index) =>
-        /^`[^`]+`$/.test(part) ? (
-          // oxlint-disable-next-line react/no-array-index-key -- the parts of one option never change order: the position is their identity
-          <code key={index} className="rounded bg-muted px-1">
-            {part.slice(1, -1)}
-          </code>
-        ) : (
-          part
-        )
-      )}
-    </span>
-  );
-}
 
 function FieldInput({
   step,
@@ -39,25 +23,12 @@ function FieldInput({
 }: Fields & { step: StepOut; block: FieldBlock }) {
   if (block.kind === "choice")
     return (
-      <div
-        role="radiogroup"
-        aria-label={plainText(block.label_html)}
-        className="flex flex-col gap-2"
-      >
-        {(block.options ?? []).map((option) => (
-          <label key={option} className="flex items-start gap-2 text-sm">
-            <input
-              type="radio"
-              className="mt-1 shrink-0"
-              name={`${step.id}-${block.id}`}
-              value={option}
-              checked={fields[block.id] === option}
-              onChange={() => update(block.id, option)}
-            />
-            <OptionText option={option} />
-          </label>
-        ))}
-      </div>
+      <ChoiceField
+        step={step}
+        block={block}
+        value={fields[block.id]}
+        onPick={(option) => update(block.id, option)}
+      />
     );
   const shared = {
     name: block.id,
@@ -79,16 +50,34 @@ function FieldInput({
   );
 }
 
-function Answer({ block }: { block: AnswerBlock }) {
-  return block.locked ? (
-    <p
-      data-testid="answer-locked"
-      className="rounded-lg border border-dashed p-4 text-muted-foreground"
+const VERDICT: Record<Verdict, { heading: string; rule: string }> = {
+  correct: { heading: "That's right.", rule: "border-l-success" },
+  wrong: { heading: "Not quite.", rule: "border-l-destructive" },
+};
+
+function Answer({ step, block }: { step: StepOut; block: AnswerBlock }) {
+  if (block.locked)
+    return (
+      <p
+        data-testid="answer-locked"
+        className="rounded-lg border border-dashed p-4 text-muted-foreground"
+      >
+        The Instructor's answer shows here once you have sent yours.
+      </p>
+    );
+  const verdict = choiceVerdict(step);
+  return (
+    <div
+      data-testid="answer"
+      data-verdict={verdict ?? undefined}
+      className={cn(
+        "rounded-lg border bg-muted p-4",
+        verdict && ["border-l-4", VERDICT[verdict].rule]
+      )}
     >
-      The Instructor's answer shows here once you have sent yours.
-    </p>
-  ) : (
-    <div data-testid="answer" className="rounded-lg border bg-muted p-4">
+      {verdict && (
+        <p className="mb-1 font-semibold">{VERDICT[verdict].heading}</p>
+      )}
       <h3 className="mb-2 font-semibold">The Instructor's answer</h3>
       <MaterialHtml html={block.html ?? ""} />
     </div>
@@ -141,7 +130,7 @@ export function StepBlock(props: StepBlockProps) {
         </div>
       );
     case "answer":
-      return <Answer block={block} />;
+      return <Answer step={step} block={block} />;
     case "waiting":
       return <Waiting step={step} block={block} />;
     case "example-drawing":
