@@ -27,6 +27,15 @@ name: Agent — Answer The Labels GitHub Would Drop
 # WHAT IT NEEDS
 #   secrets.FACTORY_PAT — Pull requests: write, and Actions: write to start
 #     agent-rebase.yml.
+#   An Actions policy that allows `pull_request_target`. Since 2 December
+#   2026 GitHub blocks that event on a public repository with no policy that
+#   allows it, and every run, on any label, ends `startup_failure` before
+#   the job's `if:` is read (#146). An admin creates it once, in the
+#   repository's or the organisation's Settings > Actions > Policies: a
+#   policy that targets this repository, whose Restrict events rule permits
+#   `pull_request_target`, enforced rather than in Evaluate. See
+#   https://gh.io/securely-using-pull_request_target. agent-accept.yml needs
+#   the same policy.
 
 on:
   pull_request_target:
