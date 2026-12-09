@@ -162,6 +162,25 @@ test("the closing step says once, above the point rows, how much of the Evidence
   );
 });
 
+test("beyond the step's points, only found and received work shows: a point the Course does not have gets no nothing-found nor not-visible line", async ({
+  page,
+}) => {
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const panel = closingPanel(page);
+  const rows = panel.getByRole("list", {
+    name: "The Repository reading, point by point",
+  });
+  const missing =
+    '[data-testid^="nothing-found-"], [data-testid^="not-visible-"]';
+
+  await expect(panel.getByTestId("found-C2.d")).toBeVisible();
+  await expect(rows.locator(missing)).not.toHaveCount(0);
+  expect(await panel.locator(missing).count()).toBe(
+    await rows.locator(missing).count()
+  );
+});
+
 test("on C1, the changed files show once above the points, which the Repository reading does not look for", async ({
   page,
 }) => {
