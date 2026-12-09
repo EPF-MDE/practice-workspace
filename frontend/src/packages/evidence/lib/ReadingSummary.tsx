@@ -26,7 +26,7 @@ const pointCount = (count: number) =>
 
 const OTHER_STATUSES: [Status, string][] = [
   ["received", "Received from the course on"],
-  ["nothing_found", "Nothing yet on"],
+  ["nothing_found", "Nothing found yet on"],
   ["not_visible", "To show at the Eval:"],
   ["not_looked_for", "Not looked for:"],
 ];
