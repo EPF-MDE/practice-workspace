@@ -134,11 +134,19 @@ def _check_directives(
         elif (
             d.name == "field"
             and "correct" in d.attrs
+            and d.attrs.get("kind") != "choice"
+        ):
+            problems.append(
+                f"{where}: field {d.attrs['id']}: correct= goes with kind=choice, "
+                "and only there"
+            )
+        elif (
+            d.name == "field"
+            and "correct" in d.attrs
             and d.attrs["correct"] not in _options(d.attrs)
         ):
             problems.append(
-                f"{where}: field {d.attrs['id']}: correct= names one of its options, "
-                "and goes only with kind=choice"
+                f"{where}: field {d.attrs['id']}: correct= names one of its options"
             )
         if d.name == "point":
             if not re.fullmatch(rf"{competency}\.[a-z]", d.attrs.get("id", "")):

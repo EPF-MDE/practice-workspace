@@ -142,13 +142,15 @@ def _block(
             return WaitingBlock(step=after, html=html)
         case Html(html=html):
             return HtmlBlock(html=html)
-        case ContentField(id=id, kind=kind, label_html=label, options=options):
+        case ContentField(
+            id=id, kind=kind, label_html=label, options=options, correct=correct
+        ):
             return FieldBlock(
                 id=id,
                 kind=kind,
                 label_html=label,
                 options=list(options) or None,
-                correct=block.correct if unlocked else None,
+                correct=correct if unlocked else None,
             )
         case Answer(html=html):
             return AnswerBlock(locked=not unlocked, html=html if unlocked else None)
