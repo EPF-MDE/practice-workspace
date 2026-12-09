@@ -141,30 +141,6 @@ export function ToGetThere({ point }: { point: NothingFound }) {
   ) : null;
 }
 
-export function NothingFoundLine({ point }: { point: NothingFound }) {
-  return (
-    <PointLine
-      testId={`nothing-found-${point.point}`}
-      point={point.point}
-      statement={point.statement}
-    >
-      <ToGetThere point={point} />
-    </PointLine>
-  );
-}
-
 export function NotVisibleText({ point }: { point: NotVisible }) {
   return <span className="text-muted-foreground">{point.text}</span>;
-}
-
-export function NotVisibleLine({ point }: { point: NotVisible }) {
-  return (
-    <PointLine
-      testId={`not-visible-${point.point}`}
-      point={point.point}
-      statement={point.statement}
-    >
-      <NotVisibleText point={point} />
-    </PointLine>
-  );
 }
