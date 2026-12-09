@@ -11,7 +11,6 @@ import {
 import {
   FoundFacts,
   FoundLine,
-  NotVisibleText,
   ReceivedFacts,
   ReceivedLine,
   ToGetThere,
@@ -67,8 +66,11 @@ function WhatTheReadingSays({
       );
     case "not_visible":
       return (
-        <div data-testid={`not-visible-${id}`}>
-          <NotVisibleText point={reading.line} />
+        <div
+          data-testid={`not-visible-${id}`}
+          className="text-muted-foreground"
+        >
+          {reading.line.text}
         </div>
       );
   }

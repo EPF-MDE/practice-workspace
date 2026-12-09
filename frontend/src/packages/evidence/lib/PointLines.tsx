@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type {
   FoundPoint,
   NothingFound,
-  NotVisible,
   PanelFact,
   ReceivedPoint,
 } from "@/client";
@@ -139,8 +138,4 @@ export function ToGetThere({ point }: { point: NothingFound }) {
       To get there: {point.to_get_there}
     </span>
   ) : null;
-}
-
-export function NotVisibleText({ point }: { point: NotVisible }) {
-  return <span className="text-muted-foreground">{point.text}</span>;
 }
