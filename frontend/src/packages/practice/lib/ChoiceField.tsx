@@ -3,26 +3,31 @@ import type { FieldBlock, StepOut } from "@/client";
 import { cn } from "@/lib/utils";
 import { plainText } from "@/packages/shared/Html";
 
-type Mark = "correct" | "your-wrong-answer" | "neutral";
+export type Verdict = "correct" | "wrong";
+type Mark = Verdict | "neutral";
 
 function sentChoice(step: StepOut, block: FieldBlock) {
   return step.sent?.fields[block.id] ?? "";
 }
 
-function markOf(step: StepOut, block: FieldBlock, option: string): Mark {
-  if (!step.sent || !block.correct) return "neutral";
-  if (option === block.correct) return "correct";
-  return option === sentChoice(step, block) ? "your-wrong-answer" : "neutral";
+function isMarked(step: StepOut, block: FieldBlock) {
+  return !!step.sent && block.kind === "choice" && !!block.correct;
 }
 
-export function choiceVerdict(step: StepOut): "right" | "wrong" | null {
+function markOf(step: StepOut, block: FieldBlock, option: string): Mark {
+  if (!isMarked(step, block)) return "neutral";
+  if (option === block.correct) return "correct";
+  return option === sentChoice(step, block) ? "wrong" : "neutral";
+}
+
+export function choiceVerdict(step: StepOut): Verdict | null {
   const marked = step.blocks.filter(
     (block): block is FieldBlock =>
-      block.type === "field" && block.kind === "choice" && !!block.correct
+      block.type === "field" && isMarked(step, block)
   );
-  if (!step.sent || marked.length === 0) return null;
+  if (marked.length === 0) return null;
   return marked.every((block) => sentChoice(step, block) === block.correct)
-    ? "right"
+    ? "correct"
     : "wrong";
 }
 
@@ -46,17 +51,17 @@ function OptionText({ option }: { option: string }) {
 
 function MarkTag({ mark }: { mark: Mark }) {
   if (mark === "neutral") return null;
-  const right = mark === "correct";
-  const Icon = right ? CircleCheck : CircleX;
+  const correct = mark === "correct";
+  const Icon = correct ? CircleCheck : CircleX;
   return (
     <span
       className={cn(
         "flex shrink-0 items-center gap-1 text-xs font-medium",
-        right ? "text-success" : "text-destructive"
+        correct ? "text-success" : "text-destructive"
       )}
     >
       <Icon aria-hidden className="size-4" />
-      {right ? "Correct" : "Your answer"}
+      {correct ? "Correct" : "Your answer"}
     </span>
   );
 }
@@ -72,7 +77,7 @@ export function ChoiceField({
   value: string | undefined;
   onPick: (option: string) => void;
 }) {
-  const marked = !!step.sent && !!block.correct;
+  const marked = isMarked(step, block);
   return (
     <div
       role="radiogroup"
@@ -89,8 +94,7 @@ export function ChoiceField({
               "flex items-start gap-2 text-sm",
               marked && "rounded-md border px-3 py-2",
               mark === "correct" && "border-success bg-success/10",
-              mark === "your-wrong-answer" &&
-                "border-destructive bg-destructive/10"
+              mark === "wrong" && "border-destructive bg-destructive/10"
             )}
           >
             <input

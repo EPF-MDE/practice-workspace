@@ -6,7 +6,7 @@ import {
 } from "@/packages/drawing/DrawingBlocks";
 import { cn } from "@/lib/utils";
 import { Html, plainText } from "@/packages/shared/Html";
-import { ChoiceField, choiceVerdict } from "./ChoiceField";
+import { ChoiceField, choiceVerdict, type Verdict } from "./ChoiceField";
 import { Material, MaterialHtml, type PlacedFigure } from "./material/Material";
 import type { Piece } from "./material/pieces";
 
@@ -50,10 +50,10 @@ function FieldInput({
   );
 }
 
-const VERDICT = {
-  right: { heading: "That's right.", rule: "border-l-success" },
+const VERDICT: Record<Verdict, { heading: string; rule: string }> = {
+  correct: { heading: "That's right.", rule: "border-l-success" },
   wrong: { heading: "Not quite.", rule: "border-l-destructive" },
-} as const;
+};
 
 function Answer({ step, block }: { step: StepOut; block: AnswerBlock }) {
   if (block.locked)

@@ -66,7 +66,7 @@ def test_a_value_that_is_not_an_option_is_refused(signed_in: TestClient) -> None
     assert "red" in refused.json()["detail"]
 
 
-def test_the_right_option_is_withheld_until_the_answer_is_sent(
+def test_the_correct_option_is_withheld_until_the_answer_is_sent(
     signed_in: TestClient,
 ) -> None:
     def red() -> dict[str, object]:

@@ -341,7 +341,7 @@ def test_a_choice_field_offers_its_options_in_order() -> None:
     assert field.correct is None
 
 
-def test_a_choice_field_may_name_its_right_option() -> None:
+def test_a_choice_field_may_name_its_correct_option() -> None:
     page = parse(
         "## S {#s minutes=5}\n\n"
         '::: field {#red kind=choice options="none|test" correct="test"}\n'
@@ -369,11 +369,11 @@ def test_a_choice_field_may_name_its_right_option() -> None:
         ),
         pytest.param(
             'kind=choice options="a|b" correct="c"',
-            id="a right option that is not offered",
+            id="a correct option that is not offered",
         ),
         pytest.param(
             "kind=line correct=a",
-            id="a right option on a field that offers none",
+            id="a correct option on a field that offers none",
         ),
     ],
 )
