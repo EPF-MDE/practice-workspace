@@ -50,15 +50,13 @@ name: Agent — Accept The Review's Findings
 #   it. Create it once:
 #     gh label create "agent:accept" --color 0E8A16 \
 #       --description "A person with write access accepts the review's findings"
-#   An Actions policy that allows `pull_request_target`. Since 2 December
-#   2026 GitHub blocks that event on a public repository with no policy that
-#   allows it, and every run, on any label, ends `startup_failure` before
-#   the job's `if:` is read (#146). An admin creates it once, in the
-#   repository's or the organisation's Settings > Actions > Policies: a
-#   policy that targets this repository, whose Restrict events rule permits
-#   `pull_request_target`, enforced rather than in Evaluate. See
-#   https://gh.io/securely-using-pull_request_target. agent-answer-labels.yml
-#   needs the same policy.
+#   An Actions policy that allows `pull_request_target`, which GitHub
+#   blocks on a public repository without one (ADR-0014). An admin creates
+#   it once, in the repository's or the organisation's Settings > Actions >
+#   Policies: a policy that targets this repository, whose Restrict events
+#   rule permits `pull_request_target`, enforced rather than in Evaluate.
+#   See https://gh.io/securely-using-pull_request_target. agent-answer-labels.yml needs
+#   the same policy.
 
 on:
   pull_request_target:
