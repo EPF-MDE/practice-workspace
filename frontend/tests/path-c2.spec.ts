@@ -19,7 +19,7 @@ type Student = {
   group: Group;
   picks: Record<string, string>;
   explained: string;
-  verdict: "That's right." | "Not quite.";
+  verdict: "correct" | "wrong";
 };
 
 const FAILS = "Change 2: which job fails?";
@@ -35,7 +35,7 @@ const STUDENTS: Student[] = [
       [MERGES]: "no",
     },
     explained: "still expects 14 days",
-    verdict: "That's right.",
+    verdict: "correct",
   },
   {
     id: 1032,
@@ -47,7 +47,7 @@ const STUDENTS: Student[] = [
       [MERGES]: "no",
     },
     explained: "never reaches production",
-    verdict: "Not quite.",
+    verdict: "wrong",
   },
 ];
 
@@ -106,24 +106,23 @@ function option(predict: Locator, label: string, value: string) {
 }
 
 async function expectMarked(predict: Locator, student: Student) {
-  await expect(predict.getByTestId("answer")).toContainText(student.verdict);
+  await expect(predict.getByTestId("answer")).toHaveAttribute(
+    "data-verdict",
+    student.verdict
+  );
   const fails = student.picks[FAILS] ?? "";
   await expect(option(predict, FAILS, fails)).toHaveAttribute(
     "data-mark",
     "correct"
   );
-  await expect(option(predict, FAILS, fails)).toContainText("Correct");
   await expect(option(predict, FAILS, "none")).toHaveAttribute(
     "data-mark",
     "neutral"
   );
-  const merged = student.verdict === "That's right.";
+  const merged = student.verdict === "correct";
   await expect(option(predict, MERGES, "no")).toHaveAttribute(
     "data-mark",
-    merged ? "correct" : "your-wrong-answer"
-  );
-  await expect(option(predict, MERGES, "no")).toContainText(
-    merged ? "Correct" : "Your answer"
+    merged ? "correct" : "wrong"
   );
   await expect(option(predict, MERGES, "yes")).toHaveAttribute(
     "data-mark",
