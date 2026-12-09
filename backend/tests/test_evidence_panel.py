@@ -162,7 +162,7 @@ def test_a_point_not_found_yet_gives_its_statement_and_the_first_to_get_there(
 
     assert c2["nothing_found_text"] == (
         "Looked for on your Evidence Project (3 branches, 2 pull requests read), "
-        "nothing found yet:"
+        "nothing found yet on some points."
     )
     assert c2["nothing_found"] == [
         {

@@ -142,6 +142,26 @@ test("the closing step opens with the Repository reading, one row per point in t
   );
 });
 
+test("the closing step says once, above the point rows, how much of the Evidence Project the reading covered", async ({
+  page,
+}) => {
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const panel = closingPanel(page);
+  const rows = panel.getByRole("list", {
+    name: "The Repository reading, point by point",
+  });
+
+  const lookedFor = panel.getByTestId("evidence-panel-looked-for");
+  await expect(lookedFor).toHaveCount(1);
+  await expect(lookedFor).toHaveText(
+    /\(\d+ branch(es)?, \d+ pull requests? read\)/
+  );
+  expect((await lookedFor.boundingBox())?.y ?? Infinity).toBeLessThan(
+    (await rows.boundingBox())?.y ?? -Infinity
+  );
+});
+
 test("on C1, the changed files show once above the points, which the Repository reading does not look for", async ({
   page,
 }) => {

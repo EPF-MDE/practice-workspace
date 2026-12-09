@@ -121,6 +121,14 @@ export function ReadingByPoint({
           {panel.not_judged}
         </p>
       )}
+      {panel.nothing_found_text && (
+        <p
+          data-testid="evidence-panel-looked-for"
+          className="text-muted-foreground"
+        >
+          {panel.nothing_found_text}
+        </p>
+      )}
       {rows.length > 0 && (
         <ol
           aria-label="The Repository reading, point by point"
