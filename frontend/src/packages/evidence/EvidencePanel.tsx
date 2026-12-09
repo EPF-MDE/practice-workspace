@@ -6,13 +6,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { evidencePanelKey, useEvidencePanel } from "./lib/panel";
-import {
-  FoundLine,
-  NothingFoundLine,
-  NotVisibleLine,
-  PointList,
-  ReceivedLine,
-} from "./lib/PointLines";
+import type { ReadPoint } from "./lib/byPoint";
+import { ReadingByPoint } from "./lib/ReadingByPoint";
+import { ReadingSummary } from "./lib/ReadingSummary";
 import { Sentence } from "./lib/Sentence";
 
 export { evidencePanelsKey } from "./lib/panel";
@@ -21,24 +17,32 @@ function when(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString() : "never";
 }
 
-export function EvidencePanelView({
-  competency,
-  onMyWorkMissing,
-  children,
-}: {
-  competency: string;
-  onMyWorkMissing: () => void;
-  children?: ReactNode;
-}) {
+function useRefresh(competency: string) {
   const queryClient = useQueryClient();
-  const panel = useEvidencePanel(competency);
-  const refresh = useMutation({
+  return useMutation({
     mutationFn: async () =>
       (await PracticeService.refreshEvidencePanel({ path: { competency } }))
         .data,
     onSuccess: (fresh) =>
       queryClient.setQueryData(evidencePanelKey(competency), fresh),
   });
+}
+
+export function EvidencePanelView({
+  competency,
+  points,
+  shows,
+  onMyWorkMissing,
+  children,
+}: {
+  competency: string;
+  points: ReadPoint[];
+  shows: Shows;
+  onMyWorkMissing: () => void;
+  children?: ReactNode;
+}) {
+  const panel = useEvidencePanel(competency);
+  const refresh = useRefresh(competency);
 
   return (
     <section
@@ -58,6 +62,8 @@ export function EvidencePanelView({
       {panel.data && (
         <PanelBody
           panel={panel.data}
+          points={points}
+          shows={shows}
           onMyWorkMissing={onMyWorkMissing}
           refreshing={refresh.isPending}
           onRefresh={() => refresh.mutate()}
@@ -73,7 +79,17 @@ export function EvidencePanelView({
   );
 }
 
-function PanelFindings({ panel }: { panel: EvidencePanel }) {
+type Shows = { by: "point" } | { by: "summary"; detailLink: ReactNode };
+
+function PanelFindings({
+  panel,
+  points,
+  shows,
+}: {
+  panel: EvidencePanel;
+  points: ReadPoint[];
+  shows: Shows;
+}) {
   return (
     <>
       {panel.empty_text && (
@@ -81,27 +97,24 @@ function PanelFindings({ panel }: { panel: EvidencePanel }) {
           {panel.empty_text}
         </p>
       )}
-      {panel.not_judged && panel.found.length > 0 && (
-        <p
-          data-testid="evidence-panel-not-judged"
-          className="text-muted-foreground"
-        >
-          {panel.not_judged}
-        </p>
-      )}
-      <PointList lines={panel.found} Line={FoundLine} />
-      <PointList lines={panel.received} Line={ReceivedLine} />
-      {panel.nothing_found_text && (
-        <p className="text-muted-foreground">{panel.nothing_found_text}</p>
-      )}
-      <PointList lines={panel.nothing_found} Line={NothingFoundLine} />
-      <PointList lines={panel.not_visible} Line={NotVisibleLine} />
+      {!panel.unavailable &&
+        (shows.by === "point" ? (
+          <ReadingByPoint panel={panel} points={points} />
+        ) : (
+          <ReadingSummary
+            panel={panel}
+            points={points}
+            detailLink={shows.detailLink}
+          />
+        ))}
     </>
   );
 }
 
 type PanelBodyProps = {
   panel: EvidencePanel;
+  points: ReadPoint[];
+  shows: Shows;
   onMyWorkMissing: () => void;
   refreshing: boolean;
   onRefresh: () => void;
@@ -111,7 +124,7 @@ function PanelActions({
   onMyWorkMissing,
   refreshing,
   onRefresh,
-}: Omit<PanelBodyProps, "panel">) {
+}: Omit<PanelBodyProps, "panel" | "points" | "shows">) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
@@ -130,7 +143,7 @@ function PanelActions({
   );
 }
 
-function PanelBody({ panel, ...actions }: PanelBodyProps) {
+function PanelBody({ panel, points, shows, ...actions }: PanelBodyProps) {
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -155,7 +168,7 @@ function PanelBody({ panel, ...actions }: PanelBodyProps) {
             <Sentence text={panel.unavailable} />
           </output>
         )}
-        <PanelFindings panel={panel} />
+        <PanelFindings panel={panel} points={points} shows={shows} />
       </div>
       <PanelActions {...actions} />
     </>

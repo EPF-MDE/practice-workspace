@@ -4,6 +4,7 @@ import { chooser, path, sendFields, signIn, step } from "./helpers/path";
 
 const ADA = 1001;
 const GRACE = 1002;
+const READS_A_BRANCH = 1041;
 
 const panel = (page: Page) => page.getByTestId("evidence-panel");
 const goHome = (page: Page) =>
@@ -85,6 +86,28 @@ test("the home page opens on the Competency just left, with the Transfer and the
   await chooser(page, "C1").click();
   await expect(chooser(page, "C3")).toHaveAttribute("aria-expanded", "false");
   await expect(plan).not.toContainText("Show my own ranking.");
+});
+
+test("the home page's Evidence panel sums the Repository reading up by point, and links to the closing step for the detail", async ({
+  page,
+}) => {
+  await signIn(page, READS_A_BRANCH);
+  await chooser(page, "C2").click();
+
+  const summary = panel(page).getByTestId("evidence-panel-summary");
+  await expect(summary).toContainText("Found on 1 of 3 points: C2.c.");
+  await expect(summary).toContainText("Received from the course on C2.b.");
+  await expect(summary).toContainText("Nothing yet on C2.a.");
+  await expect(panel(page).getByTestId("reading-C2.c")).toHaveCount(0);
+  await expect(
+    panel(page).getByRole("button", { name: "Refresh" })
+  ).toBeVisible();
+
+  await summary.getByRole("link", { name: /See it point by point/ }).click();
+  await expect(closing(page).section).toBeInViewport();
+  await expect(
+    closing(page).section.getByTestId("reading-C2.c")
+  ).toHaveAttribute("data-status", "found");
 });
 
 test("“My work doesn't show here” sends a question from the home page, kept at the closing Step", async ({

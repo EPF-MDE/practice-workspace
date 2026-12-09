@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { CompetencyPage, PointBlock, StepOut } from "@/client";
+import type { CompetencyPage, StepOut } from "@/client";
 import { courseQuery } from "@/course";
 import { EvidenceProject } from "@/packages/evidence/EvidenceProject";
 import {
@@ -7,6 +7,7 @@ import {
   openQuestion,
 } from "@/packages/evidence/EvidencePanel";
 import { type DraftScope } from "@/packages/shared/drafts";
+import { pointBlocks } from "../progress";
 import { ExampleField, PlanEditor, PlanSendBar } from "./EvidencePlanForm";
 import { SelfAssessmentForm } from "./SelfAssessmentForm";
 import {
@@ -39,9 +40,7 @@ function useClosing({ page, ...scope }: DraftScope & { page: CompetencyPage }) {
 }
 
 export function ClosingStep({ studentId, competency, step, page }: Props) {
-  const points = step.blocks.filter(
-    (b): b is PointBlock & { type: "point" } => b.type === "point"
-  );
+  const points = pointBlocks(step);
   const { levels, sendLevels, plan, example, evidence, sending } = useClosing({
     studentId,
     competency,
@@ -51,6 +50,12 @@ export function ClosingStep({ studentId, competency, step, page }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      <EvidencePanelView
+        competency={competency}
+        points={points}
+        shows={{ by: "point" }}
+        onMyWorkMissing={() => openQuestion(step.id)}
+      />
       <SelfAssessmentForm
         points={points}
         page={page}
@@ -59,10 +64,6 @@ export function ClosingStep({ studentId, competency, step, page }: Props) {
         sendLevels={sendLevels}
       />
       <PlanEditor plan={plan} over={over} />
-      <EvidencePanelView
-        competency={competency}
-        onMyWorkMissing={() => openQuestion(step.id)}
-      />
       <EvidenceProject
         competency={competency}
         draft={evidence.evidence}

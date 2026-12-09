@@ -31,23 +31,6 @@ function PointLine({
   );
 }
 
-export function PointList<Point extends { point: string }>({
-  lines,
-  Line,
-}: {
-  lines: Point[];
-  Line: (props: { point: Point }) => ReactNode;
-}) {
-  if (lines.length === 0) return null;
-  return (
-    <ul className="flex flex-col gap-2">
-      {lines.map((line) => (
-        <Line key={line.point} point={line} />
-      ))}
-    </ul>
-  );
-}
-
 function ChangedFiles({ files }: { files: NonNullable<PanelFact["files"]> }) {
   if (files.length === 0) return null;
   return (
@@ -94,6 +77,16 @@ function FactItem({
   );
 }
 
+export function FoundFacts({ point }: { point: FoundPoint }) {
+  return (
+    <ul className="flex flex-col gap-1 text-muted-foreground">
+      {point.facts.map((fact) => (
+        <FactItem key={`${fact.credited_to}-${fact.text}`} fact={fact} found />
+      ))}
+    </ul>
+  );
+}
+
 export function FoundLine({ point }: { point: FoundPoint }) {
   return (
     <PointLine
@@ -101,26 +94,14 @@ export function FoundLine({ point }: { point: FoundPoint }) {
       point={point.point}
       statement={point.statement}
     >
-      <ul className="flex flex-col gap-1 text-muted-foreground">
-        {point.facts.map((fact) => (
-          <FactItem
-            key={`${fact.credited_to}-${fact.text}`}
-            fact={fact}
-            found
-          />
-        ))}
-      </ul>
+      <FoundFacts point={point} />
     </PointLine>
   );
 }
 
-export function ReceivedLine({ point }: { point: ReceivedPoint }) {
+export function ReceivedFacts({ point }: { point: ReceivedPoint }) {
   return (
-    <PointLine
-      testId={`received-${point.point}`}
-      point={point.point}
-      statement={point.statement}
-    >
+    <>
       <span className="text-muted-foreground">
         <span className="rounded bg-amber-100 px-1 text-amber-900">
           received from the course
@@ -136,8 +117,28 @@ export function ReceivedLine({ point }: { point: ReceivedPoint }) {
           />
         ))}
       </ul>
+    </>
+  );
+}
+
+export function ReceivedLine({ point }: { point: ReceivedPoint }) {
+  return (
+    <PointLine
+      testId={`received-${point.point}`}
+      point={point.point}
+      statement={point.statement}
+    >
+      <ReceivedFacts point={point} />
     </PointLine>
   );
+}
+
+export function ToGetThere({ point }: { point: NothingFound }) {
+  return point.to_get_there ? (
+    <span className="text-muted-foreground">
+      To get there: {point.to_get_there}
+    </span>
+  ) : null;
 }
 
 export function NothingFoundLine({ point }: { point: NothingFound }) {
@@ -147,13 +148,13 @@ export function NothingFoundLine({ point }: { point: NothingFound }) {
       point={point.point}
       statement={point.statement}
     >
-      {point.to_get_there && (
-        <span className="text-muted-foreground">
-          To get there: {point.to_get_there}
-        </span>
-      )}
+      <ToGetThere point={point} />
     </PointLine>
   );
+}
+
+export function NotVisibleText({ point }: { point: NotVisible }) {
+  return <span className="text-muted-foreground">{point.text}</span>;
 }
 
 export function NotVisibleLine({ point }: { point: NotVisible }) {
@@ -163,7 +164,7 @@ export function NotVisibleLine({ point }: { point: NotVisible }) {
       point={point.point}
       statement={point.statement}
     >
-      <span className="text-muted-foreground">{point.text}</span>
+      <NotVisibleText point={point} />
     </PointLine>
   );
 }

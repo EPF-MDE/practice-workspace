@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { CompetencyOut, CompetencyPage, StepOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { EvidencePanelView } from "@/packages/evidence/EvidencePanel";
-import { closingStep, transferSteps } from "../progress";
+import { closingStep, pointBlocks, transferSteps } from "../progress";
 import { QuestionForm } from "../QuestionField";
-import { PlanSent, TransferSent } from "./SentWork";
+import { PlanSent, StepLink, TransferSent } from "./SentWork";
 
 type Props = {
   studentId: number;
@@ -45,10 +45,20 @@ function MissingWork({
 function EvidenceFound({ studentId, competency, page }: Props) {
   const [asking, setAsking] = useState(false);
   const steps = page.data?.steps ?? [];
-  const step = closingStep(steps) ?? steps.at(-1);
+  const closing = closingStep(steps);
+  const step = closing ?? steps.at(-1);
   return (
     <EvidencePanelView
       competency={competency.id}
+      points={closing ? pointBlocks(closing) : []}
+      shows={{
+        by: "summary",
+        detailLink: closing && page.data && (
+          <StepLink page={page.data} step={closing}>
+            See it point by point, in “{closing.title}”
+          </StepLink>
+        ),
+      }}
       onMyWorkMissing={() => setAsking(!asking)}
     >
       {asking && page.data && step && (

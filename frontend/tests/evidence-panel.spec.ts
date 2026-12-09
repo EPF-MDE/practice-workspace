@@ -87,38 +87,74 @@ async function readThePanel(page: Page) {
   ).toBeFocused();
 }
 
-test("each point on the Evidence panel gives its statement, then what was found, what to do to get there, or to show it at the Eval", async ({
+test("the closing step opens with the Repository reading, one row per point in the Course's order, before the Self-assessment", async ({
   page,
 }) => {
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
   const panel = closingPanel(page);
+  const rows = panel.getByRole("list", {
+    name: "The Repository reading, point by point",
+  });
 
-  const found = panel.getByTestId("found-C2.c");
+  await expect(rows.locator(":scope > li")).toHaveText([
+    /^C2\.a/,
+    /^C2\.b/,
+    /^C2\.c/,
+  ]);
+  const readingTop = (await panel.boundingBox())?.y ?? Infinity;
+  const selfAssessmentTop =
+    (await closing(page).section.getByTestId("point-C2.a").boundingBox())?.y ??
+    -Infinity;
+  expect(readingTop).toBeLessThan(selfAssessmentTop);
+
+  const found = panel.getByTestId("reading-C2.c");
+  await expect(found).toHaveAttribute("data-status", "found");
   await expect(found).toContainText(
     "I can let a release reach production only on a signal."
   );
-  await expect(found).toContainText("Found: The ruleset on main requires");
+  await expect(found.getByTestId("found-C2.c")).toContainText(
+    "Found: The ruleset on main requires"
+  );
 
   const twoFacts = panel.getByTestId("found-C2.d");
   await expect(twoFacts).toHaveCount(1);
   await expect(twoFacts.getByText("Found:")).toHaveCount(2);
 
-  await expect(panel.getByTestId("received-C2.b")).toContainText(
+  await expect(panel.getByTestId("reading-C2.b")).toContainText(
     "I can make a job required before a merge."
   );
 
-  const notFound = panel.getByTestId("nothing-found-C2.a");
+  const notFound = panel.getByTestId("reading-C2.a");
+  await expect(notFound).toHaveAttribute("data-status", "nothing_found");
   await expect(notFound).toContainText(
     "I can say which job stops which kind of mistake."
   );
-  await expect(notFound).toContainText(
+  await expect(notFound.getByTestId("nothing-found-C2.a")).toContainText(
     "To get there: Read your service's pipeline again."
   );
 
-  await expect(panel.getByTestId("not-visible-C2.f")).toContainText(
-    "show it at the Eval"
+  await page.goto("/competencies/C3");
+  const notVisible = closingPanel(page).getByTestId("reading-C3.a");
+  await expect(notVisible).toHaveAttribute("data-status", "not_visible");
+  await expect(notVisible.getByTestId("not-visible-C3.a")).toContainText(
+    "show your PostHog at the Eval"
   );
+});
+
+test("on C1, the changed files show once above the points, which the Repository reading does not look for", async ({
+  page,
+}) => {
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C1");
+  const panel = closingPanel(page);
+
+  await expect(panel.getByTestId("found-C1")).toHaveCount(1);
+  await expect(panel.getByTestId("evidence-panel-not-judged")).toBeVisible();
+  for (const point of ["C1.a", "C1.b", "C1.c", "C1.d"])
+    await expect(panel.getByTestId(`not-looked-for-${point}`)).toContainText(
+      "does not look for this point"
+    );
 });
 
 async function checkAccess(evidence: Locator) {
