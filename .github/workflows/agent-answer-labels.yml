@@ -28,8 +28,8 @@ name: Agent — Answer The Labels GitHub Would Drop
 #   secrets.FACTORY_PAT — Pull requests: write, and Actions: write to start
 #     agent-rebase.yml.
 #   An Actions policy that allows `pull_request_target`, which GitHub
-#   blocks on a public repository without one (ADR-0014). An admin creates
-#   it once, in the repository's or the organisation's Settings > Actions >
+#   blocks on a public repository without one (ADR-0014). The Instructor
+#   creates it once, in the repository's or the organisation's Settings > Actions >
 #   Policies: a policy that targets this repository, whose Restrict events
 #   rule permits `pull_request_target`, enforced rather than in Evaluate.
 #   See https://gh.io/securely-using-pull_request_target. agent-accept.yml needs
