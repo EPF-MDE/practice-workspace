@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
 import {
   answerStep,
@@ -19,9 +19,11 @@ type Student = {
   group: Group;
   picks: Record<string, string>;
   explained: string;
+  verdict: "That's right." | "Not quite.";
 };
 
 const FAILS = "Change 2: which job fails?";
+const MERGES = "Change 2: can its pull request merge?";
 const STUDENTS: Student[] = [
   {
     id: 1031,
@@ -30,9 +32,10 @@ const STUDENTS: Student[] = [
       "Change 1: which job fails?": "lint",
       "Change 1: can its pull request merge?": "no",
       [FAILS]: "test",
-      "Change 2: can its pull request merge?": "no",
+      [MERGES]: "no",
     },
     explained: "still expects 14 days",
+    verdict: "That's right.",
   },
   {
     id: 1032,
@@ -41,9 +44,10 @@ const STUDENTS: Student[] = [
       "Change 1: which job fails?": "lint",
       "Change 1: can its pull request merge?": "yes",
       [FAILS]: "deploy",
-      "Change 2: can its pull request merge?": "yes",
+      [MERGES]: "no",
     },
     explained: "never reaches production",
+    verdict: "Not quite.",
   },
 ];
 
@@ -90,7 +94,41 @@ async function check(page: Page, student: Student) {
   const answer = predict.getByTestId("answer");
   await expect(answer).toContainText("The Instructor's answer");
   await expect(answer.getByRole("table")).toContainText(student.explained);
+  await expectMarked(predict, student);
   await expectFinished(page, "predict-the-pipeline");
+}
+
+function option(predict: Locator, label: string, value: string) {
+  return predict
+    .getByRole("radiogroup", { name: label })
+    .locator("label")
+    .filter({ has: predict.page().locator(`input[value="${value}"]`) });
+}
+
+async function expectMarked(predict: Locator, student: Student) {
+  await expect(predict.getByTestId("answer")).toContainText(student.verdict);
+  const fails = student.picks[FAILS] ?? "";
+  await expect(option(predict, FAILS, fails)).toHaveAttribute(
+    "data-mark",
+    "correct"
+  );
+  await expect(option(predict, FAILS, fails)).toContainText("Correct");
+  await expect(option(predict, FAILS, "none")).toHaveAttribute(
+    "data-mark",
+    "neutral"
+  );
+  const merged = student.verdict === "That's right.";
+  await expect(option(predict, MERGES, "no")).toHaveAttribute(
+    "data-mark",
+    merged ? "correct" : "your-wrong-answer"
+  );
+  await expect(option(predict, MERGES, "no")).toContainText(
+    merged ? "Correct" : "Your answer"
+  );
+  await expect(option(predict, MERGES, "yes")).toHaveAttribute(
+    "data-mark",
+    merged ? "neutral" : "correct"
+  );
 }
 
 async function closeC2(page: Page) {

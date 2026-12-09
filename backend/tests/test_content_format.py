@@ -338,6 +338,18 @@ def test_a_choice_field_offers_its_options_in_order() -> None:
     (field,) = page.steps[0].fields
     assert (field.kind, field.options) == ("choice", ("none", "architecture", "test"))
     assert "Which job goes red?" in field.label_html
+    assert field.correct is None
+
+
+def test_a_choice_field_may_name_its_right_option() -> None:
+    page = parse(
+        "## S {#s minutes=5}\n\n"
+        '::: field {#red kind=choice options="none|test" correct="test"}\n'
+        "Which job goes red?\n:::\n"
+    ).for_group("Willow")
+
+    (field,) = page.steps[0].fields
+    assert field.correct == "test"
 
 
 @pytest.mark.parametrize(
@@ -354,6 +366,14 @@ def test_a_choice_field_offers_its_options_in_order() -> None:
         pytest.param(
             'kind=line options="a|b"',
             id="options on a field that cannot show them",
+        ),
+        pytest.param(
+            'kind=choice options="a|b" correct="c"',
+            id="a right option that is not offered",
+        ),
+        pytest.param(
+            "kind=line correct=a",
+            id="a right option on a field that offers none",
         ),
     ],
 )

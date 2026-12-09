@@ -10,7 +10,7 @@ from app.settings import Settings
 
 CONTENT = """## Predict the red {#predict minutes=10}
 
-::: field {#red kind=choice options="none|architecture|test"}
+::: field {#red kind=choice options="none|architecture|test" correct="test"}
 Which job goes red?
 :::
 
@@ -64,3 +64,15 @@ def test_a_value_that_is_not_an_option_is_refused(signed_in: TestClient) -> None
 
     assert refused.status_code == 422
     assert "red" in refused.json()["detail"]
+
+
+def test_the_right_option_is_withheld_until_the_answer_is_sent(
+    signed_in: TestClient,
+) -> None:
+    def red() -> dict[str, object]:
+        (step,) = signed_in.get(PAGE).json()["steps"]
+        return next(b for b in step["blocks"] if b.get("id") == "red")
+
+    assert red()["correct"] is None
+    signed_in.post(ANSWER, json={"fields": {"red": "none", "why": ""}})
+    assert red()["correct"] == "test"
