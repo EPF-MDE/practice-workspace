@@ -262,7 +262,8 @@ def build_panel(
             for p in nothing
         ],
         nothing_found_text=(
-            f"Looked for on your Evidence Project ({looked} read), nothing found yet:"
+            f"Looked for on your Evidence Project ({looked} read), "
+            "nothing found yet on some points."
             if nothing
             else None
         ),

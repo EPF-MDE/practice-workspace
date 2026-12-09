@@ -4,7 +4,7 @@ import type { CompetencyPage, StepOut } from "@/client";
 import { Html } from "@/packages/shared/Html";
 import { fieldBlocks } from "../progress";
 
-function StepLink({
+export function StepLink({
   page,
   step,
   children,
