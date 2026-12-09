@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { EvidencePanel } from "@/client";
-import { type ReadPoint, type Status, byPoint } from "./byPoint";
+import { type ReadPoint, type Status, byPoint, rowStatus } from "./byPoint";
 
-type Entry = { id: string; status: Status | "not_looked_for" };
+type Entry = { id: string; status: Status };
 
 function entries(panel: EvidencePanel, points: ReadPoint[]) {
   const { rows, beyondThePoints } = byPoint(panel, points);
@@ -12,10 +12,7 @@ function entries(panel: EvidencePanel, points: ReadPoint[]) {
   }));
   if (rows.length === 0) return { perPoint: whole, whole: [] };
   return {
-    perPoint: rows.map(({ point, reading }) => ({
-      id: point.id,
-      status: reading?.status ?? ("not_looked_for" as const),
-    })),
+    perPoint: rows.map((row) => ({ id: row.point.id, status: rowStatus(row) })),
     whole,
   };
 }

@@ -15,7 +15,7 @@ export type PointReading =
   | { status: "nothing_found"; line: NothingFound }
   | { status: "not_visible"; line: NotVisible };
 
-export type Status = PointReading["status"];
+export type Status = PointReading["status"] | "not_looked_for";
 
 function readings(panel: EvidencePanel): PointReading[] {
   return [
@@ -33,6 +33,9 @@ function readings(panel: EvidencePanel): PointReading[] {
 }
 
 export type PointRow = { point: ReadPoint; reading: PointReading | null };
+
+export const rowStatus = ({ reading }: PointRow): Status =>
+  reading?.status ?? "not_looked_for";
 
 type Shown = Extract<PointReading, { status: "found" | "received" }>;
 

@@ -6,6 +6,7 @@ import {
   type PointRow,
   type ReadPoint,
   byPoint,
+  rowStatus,
 } from "./byPoint";
 import {
   FoundFacts,
@@ -73,11 +74,12 @@ function WhatTheReadingSays({
   }
 }
 
-function PointRowItem({ row: { point, reading } }: { row: PointRow }) {
+function PointRowItem({ row }: { row: PointRow }) {
+  const { point, reading } = row;
   return (
     <li
       data-testid={`reading-${point.id}`}
-      data-status={reading?.status ?? "not_looked_for"}
+      data-status={rowStatus(row)}
       className="flex flex-col gap-1 rounded-md border p-3"
     >
       <span>
