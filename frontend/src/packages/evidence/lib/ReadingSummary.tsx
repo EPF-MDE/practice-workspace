@@ -23,6 +23,9 @@ const ids = (all: Entry[], status: Entry["status"]) =>
     .map((entry) => entry.id)
     .join(", ");
 
+const pointCount = (count: number) =>
+  `${count} ${count === 1 ? "point" : "points"}`;
+
 function sentences(perPoint: Entry[], whole: Entry[]): string[] {
   const found = perPoint.filter((entry) => entry.status === "found");
   const total = perPoint.length;
@@ -30,12 +33,10 @@ function sentences(perPoint: Entry[], whole: Entry[]): string[] {
   const said = [];
   if (found.length > 0)
     said.push(
-      `Found on ${found.length} of ${total} ${total === 1 ? "point" : "points"}: ${ids(perPoint, "found")}.`
+      `Found on ${found.length} of ${pointCount(total)}: ${ids(perPoint, "found")}.`
     );
   else if (lookedFor)
-    said.push(
-      `Found on none of the ${total} ${total === 1 ? "point" : "points"} yet.`
-    );
+    said.push(`Found on none of the ${pointCount(total)} yet.`);
   const also: [Entry["status"], string][] = [
     ["received", "Received from the course on"],
     ["nothing_found", "Nothing yet on"],
@@ -58,7 +59,7 @@ export function ReadingSummary({
 }: {
   panel: EvidencePanel;
   points: ReadPoint[];
-  detailLink?: ReactNode;
+  detailLink: ReactNode;
 }) {
   const { perPoint, whole } = entries(panel, points);
   if (perPoint.length === 0) return null;
