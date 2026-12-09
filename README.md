@@ -109,6 +109,10 @@ The closing step: the Self-assessment, which drafts the Evidence Plan.
 
 ![The closing step: the Self-assessment](docs/screenshots/5-self-assessment.png)
 
+A Check after the Student's Send: the correct option in green, their wrong one in red.
+
+![A Check after the Send: the correct option and the Student's wrong one](docs/screenshots/6-check-sent.png)
+
 ## Working on it
 
 Read [CLAUDE.md](./CLAUDE.md). `npm run check` runs everything, and a pre-commit hook runs its fast part. The words are in [GLOSSARY.md](./GLOSSARY.md), the decisions in [docs/adr/](./docs/adr/).
