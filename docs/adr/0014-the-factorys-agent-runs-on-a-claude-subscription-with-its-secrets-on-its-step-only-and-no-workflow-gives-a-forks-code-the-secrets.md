@@ -14,6 +14,7 @@ GitHub runs no `pull_request` workflow on a pull request that conflicts with its
 - **No expression in a script**, because a pull request's title, body or branch name interpolated into `run` is a script injection. The workflow reads what it needs through `env`.
 - **A fork's pull request is skipped** even though only a collaborator can label one: the label is no reason to give a stranger's pull request a step holding the factory's token.
 - **Waiting for the nightly rebase, or a scheduled survey of the labels,** were the alternatives. Both left a label unanswered for hours.
+- **The repository keeps an Actions policy that allows `pull_request_target`.** Since 2 December 2026 GitHub blocks the event on a public repository unless an Actions event policy allows it ([GitHub's docs](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)), and every run, on any label, then ends `startup_failure` before a job's `if:` is read (#146). Allowing it is safe here for the reason the rules above exist: no code of the pull request runs on this trigger. Moving `agent-accept.yml` to `pull_request` was the alternative; it would not help `agent-answer-labels.yml`, whose reason to exist is the conflicting pull request.
 
 ## Considered options
 
