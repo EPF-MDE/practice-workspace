@@ -4,6 +4,7 @@ import { signIn } from "./helpers/path";
 
 const READS_A_BRANCH = 1041;
 const READS_EMPTY = 1042;
+const DECLARES_A_PROJECT = 1043;
 const GRACE = 1002;
 
 const notReadable = (repository: string) => `${repository}-private`;
@@ -15,7 +16,7 @@ const closingPanel = (page: Page) =>
 test("the Evidence panel says what the Reading Day would find, then the closing step declares an Evidence Project for every Competency", async ({
   page,
 }) => {
-  await signIn(page, READS_A_BRANCH);
+  await signIn(page, DECLARES_A_PROJECT);
   await page.goto("/competencies/C1");
   await readThePanel(page);
 
@@ -32,20 +33,20 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
     "Version 1 confirmed"
   );
   await expect(close.evidence.getByTestId("declared")).toContainText(
-    "https://github.com/alan/bakery"
+    "https://github.com/joan/bakery"
   );
 
   const panel = closingPanel(page);
   await expect(panel.getByTestId("evidence-panel-project")).toHaveText(
-    "alan/bakery"
+    "joan/bakery"
   );
   await expect(panel.getByTestId("found-C1")).toHaveCount(0);
   await page.goto("/competencies/C2");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
-  ).toHaveText("alan/bakery");
+  ).toHaveText("joan/bakery");
   await expect(closing(page).evidence.getByTestId("declared")).toContainText(
-    "https://github.com/alan/bakery"
+    "https://github.com/joan/bakery"
   );
 
   await closing(page)
@@ -57,7 +58,7 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await page.goto("/competencies/C1");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
-  ).toHaveText("alan-willow/lendly");
+  ).toHaveText("joan-willow/lendly");
   await expect(closingPanel(page).getByTestId("found-C1")).toContainText(
     "feature/order-timeout"
   );
@@ -376,12 +377,12 @@ async function checkAccess(evidence: Locator) {
   );
 
   const url = evidence.getByRole("textbox", { name: /its address on GitHub/ });
-  await url.fill(onGitHub(notReadable("alan/bakery")));
+  await url.fill(onGitHub(notReadable("joan/bakery")));
   await evidence.getByRole("button", { name: "Check access" }).click();
   await expect(evidence.getByTestId("access")).toContainText(
     "Not readable yet: grant read-only access."
   );
-  await url.fill("https://github.com/alan/bakery");
+  await url.fill("https://github.com/joan/bakery");
   await evidence
     .getByRole("textbox", { name: /A note saying what to read/ })
     .fill("The README, then the orders pull request.");

@@ -1,0 +1,108 @@
+{
+  "branches_read": 4,
+  "competencies": {
+    "C1": {
+      "competency": "C1",
+      "facts": [
+        {
+          "credited_to": "student",
+          "detail": {
+            "branch": "feature/order-timeout",
+            "closest": "course-2026-fallback-ci",
+            "files": [
+              {
+                "additions": 80,
+                "changes": 85,
+                "path": "willow/orders.py"
+              },
+              {
+                "additions": 12,
+                "changes": 12,
+                "path": "willow/settings.py"
+              },
+              {
+                "additions": 28,
+                "changes": 28,
+                "path": "tests/test_orders.py"
+              }
+            ],
+            "last_change": "2026-10-14",
+            "lines_added": 120
+          },
+          "link": "https://github.com/joan-willow/lendly/compare/course-2026-fallback-ci...feature/order-timeout",
+          "point": "C1",
+          "text": "`feature/order-timeout` changes 3 files beyond `course-2026-fallback-ci`, 120 lines added; last change on 2026-10-14."
+        }
+      ],
+      "not_visible": [],
+      "nothing_found": []
+    },
+    "C2": {
+      "competency": "C2",
+      "facts": [
+        {
+          "credited_to": "student",
+          "detail": {
+            "required_checks": ["architecture", "test"]
+          },
+          "link": "https://github.com/joan-willow/lendly/settings/rules",
+          "point": "C2.c",
+          "text": "The ruleset on `main` requires `architecture` and `test`; other rules: deletion, non fast forward."
+        },
+        {
+          "credited_to": "course-2026-fallback-clean-bench",
+          "detail": {
+            "fallback": "course-2026-fallback-clean-bench"
+          },
+          "link": null,
+          "point": "C2.b",
+          "text": "`main` contains the Clean Bench Fallback Branch (it is built on `course-2026-fallback-clean-bench`)."
+        },
+        {
+          "credited_to": "student",
+          "detail": {
+            "branch": "feature/order-timeout",
+            "conclusion": "failure",
+            "date": "2026-11-17",
+            "run": 12
+          },
+          "link": "https://github.com/alan-oceens/OceENS/actions/runs/12",
+          "point": "C2.d",
+          "text": "The last run, “test” on `feature/order-timeout`, ended failure on 2026-11-17."
+        },
+        {
+          "credited_to": "student",
+          "detail": {
+            "branch": "main",
+            "conclusion": "success",
+            "date": "2026-11-17",
+            "run": 11
+          },
+          "link": "https://github.com/alan-oceens/OceENS/actions/runs/11",
+          "point": "C2.d",
+          "text": "The last run on `main`, “test”, ended success on 2026-11-17."
+        }
+      ],
+      "not_visible": ["C2.f", "C2.g"],
+      "nothing_found": ["C2.a", "C2.e"]
+    },
+    "C3": {
+      "competency": "C3",
+      "facts": [],
+      "not_visible": ["C3.a", "C3.c", "C3.d", "C3.f"],
+      "nothing_found": ["C3.b", "C3.e"]
+    }
+  },
+  "default_branch": "main",
+  "empty": false,
+  "facts_computed_at": "2026-11-18T07:30:00+00:00",
+  "last_checked_at": "2026-11-18T07:30:00+00:00",
+  "pull_requests_read": 2,
+  "refs": {},
+  "student": {
+    "evidence_project": "joan-willow/lendly",
+    "login": "joan-willow",
+    "project": "Willow"
+  },
+  "upstream_shas": {}
+}
