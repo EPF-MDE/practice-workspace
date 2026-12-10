@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CheckPointOut, CompetencyPage, PointBlock } from "@/client";
 import { Button } from "@/components/ui/button";
 import { Html } from "@/packages/shared/Html";
@@ -176,41 +177,74 @@ function LevelsSendBar({
   );
 }
 
+function SelfAssessmentHead({
+  page,
+  levels,
+  reading,
+}: {
+  page: CompetencyPage;
+  levels: Levels;
+  reading: ReactNode;
+}) {
+  return (
+    <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
+      <div className="flex flex-col gap-2">
+        <h3 className="text-xl font-semibold">Your Self-assessment</h3>
+        {page.closed && !page.reading_day_passed && (
+          <output className="block rounded-md border p-3 text-sm">
+            The workspace has closed. Until the Reading Day, a point you have
+            not rated yet can still take its first level, any of them. A point
+            you have rated can only move up to "{levels.topLevel.label}", with a
+            link.
+          </output>
+        )}
+      </div>
+      {reading}
+    </div>
+  );
+}
+
 export function SelfAssessmentForm({
   points,
   page,
   levels,
   hints,
   sendLevels,
+  reading,
+  readingOf,
 }: {
   points: Point[];
   page: CompetencyPage;
   levels: Levels;
   hints: Record<string, CheckPointOut[]>;
   sendLevels: ReturnType<typeof useSendLevels>;
+  reading: ReactNode;
+  readingOf: (point: string) => ReactNode;
 }) {
   const over = page.reading_day_passed;
-  const closed = page.closed;
   return (
     <>
-      <h3 className="text-xl font-semibold">Your Self-assessment</h3>
-      {closed && !over && (
-        <output className="block rounded-md border p-3 text-sm">
-          The workspace has closed. Until the Reading Day, a point you have not
-          rated yet can still take its first level, any of them. A point you
-          have rated can only move up to "{levels.topLevel.label}", with a link.
-        </output>
-      )}
-      {points.map((point) => (
-        <PointFieldset
-          key={point.id}
-          point={point}
-          levels={levels}
-          closed={closed}
-          over={over}
-          checks={hints[point.id] ?? []}
-        />
-      ))}
+      <SelfAssessmentHead page={page} levels={levels} reading={reading} />
+      <ol
+        aria-label="Your Self-assessment and the Repository reading, point by point"
+        className="flex flex-col gap-4"
+      >
+        {points.map((point) => (
+          <li
+            key={point.id}
+            className="grid items-start gap-3 min-[900px]:grid-cols-2"
+          >
+            <PointFieldset
+              point={point}
+              levels={levels}
+              closed={page.closed}
+              over={over}
+              checks={hints[point.id] ?? []}
+            />
+            {readingOf(point.id)}
+          </li>
+        ))}
+      </ol>
       <LevelsSendBar
         page={page}
         levels={levels}

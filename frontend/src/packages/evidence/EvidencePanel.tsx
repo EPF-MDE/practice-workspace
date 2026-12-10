@@ -7,11 +7,16 @@ import { cn } from "@/lib/utils";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { evidencePanelKey, useEvidencePanel } from "./lib/panel";
 import type { ReadPoint } from "./lib/byPoint";
-import { ReadingByPoint } from "./lib/ReadingByPoint";
+import { ReadingAbovePoints } from "./lib/ReadingByPoint";
 import { ReadingSummary } from "./lib/ReadingSummary";
 import { Sentence } from "./lib/Sentence";
 
-export { evidencePanelsKey } from "./lib/panel";
+export {
+  evidencePanelsKey,
+  type ReadingByPoint,
+  useReadingByPoint,
+} from "./lib/panel";
+export { PointReadingView } from "./lib/ReadingByPoint";
 
 function when(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString() : "never";
@@ -99,7 +104,7 @@ function PanelFindings({
       )}
       {!panel.unavailable &&
         (shows.by === "point" ? (
-          <ReadingByPoint panel={panel} points={points} />
+          <ReadingAbovePoints panel={panel} points={points} />
         ) : (
           <ReadingSummary
             panel={panel}

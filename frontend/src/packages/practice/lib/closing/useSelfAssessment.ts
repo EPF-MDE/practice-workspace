@@ -62,14 +62,26 @@ function ratedLevels(levels: Record<string, LevelDraft>, topLevel: LevelOut) {
   );
 }
 
+function prefilled(
+  found: Record<string, string>,
+  rated: Record<string, LevelDraft>,
+  topLevel: LevelOut
+): Record<string, LevelDraft> {
+  return Object.fromEntries(
+    Object.entries(found)
+      .filter(([point]) => !(point in rated))
+      .map(([point, link]) => [point, { level: topLevel.id, link }])
+  );
+}
+
 export function useLevels(
   scope: DraftScope,
   page: CompetencyPage,
-  course: Course
+  { course, found }: { course: Course; found: Record<string, string> }
 ) {
   const { scale, topLevel } = course;
   const sent = page.self_assessment?.levels ?? {};
-  const [levels, setLevels] = useState<Record<string, LevelDraft>>(() => ({
+  const [mine, setMine] = useState<Record<string, LevelDraft>>(() => ({
     ...Object.fromEntries(
       Object.entries(sent).map(([p, v]) => [
         p,
@@ -78,12 +90,15 @@ export function useLevels(
     ),
     ...closingDrafts.getLevels(scope),
   }));
+  const levels = page.reading_day_passed
+    ? mine
+    : { ...prefilled(found, mine, topLevel), ...mine };
   const rate = (point: string, next: Partial<LevelDraft>) => {
     const all = {
-      ...levels,
+      ...mine,
       [point]: { ...(levels[point] ?? { level: "", link: "" }), ...next },
     };
-    setLevels(all);
+    setMine(all);
     closingDrafts.setLevels(scope, all);
   };
   const rated = ratedLevels(levels, topLevel);

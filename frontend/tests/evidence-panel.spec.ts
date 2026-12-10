@@ -87,14 +87,15 @@ async function readThePanel(page: Page) {
   ).toBeFocused();
 }
 
-test("the closing step opens with the Repository reading, one row per point in the Course's order, before the Self-assessment", async ({
+test("at the closing step, each point's Self-assessment faces its Repository reading on one row, in the Course's order", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
-  const panel = closingPanel(page);
-  const rows = panel.getByRole("list", {
-    name: "The Repository reading, point by point",
+  const section = closing(page).section;
+  const rows = section.getByRole("list", {
+    name: "Your Self-assessment and the Repository reading, point by point",
   });
 
   await expect(rows.locator(":scope > li")).toHaveText([
@@ -102,45 +103,68 @@ test("the closing step opens with the Repository reading, one row per point in t
     /^C2\.b/,
     /^C2\.c/,
   ]);
-  const readingTop = (await panel.boundingBox())?.y ?? Infinity;
-  const selfAssessmentTop =
-    (await closing(page).section.getByTestId("point-C2.a").boundingBox())?.y ??
-    -Infinity;
-  expect(readingTop).toBeLessThan(selfAssessmentTop);
+  await expect(section.getByTestId("found-C2.c")).toBeVisible();
+  for (const point of ["C2.a", "C2.b", "C2.c"]) {
+    const mine = await box(section.getByTestId(`point-${point}`));
+    const reading = await box(section.getByTestId(`reading-${point}`));
+    expect(reading.y).toBe(mine.y);
+    expect(reading.x).toBeGreaterThanOrEqual(mine.x + mine.width);
+  }
+  await expect(
+    rows.getByText("I can let a release reach production only on a signal.")
+  ).toHaveCount(1);
 
-  const found = panel.getByTestId("reading-C2.c");
+  const found = section.getByTestId("reading-C2.c");
   await expect(found).toHaveAttribute("data-status", "found");
-  await expect(found).toContainText(
-    "I can let a release reach production only on a signal."
-  );
   await expect(found.getByTestId("found-C2.c")).toContainText(
     "Found: The ruleset on main requires"
   );
 
-  const twoFacts = panel.getByTestId("found-C2.d");
+  const twoFacts = closingPanel(page).getByTestId("found-C2.d");
   await expect(twoFacts).toHaveCount(1);
   await expect(twoFacts.getByText("Found:")).toHaveCount(2);
 
-  await expect(panel.getByTestId("reading-C2.b")).toContainText(
-    "I can make a job required before a merge."
-  );
-
-  const notFound = panel.getByTestId("reading-C2.a");
+  const notFound = section.getByTestId("reading-C2.a");
   await expect(notFound).toHaveAttribute("data-status", "nothing_found");
-  await expect(notFound).toContainText(
-    "I can say which job stops which kind of mistake."
-  );
   await expect(notFound.getByTestId("nothing-found-C2.a")).toContainText(
-    "To get there: Read your service's pipeline again."
+    "Nothing found yet."
   );
 
   await page.goto("/competencies/C3");
-  const notVisible = closingPanel(page).getByTestId("reading-C3.a");
+  const notVisible = closing(page).section.getByTestId("reading-C3.a");
   await expect(notVisible).toHaveAttribute("data-status", "not_visible");
   await expect(notVisible.getByTestId("not-visible-C3.a")).toContainText(
     "show your PostHog at the Eval"
   );
 });
+
+test("under 900 px wide, each point's Repository reading comes right under its Self-assessment", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const section = closing(page).section;
+  await expect(section.getByTestId("found-C2.c")).toBeVisible();
+
+  for (const [point, next] of [
+    ["C2.a", "C2.b"],
+    ["C2.b", "C2.c"],
+  ]) {
+    const mine = await box(section.getByTestId(`point-${point}`));
+    const reading = await box(section.getByTestId(`reading-${point}`));
+    const nextMine = await box(section.getByTestId(`point-${next}`));
+    expect(reading.y).toBeGreaterThanOrEqual(mine.y + mine.height);
+    expect(reading.y + reading.height).toBeLessThanOrEqual(nextMine.y);
+  }
+});
+
+async function box(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const found = await locator.boundingBox();
+  if (!found) throw new Error("no box");
+  return found;
+}
 
 test("the closing step says once, above the point rows, how much of the Evidence Project the reading covered", async ({
   page,
@@ -148,8 +172,8 @@ test("the closing step says once, above the point rows, how much of the Evidence
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
   const panel = closingPanel(page);
-  const rows = panel.getByRole("list", {
-    name: "The Repository reading, point by point",
+  const rows = closing(page).section.getByRole("list", {
+    name: "Your Self-assessment and the Repository reading, point by point",
   });
 
   const lookedFor = panel.getByTestId("evidence-panel-looked-for");
@@ -168,15 +192,15 @@ test("beyond the step's points, only found and received work shows: a point the 
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
   const panel = closingPanel(page);
-  const rows = panel.getByRole("list", {
-    name: "The Repository reading, point by point",
+  const rows = closing(page).section.getByRole("list", {
+    name: "Your Self-assessment and the Repository reading, point by point",
   });
   const missing =
     '[data-testid^="nothing-found-"], [data-testid^="not-visible-"]';
 
   await expect(panel.getByTestId("found-C2.d")).toBeVisible();
   await expect(rows.locator(missing)).not.toHaveCount(0);
-  expect(await panel.locator(missing).count()).toBe(
+  expect(await closing(page).section.locator(missing).count()).toBe(
     await rows.locator(missing).count()
   );
 });
@@ -191,9 +215,9 @@ test("on C1, the changed files show once above the points, which the Repository 
   await expect(panel.getByTestId("found-C1")).toHaveCount(1);
   await expect(panel.getByTestId("evidence-panel-not-judged")).toBeVisible();
   for (const point of ["C1.a", "C1.b", "C1.c", "C1.d"])
-    await expect(panel.getByTestId(`not-looked-for-${point}`)).toContainText(
-      "does not look for this point"
-    );
+    await expect(
+      closing(page).section.getByTestId(`not-looked-for-${point}`)
+    ).toContainText("does not look for this point");
 });
 
 async function checkAccess(evidence: Locator) {
@@ -293,7 +317,7 @@ test("a point the Student only received from a Fallback Branch shows as received
 }) => {
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C2");
-  const panel = closingPanel(page);
+  const panel = closing(page).section;
 
   await expect(panel.getByTestId("received-C2.b")).toContainText(
     "received from the course"

@@ -60,3 +60,13 @@ export function byPoint(panel: EvidencePanel, points: ReadPoint[]): ByPoint {
       .filter(isShown),
   };
 }
+
+export function foundLinks(rows: PointRow[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const { point, reading } of rows) {
+    if (reading?.status !== "found") continue;
+    const link = reading.line.facts.find((fact) => fact.link)?.link;
+    if (link) out[point.id] = link;
+  }
+  return out;
+}
