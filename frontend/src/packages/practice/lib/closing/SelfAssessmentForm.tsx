@@ -182,26 +182,20 @@ function LevelsSendBar({
 function SelfAssessmentHead({
   page,
   levels,
-  reading,
 }: {
   page: CompetencyPage;
   levels: Levels;
-  reading: ReactNode;
 }) {
   return (
-    <div className={cn("grid items-start gap-4", READ_LEFT_LOOK_UP_RIGHT)}>
-      <div className="flex flex-col gap-2">
-        <h3 className="text-xl font-semibold">Your Self-assessment</h3>
-        {page.closed && !page.reading_day_passed && (
-          <output className="block rounded-md border p-3 text-sm">
-            The workspace has closed. Until the Reading Day, a point you have
-            not rated yet can still take its first level, any of them. A point
-            you have rated can only move up to "{levels.topLevel.label}", with a
-            link.
-          </output>
-        )}
-      </div>
-      {reading}
+    <div className="flex flex-col gap-2">
+      <h3 className="text-xl font-semibold">Your Self-assessment</h3>
+      {page.closed && !page.reading_day_passed && (
+        <output className="block rounded-md border p-3 text-sm">
+          The workspace has closed. Until the Reading Day, a point you have not
+          rated yet can still take its first level, any of them. A point you
+          have rated can only move up to "{levels.topLevel.label}", with a link.
+        </output>
+      )}
     </div>
   );
 }
@@ -232,7 +226,6 @@ export function SelfAssessmentForm({
   levels,
   hints,
   sendLevels,
-  reading,
   readingOf,
 }: {
   points: Point[];
@@ -240,13 +233,12 @@ export function SelfAssessmentForm({
   levels: Levels;
   hints: Record<string, CheckPointOut[]>;
   sendLevels: ReturnType<typeof useSendLevels>;
-  reading: ReactNode;
   readingOf: (point: string) => ReactNode;
 }) {
   const over = page.reading_day_passed;
   return (
     <>
-      <SelfAssessmentHead page={page} levels={levels} reading={reading} />
+      <SelfAssessmentHead page={page} levels={levels} />
       <ol
         aria-label="Your Self-assessment and the Repository reading, point by point"
         className="flex flex-col gap-4"

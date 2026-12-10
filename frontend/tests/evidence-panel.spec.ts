@@ -215,7 +215,7 @@ test("at the closing step, the Student rates on the left and looks the Reading u
   expect(reading.x).toBe(mine.x + STEP_TEXT + COLUMN_GAP);
   expect(overview.x).toBe(reading.x);
   expect(overview.width).toBe(reading.width);
-  expect(overview.y).toBeLessThan(heading.y + heading.height);
+  expect(heading.y).toBeGreaterThan(overview.y + overview.height);
 
   const help = await box(section.getByTestId("declare-help"));
   const field = await box(
@@ -223,6 +223,50 @@ test("at the closing step, the Student rates on the left and looks the Reading u
   );
   expect(help.x).toBe(reading.x);
   expect(field.x + field.width).toBeLessThanOrEqual(mine.x + STEP_TEXT);
+});
+
+const NARROW = { width: 600, height: 900 };
+const NO_GAP = 40;
+
+test("on a wide screen, the closing step's intro reads on the left like a Step's text, with the Reading card beside it, and the Self-assessment follows with no gap", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const section = closing(page).section;
+  const intro = await box(section.getByTestId("closing-intro"));
+  const card = await box(closingPanel(page));
+  const heading = await box(
+    section.getByRole("heading", { name: "Your Self-assessment" })
+  );
+  const first = await box(section.getByTestId("point-C2.a"));
+
+  expect(intro.width).toBe(STEP_TEXT);
+  expect(card.x).toBe(intro.x + STEP_TEXT + COLUMN_GAP);
+  expect(card.y).toBe(intro.y);
+  expect(heading.y).toBeGreaterThan(
+    Math.max(intro.y + intro.height, card.y + card.height)
+  );
+  expect(first.y - (heading.y + heading.height)).toBeLessThan(NO_GAP);
+});
+
+test("on a narrow screen, the closing step's intro comes first, then the Reading card, then the Self-assessment", async ({
+  page,
+}) => {
+  await page.setViewportSize(NARROW);
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const section = closing(page).section;
+  const intro = await box(section.getByTestId("closing-intro"));
+  const card = await box(closingPanel(page));
+  const heading = await box(
+    section.getByRole("heading", { name: "Your Self-assessment" })
+  );
+
+  expect(card.x).toBe(intro.x);
+  expect(card.y).toBeGreaterThan(intro.y + intro.height);
+  expect(heading.y).toBeGreaterThan(card.y + card.height);
 });
 
 async function box(locator: Locator) {

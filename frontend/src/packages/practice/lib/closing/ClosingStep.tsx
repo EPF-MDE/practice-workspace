@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import type { CompetencyPage, StepOut } from "@/client";
 import { courseQuery } from "@/course";
 import { EvidenceProject } from "@/packages/evidence/EvidenceProject";
@@ -22,6 +23,8 @@ import { hints, useLevels, useSendLevels } from "./useSelfAssessment";
 type Props = DraftScope & {
   step: StepOut;
   page: CompetencyPage;
+  intro: ReactNode;
+  question: ReactNode;
 };
 
 function useClosing({
@@ -48,28 +51,48 @@ function useClosing({
   return { reading, levels, sendLevels, plan, example, evidence, sending };
 }
 
-export function ClosingStep({ studentId, competency, step, page }: Props) {
+export function ClosingStep({ intro, question, ...props }: Props) {
+  const { competency, step } = props;
+  return (
+    <>
+      <div data-testid="closing-intro" className="flex min-w-0 flex-col gap-4">
+        {intro}
+      </div>
+      <div className="min-w-0 self-start">
+        <EvidencePanelView
+          competency={competency}
+          points={pointBlocks(step)}
+          shows={{ by: "point" }}
+          onMyWorkMissing={() => openQuestion(step.id)}
+        />
+      </div>
+      <div className="col-span-full flex min-w-0 flex-col gap-6">
+        <ClosingForms {...props} />
+        {question}
+      </div>
+    </>
+  );
+}
+
+function ClosingForms({
+  studentId,
+  competency,
+  step,
+  page,
+}: Omit<Props, "intro" | "question">) {
   const points = pointBlocks(step);
   const { reading, levels, sendLevels, plan, example, evidence, sending } =
     useClosing({ studentId, competency, page, points });
   const over = page.reading_day_passed;
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <SelfAssessmentForm
         points={points}
         page={page}
         levels={levels}
         hints={hints(studentId, page)}
         sendLevels={sendLevels}
-        reading={
-          <EvidencePanelView
-            competency={competency}
-            points={points}
-            shows={{ by: "point" }}
-            onMyWorkMissing={() => openQuestion(step.id)}
-          />
-        }
         readingOf={reading.readingOf}
       />
       <PlanEditor plan={plan} over={over} />
@@ -93,6 +116,6 @@ export function ClosingStep({ studentId, competency, step, page }: Props) {
           longer change.
         </output>
       )}
-    </div>
+    </>
   );
 }
