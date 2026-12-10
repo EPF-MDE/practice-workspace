@@ -159,6 +159,25 @@ test("under 900 px wide, each point's Repository reading comes right under its S
   }
 });
 
+test("at the closing step, a row with something in one column only takes the full width, as wide as the steps before it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, READS_A_BRANCH);
+  for (const competency of ["C1", "C2"]) {
+    await page.goto(`/competencies/${competency}`);
+    const section = closing(page).section;
+    const rows = await box(
+      section.getByRole("list", {
+        name: "Your Self-assessment and the Repository reading, point by point",
+      })
+    );
+    const overview = await box(closingPanel(page));
+    expect(overview.x).toBe(rows.x);
+    expect(overview.width).toBe(rows.width);
+  }
+});
+
 async function box(locator: Locator) {
   await expect(locator).toBeVisible();
   const found = await locator.boundingBox();

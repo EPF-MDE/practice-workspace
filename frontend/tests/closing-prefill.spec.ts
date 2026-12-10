@@ -178,6 +178,15 @@ test("when the panel fails, the Self-assessment still works and the reading says
   await expect(close.section.locator('[data-testid^="reading-"]')).toHaveCount(
     0
   );
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const rows = await close.section
+    .getByRole("list", {
+      name: "Your Self-assessment and the Repository reading, point by point",
+    })
+    .boundingBox();
+  const alone = await close.section.getByTestId("point-C2.a").boundingBox();
+  expect(alone?.width).toBe(rows?.width);
 });
 
 test("after the Close a never-rated point is pre-filled; after the Reading Day none is", async ({

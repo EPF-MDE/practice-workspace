@@ -187,7 +187,7 @@ function SelfAssessmentHead({
   reading: ReactNode;
 }) {
   return (
-    <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h3 className="text-xl font-semibold">Your Self-assessment</h3>
         {page.closed && !page.reading_day_passed && (
@@ -201,6 +201,27 @@ function SelfAssessmentHead({
       </div>
       {reading}
     </div>
+  );
+}
+
+function PointRow({
+  reading,
+  children,
+}: {
+  reading: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li
+      className={
+        reading
+          ? "grid items-start gap-3 min-[900px]:grid-cols-2"
+          : "grid items-start gap-3"
+      }
+    >
+      {children}
+      {reading}
+    </li>
   );
 }
 
@@ -230,10 +251,7 @@ export function SelfAssessmentForm({
         className="flex flex-col gap-4"
       >
         {points.map((point) => (
-          <li
-            key={point.id}
-            className="grid items-start gap-3 min-[900px]:grid-cols-2"
-          >
+          <PointRow key={point.id} reading={readingOf(point.id)}>
             <PointFieldset
               point={point}
               levels={levels}
@@ -241,8 +259,7 @@ export function SelfAssessmentForm({
               over={over}
               checks={hints[point.id] ?? []}
             />
-            {readingOf(point.id)}
-          </li>
+          </PointRow>
         ))}
       </ol>
       <LevelsSendBar
