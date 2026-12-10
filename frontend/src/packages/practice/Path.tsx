@@ -30,7 +30,7 @@ function progressOf(page: CompetencyPage, read: string[]) {
 
 function PathHeader({ page }: { page: CompetencyPage }) {
   return (
-    <header className="mx-auto flex w-full max-w-[34rem] flex-col gap-2">
+    <header className="flex w-full flex-col gap-2">
       <Link to="/" className="text-sm underline">
         Back to the home page
       </Link>

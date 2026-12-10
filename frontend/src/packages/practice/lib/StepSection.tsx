@@ -13,6 +13,7 @@ import { fieldBlocks, isKind } from "./progress";
 import { QuestionField } from "./QuestionField";
 import { StepBlock } from "./StepBlock";
 import { pathKey } from "@/packages/shared/pathKeys";
+import { STEP_COLUMNS } from "@/packages/shared/columns";
 
 type Props = DraftScope & {
   step: StepOut;
@@ -170,11 +171,79 @@ function StepBlocks({
   ));
 }
 
-export function StepSection(props: Props) {
-  const { studentId, competency, step, closed, greyed } = props;
+function StepColumn(
+  props: Props & {
+    answer: ReturnType<typeof useAnswer>;
+    material: ReturnType<typeof useStepMaterial>;
+  }
+) {
+  const { studentId, competency, step, closed, answer } = props;
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <StepHeading step={step} />
+      <StepBlocks {...props} />
+      {answer.hasFields && (
+        <AnswerSendBar step={step} closed={closed} answer={answer} />
+      )}
+      {isKind(step, "read") && <ReadButton {...props} />}
+      <QuestionField
+        studentId={studentId}
+        competency={competency}
+        step={step}
+        closed={closed}
+      />
+    </div>
+  );
+}
+
+function ClosingSection(
+  props: Props & { material: ReturnType<typeof useStepMaterial> }
+) {
+  const { studentId, competency, step, closed } = props;
   const answer = useAnswer(props);
+  const material = { ...props.material, beside: [] };
+  return (
+    <ClosingStep
+      studentId={studentId}
+      competency={competency}
+      step={step}
+      page={props.page}
+      intro={
+        <>
+          <StepHeading step={step} />
+          <StepBlocks {...props} answer={answer} material={material} />
+        </>
+      }
+      question={
+        <QuestionField
+          studentId={studentId}
+          competency={competency}
+          step={step}
+          closed={closed}
+        />
+      }
+    />
+  );
+}
+
+function StepParts(
+  props: Props & { material: ReturnType<typeof useStepMaterial> }
+) {
+  const answer = useAnswer(props);
+  const { beside } = props.material;
+  return (
+    <>
+      <StepColumn {...props} answer={answer} />
+      {beside.length > 0 && <FigureColumn figures={beside} />}
+    </>
+  );
+}
+
+export function StepSection(props: Props) {
+  const { step, greyed } = props;
   const material = useStepMaterial(step);
-  const { draws, beside } = material;
+  const closing = isKind(step, "closing");
+  const split = closing ? material.isWide : material.beside.length > 0;
 
   return (
     <section
@@ -182,35 +251,16 @@ export function StepSection(props: Props) {
       aria-labelledby={`${step.id}-title`}
       data-greyed={greyed}
       className={cn(
-        "mx-auto grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-10 border-t pt-8",
-        beside.length > 0 && "grid-cols-[34rem_minmax(0,1fr)]",
-        beside.length === 0 && (draws ? "max-w-5xl" : "max-w-[34rem]"),
+        "grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-y-10 border-t pt-8",
+        split && STEP_COLUMNS,
         greyed && "opacity-50"
       )}
     >
-      <div className="flex min-w-0 flex-col gap-4">
-        <StepHeading step={step} />
-        <StepBlocks {...props} answer={answer} material={material} />
-        {isKind(step, "closing") && (
-          <ClosingStep
-            studentId={studentId}
-            competency={competency}
-            step={step}
-            page={props.page}
-          />
-        )}
-        {answer.hasFields && (
-          <AnswerSendBar step={step} closed={closed} answer={answer} />
-        )}
-        {isKind(step, "read") && <ReadButton {...props} />}
-        <QuestionField
-          studentId={studentId}
-          competency={competency}
-          step={step}
-          closed={closed}
-        />
-      </div>
-      {beside.length > 0 && <FigureColumn figures={beside} />}
+      {closing ? (
+        <ClosingSection {...props} material={material} />
+      ) : (
+        <StepParts {...props} material={material} />
+      )}
     </section>
   );
 }

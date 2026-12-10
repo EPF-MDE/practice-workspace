@@ -1,15 +1,17 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import type { CompetencyPage, StepOut } from "@/client";
 import { courseQuery } from "@/course";
 import { EvidenceProject } from "@/packages/evidence/EvidenceProject";
 import {
   EvidencePanelView,
   openQuestion,
+  useReadingOfEachPoint,
 } from "@/packages/evidence/EvidencePanel";
 import { type DraftScope } from "@/packages/shared/drafts";
 import { pointBlocks } from "../progress";
 import { ExampleField, PlanEditor, PlanSendBar } from "./EvidencePlanForm";
-import { SelfAssessmentForm } from "./SelfAssessmentForm";
+import { type Point, SelfAssessmentForm } from "./SelfAssessmentForm";
 import {
   useEvidence,
   useExample,
@@ -21,11 +23,21 @@ import { hints, useLevels, useSendLevels } from "./useSelfAssessment";
 type Props = DraftScope & {
   step: StepOut;
   page: CompetencyPage;
+  intro: ReactNode;
+  question: ReactNode;
 };
 
-function useClosing({ page, ...scope }: DraftScope & { page: CompetencyPage }) {
+function useClosing({
+  page,
+  points,
+  ...scope
+}: DraftScope & { page: CompetencyPage; points: Point[] }) {
   const { data: course } = useSuspenseQuery(courseQuery);
-  const levels = useLevels(scope, page, course);
+  const reading = useReadingOfEachPoint(scope.competency, points);
+  const levels = useLevels(scope, page, {
+    course,
+    foundLinks: reading.foundLinks,
+  });
   const sendLevels = useSendLevels(scope, page, levels.rated);
   const plan = usePlan(scope, page, levels);
   const example = useExample(scope, plan.stored);
@@ -36,32 +48,52 @@ function useClosing({ page, ...scope }: DraftScope & { page: CompetencyPage }) {
     example: example.example,
     evidence,
   });
-  return { levels, sendLevels, plan, example, evidence, sending };
+  return { reading, levels, sendLevels, plan, example, evidence, sending };
 }
 
-export function ClosingStep({ studentId, competency, step, page }: Props) {
+export function ClosingStep({ intro, question, ...props }: Props) {
+  const { competency, step } = props;
+  return (
+    <>
+      <div data-testid="closing-intro" className="flex min-w-0 flex-col gap-4">
+        {intro}
+      </div>
+      <div className="min-w-0 self-start">
+        <EvidencePanelView
+          competency={competency}
+          points={pointBlocks(step)}
+          shows={{ by: "point" }}
+          onMyWorkMissing={() => openQuestion(step.id)}
+        />
+      </div>
+      <div className="col-span-full flex min-w-0 flex-col gap-6">
+        <ClosingForms {...props} />
+        {question}
+      </div>
+    </>
+  );
+}
+
+function ClosingForms({
+  studentId,
+  competency,
+  step,
+  page,
+}: Omit<Props, "intro" | "question">) {
   const points = pointBlocks(step);
-  const { levels, sendLevels, plan, example, evidence, sending } = useClosing({
-    studentId,
-    competency,
-    page,
-  });
+  const { reading, levels, sendLevels, plan, example, evidence, sending } =
+    useClosing({ studentId, competency, page, points });
   const over = page.reading_day_passed;
 
   return (
-    <div className="flex flex-col gap-6">
-      <EvidencePanelView
-        competency={competency}
-        points={points}
-        shows={{ by: "point" }}
-        onMyWorkMissing={() => openQuestion(step.id)}
-      />
+    <>
       <SelfAssessmentForm
         points={points}
         page={page}
         levels={levels}
         hints={hints(studentId, page)}
         sendLevels={sendLevels}
+        readingOf={reading.readingOf}
       />
       <PlanEditor plan={plan} over={over} />
       <EvidenceProject
@@ -84,6 +116,6 @@ export function ClosingStep({ studentId, competency, step, page }: Props) {
           longer change.
         </output>
       )}
-    </div>
+    </>
   );
 }

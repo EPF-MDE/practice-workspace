@@ -1,10 +1,13 @@
+import type { ReactNode } from "react";
 import type { CheckPointOut, CompetencyPage, PointBlock } from "@/client";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { READ_LEFT_LOOK_UP_RIGHT } from "@/packages/shared/columns";
 import { Html } from "@/packages/shared/Html";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Levels, useSendLevels } from "./useSelfAssessment";
 
-type Point = PointBlock & { type: "point" };
+export type Point = PointBlock & { type: "point" };
 
 type PointProps = {
   point: Point;
@@ -176,41 +179,82 @@ function LevelsSendBar({
   );
 }
 
-export function SelfAssessmentForm({
-  points,
+function SelfAssessmentHead({
   page,
   levels,
-  hints,
-  sendLevels,
 }: {
-  points: Point[];
   page: CompetencyPage;
   levels: Levels;
-  hints: Record<string, CheckPointOut[]>;
-  sendLevels: ReturnType<typeof useSendLevels>;
 }) {
-  const over = page.reading_day_passed;
-  const closed = page.closed;
   return (
-    <>
+    <div className="flex flex-col gap-2">
       <h3 className="text-xl font-semibold">Your Self-assessment</h3>
-      {closed && !over && (
+      {page.closed && !page.reading_day_passed && (
         <output className="block rounded-md border p-3 text-sm">
           The workspace has closed. Until the Reading Day, a point you have not
           rated yet can still take its first level, any of them. A point you
           have rated can only move up to "{levels.topLevel.label}", with a link.
         </output>
       )}
-      {points.map((point) => (
-        <PointFieldset
-          key={point.id}
-          point={point}
-          levels={levels}
-          closed={closed}
-          over={over}
-          checks={hints[point.id] ?? []}
-        />
-      ))}
+    </div>
+  );
+}
+
+function PointRow({
+  reading,
+  children,
+}: {
+  reading: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        "grid items-start gap-3",
+        reading && READ_LEFT_LOOK_UP_RIGHT
+      )}
+    >
+      {children}
+      {reading}
+    </li>
+  );
+}
+
+export function SelfAssessmentForm({
+  points,
+  page,
+  levels,
+  hints,
+  sendLevels,
+  readingOf,
+}: {
+  points: Point[];
+  page: CompetencyPage;
+  levels: Levels;
+  hints: Record<string, CheckPointOut[]>;
+  sendLevels: ReturnType<typeof useSendLevels>;
+  readingOf: (point: string) => ReactNode;
+}) {
+  const over = page.reading_day_passed;
+  return (
+    <>
+      <SelfAssessmentHead page={page} levels={levels} />
+      <ol
+        aria-label="Your Self-assessment and the Repository reading, point by point"
+        className="flex flex-col gap-4"
+      >
+        {points.map((point) => (
+          <PointRow key={point.id} reading={readingOf(point.id)}>
+            <PointFieldset
+              point={point}
+              levels={levels}
+              closed={page.closed}
+              over={over}
+              checks={hints[point.id] ?? []}
+            />
+          </PointRow>
+        ))}
+      </ol>
       <LevelsSendBar
         page={page}
         levels={levels}

@@ -1,13 +1,15 @@
+import type { ReactNode } from "react";
 import type { EvidencePanel } from "@/client";
-import { Html } from "@/packages/shared/Html";
 import {
   type ByPoint,
   type PointReading,
   type PointRow,
   type ReadPoint,
   byPoint,
+  foundLinks,
   rowStatus,
 } from "./byPoint";
+import { useEvidencePanel } from "./panel";
 import {
   FoundFacts,
   FoundLine,
@@ -59,7 +61,10 @@ function WhatTheReadingSays({
       );
     case "nothing_found":
       return (
-        <div data-testid={`nothing-found-${id}`} className="flex flex-col">
+        <div
+          data-testid={`nothing-found-${id}`}
+          className="flex flex-col text-muted-foreground"
+        >
           <span>Nothing found yet.</span>
           <ToGetThere point={reading.line} />
         </div>
@@ -76,32 +81,26 @@ function WhatTheReadingSays({
   }
 }
 
-function PointRowItem({ row }: { row: PointRow }) {
-  const { point, reading } = row;
+function PointReadingView({ row }: { row: PointRow }) {
   return (
-    <li
-      data-testid={`reading-${point.id}`}
+    <div
+      data-testid={`reading-${row.point.id}`}
       data-status={rowStatus(row)}
-      className="flex flex-col gap-1 rounded-md border p-3"
+      className="border-l-2 pl-3 text-sm"
     >
-      <span>
-        <span className="font-semibold">{point.id}</span>{" "}
-        <span className="text-muted-foreground">({point.band})</span>
-      </span>
-      <Html html={point.statement_html} />
-      <WhatTheReadingSays id={point.id} reading={reading} />
-    </li>
+      <WhatTheReadingSays id={row.point.id} reading={row.reading} />
+    </div>
   );
 }
 
-export function ReadingByPoint({
+export function ReadingAbovePoints({
   panel,
   points,
 }: {
   panel: EvidencePanel;
   points: ReadPoint[];
 }) {
-  const { rows, beyondThePoints } = byPoint(panel, points);
+  const { beyondThePoints } = byPoint(panel, points);
   const foundBeyond = beyondThePoints.some(({ status }) => status === "found");
   return (
     <>
@@ -131,16 +130,26 @@ export function ReadingByPoint({
           {panel.nothing_found_text}
         </p>
       )}
-      {rows.length > 0 && (
-        <ol
-          aria-label="The Repository reading, point by point"
-          className="flex flex-col gap-2"
-        >
-          {rows.map((row) => (
-            <PointRowItem key={row.point.id} row={row} />
-          ))}
-        </ol>
-      )}
     </>
   );
+}
+
+export type ReadingOfEachPoint = {
+  readingOf: (point: string) => ReactNode;
+  foundLinks: Record<string, string>;
+};
+
+export function useReadingOfEachPoint(
+  competency: string,
+  points: ReadPoint[]
+): ReadingOfEachPoint {
+  const { data } = useEvidencePanel(competency);
+  const rows = data && !data.unavailable ? byPoint(data, points).rows : [];
+  return {
+    readingOf: (point) => {
+      const row = rows.find((one) => one.point.id === point);
+      return row && <PointReadingView row={row} />;
+    },
+    foundLinks: foundLinks(rows),
+  };
 }
