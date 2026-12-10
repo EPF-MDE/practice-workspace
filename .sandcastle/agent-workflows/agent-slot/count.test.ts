@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countSlots, type Get } from "./count";
-import { SLOT_STEP } from "./slots";
-import { type Clock, waitForASlot } from "./wait-for-a-slot";
+import { SLOT_STEP, turnOf } from "./slots";
 
 const job = (run: number, runner: string, slot: "waiting" | "passed") => ({
   id: run * 10,
@@ -21,24 +20,11 @@ const job = (run: number, runner: string, slot: "waiting" | "passed") => ({
 const github = (
   listed: { id: number; path: string }[],
   jobs: Record<number, ReturnType<typeof job>[]>
-): Get & { asked: string[] } => {
-  const asked: string[] = [];
-  const get = async (path: string) => {
-    asked.push(path);
+): Get => {
+  return async (path: string) => {
     if (path.startsWith("actions/runs?")) return { workflow_runs: listed };
     const run = Number(/^actions\/runs\/(\d+)\/jobs/.exec(path)?.[1]);
     return { jobs: jobs[run] ?? [] };
-  };
-  return Object.assign(get, { asked });
-};
-
-const fakeClock = (): Clock => {
-  let now = 0;
-  return {
-    now: () => now,
-    sleep: async (ms) => {
-      now += ms;
-    },
   };
 };
 
@@ -54,14 +40,11 @@ describe("counting the agent slots", () => {
       2: [job(2, "runner-2", "passed")],
     });
 
-    const outcome = await waitForASlot({
-      read: () => countSlots(get, 1),
-      me: { run: 1, runner: "runner-1" },
-      clock: fakeClock(),
-      log: () => {},
-    });
+    const slots = await countSlots(get, 1);
 
-    expect(outcome).toBe("start");
+    expect(turnOf(slots, { run: 1, runner: "runner-1" })).toEqual({
+      kind: "start",
+    });
   });
 
   it("counts the slots of the agent runs GitHub lists, and of no other workflow", async () => {
