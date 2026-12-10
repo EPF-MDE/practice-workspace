@@ -22,7 +22,7 @@ The user has asked you to **delete comments**. Every comment in the part of the 
 3. **Act** on each one. Delete only comments: change no code, except `...` or `pass` where an empty body is left.
 
    - Tautology, Stale: delete it.
-   - Excuse: delete it, and file one issue per fix with `gh issue create` (one issue covers every excuse that the same fix removes). The issue names the code by path and function, quotes the deleted comment, and says what the fix looks like.
+   - Excuse: delete it, and file one issue per fix with `gh issue create` (one issue covers every excuse that the same fix removes). The issue names the code by path and function, quotes the deleted comment, and says what the fix looks like. A factory run has no GitHub token: it lists each issue in its pull request's body instead, and a person files it.
    - Decision Record: delete it. Write the decision into an ADR in `docs/adr/` only if it is hard to reverse, surprising without context, and the result of a real trade-off (the domain-modeling skill's test); if it only fixes what a term means, write it into GLOSSARY.md instead; otherwise it goes nowhere. An ADR follows the style of ADR-0001, is numbered after the highest one, and names no private function or constant, which a rename would make stale. Group the decisions about one Deep Module or one tool into one ADR. Where an ADR on the same subject exists, extend it rather than starting another.
 
    Issues and ADRs are public: write them in the glossary's words, with no course's material, Student or answer.
@@ -33,4 +33,4 @@ The user has asked you to **delete comments**. Every comment in the part of the 
 
 5. **Verify.** If you deleted a FastAPI route's or a pydantic model's docstring, run `npm --prefix frontend run generate-client`: the docstring was the OpenAPI description. Then `npm run check`. Done when it passes.
 
-6. **Report** the counts per category, the ADRs written or extended, the issues filed, and every comment kept with its reason. Name the ADRs and issues in the pull request.
+6. **Report** the counts per category, the ADRs written or extended, the issues filed or, from a factory run, listed, and every comment kept with its reason. Name the ADRs and issues in the pull request.
