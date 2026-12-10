@@ -1,14 +1,6 @@
-import { z } from "zod";
 import { required } from "../shared/common";
-import { JobsPage, slotsOf } from "./slots";
+import { countSlots } from "./count";
 import { type Read, waitForASlot } from "./wait-for-a-slot";
-
-const AGENT_WORKFLOWS = ".github/workflows/agent-";
-const PER_PAGE = 100;
-
-const RunsPage = z.object({
-  workflow_runs: z.array(z.object({ id: z.number(), path: z.string() })),
-});
 
 const repo = required("GH_REPO");
 const token = required("GITHUB_TOKEN");
@@ -31,36 +23,9 @@ const get = async (path: string): Promise<unknown> => {
   return response.json();
 };
 
-type Run = z.infer<typeof RunsPage>["workflow_runs"][number];
-
-const runsInProgress = async (): Promise<Run[]> => {
-  const runs: Run[] = [];
-  for (let page = 1; ; page += 1) {
-    const { workflow_runs } = RunsPage.parse(
-      await get(
-        `actions/runs?status=in_progress&per_page=${PER_PAGE}&page=${page}`
-      )
-    );
-    runs.push(...workflow_runs);
-    if (workflow_runs.length < PER_PAGE) return runs;
-  }
-};
-
 const read: Read = async () => {
   try {
-    const runs = (await runsInProgress()).filter(({ path }) =>
-      path.startsWith(AGENT_WORKFLOWS)
-    );
-    const pages = await Promise.all(
-      runs.map(async ({ id }) =>
-        JobsPage.parse(
-          await get(
-            `actions/runs/${id}/jobs?filter=latest&per_page=${PER_PAGE}`
-          )
-        )
-      )
-    );
-    return slotsOf(pages);
+    return await countSlots(get, run);
   } catch (error) {
     return { failed: error instanceof Error ? error.message : String(error) };
   }
