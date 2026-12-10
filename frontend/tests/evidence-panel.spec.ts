@@ -197,6 +197,17 @@ test("on C1, the changed files show once above the points, which the Repository 
 });
 
 async function checkAccess(evidence: Locator) {
+  await expect(
+    evidence.getByRole("heading", { name: "Your Evidence Project" })
+  ).toBeVisible();
+  const reading = evidence.getByTestId("declare-help");
+  await expect(
+    reading.getByRole("heading", { name: "Instructor's Evidence Reading" })
+  ).toBeVisible();
+  await expect(reading.getByRole("paragraph").first()).toContainText(
+    "feeds your Eval and your Feedback Letter"
+  );
+  await expect(reading).toContainText("“C1, C2, C3 in the making”");
   await expect(evidence.getByTestId("notice")).toContainText(
     "an AI tool will read"
   );

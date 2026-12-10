@@ -38,6 +38,11 @@ UNDECLARED = (
     "until you do: nothing of your work shows here, which is not a zero. "
     "Declare the repository you put your evidence in, in a closing step."
 )
+WORKFLOW = (
+    "From the Reading Day, the Instructor reads your Evidence Project with an AI "
+    "tool: what this Evidence Reading finds feeds your Eval and your Feedback "
+    "Letter."
+)
 NOTICE = (
     "The Instructor and an AI tool will "
     "read the project you declare. "
@@ -55,6 +60,10 @@ DOCUMENTATION_ADVICE = (
     "Keep the documentation of your evidence in the repository itself (its README, or "
     "a docs folder) "
     "and say in your note which branch, folder, pull request or file to read."
+)
+EXAMPLES = (
+    "The Course's resource on Moodle, “C1, C2, C3 in the making”, shows real "
+    "evidence for each point."
 )
 SNAPSHOT_MAX_CHARS = 40_000
 
@@ -157,9 +166,11 @@ class Declaration(BaseModel):
 
 
 class DeclarationHelp(BaseModel):
+    workflow: str = WORKFLOW
     notice: str = NOTICE
     password_example: str = PASSWORD_EXAMPLE
     documentation_advice: str = DOCUMENTATION_ADVICE
+    examples: str = EXAMPLES
 
 
 class EvidencePanel(BaseModel):
