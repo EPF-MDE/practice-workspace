@@ -292,10 +292,6 @@ export type Declaration = {
  */
 export type DeclarationHelp = {
     /**
-     * Workflow
-     */
-    workflow?: string;
-    /**
      * Notice
      */
     notice?: string;

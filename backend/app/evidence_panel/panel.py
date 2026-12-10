@@ -38,15 +38,10 @@ UNDECLARED = (
     "until you do: nothing of your work shows here, which is not a zero. "
     "Declare the repository you put your evidence in, in a closing step."
 )
-WORKFLOW = (
-    "From the Reading Day, the Instructor reads your Evidence Project with an AI "
-    "tool: what this Evidence Reading finds feeds your Eval and your Feedback "
-    "Letter."
-)
 NOTICE = (
-    "The Instructor and an AI tool will "
-    "read the project you declare. "
-    "If you cannot agree to that, keep your Evidence Project instead."
+    "From the Reading Day, the Instructor reads the project you declare with an AI "
+    "tool: what this Evidence Reading finds feeds your Eval and your Feedback "
+    "Letter. If you cannot agree to that, keep your Evidence Project instead."
 )
 PASSWORD_EXAMPLE = (
     "Evidence behind a password cannot be read on the Reading Day: for example an app "
@@ -166,7 +161,6 @@ class Declaration(BaseModel):
 
 
 class DeclarationHelp(BaseModel):
-    workflow: str = WORKFLOW
     notice: str = NOTICE
     password_example: str = PASSWORD_EXAMPLE
     documentation_advice: str = DOCUMENTATION_ADVICE

@@ -21,6 +21,7 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
 
   const close = closing(page);
   await checkAccess(close.evidence);
+  await readTheFormInOrder(close);
 
   await close.rate("C1.a", "I understand");
   await close.sendSelfAssessment.click();
@@ -330,6 +331,34 @@ test("on C1, the changed files show once above the points, which the Repository 
     ).toContainText("does not look for this point");
 });
 
+async function readTheFormInOrder(close: ReturnType<typeof closing>) {
+  const { evidence } = close;
+  let before = evidence.getByRole("heading", {
+    name: "Your Evidence Project",
+  });
+  for (const after of [
+    close.url,
+    close.whatToRead,
+    evidence.getByRole("button", { name: "Check access" }),
+    close.example,
+    close.confirm,
+    evidence.getByRole("heading", { name: "Instructor's Evidence Reading" }),
+  ]) {
+    const next = await after.elementHandle();
+    expect(
+      await before.evaluate(
+        (one, other) =>
+          Boolean(
+            one.compareDocumentPosition(other as Node) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+          ),
+        next
+      )
+    ).toBe(true);
+    before = after;
+  }
+}
+
 async function checkAccess(evidence: Locator) {
   await expect(
     evidence.getByRole("heading", { name: "Your Evidence Project" })
@@ -338,16 +367,10 @@ async function checkAccess(evidence: Locator) {
   await expect(
     reading.getByRole("heading", { name: "Instructor's Evidence Reading" })
   ).toBeVisible();
-  await expect(reading.getByRole("paragraph").first()).toContainText(
-    "feeds your Eval and your Feedback Letter"
+  await expect(reading.getByRole("paragraph").first()).toHaveText(
+    "From the Reading Day, the Instructor reads the project you declare with an AI tool: what this Evidence Reading finds feeds your Eval and your Feedback Letter. If you cannot agree to that, keep your Evidence Project instead."
   );
   await expect(reading).toContainText("“C1, C2, C3 in the making”");
-  await expect(evidence.getByTestId("notice")).toContainText(
-    "an AI tool will read"
-  );
-  await expect(evidence.getByTestId("notice")).toContainText(
-    "keep your Evidence Project instead"
-  );
   await expect(evidence.getByTestId("declare-help")).toContainText(
     "behind a login"
   );

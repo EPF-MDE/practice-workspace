@@ -102,14 +102,15 @@ function ClosingForms({
         onDraft={evidence.draftEvidence}
         ridesWithClose={!plan.stored?.confirmed}
         over={over}
-      />
-      <ExampleField example={example} over={over} />
-      <PlanSendBar
-        plan={plan}
-        example={example.example}
-        over={over}
-        sending={sending}
-      />
+      >
+        <ExampleField example={example} over={over} />
+        <PlanSendBar
+          plan={plan}
+          example={example.example}
+          over={over}
+          sending={sending}
+        />
+      </EvidenceProject>
       {over && (
         <output className="block rounded-md border p-3 text-sm">
           The Reading Day has passed: your Self-assessment and Evidence Plan no

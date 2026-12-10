@@ -3,6 +3,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { type Access, type EvidencePanel, PracticeService } from "@/client";
 import { Button } from "@/components/ui/button";
 import { courseQuery } from "@/course";
@@ -38,6 +39,7 @@ type Props = {
   onDraft: (draft: EvidenceDraft | null) => void;
   ridesWithClose: boolean;
   over: boolean;
+  children?: ReactNode;
 };
 
 function useEvidenceRequests({ draft, onDraft }: Props) {
@@ -175,7 +177,6 @@ function DeclareHelp({ panel }: { panel: EvidencePanel }) {
       data-testid="declare-help"
     >
       <h3 className="text-xl font-semibold">Instructor's Evidence Reading</h3>
-      <p>{panel.help.workflow}</p>
       <p data-testid="notice">{panel.help.notice}</p>
       <p>{panel.help.password_example}</p>
       <p>{panel.help.documentation_advice}</p>
@@ -337,7 +338,6 @@ export function EvidenceProject(props: Props) {
         over={over}
         withdraw={withdraw}
       />
-      {data && <DeclareHelp panel={data} />}
       <div className="flex flex-col gap-3">
         <DraftFields
           draft={draft}
@@ -356,7 +356,9 @@ export function EvidenceProject(props: Props) {
             {errorMessage(failed)}
           </p>
         )}
+        {props.children}
       </div>
+      {data && <DeclareHelp panel={data} />}
     </div>
   );
 }

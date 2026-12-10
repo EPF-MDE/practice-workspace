@@ -65,13 +65,12 @@ def test_the_panel_tells_the_student_who_reads_a_declared_project_and_what_canno
 ) -> None:
     help = signed_in.get(f"{C2}/evidence-panel").json()["help"]
 
-    assert help["workflow"] == (
-        "From the Reading Day, the Instructor reads your Evidence Project with an AI "
-        "tool: what this Evidence Reading finds feeds your Eval and your Feedback "
-        "Letter."
+    assert help["notice"] == (
+        "From the Reading Day, the Instructor reads the project you declare with an "
+        "AI tool: what this Evidence Reading finds feeds your Eval and your Feedback "
+        "Letter. If you cannot agree to that, keep your Evidence Project instead."
     )
-    assert help["notice"].startswith("The Instructor and an AI tool will read")
-    assert "keep your Evidence Project instead" in help["notice"]
+    assert "workflow" not in help
     assert "behind a login" in help["password_example"]
     assert "in the repository itself" in help["documentation_advice"]
     assert help["examples"] == (
