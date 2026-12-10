@@ -77,10 +77,9 @@ name: Agent — Review A Pull Request
 #   runs the command once they have read it (ADR-0019).
 #   GitHub puts it in the queue once `check` and `agent-review` pass on its
 #   head, and the queue squashes it (the method is the queue's, so no
-#   `--squash`). The
-#   queue tests the pull request on top of `main` and of those ahead of it,
-#   on a merge group commit of its own, and merges that commit only if every
-#   required check passes on it there too.
+#   `--squash`). The queue tests the pull request on top of `main` and of
+#   those ahead of it, on a merge group commit of its own, and merges that
+#   commit only if every required check passes on it there too.
 #   The review does not run again on that commit: it read the pull request's
 #   diff, which the queue does not change. So on `merge_group` the job
 #   `queue-only-agent-review` below only answers the queue, setting
@@ -108,8 +107,8 @@ name: Agent — Review A Pull Request
 #     write access, sets the `agent-review` status and enables auto-merge
 #     on a two-way door, so it needs Contents, Pull requests and Commit
 #     statuses: write. Auto-merge goes through it, not the GITHUB_TOKEN,
-#     so the merge starts the workflows that follow one (ADR-0019). Keeping it out of the agent's
-#     environment is tidiness, not a wall: the agent shares the machine with
+#     so the merge starts the workflows that follow one (ADR-0019). Keeping
+#     it out of the agent's environment is tidiness, not a wall: the agent shares the machine with
 #     the steps that push and post. The real defence is who can reach the
 #     agent — same-repo PRs only, and a label only a collaborator can apply.
 #   secrets.GITHUB_TOKEN — supplied by Actions, used only for the checkout and

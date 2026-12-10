@@ -99,8 +99,9 @@ jobs:
       SENDER: ${{ github.event.sender.login }}
       BASE_REF: ${{ github.event.pull_request.base.ref }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      # Only for the door: it reads the base branch's rule, and a merge it
-      # enables starts the workflows that follow a merge (ADR-0019).
+      # Used for the door alone, from the line that reads it: it reads the
+      # base branch's rule, and a merge it enables starts the workflows that
+      # follow a merge (ADR-0019).
       FACTORY_PAT: ${{ secrets.FACTORY_PAT }}
 
     steps:
