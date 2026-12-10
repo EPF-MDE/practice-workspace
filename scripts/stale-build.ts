@@ -5,7 +5,7 @@ const INPUT_FOLDERS = ["src", "public"];
 const INPUT_FILE =
   /^(index\.html|vite\.config\.\w+|tsconfig.*\.json|package(-lock)?\.json)$/;
 const BUILD = "dist/index.html";
-const DEPLOYED = "../backend/static/index.html";
+const BACKEND_STATIC = "../backend/static/index.html";
 const REBUILD = "run `npm run build` in frontend/ before the browser tests";
 
 type Input = { path: string; modified: number };
@@ -25,7 +25,7 @@ const newest = (inputs: Input[]) =>
   );
 
 export function staleBuild(frontend: string): string | undefined {
-  if (existsSync(join(frontend, DEPLOYED))) return undefined;
+  if (existsSync(join(frontend, BACKEND_STATIC))) return undefined;
   const built = join(frontend, BUILD);
   if (!existsSync(built)) return `frontend/${BUILD} is missing: ${REBUILD}.`;
 
