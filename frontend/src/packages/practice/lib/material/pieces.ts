@@ -2,7 +2,12 @@ import { firstLines } from "./lineNumbers";
 
 type TextPiece = { kind: "text"; html: string };
 export type SchemaPiece = { kind: "schema"; html: string };
-export type Excerpt = { text: string; firstLine?: number; wraps: boolean };
+export type Excerpt = {
+  text: string;
+  html: string;
+  firstLine?: number;
+  wraps: boolean;
+};
 export type CodePiece = {
   kind: "code";
   source: string | null;
@@ -32,13 +37,19 @@ function sourceLink(element: Element | null) {
 const isSourceCode = (pre: Element) =>
   pre.querySelector('code[class*="language-"]:not(.language-text)') !== null;
 
+const withoutLastNewline = (code: string) => code.replace(/\n$/, "");
+
 function codeAt(pre: Element): CodePiece {
   const texts: string[] = [];
+  const htmls: string[] = [];
   const sourceCode: boolean[] = [];
   let next: Element | null = pre;
   while (next?.matches("pre")) {
     sourceCode.push(isSourceCode(next));
-    texts.push(next.textContent?.replace(/\n$/, "") ?? "");
+    texts.push(withoutLastNewline(next.textContent ?? ""));
+    htmls.push(
+      withoutLastNewline((next.querySelector("code") ?? next).innerHTML)
+    );
     next = next.nextElementSibling;
   }
   const source = sourceLink(pre.previousElementSibling);
@@ -48,6 +59,7 @@ function codeAt(pre: Element): CodePiece {
     source: source?.link.outerHTML ?? null,
     excerpts: texts.map((text, index) => ({
       text,
+      html: htmls[index] ?? "",
       firstLine: starts?.[index],
       wraps: !starts && !sourceCode[index],
     })),

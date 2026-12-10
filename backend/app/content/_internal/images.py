@@ -10,6 +10,8 @@ from markdown_it.renderer import RendererHTML
 from markdown_it.token import Token
 from markdown_it.utils import EnvType, OptionsDict
 
+from .highlight import highlight
+
 IMAGES_FOLDER = "images"
 IMAGES_URL = "/api/course/images/"
 
@@ -67,7 +69,9 @@ def _image(
     return renderer.image(tokens, idx, options, env)
 
 
-markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
+markdown = MarkdownIt("commonmark", {"html": False, "highlight": highlight}).enable(
+    "table"
+)
 markdown.add_render_rule("image", _image)
 
 

@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { Html } from "@/packages/shared/Html";
 import type { CodePiece, Excerpt, FigurePiece } from "./pieces";
 
-function Lines({ excerpt: { text, firstLine, wraps } }: { excerpt: Excerpt }) {
+function Lines({ excerpt: { html, firstLine, wraps } }: { excerpt: Excerpt }) {
   if (firstLine === undefined)
     return (
       <code
@@ -10,11 +10,11 @@ function Lines({ excerpt: { text, firstLine, wraps } }: { excerpt: Excerpt }) {
           "block px-3",
           wraps ? "whitespace-pre-wrap wrap-anywhere" : "w-max min-w-full"
         )}
-      >
-        {text}
-      </code>
+        // oxlint-disable-next-line react/no-danger -- the back end renders it with markdown-it, raw HTML disabled, and Pygments, so it holds only escaped code and its token spans
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
     );
-  const lines = text
+  const lines = html
     .split("\n")
     .map((line, index) => ({ line, number: firstLine + index }));
   return (
@@ -24,9 +24,9 @@ function Lines({ excerpt: { text, firstLine, wraps } }: { excerpt: Excerpt }) {
           key={number}
           data-line={number}
           className="before:sticky before:left-0 before:mr-3 before:inline-block before:w-14 before:border-r before:bg-muted before:pr-3 before:text-right before:text-muted-foreground before:content-[attr(data-line)]"
-        >
-          {`${line}\n`}
-        </span>
+          // oxlint-disable-next-line react/no-danger -- one line of the back end's highlighted code: Pygments closes every token span at the end of a line
+          dangerouslySetInnerHTML={{ __html: `${line}\n` }}
+        />
       ))}
     </code>
   );

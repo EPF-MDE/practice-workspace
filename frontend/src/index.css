@@ -100,3 +100,24 @@
 .content td {
   @apply border px-2 py-1;
 }
+pre code :is(.k, .kd, .kn, .kp, .kr, .kt, .ow, .cp) {
+  color: #cf222e;
+}
+pre code :is(.s, .sa, .sb, .sc, .sd, .s1, .s2, .se, .sh, .si, .sx, .sr, .ss) {
+  color: #0a3069;
+}
+pre code :is(.c, .ch, .cm, .c1, .cs, .cpf) {
+  color: #6e7781;
+}
+pre code :is(.nf, .fm, .nc, .nd) {
+  color: #8250df;
+}
+pre code :is(.m, .mb, .mf, .mh, .mi, .mo, .il, .kc, .nb, .bp, .no, .na) {
+  color: #0550ae;
+}
+pre code .nt {
+  color: #116329;
+}
+pre code .nv {
+  color: #953800;
+}
