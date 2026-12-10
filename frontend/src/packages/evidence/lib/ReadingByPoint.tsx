@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { EvidencePanel } from "@/client";
 import {
   type ByPoint,
@@ -5,8 +6,10 @@ import {
   type PointRow,
   type ReadPoint,
   byPoint,
+  foundLinks,
   rowStatus,
 } from "./byPoint";
+import { useEvidencePanel } from "./panel";
 import {
   FoundFacts,
   FoundLine,
@@ -78,7 +81,7 @@ function WhatTheReadingSays({
   }
 }
 
-export function PointReadingView({ row }: { row: PointRow }) {
+function PointReadingView({ row }: { row: PointRow }) {
   return (
     <div
       data-testid={`reading-${row.point.id}`}
@@ -129,4 +132,24 @@ export function ReadingAbovePoints({
       )}
     </>
   );
+}
+
+export type ReadingOfEachPoint = {
+  readingOf: (point: string) => ReactNode;
+  foundLinks: Record<string, string>;
+};
+
+export function useReadingOfEachPoint(
+  competency: string,
+  points: ReadPoint[]
+): ReadingOfEachPoint {
+  const { data } = useEvidencePanel(competency);
+  const rows = data && !data.unavailable ? byPoint(data, points).rows : [];
+  return {
+    readingOf: (point) => {
+      const row = rows.find((one) => one.point.id === point);
+      return row && <PointReadingView row={row} />;
+    },
+    foundLinks: foundLinks(rows),
+  };
 }

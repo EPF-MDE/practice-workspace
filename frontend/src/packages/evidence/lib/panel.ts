@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { PracticeService } from "@/client";
-import { type PointRow, type ReadPoint, byPoint, foundLinks } from "./byPoint";
 
 export const evidencePanelsKey = ["evidence-panel"];
 
@@ -27,21 +26,4 @@ export function useEvidencePanel(competency: string) {
             .data
       ),
   });
-}
-
-export type ReadingByPoint = {
-  rows: Record<string, PointRow>;
-  found: Record<string, string>;
-};
-
-export function useReadingByPoint(
-  competency: string,
-  points: ReadPoint[]
-): ReadingByPoint {
-  const { data } = useEvidencePanel(competency);
-  const rows = data && !data.unavailable ? byPoint(data, points).rows : [];
-  return {
-    rows: Object.fromEntries(rows.map((row) => [row.point.id, row])),
-    found: foundLinks(rows),
-  };
 }

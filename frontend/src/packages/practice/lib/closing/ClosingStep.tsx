@@ -4,14 +4,13 @@ import { courseQuery } from "@/course";
 import { EvidenceProject } from "@/packages/evidence/EvidenceProject";
 import {
   EvidencePanelView,
-  PointReadingView,
   openQuestion,
-  useReadingByPoint,
+  useReadingOfEachPoint,
 } from "@/packages/evidence/EvidencePanel";
 import { type DraftScope } from "@/packages/shared/drafts";
 import { pointBlocks } from "../progress";
 import { ExampleField, PlanEditor, PlanSendBar } from "./EvidencePlanForm";
-import { SelfAssessmentForm } from "./SelfAssessmentForm";
+import { type Point, SelfAssessmentForm } from "./SelfAssessmentForm";
 import {
   useEvidence,
   useExample,
@@ -19,8 +18,6 @@ import {
   useSendPlan,
 } from "./useEvidencePlan";
 import { hints, useLevels, useSendLevels } from "./useSelfAssessment";
-
-type Point = ReturnType<typeof pointBlocks>[number];
 
 type Props = DraftScope & {
   step: StepOut;
@@ -33,10 +30,10 @@ function useClosing({
   ...scope
 }: DraftScope & { page: CompetencyPage; points: Point[] }) {
   const { data: course } = useSuspenseQuery(courseQuery);
-  const reading = useReadingByPoint(scope.competency, points);
+  const reading = useReadingOfEachPoint(scope.competency, points);
   const levels = useLevels(scope, page, {
     course,
-    found: reading.found,
+    foundLinks: reading.foundLinks,
   });
   const sendLevels = useSendLevels(scope, page, levels.rated);
   const plan = usePlan(scope, page, levels);
@@ -73,10 +70,7 @@ export function ClosingStep({ studentId, competency, step, page }: Props) {
             onMyWorkMissing={() => openQuestion(step.id)}
           />
         }
-        readingOf={(point) => {
-          const row = reading.rows[point];
-          return row && <PointReadingView row={row} />;
-        }}
+        readingOf={reading.readingOf}
       />
       <PlanEditor plan={plan} over={over} />
       <EvidenceProject

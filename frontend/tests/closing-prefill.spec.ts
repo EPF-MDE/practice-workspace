@@ -134,6 +134,7 @@ test("a draft level, at any level, stays when the Repository reading found the p
 test("when the reading arrives after the form, the found point is still pre-filled; a found point without a link is not", async ({
   page,
 }) => {
+  await reads(page);
   let release = () => {};
   const released = new Promise<void>((done) => {
     release = done;
@@ -142,7 +143,6 @@ test("when the reading arrives after the form, the found point is still pre-fill
     await released;
     await route.fallback();
   });
-  await reads(page, null);
   await signIn(page, 1022);
   await page.goto("/competencies/C2");
   const close = closing(page);
@@ -151,14 +151,14 @@ test("when the reading arrives after the form, the found point is still pre-fill
   await close.rate("C2.a", "I understand");
   await expect(close.level("C2.c", "I have done it")).not.toBeChecked();
   release();
-  await expect(close.section.getByTestId("found-C2.c")).toBeVisible();
-  await expect(close.level("C2.c", "I have done it")).not.toBeChecked();
+  await expect(close.level("C2.c", "I have done it")).toBeChecked();
   await expect(close.level("C2.a", "I understand")).toBeChecked();
 
   await page.unrouteAll();
-  await reads(page);
+  await reads(page, null);
   await page.reload();
-  await expect(close.level("C2.c", "I have done it")).toBeChecked();
+  await expect(close.section.getByTestId("found-C2.c")).toBeVisible();
+  await expect(close.level("C2.c", "I have done it")).not.toBeChecked();
   await expect(close.level("C2.a", "I understand")).toBeChecked();
 });
 

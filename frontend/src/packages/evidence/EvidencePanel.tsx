@@ -11,12 +11,8 @@ import { ReadingAbovePoints } from "./lib/ReadingByPoint";
 import { ReadingSummary } from "./lib/ReadingSummary";
 import { Sentence } from "./lib/Sentence";
 
-export {
-  evidencePanelsKey,
-  type ReadingByPoint,
-  useReadingByPoint,
-} from "./lib/panel";
-export { PointReadingView } from "./lib/ReadingByPoint";
+export { evidencePanelsKey } from "./lib/panel";
+export { useReadingOfEachPoint } from "./lib/ReadingByPoint";
 
 function when(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString() : "never";

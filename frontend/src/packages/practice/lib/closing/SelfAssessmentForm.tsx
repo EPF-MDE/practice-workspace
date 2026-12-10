@@ -5,7 +5,7 @@ import { Html } from "@/packages/shared/Html";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Levels, useSendLevels } from "./useSelfAssessment";
 
-type Point = PointBlock & { type: "point" };
+export type Point = PointBlock & { type: "point" };
 
 type PointProps = {
   point: Point;
