@@ -174,9 +174,12 @@ function DeclareHelp({ panel }: { panel: EvidencePanel }) {
       className="flex flex-col gap-2 text-sm min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1"
       data-testid="declare-help"
     >
+      <h3 className="text-xl font-semibold">Instructor's Evidence Reading</h3>
+      <p>{panel.help.workflow}</p>
       <p data-testid="notice">{panel.help.notice}</p>
       <p>{panel.help.password_example}</p>
       <p>{panel.help.documentation_advice}</p>
+      <p>{panel.help.examples}</p>
     </aside>
   );
 }

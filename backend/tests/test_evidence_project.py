@@ -65,12 +65,19 @@ def test_the_panel_tells_the_student_who_reads_a_declared_project_and_what_canno
 ) -> None:
     help = signed_in.get(f"{C2}/evidence-panel").json()["help"]
 
-    assert help["notice"].startswith(
-        "The Instructor and an AI tool (Mistral, which may train on what it reads)"
+    assert help["workflow"] == (
+        "From the Reading Day, the Instructor reads your Evidence Project with an AI "
+        "tool: what this Evidence Reading finds feeds your Eval and your Feedback "
+        "Letter."
     )
+    assert help["notice"].startswith("The Instructor and an AI tool will read")
     assert "keep your Evidence Project instead" in help["notice"]
     assert "behind a login" in help["password_example"]
     assert "in the repository itself" in help["documentation_advice"]
+    assert help["examples"] == (
+        "The Course's resource on Moodle, “C1, C2, C3 in the making”, shows real "
+        "evidence for each point."
+    )
 
 
 def test_a_readable_github_project_is_declared_once_for_every_competency(
