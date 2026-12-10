@@ -33,4 +33,4 @@ The user has asked you to **delete comments**. Every comment in the part of the 
 
 5. **Verify.** If you deleted a FastAPI route's or a pydantic model's docstring, run `npm --prefix frontend run generate-client`: the docstring was the OpenAPI description. Then `npm run check`. Done when it passes.
 
-6. **Report** the counts per category, the ADRs written or extended, the issues filed, and every comment kept with its reason. Name the ADRs and issues in the pull request.
+6. **Report** the counts per category, the ADRs written or extended, the issues filed or, from a factory run, listed, and every comment kept with its reason. Name the ADRs and issues in the pull request.
