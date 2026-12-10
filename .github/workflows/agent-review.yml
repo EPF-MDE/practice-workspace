@@ -66,9 +66,18 @@ name: Agent — Review A Pull Request
 #   `agent:accept` label, without another review run (agent-accept.yml).
 #
 # HOW A PULL REQUEST MERGES: THROUGH THE MERGE QUEUE (#110)
-#   `gh pr merge <n> --auto` once the Instructor has read it. GitHub puts it
-#   in the queue once `check` and `agent-review` pass on its head, and the
-#   queue squashes it (the method is the queue's, so no `--squash`). The
+#   `gh pr merge <n> --auto`. The workflow runs it itself, in the step that
+#   posts `agent-review` = success, tied to that head, when the pull
+#   request is a two-way door: its body's one `**Door:**` line reads
+#   `two-way`, and its diff touches none of the paths the base branch's
+#   `scripts/door.jq` keeps for a person (.github/, the factory's brakes,
+#   the rule itself). agent-accept.yml does the same when `agent:accept`
+#   turns the status green. Any other pull request keeps auto-merge off,
+#   gets the `merge:by-hand` label and a comment saying why, and a person
+#   runs the command once they have read it (ADR-0019).
+#   GitHub puts it in the queue once `check` and `agent-review` pass on its
+#   head, and the queue squashes it (the method is the queue's, so no
+#   `--squash`). The
 #   queue tests the pull request on top of `main` and of those ahead of it,
 #   on a merge group commit of its own, and merges that commit only if every
 #   required check passes on it there too.
@@ -96,8 +105,10 @@ name: Agent — Review A Pull Request
 #   secrets.FACTORY_PAT — the factory's one token. Only the steps that call
 #     GitHub get it; the agent's step does not. It pushes the review's
 #     commits, posts its verdict, inline comments and replies, lists who has
-#     write access and sets the `agent-review` status, so it needs Contents,
-#     Pull requests and Commit statuses: write. Keeping it out of the agent's
+#     write access, sets the `agent-review` status and enables auto-merge
+#     on a two-way door, so it needs Contents, Pull requests and Commit
+#     statuses: write. Auto-merge goes through it, not the GITHUB_TOKEN,
+#     so the merge starts the workflows that follow one (ADR-0019). Keeping it out of the agent's
 #     environment is tidiness, not a wall: the agent shares the machine with
 #     the steps that push and post. The real defence is who can reach the
 #     agent — same-repo PRs only, and a label only a collaborator can apply.
@@ -544,6 +555,8 @@ jobs:
         # On the head the review leaves: its own last commit if the push
         # went through, else the head it read. Success needs a passing
         # verdict with no finding left (review.ts) and a passing check.
+        # On success, the same step reads the door and, for a two-way one,
+        # enables auto-merge on that head.
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -573,6 +586,31 @@ jobs:
           gh api --method POST "repos/$GH_REPO/statuses/$sha" \
             -f state="$state" -f context=agent-review \
             -f description="$description" -f target_url="$RUN_URL" --silent
+          [ "$state" = success ] || exit 0
+
+          # The door, read on the head just turned green (ADR-0019): the
+          # base branch's rule, never the checkout's, and the body as a file.
+          gh api "repos/$GH_REPO/contents/scripts/door.jq?ref=$BASE_REF" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/door.jq"
+          gh pr view "$PR_NUMBER" --json body,changedFiles > "$RUNNER_TEMP/pr.json"
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            | jq -s 'add // []' > "$RUNNER_TEMP/files.json"
+          jq -s '.[0] + {files: .[1]}' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.json" \
+            | jq -f "$RUNNER_TEMP/door.jq" > "$RUNNER_TEMP/door.json"
+          door=$(jq -r .door "$RUNNER_TEMP/door.json")
+          reason=$(jq -r .reason "$RUNNER_TEMP/door.json")
+          if [ "$door" = two-way ]; then
+            gh pr merge "$PR_NUMBER" --auto --match-head-commit "$sha"
+            gh pr edit "$PR_NUMBER" --remove-label "merge:by-hand" || true
+            echo "Auto-merge is on: $reason."
+          else
+            gh pr merge "$PR_NUMBER" --disable-auto 2>/dev/null || true
+            gh label create "merge:by-hand" --color D93F0B \
+              --description "A one-way door: a person merges this pull request" || true
+            gh pr edit "$PR_NUMBER" --add-label "merge:by-hand"
+            gh pr comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${sha:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
+            echo "Auto-merge stays off: $reason."
+          fi
 
       - name: Always remove in-progress
         if: always()

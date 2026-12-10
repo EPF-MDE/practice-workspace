@@ -31,6 +31,10 @@ Behind the interface, the module's files import each other freely. `npm run chec
 - a public function that only passes its arguments on to the implementation, where a re-export would do;
 - two modules a caller must always use together to do one thing.
 
+## A pull request's Door line says the door it is
+
+A pull request whose body's one `**Door:**` line reads `two-way` goes into the merge queue once its review passes, with no person (ADR-0019). So a pull request is a one-way door, whatever its body claims, when it touches a workflow's `permissions:`, the secrets or tokens a workflow uses, or a workflow's triggers; touches the factory's brakes (`.husky/`, `scripts/pre-commit.sh`, `scripts/check-steps.sh`, `scripts/check-workflow-triggers.js`, `scripts/door.jq`); changes the repository's settings, rulesets, branch protection or merge queue; publishes what cannot be unpublished, such as a release or a version tag; or deletes or rewrites stored data, such as the Store's format or a migration. `scripts/door.jq` keeps for a person every pull request that touches a path it names; the review reads for the rest. A `two-way` Door line on a one-way pull request is a finding: the review cannot edit the body, a person does.
+
 ## Rules taken from Software Factories for Real Engineers
 
 The rules below come from the coding standards of [Software Factories for Real Engineers](https://www.aihero.dev/cohorts/software-factories-for-real-engineers-xdy1m) ([its `CODING_STANDARDS.md`](https://github.com/ai-hero-dev/cohort-005-project/blob/4339a3095c5d85e4fb2b3b60ff6c1e6d18147180/CODING_STANDARDS.md)), rewritten for the Engine. These were left out:

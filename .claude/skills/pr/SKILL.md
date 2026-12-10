@@ -167,4 +167,6 @@ Execution-based evidence is A-tier. Test results, console output. Show the exact
 
 Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
 
+Write the line exactly `**Door:** two-way` or `**Door:** one-way`, once. A two-way door goes into the merge queue once its review passes, with no person to read it first (ADR-0019), so CODING_STANDARDS.md's "A pull request's Door line says the door it is" decides which you write.
+
 The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
