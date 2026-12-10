@@ -54,7 +54,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
-- **Comments**: a comment the diff deletes; `npm run check` already refuses an added one (ADR-0015). → sort it into a category of the `delete-comment` skill (`.claude/skills/delete-comment/SKILL.md`) and check that what it knew landed where that skill sends it; flag a deleted Decision Record or Excuse with no landing place.
+- **Comments**: a comment the diff deletes; `npm run check` already refuses an added one (ADR-0015). → sort it into a category of the `delete-comment` skill (`.claude/skills/delete-comment/SKILL.md`) and check that what it knew landed where that skill sends it; flag a deleted Excuse with no issue, and a deleted Decision Record that landed nowhere CODING_STANDARDS.md's "A decision lives in an ADR, not a comment" sends it: an ADR when it passes that rule's test, GLOSSARY.md when it only fixes what a term means, and otherwise a test that pins the behaviour and a pull request that says why.
 
 ### 4. Spawn both sub-agents in parallel
 
