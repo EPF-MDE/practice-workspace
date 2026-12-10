@@ -103,7 +103,8 @@
 pre code :is(.k, .kd, .kn, .kp, .kr, .kt, .ow, .cp) {
   color: #cf222e;
 }
-pre code :is(.s, .sa, .sb, .sc, .sd, .s1, .s2, .se, .sh, .si, .sx, .sr, .ss) {
+pre code :is(.s, .sa, .sb, .sc, .sd, .s1, .s2, .se, .sh, .si, .sx, .sr, .ss),
+pre code .l-Scalar-Plain {
   color: #0a3069;
 }
 pre code :is(.c, .ch, .cm, .c1, .cs, .cpf) {

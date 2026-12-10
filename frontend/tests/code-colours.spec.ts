@@ -59,3 +59,18 @@ test("a fence in no known language stays plain text", async ({ page }) => {
   await expect(section.locator("pre")).toHaveText("a < b");
   await expect(section.locator("pre span")).toHaveCount(0);
 });
+
+test("a YAML value shows as a string, beside its green key", async ({
+  page,
+}) => {
+  const section = await openStepWith(
+    page,
+    '<pre><code class="language-yaml"><span class="nt">runs-on</span><span class="p">:</span> <span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>\n</code></pre>'
+  );
+
+  await expect(section.locator(".nt")).toHaveCSS("color", "rgb(17, 99, 41)");
+  await expect(section.locator(".l-Scalar-Plain")).toHaveCSS(
+    "color",
+    "rgb(10, 48, 105)"
+  );
+});
