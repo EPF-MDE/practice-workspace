@@ -66,7 +66,7 @@
             "date": "2026-11-17",
             "run": 12
           },
-          "link": "https://github.com/alan-oceens/OceENS/actions/runs/12",
+          "link": "https://github.com/joan-willow/lendly/actions/runs/12",
           "point": "C2.d",
           "text": "The last run, “test” on `feature/order-timeout`, ended failure on 2026-11-17."
         },
@@ -78,7 +78,7 @@
             "date": "2026-11-17",
             "run": 11
           },
-          "link": "https://github.com/alan-oceens/OceENS/actions/runs/11",
+          "link": "https://github.com/joan-willow/lendly/actions/runs/11",
           "point": "C2.d",
           "text": "The last run on `main`, “test”, ended success on 2026-11-17."
         }
