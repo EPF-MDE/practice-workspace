@@ -1,6 +1,14 @@
-import { AGENT_SLOTS, type Slots, type ThisJob, turnOf } from "./slots";
+import {
+  AGENT_SLOTS,
+  SLOT_STEP,
+  type Slots,
+  type ThisJob,
+  type Turn,
+  turnOf,
+} from "./slots";
 
 export const WAIT_AT_MOST_MINUTES = 180;
+export const UNSEEN_AT_MOST_MINUTES = 5;
 const CHECK_EVERY_MS = 60_000;
 const CONFIRM_AFTER_MS = 15_000;
 
@@ -11,7 +19,32 @@ export type Clock = {
 
 export type Read = () => Promise<Slots | { failed: string }>;
 
-export type Outcome = "start" | "timed-out";
+export type Outcome = "start" | "timed-out" | "unseen";
+
+const NO_SLOT_CAME_FREE = `::error::No agent slot came free in ${WAIT_AT_MOST_MINUTES} minutes: ${AGENT_SLOTS} agent runs kept them all. The agent did not start. Put the label back to try again.`;
+
+const neverListed = ({ run, runner }: ThisJob) =>
+  `::error::GitHub did not list this job as waiting for ${UNSEEN_AT_MOST_MINUTES} minutes: the jobs of its own run, ${run}, never showed runner ${runner} in the "${SLOT_STEP}" step, so this job could not tell its place in line. The agent did not start. Put the label back to try again.`;
+
+const pauseFor = (turn: Turn): { line: string; ms: number } => {
+  switch (turn.kind) {
+    case "start":
+      return {
+        line: "A slot looks free. Checking once more before taking it.",
+        ms: CONFIRM_AFTER_MS,
+      };
+    case "unseen":
+      return {
+        line: "GitHub does not list this job as waiting yet.",
+        ms: CONFIRM_AFTER_MS,
+      };
+    case "wait":
+      return {
+        line: `${turn.taken} of ${AGENT_SLOTS} agent slots taken, ${turn.ahead} run(s) waiting ahead of this one.`,
+        ms: CHECK_EVERY_MS * (turn.ahead + 1),
+      };
+  }
+};
 
 export const waitForASlot = async ({
   read,
@@ -26,6 +59,7 @@ export const waitForASlot = async ({
 }): Promise<Outcome> => {
   const deadline = clock.now() + WAIT_AT_MOST_MINUTES * 60_000;
   let freeOnce = false;
+  let unseenSince: number | null = null;
   const sleep = (ms: number) =>
     clock.sleep(Math.min(ms, Math.max(0, deadline - clock.now())));
   while (clock.now() < deadline) {
@@ -37,29 +71,23 @@ export const waitForASlot = async ({
       continue;
     }
     const turn = turnOf(slots, me);
+    unseenSince = turn.kind === "unseen" ? (unseenSince ?? clock.now()) : null;
     if (turn.kind === "start" && freeOnce) {
       log(`A slot is free (${AGENT_SLOTS} at most). The agent starts.`);
       return "start";
     }
-    if (turn.kind === "start") {
-      freeOnce = true;
-      log("A slot looks free. Checking once more before taking it.");
-      await sleep(CONFIRM_AFTER_MS);
-      continue;
+    if (
+      unseenSince !== null &&
+      clock.now() - unseenSince >= UNSEEN_AT_MOST_MINUTES * 60_000
+    ) {
+      log(neverListed(me));
+      return "unseen";
     }
-    freeOnce = false;
-    if (turn.kind === "unseen") {
-      log("GitHub does not list this job as waiting yet.");
-      await sleep(CONFIRM_AFTER_MS);
-      continue;
-    }
-    log(
-      `${turn.taken} of ${AGENT_SLOTS} agent slots taken, ${turn.ahead} run(s) waiting ahead of this one.`
-    );
-    await sleep(CHECK_EVERY_MS * (turn.ahead + 1));
+    freeOnce = turn.kind === "start";
+    const { line, ms } = pauseFor(turn);
+    log(line);
+    await sleep(ms);
   }
-  log(
-    `::error::No agent slot came free in ${WAIT_AT_MOST_MINUTES} minutes: ${AGENT_SLOTS} agent runs kept them all. The agent did not start. Put the label back to try again.`
-  );
+  log(NO_SLOT_CAME_FREE);
   return "timed-out";
 };

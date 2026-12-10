@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AGENT_SLOTS, slotsOf, SLOT_STEP } from "./slots";
 import {
   type Clock,
+  UNSEEN_AT_MOST_MINUTES,
   WAIT_AT_MOST_MINUTES,
   waitForASlot,
 } from "./wait-for-a-slot";
@@ -246,5 +247,23 @@ describe("waiting for an agent slot: its deadline", () => {
 
     expect(await outcome).toBe("timed-out");
     expect(clock.now()).toBe(WAIT_AT_MOST_MINUTES * 60_000);
+  });
+});
+
+describe("waiting for an agent slot: when GitHub never lists it", () => {
+  it(`gives up after ${UNSEEN_AT_MOST_MINUTES} minutes unseen, saying why`, async () => {
+    const { outcome, clock, lines } = waits([[]]);
+
+    expect(await outcome).toBe("unseen");
+    expect(clock.now()).toBeGreaterThanOrEqual(UNSEEN_AT_MOST_MINUTES * 60_000);
+    expect(clock.now()).toBeLessThan((UNSEEN_AT_MOST_MINUTES + 1) * 60_000);
+    expect(lines.at(-1)).toMatch(/^::error::GitHub did not list this job/);
+  });
+
+  it("counts the minutes unseen afresh once GitHub has listed it", async () => {
+    const unseen = Array.from({ length: 16 }, () => []);
+    const { outcome } = waits([...unseen, [me()], ...unseen, [me()]]);
+
+    expect(await outcome).toBe("start");
   });
 });
