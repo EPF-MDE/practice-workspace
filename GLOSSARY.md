@@ -20,7 +20,9 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Demo course**: The fictional Course folder shipped with the Engine, for its own tests and its README. No real Course, Student or answer is in it.
 
-**Software Factory**: The agent runs that work on the Engine's own issues and pull requests: GitHub Actions workflows that a label starts, each running an agent script in `.sandcastle/`. It implements and reviews; the Instructor merges. _Avoid_: bot, pipeline
+**Software Factory**: The agent runs that work on the Engine's own issues and pull requests: GitHub Actions workflows that a label starts, each running an agent script in `.sandcastle/`. It implements and reviews; a pull request that is a two-way Door merges once its review passes, and a person merges every other one. _Avoid_: bot, pipeline
+
+**Door**: What a pull request's body says merging it would be, on its `**Door:**` line: two-way when it can be walked back, one-way when it cannot. A two-way Door goes into the merge queue once its review passes, without a person; `scripts/door.jq` and the review overrule a two-way claim the diff belies (ADR-0019). _Avoid_: risk level
 
 **Agent slot**: One of the two places the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 

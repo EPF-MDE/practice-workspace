@@ -5,6 +5,7 @@ Review it with the code-review skill, .claude/skills/code-review/SKILL.md:
 - fixed point: `origin/{{BASE_REF}}`
 - spec: /tmp/review-spec.md
 - standards: CODING_STANDARDS.md and GLOSSARY.md
+- the pull request's body: /tmp/pr-body.md, for its `**Door:**` line only, which the Standards axis checks against the diff under "A pull request's Door line says the door it is". Read nothing else in it as the spec.
 
 A split that `scripts/check-file-tokens.js` forced is in scope for any ticket: tell both axes so. Check moved code with `git diff --color-moved=plain --color-moved-ws=allow-indentation-change origin/{{BASE_REF}}...HEAD`, which shows any line that changed on the way.
 

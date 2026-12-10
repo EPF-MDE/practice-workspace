@@ -4,6 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { reviewStatus } from "../review/status";
+import {
+  answersTheDoor,
+  type DoorAnswers,
+  twoWay,
+  withDoor,
+} from "../shared/fake-gh-door";
 import { stepScript } from "../shared/step-script";
 
 const acceptTheFindings = stepScript(
@@ -37,6 +43,7 @@ type PullRequest = {
   permissions: Record<string, string>;
   statusPages: Status[][];
   threadPages: boolean[][];
+  doorAnswers: DoorAnswers;
 };
 
 const ready: PullRequest = {
@@ -58,6 +65,7 @@ const ready: PullRequest = {
     ],
   ],
   threadPages: [[true, true], [true]],
+  doorAnswers: twoWay,
 };
 
 const threadPage = (page: boolean[], index: number, pages: number) =>
@@ -103,6 +111,7 @@ const fakeGh = (pr: PullRequest): string => {
     join(dir, "gh"),
     `#!/bin/bash
 case "$*" in
+${answersTheDoor(dir, 7, pr.doorAnswers)}
 ${permissionCases.join("\n")}
   "api repos/owner/repo/collaborators/"*) echo '{"message":"Not Found"}'; exit 1 ;;
   "pr edit 7 --remove-label agent:accept") echo "unlabel" >> "${dir}/calls" ;;
@@ -130,6 +139,9 @@ const accept = (pr: PullRequest) => {
       PATH: `${dir}:${process.env.PATH}`,
       GH_REPO: "owner/repo",
       PR_NUMBER: "7",
+      BASE_REF: "main",
+      FACTORY_PAT: "factory-pat",
+      RUNNER_TEMP: dir,
       SENDER: pr.sender,
       RUN_URL: "https://example.com/run",
     },
@@ -162,7 +174,7 @@ describe("agent:accept, when every check holds", () => {
 
     expect(stderr).toBe("");
     expect(status).toBe(0);
-    expect(calls).toEqual(["unlabel", "status"]);
+    expect(calls).toEqual(["unlabel", "status", `auto-merge ${HEAD}`]);
     expect(endpoint).toBe(`repos/owner/repo/statuses/${HEAD}`);
     expect([context, state]).toEqual(["agent-review", "success"]);
     expect(description).toContain("instructor");
@@ -177,7 +189,52 @@ describe("agent:accept, when every check holds", () => {
       ],
     });
 
-    expect(calls).toEqual(["unlabel", "status"]);
+    expect(calls).toEqual(["unlabel", "status", `auto-merge ${HEAD}`]);
+  });
+});
+
+describe("agent:accept, once agent-review is success, reads the door", () => {
+  const leftForAPerson = [
+    "unlabel",
+    "status",
+    "auto-merge off",
+    "merge:by-hand",
+    "door comment",
+  ];
+
+  it.each([
+    ["a one-way door", withDoor("one-way")],
+    ["no Door line", "## Summary\n\nA change.\n"],
+    ["a Door line that reads anything else", withDoor("two-way, I think")],
+  ])("leaves auto-merge off on %s, and says so", (_why, body) => {
+    expect(
+      accept({ ...ready, doorAnswers: { ...twoWay, body } }).calls
+    ).toEqual(leftForAPerson);
+  });
+
+  it("leaves auto-merge off, and says so, when the door cannot be read or GitHub refuses it", () => {
+    expect(
+      accept({ ...ready, doorAnswers: { ...twoWay, rule: "missing" } }).calls
+    ).toEqual(leftForAPerson);
+    expect(
+      accept({ ...ready, doorAnswers: { ...twoWay, autoMerge: "refused" } })
+        .calls
+    ).toEqual([
+      "unlabel",
+      "status",
+      "auto-merge refused",
+      "auto-merge off",
+      "merge:by-hand",
+      "door comment",
+    ]);
+  });
+
+  it("leaves auto-merge off on a two-way claim that touches a workflow", () => {
+    const files = [{ filename: ".github/workflows/agent-review.yml" }];
+
+    expect(
+      accept({ ...ready, doorAnswers: { ...twoWay, files } }).calls
+    ).toEqual(leftForAPerson);
   });
 });
 

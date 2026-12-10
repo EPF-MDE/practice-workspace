@@ -3,6 +3,12 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  answersTheDoor,
+  type DoorAnswers,
+  twoWay,
+  withDoor,
+} from "../shared/fake-gh-door";
 import { stepScript } from "../shared/step-script";
 
 const publishTheStatus = stepScript(
@@ -18,6 +24,7 @@ type Run = {
   fallback?: string;
   check: string;
   status?: { state: string; description: string };
+  doorAnswers?: DoorAnswers;
 };
 
 const aCheckoutWithTheReviewsCommit = (): {
@@ -48,17 +55,35 @@ const aCheckoutWithTheReviewsCommit = (): {
   return { dir, reviewHead };
 };
 
-const publish = ({ push, fallback = "", check, status }: Run) => {
+const fakeGh = (dir: string, doorAnswers: DoorAnswers): string => {
+  const posted = join(dir, "status");
+  writeFileSync(join(dir, "calls"), "");
+  writeFileSync(
+    join(dir, "gh"),
+    `#!/bin/bash
+case "$*" in
+${answersTheDoor(dir, 7, doorAnswers)}
+  "api --method POST repos/owner/repo/statuses/"*) printf '%s\\n' "$@" > "${posted}" ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac
+`
+  );
+  chmodSync(join(dir, "gh"), 0o755);
+  return posted;
+};
+
+const publish = ({
+  push,
+  fallback = "",
+  check,
+  status,
+  doorAnswers = twoWay,
+}: Run) => {
   const { dir, reviewHead } = aCheckoutWithTheReviewsCommit();
   if (status) {
     writeFileSync(join(dir, "review-status.json"), JSON.stringify(status));
   }
-  const calls = join(dir, "calls");
-  writeFileSync(
-    join(dir, "gh"),
-    `#!/bin/sh\nprintf '%s\\n' "$@" > "${calls}"\n`
-  );
-  chmodSync(join(dir, "gh"), 0o755);
+  const posted = fakeGh(dir, doorAnswers);
 
   const result = spawnSync("bash", ["-c", publishTheStatus], {
     cwd: dir,
@@ -68,6 +93,8 @@ const publish = ({ push, fallback = "", check, status }: Run) => {
       PATH: `${dir}:${process.env.PATH}`,
       RUNNER_TEMP: dir,
       GH_REPO: "owner/repo",
+      PR_NUMBER: "7",
+      BASE_REF: "main",
       HEAD_SHA,
       RUN_URL: "https://example.com/run",
       PUSH: push,
@@ -75,7 +102,7 @@ const publish = ({ push, fallback = "", check, status }: Run) => {
       CHECK: check,
     },
   });
-  const args = readFileSync(calls, "utf8").split("\n");
+  const args = readFileSync(posted, "utf8").split("\n");
   const field = (name: string) =>
     args.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1);
   return {
@@ -84,6 +111,7 @@ const publish = ({ push, fallback = "", check, status }: Run) => {
     endpoint: args.find((arg) => arg.startsWith("repos/")),
     state: field("state"),
     description: field("description"),
+    calls: readFileSync(join(dir, "calls"), "utf8").split("\n").filter(Boolean),
   };
 };
 
@@ -142,5 +170,66 @@ describe("the agent-review status", () => {
 
     expect(endpoint).toBe(`repos/owner/repo/statuses/${HEAD_SHA}`);
     expect(state).toBe("failure");
+  });
+});
+
+describe("once agent-review is success, the door", () => {
+  const passed = { push: "success", check: "success", status: passing };
+  const leftForAPerson = ["auto-merge off", "merge:by-hand", "door comment"];
+
+  it("enables auto-merge on the head it passed, for a two-way door", () => {
+    const { stderr, status, calls, reviewHead } = publish(passed);
+
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    expect(calls).toEqual([`auto-merge ${reviewHead}`]);
+  });
+
+  it.each([
+    ["a one-way door", withDoor("one-way")],
+    ["no Door line", "## Summary\n\nA change.\n"],
+    ["a Door line that reads anything else", withDoor("maybe")],
+  ])("leaves auto-merge off on %s, and says so", (_why, body) => {
+    expect(
+      publish({ ...passed, doorAnswers: { ...twoWay, body } }).calls
+    ).toEqual(leftForAPerson);
+  });
+
+  it("leaves auto-merge off on a two-way claim that touches a workflow", () => {
+    const files = [
+      { filename: "README.md" },
+      { filename: ".github/workflows/agent-review.yml" },
+    ];
+
+    expect(
+      publish({ ...passed, doorAnswers: { ...twoWay, files } }).calls
+    ).toEqual(leftForAPerson);
+  });
+
+  it("leaves auto-merge off, and says so, when the base branch has no door rule", () => {
+    const { status, calls } = publish({
+      ...passed,
+      doorAnswers: { ...twoWay, rule: "missing" },
+    });
+
+    expect(status).toBe(0);
+    expect(calls).toEqual(leftForAPerson);
+  });
+
+  it("leaves the pull request to a person, and says so, when GitHub refuses auto-merge", () => {
+    const { status, calls } = publish({
+      ...passed,
+      doorAnswers: { ...twoWay, autoMerge: "refused" },
+    });
+
+    expect(status).toBe(0);
+    expect(calls).toEqual(["auto-merge refused", ...leftForAPerson]);
+  });
+
+  it("is not read when agent-review fails", () => {
+    const { state, calls } = publish({ ...passed, check: "failure" });
+
+    expect(state).toBe("failure");
+    expect(calls).toEqual([]);
   });
 });

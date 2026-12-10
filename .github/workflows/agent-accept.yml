@@ -23,6 +23,16 @@ name: Agent — Accept The Review's Findings
 #        workflow's GITHUB_TOKEN;
 #     4. every review thread on the pull request is resolved.
 #
+# THEN IT READS THE DOOR, AND A TWO-WAY ONE GOES TO THE MERGE QUEUE
+#   In the same step, on the head it just turned green, the workflow reads
+#   the pull request's body and the files it changes with the base branch's
+#   `scripts/door.jq`. A two-way door gets auto-merge from the workflow,
+#   `gh pr merge <n> --auto`, tied to that head, and GitHub queues it once
+#   `check` passes. Anything else keeps auto-merge off, gets the
+#   `merge:by-hand` label and a comment saying why: a person merges it.
+#   As in agent-review.yml, which does the same once a review passes
+#   (ADR-0019).
+#
 # WHO MAY ADD THE LABEL, AND WHY THE WORKFLOW CHECKS IT ITSELF
 #   The label stands in for a passing review, and `agent-review` is a
 #   required check: the only thing between the pull request and the merge
@@ -37,14 +47,21 @@ name: Agent — Accept The Review's Findings
 #   token that can post a merge gate on any commit, so code of the pull
 #   request running next to it could pass anything. So this workflow checks
 #   out nothing, uses no action, calls no `git`, runs nothing but `gh` and
-#   `jq`, reads only the pull request's number and the sender's login, and
-#   skips a fork's pull request: ADR-0014's rules, which
-#   `scripts/check-workflow-triggers.js` enforces.
+#   `jq`, reads only the pull request's number and the sender's login
+#   through `env`, and skips a fork's pull request: ADR-0014's rules, which
+#   `scripts/check-workflow-triggers.js` enforces. The body, which the
+#   pull request's author wrote, reaches `jq` only as a file `gh` wrote,
+#   and the door rule comes from the base branch, never the pull request.
 #
 # WHAT IT NEEDS
-#   The GITHUB_TOKEN only, no secret: Commit statuses: write for the status,
-#   Pull requests: write for the comment and the label, as
+#   The GITHUB_TOKEN: Commit statuses: write for the status, Pull
+#   requests: write for the comment and the label, as
 #   `queue-only-agent-review` in agent-review.yml posts `agent-review` too.
+#   secrets.FACTORY_PAT for the door only: it reads the rule, labels,
+#   comments and enables auto-merge (Contents and Pull requests: write).
+#   Not the GITHUB_TOKEN, because GitHub starts no workflow from what that
+#   token causes, and a merge must start agent-rebase.yml,
+#   agent-update-open-prs.yml and agent-clear-labels.yml (ADR-0019).
 #   No agent runs, so it takes no agent slot (ADR-0018).
 #   The `agent:accept` label. A fresh clone of this repository does not have
 #   it. Create it once:
@@ -80,7 +97,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       SENDER: ${{ github.event.sender.login }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Used for the door alone, from the line that reads it: it reads the
+      # base branch's rule, and a merge it enables starts the workflows that
+      # follow a merge (ADR-0019).
+      FACTORY_PAT: ${{ secrets.FACTORY_PAT }}
 
     steps:
       - name: Accept the findings
@@ -138,3 +160,35 @@ jobs:
             -f description="Both axes passed, and $SENDER accepted the findings the review left for a person." \
             -f target_url="$RUN_URL" --silent
           echo "agent-review is success on $head: $SENDER accepted the findings."
+
+          # The door, read on the head just turned green (ADR-0019). The
+          # rule is the base branch's, the body goes to jq as a file.
+          export GH_TOKEN="$FACTORY_PAT"
+          # A door it cannot read, or an auto-merge GitHub refuses, leaves
+          # the pull request to a person, visibly, as a one-way door does.
+          door=one-way
+          reason="the factory could not read its door"
+          if gh api "repos/$GH_REPO/contents/scripts/door.jq?ref=$BASE_REF" \
+              -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/door.jq" \
+            && gh pr view "$PR_NUMBER" --json body,changedFiles > "$RUNNER_TEMP/pr.json" \
+            && gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" \
+              | jq -s 'add // []' > "$RUNNER_TEMP/files.json" \
+            && jq -s '.[0] + {files: .[1]}' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.json" \
+              | jq -f "$RUNNER_TEMP/door.jq" > "$RUNNER_TEMP/door.json"; then
+            door=$(jq -r .door "$RUNNER_TEMP/door.json")
+            reason=$(jq -r .reason "$RUNNER_TEMP/door.json")
+          fi
+          if [ "$door" = two-way ]; then
+            if gh pr merge "$PR_NUMBER" --auto --match-head-commit "$head"; then
+              gh pr edit "$PR_NUMBER" --remove-label "merge:by-hand" || true
+              echo "Auto-merge is on: $reason."
+              exit 0
+            fi
+            reason="its door is two-way, but GitHub refused to enable auto-merge"
+          fi
+          gh pr merge "$PR_NUMBER" --disable-auto 2>/dev/null || true
+          gh label create "merge:by-hand" --color D93F0B \
+            --description "A one-way door: a person merges this pull request" || true
+          gh pr edit "$PR_NUMBER" --add-label "merge:by-hand"
+          gh pr comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${head:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
+          echo "Auto-merge stays off: $reason."
