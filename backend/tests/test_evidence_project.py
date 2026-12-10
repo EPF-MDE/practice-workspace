@@ -66,7 +66,7 @@ def test_the_panel_tells_the_student_who_reads_a_declared_project_and_what_canno
     help = signed_in.get(f"{C2}/evidence-panel").json()["help"]
 
     assert help["notice"].startswith(
-        "The Instructor and an AI tool (Mistral, which may train on what it reads)"
+        "The Instructor and an AI tool will read"
     )
     assert "keep your Evidence Project instead" in help["notice"]
     assert "behind a login" in help["password_example"]

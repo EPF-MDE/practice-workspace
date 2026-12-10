@@ -198,7 +198,7 @@ test("on C1, the changed files show once above the points, which the Repository 
 
 async function checkAccess(evidence: Locator) {
   await expect(evidence.getByTestId("notice")).toContainText(
-    "an AI tool (Mistral, which may train on what it reads)"
+    "an AI tool will read"
   );
   await expect(evidence.getByTestId("notice")).toContainText(
     "keep your Evidence Project instead"

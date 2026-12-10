@@ -39,7 +39,7 @@ UNDECLARED = (
     "Declare the repository you put your evidence in, in a closing step."
 )
 NOTICE = (
-    "The Instructor and an AI tool (Mistral, which may train on what it reads) will "
+    "The Instructor and an AI tool will "
     "read the project you declare. "
     "If you cannot agree to that, keep your Evidence Project instead."
 )
