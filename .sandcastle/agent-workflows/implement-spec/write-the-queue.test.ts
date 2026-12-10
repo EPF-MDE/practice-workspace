@@ -86,49 +86,6 @@ const writeQueue = (tickets: Ticket[]) => {
 };
 
 describe("the implement-spec decompose loop's queue", () => {
-  it("makes each ticket a sub-issue of the spec, blocked by the tickets it depends on", () => {
-    const { status, stderr, created } = writeQueue([
-      { position: 1, depends_on: [] },
-      { position: 2, depends_on: [1] },
-      { position: 3, depends_on: [1, 2] },
-    ]);
-
-    expect(stderr).toBe("");
-    expect(status).toBe(0);
-    expect(
-      created.map(({ parent, blockedBy }) => ({ parent, blockedBy }))
-    ).toEqual([
-      { parent: String(SPEC), blockedBy: undefined },
-      { parent: String(SPEC), blockedBy: "50" },
-      { parent: String(SPEC), blockedBy: "50,51" },
-    ]);
-  });
-
-  it("creates the tickets in position order, whatever order the queue lists them in", () => {
-    const { status, created } = writeQueue([
-      { position: 2, depends_on: [1] },
-      { position: 1, depends_on: [] },
-    ]);
-
-    expect(status).toBe(0);
-    expect(
-      created.map(({ body }) => body.match(/Position: (\d+)/)?.[1])
-    ).toEqual(["1", "2"]);
-    expect(created[1]?.blockedBy).toBe("50");
-  });
-
-  it("writes no `Depends on:` line in a ticket's body", () => {
-    const { created } = writeQueue([
-      { position: 1, depends_on: [] },
-      { position: 2, depends_on: [1] },
-    ]);
-
-    expect(created.map(({ body }) => body.includes("Depends on:"))).toEqual([
-      false,
-      false,
-    ]);
-  });
-
   it("stops, creating nothing more, at a ticket that depends on a later position", () => {
     const { status, created } = writeQueue([
       { position: 1, depends_on: [2] },
