@@ -292,6 +292,10 @@ export type Declaration = {
  */
 export type DeclarationHelp = {
     /**
+     * Workflow
+     */
+    workflow?: string;
+    /**
      * Notice
      */
     notice?: string;
@@ -303,6 +307,10 @@ export type DeclarationHelp = {
      * Documentation Advice
      */
     documentation_advice?: string;
+    /**
+     * Examples
+     */
+    examples?: string;
 };
 
 /**

@@ -168,11 +168,16 @@ function RosterEvidenceProject({ repository }: { repository?: string | null }) {
 
 function DeclareHelp({ panel }: { panel: EvidencePanel }) {
   return (
-    <div className="flex flex-col gap-2 text-sm" data-testid="declare-help">
-      <p data-testid="notice">{panel.help.notice}</p>
-      <p>{panel.help.password_example}</p>
-      <p>{panel.help.documentation_advice}</p>
-    </div>
+    <section className="flex flex-col gap-3" data-testid="declare-help">
+      <h3 className="text-xl font-semibold">Instructor's Evidence Reading</h3>
+      <div className="flex flex-col gap-2 text-sm">
+        <p>{panel.help.workflow}</p>
+        <p data-testid="notice">{panel.help.notice}</p>
+        <p>{panel.help.password_example}</p>
+        <p>{panel.help.documentation_advice}</p>
+        <p>{panel.help.examples}</p>
+      </div>
+    </section>
   );
 }
 
@@ -268,11 +273,24 @@ function DraftActions({
   );
 }
 
+function RequestError({
+  requests: { check, declare, withdraw },
+}: {
+  requests: Requests;
+}) {
+  if (!(check.isError || declare.isError || withdraw.isError)) return null;
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {errorMessage(check.error ?? declare.error ?? withdraw.error)}
+    </p>
+  );
+}
+
 export function EvidenceProject(props: Props) {
   const { competency, draft, onDraft, over } = props;
   const panel = useEvidencePanel(competency);
   const requests = useEvidenceRequests(props);
-  const { check, declare, withdraw } = requests;
+  const { check, withdraw } = requests;
   const data = panel.data;
   const declared = data?.declaration;
   const readsNothing =
@@ -283,39 +301,37 @@ export function EvidenceProject(props: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-3" data-testid="evidence-project">
-      <h3 className="text-xl font-semibold">Your Evidence Project</h3>
-      {declared ? (
-        <Declared
-          competency={competency}
-          declared={declared}
+    <div className="flex flex-col gap-6" data-testid="evidence-project">
+      <section className="flex flex-col gap-3">
+        <h3 className="text-xl font-semibold">Your Evidence Project</h3>
+        {declared ? (
+          <Declared
+            competency={competency}
+            declared={declared}
+            over={over}
+            withdraw={withdraw}
+            readsNothing={readsNothing}
+          />
+        ) : readsNothing ? (
+          <NothingDeclared />
+        ) : (
+          <RosterEvidenceProject repository={data?.evidence_project} />
+        )}
+        <DraftFields
+          draft={draft}
           over={over}
-          withdraw={withdraw}
-          readsNothing={readsNothing}
+          declared={Boolean(declared)}
+          edit={edit}
         />
-      ) : readsNothing ? (
-        <NothingDeclared />
-      ) : (
-        <RosterEvidenceProject repository={data?.evidence_project} />
-      )}
+        <DraftActions
+          {...props}
+          declared={Boolean(declared)}
+          requests={requests}
+        />
+        {check.data && <AccessView access={check.data} />}
+        <RequestError requests={requests} />
+      </section>
       {data && <DeclareHelp panel={data} />}
-      <DraftFields
-        draft={draft}
-        over={over}
-        declared={Boolean(declared)}
-        edit={edit}
-      />
-      <DraftActions
-        {...props}
-        declared={Boolean(declared)}
-        requests={requests}
-      />
-      {check.data && <AccessView access={check.data} />}
-      {(check.isError || declare.isError || withdraw.isError) && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(check.error ?? declare.error ?? withdraw.error)}
-        </p>
-      )}
     </div>
   );
 }
