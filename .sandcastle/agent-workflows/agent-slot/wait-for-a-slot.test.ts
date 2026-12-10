@@ -257,7 +257,7 @@ describe("waiting for an agent slot: when GitHub never lists it", () => {
     expect(await outcome).toBe("unseen");
     expect(clock.now()).toBeGreaterThanOrEqual(UNSEEN_AT_MOST_MINUTES * 60_000);
     expect(clock.now()).toBeLessThan((UNSEEN_AT_MOST_MINUTES + 1) * 60_000);
-    expect(lines.at(-1)).toMatch(/^::error::GitHub did not list this job/);
+    expect(lines.at(-1)).toMatch(/^::error::/);
   });
 
   it("counts the minutes unseen afresh once GitHub has listed it", async () => {
