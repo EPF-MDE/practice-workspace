@@ -14,17 +14,18 @@ def course() -> CourseFolder:
     return TWO_GROUP_FIXTURE
 
 
-def fenced(language: str) -> str:
-    return (
-        "## Read {#read minutes=5}\n\n"
-        f"```{language}\n\ndef total(n):\n    return n < 2  # small\n```\n"
-    )
+SNIPPET = "\ndef total(n):\n    return n < 2  # small\n"
 
 
 def step_html(
-    make_client: MakeClient, test_settings: Settings, tmp_path: Path, language: str
+    make_client: MakeClient,
+    test_settings: Settings,
+    tmp_path: Path,
+    language: str,
+    code: str = SNIPPET,
 ) -> str:
-    folder = write_course_folder(tmp_path, with_every_competency(C1=fenced(language)))
+    markdown = f"## Read {{#read minutes=5}}\n\n```{language}\n{code}```\n"
+    folder = write_course_folder(tmp_path, with_every_competency(C1=markdown))
     client: TestClient = make_client(settings=on(test_settings, folder))
     sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
     step = client.get("/api/competencies/C1").json()["steps"][0]
@@ -51,3 +52,14 @@ def test_a_fence_in_no_known_language_stays_plain_escaped_text(
 
     assert "<span" not in html
     assert "\ndef total(n):\n    return n &lt; 2  # small\n</code></pre>" in html
+
+
+def test_every_highlighted_line_closes_its_own_token_spans(
+    make_client: MakeClient, test_settings: Settings, tmp_path: Path
+) -> None:
+    docstring = 'def total():\n    """One\n    two"""\n'
+    html = step_html(make_client, test_settings, tmp_path, "python", docstring)
+
+    assert '<span class="sd">' in html
+    for line in html.split("\n"):
+        assert line.count("<span") == line.count("</span>"), line
