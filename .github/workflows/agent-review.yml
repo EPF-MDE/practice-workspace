@@ -590,27 +590,34 @@ jobs:
 
           # The door, read on the head just turned green (ADR-0019): the
           # base branch's rule, never the checkout's, and the body as a file.
-          gh api "repos/$GH_REPO/contents/scripts/door.jq?ref=$BASE_REF" \
-            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/door.jq"
-          gh pr view "$PR_NUMBER" --json body,changedFiles > "$RUNNER_TEMP/pr.json"
-          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" \
-            | jq -s 'add // []' > "$RUNNER_TEMP/files.json"
-          jq -s '.[0] + {files: .[1]}' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.json" \
-            | jq -f "$RUNNER_TEMP/door.jq" > "$RUNNER_TEMP/door.json"
-          door=$(jq -r .door "$RUNNER_TEMP/door.json")
-          reason=$(jq -r .reason "$RUNNER_TEMP/door.json")
-          if [ "$door" = two-way ]; then
-            gh pr merge "$PR_NUMBER" --auto --match-head-commit "$sha"
-            gh pr edit "$PR_NUMBER" --remove-label "merge:by-hand" || true
-            echo "Auto-merge is on: $reason."
-          else
-            gh pr merge "$PR_NUMBER" --disable-auto 2>/dev/null || true
-            gh label create "merge:by-hand" --color D93F0B \
-              --description "A one-way door: a person merges this pull request" || true
-            gh pr edit "$PR_NUMBER" --add-label "merge:by-hand"
-            gh pr comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${sha:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
-            echo "Auto-merge stays off: $reason."
+          # A door it cannot read, or an auto-merge GitHub refuses, leaves
+          # the pull request to a person, visibly, as a one-way door does.
+          door=one-way
+          reason="the factory could not read its door"
+          if gh api "repos/$GH_REPO/contents/scripts/door.jq?ref=$BASE_REF" \
+              -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/door.jq" \
+            && gh pr view "$PR_NUMBER" --json body,changedFiles > "$RUNNER_TEMP/pr.json" \
+            && gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" \
+              | jq -s 'add // []' > "$RUNNER_TEMP/files.json" \
+            && jq -s '.[0] + {files: .[1]}' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.json" \
+              | jq -f "$RUNNER_TEMP/door.jq" > "$RUNNER_TEMP/door.json"; then
+            door=$(jq -r .door "$RUNNER_TEMP/door.json")
+            reason=$(jq -r .reason "$RUNNER_TEMP/door.json")
           fi
+          if [ "$door" = two-way ]; then
+            if gh pr merge "$PR_NUMBER" --auto --match-head-commit "$sha"; then
+              gh pr edit "$PR_NUMBER" --remove-label "merge:by-hand" || true
+              echo "Auto-merge is on: $reason."
+              exit 0
+            fi
+            reason="its door is two-way, but GitHub refused to enable auto-merge"
+          fi
+          gh pr merge "$PR_NUMBER" --disable-auto 2>/dev/null || true
+          gh label create "merge:by-hand" --color D93F0B \
+            --description "A one-way door: a person merges this pull request" || true
+          gh pr edit "$PR_NUMBER" --add-label "merge:by-hand"
+          gh pr comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${sha:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
+          echo "Auto-merge stays off: $reason."
 
       - name: Always remove in-progress
         if: always()

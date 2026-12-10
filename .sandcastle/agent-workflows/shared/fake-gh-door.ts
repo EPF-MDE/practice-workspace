@@ -3,7 +3,12 @@ import { join } from "node:path";
 
 export type ChangedFile = { filename: string; previous_filename?: string };
 
-export type Door = { body: string; files: ChangedFile[] };
+export type Door = {
+  body: string;
+  files: ChangedFile[];
+  rule?: "missing";
+  autoMerge?: "refused";
+};
 
 const DOOR_RULE = join(import.meta.dirname, "../../../scripts/door.jq");
 
@@ -18,7 +23,7 @@ export const twoWay: Door = {
 export const answersTheDoor = (
   dir: string,
   pr: number,
-  { body, files }: Door
+  { body, files, rule, autoMerge }: Door
 ): string => {
   writeFileSync(join(dir, "answer-door.jq"), readFileSync(DOOR_RULE));
   writeFileSync(
@@ -26,10 +31,10 @@ export const answersTheDoor = (
     JSON.stringify({ body, changedFiles: files.length })
   );
   writeFileSync(join(dir, "answer-files.json"), JSON.stringify(files));
-  return `  "api repos/owner/repo/contents/scripts/door.jq?ref=main -H Accept: application/vnd.github.raw") cat "${dir}/answer-door.jq" ;;
+  return `  "api repos/owner/repo/contents/scripts/door.jq?ref=main -H Accept: application/vnd.github.raw") ${rule === "missing" ? `echo '{"message":"Not Found"}'; exit 1` : `cat "${dir}/answer-door.jq"`} ;;
   "pr view ${pr} --json body,changedFiles") cat "${dir}/answer-pr.json" ;;
   "api --paginate repos/owner/repo/pulls/${pr}/files?per_page=100") cat "${dir}/answer-files.json" ;;
-  "pr merge ${pr} --auto --match-head-commit "*) echo "auto-merge $6" >> "${dir}/calls" ;;
+  "pr merge ${pr} --auto --match-head-commit "*) ${autoMerge === "refused" ? `echo "auto-merge refused" >> "${dir}/calls"; exit 1` : `echo "auto-merge $6" >> "${dir}/calls"`} ;;
   "pr merge ${pr} --disable-auto") echo "auto-merge off" >> "${dir}/calls" ;;
   "pr edit ${pr} --remove-label merge:by-hand") ;;
   "label create merge:by-hand "*) ;;

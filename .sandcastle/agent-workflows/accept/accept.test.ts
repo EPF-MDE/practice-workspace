@@ -212,6 +212,22 @@ describe("agent:accept, once agent-review is success, reads the door", () => {
     );
   });
 
+  it("leaves auto-merge off, and says so, when the door cannot be read or GitHub refuses it", () => {
+    expect(
+      accept({ ...ready, door: { ...twoWay, rule: "missing" } }).calls
+    ).toEqual(leftForAPerson);
+    expect(
+      accept({ ...ready, door: { ...twoWay, autoMerge: "refused" } }).calls
+    ).toEqual([
+      "unlabel",
+      "status",
+      "auto-merge refused",
+      "auto-merge off",
+      "merge:by-hand",
+      "door comment",
+    ]);
+  });
+
   it("leaves auto-merge off on a two-way claim that touches a workflow", () => {
     const files = [{ filename: ".github/workflows/agent-review.yml" }];
 

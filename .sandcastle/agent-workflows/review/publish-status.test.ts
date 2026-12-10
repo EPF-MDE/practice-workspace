@@ -206,6 +206,26 @@ describe("once agent-review is success, the door", () => {
     );
   });
 
+  it("leaves auto-merge off, and says so, when the base branch has no door rule", () => {
+    const { status, calls } = publish({
+      ...passed,
+      door: { ...twoWay, rule: "missing" },
+    });
+
+    expect(status).toBe(0);
+    expect(calls).toEqual(leftForAPerson);
+  });
+
+  it("leaves the pull request to a person, and says so, when GitHub refuses auto-merge", () => {
+    const { status, calls } = publish({
+      ...passed,
+      door: { ...twoWay, autoMerge: "refused" },
+    });
+
+    expect(status).toBe(0);
+    expect(calls).toEqual(["auto-merge refused", ...leftForAPerson]);
+  });
+
   it("is not read when agent-review fails", () => {
     const { state, calls } = publish({ ...passed, check: "failure" });
 
