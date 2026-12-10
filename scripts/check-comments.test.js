@@ -34,6 +34,7 @@ describe("comments/no-comments, the oxlint rule", () => {
     const result = lint({ "a.ts": "// says what\nexport const a = 1;\n" });
 
     expect(result.stdout).toContain("1 comments, and a.ts may hold 0");
+    expect(result.stdout).toContain(".claude/skills/delete-comment/SKILL.md");
     expect(result.status).toBe(1);
   });
 
@@ -70,6 +71,7 @@ describe("check-comments.py, for Python and shell", () => {
     });
 
     expect(result.stderr).toContain("a.py: 2 comments, and it may hold 0");
+    expect(result.stderr).toContain(".claude/skills/delete-comment/SKILL.md");
     expect(result.status).toBe(1);
   });
 

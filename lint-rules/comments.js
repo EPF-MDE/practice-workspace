@@ -18,7 +18,7 @@ const noComments = {
   meta: {
     type: "suggestion",
     messages: {
-      over: "{{count}} comments, and {{path}} may hold {{allowed}}. Delete the comment: a name says what, an ADR in docs/adr/ says why. See CODING_STANDARDS.md, A decision lives in an ADR, not a comment.",
+      over: "{{count}} comments, and {{path}} may hold {{allowed}}. Delete the comment, sorted as .claude/skills/delete-comment/SKILL.md says: a Tautology or a Stale comment just goes, a Decision Record goes into an ADR in docs/adr/ or GLOSSARY.md, and an Excuse goes into the pull request's body as a follow-up.",
       under:
         "{{count}} comments, fewer than the {{allowed}} {{baseline}} allows for {{path}}: lower its entry to {{count}}, or remove it at 0.",
     },
