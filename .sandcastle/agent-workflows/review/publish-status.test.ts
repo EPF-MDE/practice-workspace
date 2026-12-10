@@ -25,6 +25,9 @@ type Run = {
   check: string;
   status?: { state: string; description: string };
   doorAnswers?: DoorAnswers;
+  docsOnly?: string;
+  job?: string;
+  closed?: string;
 };
 
 const aCheckoutWithTheReviewsCommit = (): {
@@ -78,6 +81,9 @@ const publish = ({
   check,
   status,
   doorAnswers = twoWay,
+  docsOnly = "false",
+  job = "success",
+  closed = "false",
 }: Run) => {
   const { dir, reviewHead } = aCheckoutWithTheReviewsCommit();
   if (status) {
@@ -100,6 +106,9 @@ const publish = ({
       PUSH: push,
       FALLBACK: fallback,
       CHECK: check,
+      DOCS_ONLY: docsOnly,
+      JOB: job,
+      CLOSED: closed,
     },
   });
   const args = readFileSync(posted, "utf8").split("\n");
@@ -173,6 +182,27 @@ describe("the agent-review status", () => {
   });
 });
 
+describe("the agent-review status on a docs-only diff", () => {
+  const docsOnly = {
+    push: "success",
+    check: "skipped",
+    status: passing,
+    docsOnly: "true",
+  };
+
+  it("passes with check skipped", () => {
+    expect(publish(docsOnly).state).toBe("success");
+  });
+
+  it("fails when a step after the review failed", () => {
+    expect(publish({ ...docsOnly, job: "failure" }).state).toBe("failure");
+  });
+
+  it("fails on a diff that touches code when check was skipped", () => {
+    expect(publish({ ...docsOnly, docsOnly: "false" }).state).toBe("failure");
+  });
+});
+
 describe("once agent-review is success, the door", () => {
   const passed = { push: "success", check: "success", status: passing };
   const leftForAPerson = ["auto-merge off", "merge:by-hand", "door comment"];
@@ -231,5 +261,18 @@ describe("once agent-review is success, the door", () => {
 
     expect(state).toBe("failure");
     expect(calls).toEqual([]);
+  });
+});
+
+describe("once the pull request is closed", () => {
+  it("posts agent-review, and reads no door", () => {
+    const { status, state, calls } = publish({
+      push: "success",
+      check: "success",
+      status: passing,
+      closed: "true",
+    });
+
+    expect([status, state, calls]).toEqual([0, "success", []]);
   });
 });

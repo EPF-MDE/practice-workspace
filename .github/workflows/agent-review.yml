@@ -96,6 +96,36 @@ name: Agent — Review A Pull Request
 #   request's head, which must never run with FACTORY_PAT; the label step
 #   runs before it anyway.
 #
+# A SETUP INSTALL IS TRIED THREE TIMES, THE AGENT ONCE (#174)
+#   The installs before the agent (npm, apt through Playwright's
+#   `--with-deps`, uv, agent-browser) fail now and then on the runner, and
+#   work a moment later. Each is tried three times, 15 then 30 seconds
+#   apart, with the same one-line `with_retries`. The step `Review the pull
+#   request` is never tried again: it may have failed on the Claude quota,
+#   and another try would only use more of it.
+#   A setup step that still fails ran no agent, so the verdict says so,
+#   naming the step, read from the run's own jobs with the GITHUB_TOKEN
+#   (`actions: read`), instead of "no verdict". `agent:blocked` stays on.
+#
+# A PULL REQUEST THAT ONLY CHANGES DOCS SKIPS THE BROWSERS (#174)
+#   When every path the diff against the base touches is under `docs/`, or
+#   is a Markdown file at the root other than the factory's own
+#   (CODING_STANDARDS.md, GLOSSARY.md, CLAUDE.md, AGENTS.md, which the
+#   review reads as its rules), nothing the browser tests run changed. So
+#   the run skips Playwright's Chromium, agent-browser and `Run check`, and
+#   tells the agent not to run `npm run check`. `agent-review` counts the
+#   skipped check as passed; `check` still runs on the pull request and in
+#   the merge queue, and stays required on its own. Markdown anywhere else
+#   is not docs: the Demo course, the test fixtures and the agents' prompts
+#   are Markdown that code reads. uv and the back end stay installed: the
+#   pre-commit hook runs the back end's types and boundaries through uv on
+#   each of the review's commits.
+#
+# A CLOSED PULL REQUEST ENDS QUIETLY (#174)
+#   A person may merge or close the pull request while its review runs.
+#   Then the run neither marks it ready nor labels it `agent:blocked`, and
+#   reads no door: there is nothing left to merge.
+#
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
 #   secrets.POSTHOG_API_KEY — the project token of the factory's own PostHog
@@ -203,6 +233,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Find whether the diff only changes docs
+        id: scope
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only --no-renames "origin/$BASE_REF...$HEAD_SHA")"
+          docs_only=false
+          if [ -n "$changed" ] \
+            && ! grep -qvE '^docs/|^[^/]+\.md$' <<<"$changed" \
+            && ! grep -qxE 'CODING_STANDARDS\.md|GLOSSARY\.md|CLAUDE\.md|AGENTS\.md' <<<"$changed"; then
+            docs_only=true
+          fi
+          echo "Docs only: $docs_only"
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+
       - name: Collect the three primary sources
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -256,14 +300,27 @@ jobs:
 
       - name: Install dependencies
         run: |
-          npm ci
-          npm --prefix frontend ci
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries npm ci
+          with_retries npm --prefix frontend ci
 
-      - name: Install Playwright's browser
+      - name: Cache Playwright's Chromium
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install Playwright's Chromium
         # `npm run check` runs the browser tests, both in the agent's session
-        # and in `Run check` below. The version is the one the front end's
-        # lockfile pins, as in check.yml.
-        run: (cd frontend && npx playwright install --with-deps chromium)
+        # and in `Run check` below. They run headless, which needs only the
+        # headless shell. The version is the one the front end's lockfile
+        # pins, as in check.yml.
+        if: steps.scope.outputs.docs_only != 'true'
+        working-directory: frontend
+        run: |
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries npx playwright install --with-deps --only-shell chromium
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.3.3
@@ -272,11 +329,17 @@ jobs:
           cache-dependency-glob: backend/uv.lock
 
       - name: Install the back end
-        # The agent runs `npm run check`, whose back end part runs with uv.
-        run: (cd backend && uv sync)
+        # The agent runs `npm run check`, whose back end part runs with uv,
+        # and the pre-commit hook runs the back end's types with it too.
+        working-directory: backend
+        run: |
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries uv sync
 
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
+        run: |
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries npm install -g @anthropic-ai/claude-code
 
       - name: Install the PostHog plugin
         # Sends the agent's session to the factory's PostHog project when it
@@ -299,6 +362,7 @@ jobs:
           jq -e '.hooks | keys == ["SessionEnd"]' "$plugin/hooks/hooks.json"
 
       - name: Cache agent-browser's Chrome
+        if: steps.scope.outputs.docs_only != 'true'
         uses: actions/cache@v6.1.0
         with:
           path: ~/.agent-browser/browsers
@@ -307,18 +371,11 @@ jobs:
       - name: Install agent-browser
         # The agent drives the app with it for screenshots and checks. Without
         # it here, each run installs it mid-session.
+        if: steps.scope.outputs.docs_only != 'true'
         run: |
-          npm install -g agent-browser@0.27.0
-          agent-browser install
-
-      - name: Cache Playwright's Chromium
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
-
-      - name: Install Playwright's Chromium
-        run: (cd frontend && npx playwright install --with-deps --only-shell chromium)
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries npm install -g agent-browser@0.27.0
+          with_retries agent-browser install
 
       - name: Open the branch
         run: |
@@ -360,6 +417,8 @@ jobs:
           # timeout the plugin declares for its hook.
           CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS: "30000"
           OUTPUT_DIR: ${{ runner.temp }}
+          # Docs only: no browser here, so the agent does not run check.
+          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
         run: npx tsx .sandcastle/agent-workflows/review/review.ts
 
       - name: Push the review's fixes
@@ -448,10 +507,23 @@ jobs:
           FALLBACK: ${{ steps.push.outputs.fallback }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
           SLOT: ${{ steps.slot.outcome }}
+          JOB: ${{ job.status }}
+          # Only to name the setup step that failed: the run's jobs.
+          ACTIONS_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           if [ "$SLOT" = "failure" ]; then
             echo "The review never started: no agent slot came free in three hours (ADR-0018). Re-add \`agent:review\` to retry." \
+              > /tmp/review-verdict.md
+          elif [ "$SLOT" = "skipped" ] && [ "$JOB" = "failure" ]; then
+            # A step before the slot failed, after its retries: no agent ran.
+            failed="$(GH_TOKEN="$ACTIONS_TOKEN" gh api --paginate \
+              "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
+              --jq '.jobs[] | select(.name == "review") | .steps[] | select(.conclusion == "failure") | .name' \
+              | head -n1 || true)"
+            echo "The review never started: setup failed at step **${failed:-unknown, see the logs}** (infra), no agent ran. Re-add \`agent:review\` to retry." \
               > /tmp/review-verdict.md
           fi
           [ -s /tmp/review-verdict.md ] || \
@@ -509,8 +581,27 @@ jobs:
         # same-repo PRs only, and a label only a collaborator can apply.
         # If it fails, the next step is skipped, the PR stays a draft, and
         # the failure path below adds `agent:blocked` and says how to retry.
+        # Skipped on a docs-only diff: see the header.
         id: check
+        if: steps.scope.outputs.docs_only != 'true'
         run: npm run check
+
+      - name: Find whether the pull request is still open
+        # A person may have merged or closed it during the run. Then it is
+        # not marked ready, not labelled blocked, and its door is not read.
+        # If GitHub does not answer, the run ends as if it were open.
+        id: open
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          state="$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)"
+          echo "The pull request is $state."
+          if [ "$state" = OPEN ]; then
+            echo "closed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "closed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Mark the pull request ready
         # No `always()` here. If the agent broke, nobody has read the PR, so
@@ -519,6 +610,7 @@ jobs:
         # `## Standards:` heading is how we tell. Pass or fail does not
         # matter. This step runs nothing the agent or the PR wrote: it reads
         # the verdict as text and calls `gh`.
+        if: steps.open.outputs.closed != 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -532,7 +624,7 @@ jobs:
       - name: Mark blocked on failure or a rejected push
         # A rejected push is blocked too: the fixes are on another branch, and
         # a person has to choose between the two PRs.
-        if: failure() || steps.push.outputs.fallback == 'true'
+        if: steps.open.outputs.closed != 'true' && (failure() || steps.push.outputs.fallback == 'true')
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
@@ -562,8 +654,16 @@ jobs:
           PUSH: ${{ steps.push.outcome }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           CHECK: ${{ steps.check.outcome }}
+          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
+          JOB: ${{ job.status }}
+          CLOSED: ${{ steps.open.outputs.closed }}
         run: |
           set -euo pipefail
+          # On a docs-only diff check was skipped, not failed: it passes
+          # unless a step before it failed.
+          if [ "$DOCS_ONLY" = true ] && [ "$CHECK" = skipped ] && [ "$JOB" = success ]; then
+            CHECK=success
+          fi
           sha="$HEAD_SHA"
           if [ "$PUSH" = "success" ] && [ "$FALLBACK" != "true" ]; then
             sha="$(git rev-parse HEAD)"
@@ -575,6 +675,9 @@ jobs:
           elif [ ! -s "$status" ]; then
             state=failure
             description="The review run broke before its verdict."
+          elif [ "$CHECK" != "success" ] && [ "$DOCS_ONLY" = true ]; then
+            state=failure
+            description="A step after the review failed."
           elif [ "$CHECK" != "success" ]; then
             state=failure
             description="npm run check failed after the review."
@@ -586,6 +689,10 @@ jobs:
             -f state="$state" -f context=agent-review \
             -f description="$description" -f target_url="$RUN_URL" --silent
           [ "$state" = success ] || exit 0
+          if [ "$CLOSED" = true ]; then
+            echo "The pull request is closed: no door to read."
+            exit 0
+          fi
 
           # The door, read on the head just turned green (ADR-0019): the
           # base branch's rule, never the checkout's, and the body as a file.
