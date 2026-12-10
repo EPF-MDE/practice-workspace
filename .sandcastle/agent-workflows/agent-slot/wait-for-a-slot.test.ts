@@ -261,7 +261,8 @@ describe("waiting for an agent slot: when GitHub never lists it", () => {
   });
 
   it("counts the minutes unseen afresh once GitHub has listed it", async () => {
-    const unseen = Array.from({ length: 16 }, () => []);
+    const checksWithinTheBound = (UNSEEN_AT_MOST_MINUTES * 60) / 15;
+    const unseen = Array.from({ length: checksWithinTheBound }, () => []);
     const { outcome } = waits([...unseen, [me()], ...unseen, [me()]]);
 
     expect(await outcome).toBe("start");
