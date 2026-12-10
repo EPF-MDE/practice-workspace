@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { describeWhereBashRunsTheStep } from "../shared/bash-version";
 import { stepScript } from "../shared/step-script";
 
@@ -131,17 +131,15 @@ describeWhereBashRunsTheStep(
         false,
       ]);
     });
+
+    it("stops, creating nothing more, at a ticket that depends on a later position", () => {
+      const { status, created } = writeQueue([
+        { position: 1, depends_on: [2] },
+        { position: 2, depends_on: [] },
+      ]);
+
+      expect(status).not.toBe(0);
+      expect(created).toEqual([]);
+    });
   }
 );
-
-describe("the implement-spec decompose loop's queue, out of order", () => {
-  it("stops, creating nothing more, at a ticket that depends on a later position", () => {
-    const { status, created } = writeQueue([
-      { position: 1, depends_on: [2] },
-      { position: 2, depends_on: [] },
-    ]);
-
-    expect(status).not.toBe(0);
-    expect(created).toEqual([]);
-  });
-});
