@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import { describeWhereBashRunsTheStep } from "../shared/bash-version";
 import { stepScript } from "../shared/step-script";
 
 const applyThePlan = stepScript("agent-explore.yml", "apply", "Apply the plan");
@@ -62,77 +63,83 @@ const blocked = (blocked_by: number[]) => ({
   comment: "Findings.",
 });
 
-describe("applying a plan to an issue that waits on a ticket", () => {
-  it("draws each blocker by its id, once, and labels the issue blocked", () => {
-    const { result, calls } = apply(
-      [blocked([3, 4])],
-      [
-        { number: 3, state: "open" },
-        { number: 4, state: "open" },
-      ],
-      [{ number: 3, state: "open" }]
-    );
+describeWhereBashRunsTheStep(
+  "applying a plan to an issue that waits on a ticket",
+  () => {
+    it("draws each blocker by its id, once, and labels the issue blocked", () => {
+      const { result, calls } = apply(
+        [blocked([3, 4])],
+        [
+          { number: 3, state: "open" },
+          { number: 4, state: "open" },
+        ],
+        [{ number: 3, state: "open" }]
+      );
 
-    expect(result.stderr).toBe("");
-    expect(result.status).toBe(0);
-    const drawn = calls.filter((call) => call.includes("--method POST"));
-    expect(drawn).toEqual([
-      "api --method POST repos/R/issues/7/dependencies/blocked_by -F issue_id=1004 --silent",
-    ]);
-    expect(calls).toContain(
-      "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket"
-    );
-  });
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+      const drawn = calls.filter((call) => call.includes("--method POST"));
+      expect(drawn).toEqual([
+        "api --method POST repos/R/issues/7/dependencies/blocked_by -F issue_id=1004 --silent",
+      ]);
+      expect(calls).toContain(
+        "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket"
+      );
+    });
 
-  it("sends it back to explore when its blockers closed while it was explored", () => {
-    const { result, calls } = apply(
-      [blocked([3])],
-      [{ number: 3, state: "closed" }]
-    );
+    it("sends it back to explore when its blockers closed while it was explored", () => {
+      const { result, calls } = apply(
+        [blocked([3])],
+        [{ number: 3, state: "closed" }]
+      );
 
-    expect(result.status).toBe(0);
-    const labels = calls.filter((call) => call.startsWith("issue edit 7 "));
-    expect(labels.at(-1)).toBe(
-      "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore"
-    );
-  });
+      expect(result.status).toBe(0);
+      const labels = calls.filter((call) => call.startsWith("issue edit 7 "));
+      expect(labels.at(-1)).toBe(
+        "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore"
+      );
+    });
 
-  it("labels it blocked before it reads whether a blocker is still open", () => {
-    const { calls } = apply([blocked([3])], [{ number: 3, state: "open" }]);
+    it("labels it blocked before it reads whether a blocker is still open", () => {
+      const { calls } = apply([blocked([3])], [{ number: 3, state: "open" }]);
 
-    const labelled = calls.indexOf(
-      "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket"
-    );
-    const reads = calls.filter((call) =>
-      call.startsWith(
-        "api --paginate repos/R/issues/7/dependencies/blocked_by "
-      )
-    );
-    const lastRead = calls.lastIndexOf(reads.at(-1) ?? "");
-    expect(labelled).toBeGreaterThanOrEqual(0);
-    expect(labelled).toBeLessThan(lastRead);
-  });
-});
+      const labelled = calls.indexOf(
+        "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket"
+      );
+      const reads = calls.filter((call) =>
+        call.startsWith(
+          "api --paginate repos/R/issues/7/dependencies/blocked_by "
+        )
+      );
+      const lastRead = calls.lastIndexOf(reads.at(-1) ?? "");
+      expect(labelled).toBeGreaterThanOrEqual(0);
+      expect(labelled).toBeLessThan(lastRead);
+    });
+  }
+);
 
-describe("applying a plan to an issue that needs a human", () => {
-  it("ends the findings with the decision and its options", () => {
-    const { result, calls, comment } = apply(
-      [
-        {
-          number: 7,
-          tag: "needs-a-human",
-          comment: "Findings.",
-          decision: { question: "Which one?", options: ["This", "That"] },
-        },
-      ],
-      []
-    );
+describeWhereBashRunsTheStep(
+  "applying a plan to an issue that needs a human",
+  () => {
+    it("ends the findings with the decision and its options", () => {
+      const { result, calls, comment } = apply(
+        [
+          {
+            number: 7,
+            tag: "needs-a-human",
+            comment: "Findings.",
+            decision: { question: "Which one?", options: ["This", "That"] },
+          },
+        ],
+        []
+      );
 
-    expect(result.status).toBe(0);
-    const body = comment(7).split("\n---\n")[0];
-    expect(body.trimEnd()).toMatch(/Which one\?\s+- This\s+- That$/);
-    expect(calls).toContain(
-      "issue edit 7 --remove-label agent:in-progress --add-label needs-a-human"
-    );
-  });
-});
+      expect(result.status).toBe(0);
+      const body = comment(7).split("\n---\n")[0];
+      expect(body.trimEnd()).toMatch(/Which one\?\s+- This\s+- That$/);
+      expect(calls).toContain(
+        "issue edit 7 --remove-label agent:in-progress --add-label needs-a-human"
+      );
+    });
+  }
+);
