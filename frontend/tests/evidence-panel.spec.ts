@@ -183,6 +183,20 @@ test("on a wide screen, every section of a Path has the one width of the Steps b
   }
 });
 
+test("on a wide screen, the Evidence Plan has nothing to look up and takes the closing step's whole width", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const { section, plan } = closing(page);
+  const whole = await box(section);
+  const planBox = await box(plan);
+
+  expect(planBox.x).toBe(whole.x);
+  expect(planBox.width).toBe(whole.width);
+});
+
 test("at the closing step, the Student rates on the left and looks the Reading up on the right, at the Steps' column split", async ({
   page,
 }) => {

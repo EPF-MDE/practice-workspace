@@ -1,9 +1,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { StepOut } from "@/client";
+import { WIDE_SCREEN } from "@/packages/shared/columns";
 import { placeBeside } from "./Material";
 import { type Piece, piecesOf } from "./pieces";
 
-const wide = window.matchMedia("(min-width: 1280px)");
+const wide = window.matchMedia(WIDE_SCREEN);
 
 function onWidth(changed: () => void) {
   wide.addEventListener("change", changed);

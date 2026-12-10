@@ -183,7 +183,7 @@ export function StepSection(props: Props) {
       aria-labelledby={`${step.id}-title`}
       data-greyed={greyed}
       className={cn(
-        "grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-10 border-t pt-8",
+        "grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-y-10 border-t pt-8",
         beside.length > 0 && STEP_COLUMNS,
         greyed && "opacity-50"
       )}
