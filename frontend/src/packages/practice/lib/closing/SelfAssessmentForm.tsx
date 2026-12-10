@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { CheckPointOut, CompetencyPage, PointBlock } from "@/client";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { READ_LEFT_LOOK_UP_RIGHT } from "@/packages/shared/columns";
 import { Html } from "@/packages/shared/Html";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Levels, useSendLevels } from "./useSelfAssessment";
@@ -187,7 +189,7 @@ function SelfAssessmentHead({
   reading: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("grid items-start gap-4", READ_LEFT_LOOK_UP_RIGHT)}>
       <div className="flex flex-col gap-2">
         <h3 className="text-xl font-semibold">Your Self-assessment</h3>
         {page.closed && !page.reading_day_passed && (
@@ -213,11 +215,10 @@ function PointRow({
 }) {
   return (
     <li
-      className={
-        reading
-          ? "grid items-start gap-3 min-[900px]:grid-cols-2"
-          : "grid items-start gap-3"
-      }
+      className={cn(
+        "grid items-start gap-3",
+        reading && READ_LEFT_LOOK_UP_RIGHT
+      )}
     >
       {children}
       {reading}

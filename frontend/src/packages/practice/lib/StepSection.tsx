@@ -13,6 +13,7 @@ import { fieldBlocks, isKind } from "./progress";
 import { QuestionField } from "./QuestionField";
 import { StepBlock } from "./StepBlock";
 import { pathKey } from "@/packages/shared/pathKeys";
+import { STEP_COLUMNS } from "@/packages/shared/columns";
 
 type Props = DraftScope & {
   step: StepOut;
@@ -174,7 +175,7 @@ export function StepSection(props: Props) {
   const { studentId, competency, step, closed, greyed } = props;
   const answer = useAnswer(props);
   const material = useStepMaterial(step);
-  const { draws, beside } = material;
+  const { beside } = material;
 
   return (
     <section
@@ -182,9 +183,8 @@ export function StepSection(props: Props) {
       aria-labelledby={`${step.id}-title`}
       data-greyed={greyed}
       className={cn(
-        "mx-auto grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-10 border-t pt-8",
-        beside.length > 0 && "grid-cols-[34rem_minmax(0,1fr)]",
-        beside.length === 0 && (draws ? "max-w-5xl" : "max-w-[34rem]"),
+        "grid w-full scroll-mt-(--path-bar) grid-cols-[minmax(0,1fr)] gap-10 border-t pt-8",
+        beside.length > 0 && STEP_COLUMNS,
         greyed && "opacity-50"
       )}
     >

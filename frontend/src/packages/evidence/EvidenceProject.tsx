@@ -6,6 +6,8 @@ import {
 import { type Access, type EvidencePanel, PracticeService } from "@/client";
 import { Button } from "@/components/ui/button";
 import { courseQuery } from "@/course";
+import { cn } from "@/lib/utils";
+import { READ_LEFT_LOOK_UP_RIGHT } from "@/packages/shared/columns";
 import { type EvidenceDraft } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import {
@@ -168,11 +170,14 @@ function RosterEvidenceProject({ repository }: { repository?: string | null }) {
 
 function DeclareHelp({ panel }: { panel: EvidencePanel }) {
   return (
-    <div className="flex flex-col gap-2 text-sm" data-testid="declare-help">
+    <aside
+      className="flex flex-col gap-2 text-sm min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1"
+      data-testid="declare-help"
+    >
       <p data-testid="notice">{panel.help.notice}</p>
       <p>{panel.help.password_example}</p>
       <p>{panel.help.documentation_advice}</p>
-    </div>
+    </aside>
   );
 }
 
@@ -268,22 +273,22 @@ function DraftActions({
   );
 }
 
-export function EvidenceProject(props: Props) {
-  const { competency, draft, onDraft, over } = props;
-  const panel = useEvidencePanel(competency);
-  const requests = useEvidenceRequests(props);
-  const { check, declare, withdraw } = requests;
-  const data = panel.data;
-  const declared = data?.declaration;
+function ProjectHead({
+  competency,
+  panel,
+  over,
+  withdraw,
+}: {
+  competency: string;
+  panel: EvidencePanel | undefined;
+  over: boolean;
+  withdraw: Requests["withdraw"];
+}) {
+  const declared = panel?.declaration;
   const readsNothing =
     useSuspenseQuery(courseQuery).data.read_when_none_declared === "nothing";
-  const edit = (next: Partial<EvidenceDraft>) => {
-    check.reset();
-    onDraft({ ...draft, ...next });
-  };
-
   return (
-    <div className="flex flex-col gap-3" data-testid="evidence-project">
+    <div className="flex flex-col gap-3">
       <h3 className="text-xl font-semibold">Your Evidence Project</h3>
       {declared ? (
         <Declared
@@ -296,26 +301,59 @@ export function EvidenceProject(props: Props) {
       ) : readsNothing ? (
         <NothingDeclared />
       ) : (
-        <RosterEvidenceProject repository={data?.evidence_project} />
+        <RosterEvidenceProject repository={panel?.evidence_project} />
       )}
-      {data && <DeclareHelp panel={data} />}
-      <DraftFields
-        draft={draft}
+    </div>
+  );
+}
+
+export function EvidenceProject(props: Props) {
+  const { competency, draft, onDraft, over } = props;
+  const panel = useEvidencePanel(competency);
+  const requests = useEvidenceRequests(props);
+  const { check, declare, withdraw } = requests;
+  const failed = check.error ?? declare.error ?? withdraw.error;
+  const data = panel.data;
+  const declared = data?.declaration;
+  const edit = (next: Partial<EvidenceDraft>) => {
+    check.reset();
+    onDraft({ ...draft, ...next });
+  };
+
+  return (
+    <div
+      className={cn(
+        "grid items-start gap-3",
+        data && [READ_LEFT_LOOK_UP_RIGHT, "min-[900px]:grid-rows-[auto_1fr]"]
+      )}
+      data-testid="evidence-project"
+    >
+      <ProjectHead
+        competency={competency}
+        panel={data}
         over={over}
-        declared={Boolean(declared)}
-        edit={edit}
+        withdraw={withdraw}
       />
-      <DraftActions
-        {...props}
-        declared={Boolean(declared)}
-        requests={requests}
-      />
-      {check.data && <AccessView access={check.data} />}
-      {(check.isError || declare.isError || withdraw.isError) && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(check.error ?? declare.error ?? withdraw.error)}
-        </p>
-      )}
+      {data && <DeclareHelp panel={data} />}
+      <div className="flex flex-col gap-3">
+        <DraftFields
+          draft={draft}
+          over={over}
+          declared={Boolean(declared)}
+          edit={edit}
+        />
+        <DraftActions
+          {...props}
+          declared={Boolean(declared)}
+          requests={requests}
+        />
+        {check.data && <AccessView access={check.data} />}
+        {failed && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(failed)}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

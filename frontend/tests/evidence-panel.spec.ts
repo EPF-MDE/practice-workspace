@@ -159,23 +159,56 @@ test("under 900 px wide, each point's Repository reading comes right under its S
   }
 });
 
-test("at the closing step, a row with something in one column only takes the full width, as wide as the steps before it", async ({
+const WIDE = { width: 1400, height: 900 };
+const STEP_TEXT = 544;
+const COLUMN_GAP = 40;
+
+test("on a wide screen, every section of a Path has the one width of the Steps before the closing step", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize(WIDE);
   await signIn(page, READS_A_BRANCH);
   for (const competency of ["C1", "C2"]) {
     await page.goto(`/competencies/${competency}`);
-    const section = closing(page).section;
-    const rows = await box(
-      section.getByRole("list", {
-        name: "Your Self-assessment and the Repository reading, point by point",
+    await expect(closingPanel(page)).toBeVisible();
+    const parts = page.locator("main > header, main > section");
+    const boxes = await parts.evaluateAll((all) =>
+      all.map((part) => {
+        const { x, width } = part.getBoundingClientRect();
+        return { x, width };
       })
     );
-    const overview = await box(closingPanel(page));
-    expect(overview.x).toBe(rows.x);
-    expect(overview.width).toBe(rows.width);
+    expect(boxes.length).toBeGreaterThan(2);
+    for (const each of boxes) expect(each).toEqual(boxes[0]);
   }
+});
+
+test("at the closing step, the Student rates on the left and looks the Reading up on the right, at the Steps' column split", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await signIn(page, READS_A_BRANCH);
+  await page.goto("/competencies/C2");
+  const section = closing(page).section;
+  const reading = await box(section.getByTestId("reading-C2.a"));
+  const mine = await box(section.getByTestId("point-C2.a"));
+  const overview = await box(closingPanel(page));
+  const heading = await box(
+    section.getByRole("heading", { name: "Your Self-assessment" })
+  );
+
+  expect(mine.width).toBe(STEP_TEXT);
+  expect(reading.x).toBe(mine.x + STEP_TEXT + COLUMN_GAP);
+  expect(overview.x).toBe(reading.x);
+  expect(overview.width).toBe(reading.width);
+  expect(overview.y).toBeLessThan(heading.y + heading.height);
+
+  const help = await box(section.getByTestId("declare-help"));
+  const field = await box(
+    section.getByTestId("evidence-project").getByRole("textbox").first()
+  );
+  expect(help.x).toBe(reading.x);
+  expect(field.x + field.width).toBeLessThanOrEqual(mine.x + STEP_TEXT);
 });
 
 async function box(locator: Locator) {

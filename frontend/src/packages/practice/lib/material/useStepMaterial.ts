@@ -24,6 +24,6 @@ export function useStepMaterial({ id, blocks }: StepOut) {
     );
     const draws = blocks.some((block) => DRAWINGS.includes(block.type));
     const beside = isWide && !draws ? placeBeside(id, pieces.flat()) : [];
-    return { pieces, draws, beside };
+    return { pieces, beside };
   }, [id, blocks, isWide]);
 }
