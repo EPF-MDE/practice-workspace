@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   answersTheDoor,
-  type Door,
+  type DoorAnswers,
   twoWay,
   withDoor,
 } from "../shared/fake-gh-door";
@@ -24,7 +24,7 @@ type Run = {
   fallback?: string;
   check: string;
   status?: { state: string; description: string };
-  door?: Door;
+  doorAnswers?: DoorAnswers;
 };
 
 const aCheckoutWithTheReviewsCommit = (): {
@@ -55,14 +55,14 @@ const aCheckoutWithTheReviewsCommit = (): {
   return { dir, reviewHead };
 };
 
-const fakeGh = (dir: string, door: Door): string => {
+const fakeGh = (dir: string, doorAnswers: DoorAnswers): string => {
   const posted = join(dir, "status");
   writeFileSync(join(dir, "calls"), "");
   writeFileSync(
     join(dir, "gh"),
     `#!/bin/bash
 case "$*" in
-${answersTheDoor(dir, 7, door)}
+${answersTheDoor(dir, 7, doorAnswers)}
   "api --method POST repos/owner/repo/statuses/"*) printf '%s\\n' "$@" > "${posted}" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
@@ -77,13 +77,13 @@ const publish = ({
   fallback = "",
   check,
   status,
-  door = twoWay,
+  doorAnswers = twoWay,
 }: Run) => {
   const { dir, reviewHead } = aCheckoutWithTheReviewsCommit();
   if (status) {
     writeFileSync(join(dir, "review-status.json"), JSON.stringify(status));
   }
-  const posted = fakeGh(dir, door);
+  const posted = fakeGh(dir, doorAnswers);
 
   const result = spawnSync("bash", ["-c", publishTheStatus], {
     cwd: dir,
@@ -190,9 +190,9 @@ describe("once agent-review is success, the door", () => {
     ["no Door line", "## Summary\n\nA change.\n"],
     ["a Door line that reads anything else", withDoor("maybe")],
   ])("leaves auto-merge off on %s, and says so", (_why, body) => {
-    expect(publish({ ...passed, door: { ...twoWay, body } }).calls).toEqual(
-      leftForAPerson
-    );
+    expect(
+      publish({ ...passed, doorAnswers: { ...twoWay, body } }).calls
+    ).toEqual(leftForAPerson);
   });
 
   it("leaves auto-merge off on a two-way claim that touches a workflow", () => {
@@ -201,15 +201,15 @@ describe("once agent-review is success, the door", () => {
       { filename: ".github/workflows/agent-review.yml" },
     ];
 
-    expect(publish({ ...passed, door: { ...twoWay, files } }).calls).toEqual(
-      leftForAPerson
-    );
+    expect(
+      publish({ ...passed, doorAnswers: { ...twoWay, files } }).calls
+    ).toEqual(leftForAPerson);
   });
 
   it("leaves auto-merge off, and says so, when the base branch has no door rule", () => {
     const { status, calls } = publish({
       ...passed,
-      door: { ...twoWay, rule: "missing" },
+      doorAnswers: { ...twoWay, rule: "missing" },
     });
 
     expect(status).toBe(0);
@@ -219,7 +219,7 @@ describe("once agent-review is success, the door", () => {
   it("leaves the pull request to a person, and says so, when GitHub refuses auto-merge", () => {
     const { status, calls } = publish({
       ...passed,
-      door: { ...twoWay, autoMerge: "refused" },
+      doorAnswers: { ...twoWay, autoMerge: "refused" },
     });
 
     expect(status).toBe(0);

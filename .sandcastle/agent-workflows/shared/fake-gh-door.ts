@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 export type ChangedFile = { filename: string; previous_filename?: string };
 
-export type Door = {
+export type DoorAnswers = {
   body: string;
   files: ChangedFile[];
   rule?: "missing";
@@ -15,7 +15,7 @@ const DOOR_RULE = join(import.meta.dirname, "../../../scripts/door.jq");
 export const withDoor = (door: string): string =>
   `## Summary\n\nA change.\n\n## Merge Danger\n\n**Door:** ${door}\n\n**Blast Radius:** small\n`;
 
-export const twoWay: Door = {
+export const twoWay: DoorAnswers = {
   body: withDoor("two-way"),
   files: [{ filename: "README.md" }],
 };
@@ -23,7 +23,7 @@ export const twoWay: Door = {
 export const answersTheDoor = (
   dir: string,
   pr: number,
-  { body, files, rule, autoMerge }: Door
+  { body, files, rule, autoMerge }: DoorAnswers
 ): string => {
   writeFileSync(join(dir, "answer-door.jq"), readFileSync(DOOR_RULE));
   writeFileSync(

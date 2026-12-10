@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { reviewStatus } from "../review/status";
 import {
   answersTheDoor,
-  type Door,
+  type DoorAnswers,
   twoWay,
   withDoor,
 } from "../shared/fake-gh-door";
@@ -43,7 +43,7 @@ type PullRequest = {
   permissions: Record<string, string>;
   statusPages: Status[][];
   threadPages: boolean[][];
-  door: Door;
+  doorAnswers: DoorAnswers;
 };
 
 const ready: PullRequest = {
@@ -65,7 +65,7 @@ const ready: PullRequest = {
     ],
   ],
   threadPages: [[true, true], [true]],
-  door: twoWay,
+  doorAnswers: twoWay,
 };
 
 const threadPage = (page: boolean[], index: number, pages: number) =>
@@ -111,7 +111,7 @@ const fakeGh = (pr: PullRequest): string => {
     join(dir, "gh"),
     `#!/bin/bash
 case "$*" in
-${answersTheDoor(dir, 7, pr.door)}
+${answersTheDoor(dir, 7, pr.doorAnswers)}
 ${permissionCases.join("\n")}
   "api repos/owner/repo/collaborators/"*) echo '{"message":"Not Found"}'; exit 1 ;;
   "pr edit 7 --remove-label agent:accept") echo "unlabel" >> "${dir}/calls" ;;
@@ -207,17 +207,18 @@ describe("agent:accept, once agent-review is success, reads the door", () => {
     ["no Door line", "## Summary\n\nA change.\n"],
     ["a Door line that reads anything else", withDoor("two-way, I think")],
   ])("leaves auto-merge off on %s, and says so", (_why, body) => {
-    expect(accept({ ...ready, door: { ...twoWay, body } }).calls).toEqual(
-      leftForAPerson
-    );
+    expect(
+      accept({ ...ready, doorAnswers: { ...twoWay, body } }).calls
+    ).toEqual(leftForAPerson);
   });
 
   it("leaves auto-merge off, and says so, when the door cannot be read or GitHub refuses it", () => {
     expect(
-      accept({ ...ready, door: { ...twoWay, rule: "missing" } }).calls
+      accept({ ...ready, doorAnswers: { ...twoWay, rule: "missing" } }).calls
     ).toEqual(leftForAPerson);
     expect(
-      accept({ ...ready, door: { ...twoWay, autoMerge: "refused" } }).calls
+      accept({ ...ready, doorAnswers: { ...twoWay, autoMerge: "refused" } })
+        .calls
     ).toEqual([
       "unlabel",
       "status",
@@ -231,9 +232,9 @@ describe("agent:accept, once agent-review is success, reads the door", () => {
   it("leaves auto-merge off on a two-way claim that touches a workflow", () => {
     const files = [{ filename: ".github/workflows/agent-review.yml" }];
 
-    expect(accept({ ...ready, door: { ...twoWay, files } }).calls).toEqual(
-      leftForAPerson
-    );
+    expect(
+      accept({ ...ready, doorAnswers: { ...twoWay, files } }).calls
+    ).toEqual(leftForAPerson);
   });
 });
 
