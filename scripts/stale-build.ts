@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 
 const INPUT_FOLDERS = ["src", "public"];
 const INPUT_FILE =
-  /^(index\.html|vite\.config\.\w+|tsconfig.*\.json|package(-lock)?\.json)$/;
+  /^(index\.html|vite\.config\.\w+|tsconfig.*\.json|package(-lock)?\.json|\.env(\..+)?)$/;
 const BUILD = "dist/index.html";
 const BACKEND_STATIC = "../backend/static/index.html";
 const REBUILD = "run `npm run build` in frontend/ before the browser tests";

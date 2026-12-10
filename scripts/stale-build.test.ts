@@ -76,6 +76,8 @@ describe("staleBuild on the inputs of the build", () => {
     "frontend/tsconfig.build.json",
     "frontend/package-lock.json",
     "frontend/public/favicon.svg",
+    "frontend/.env",
+    "frontend/.env.production.local",
   ])("counts %s as an input of the build", (input) => {
     const frontend = repository({
       ...sources,
@@ -91,6 +93,7 @@ describe("staleBuild on the inputs of the build", () => {
       ...sources,
       "frontend/tests/home.spec.ts": AFTER,
       "frontend/playwright.config.ts": AFTER,
+      "frontend/.envrc": AFTER,
       "frontend/dist/index.html": BUILT,
     });
 
