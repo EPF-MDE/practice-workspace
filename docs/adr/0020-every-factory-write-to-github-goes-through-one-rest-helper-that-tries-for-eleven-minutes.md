@@ -11,7 +11,7 @@ On 11 December GitHub's GraphQL API answered 504 for about 9 minutes (10:56 to 1
 - **A change to the script is a one-way door**: `scripts/door.jq` lists it, because every agent workflow runs it with `FACTORY_PAT`.
 - **`npm run check` refuses a raw `gh pr edit`, `gh pr comment`, `gh pr review`, `gh issue edit` or `gh issue comment`** in `.github/workflows/` (`scripts/check-github-writes.js`), naming its file and line.
 - **The timeouts grew to hold an outage**: each agent job by 15 minutes, and each short job to 30 minutes or more.
-- **Left as they were**: commit statuses, issue and pull request creation, closing an issue, a reply on a review thread and `gh label create`. They are writes this decision does not cover; the review threads' replies already end in a warning, and the next review applies the answer again.
+- **Left as they were**: commit statuses, issue and pull request creation, closing an issue, a reply on a review thread, `gh label create`, and `gh workflow run`, whose step in `agent-review.yml` keeps its own 3 tries, 5 and 15 seconds apart. They are writes this decision does not cover; the review threads' replies already end in a warning, and the next review applies the answer again.
 
 ## Considered options
 
