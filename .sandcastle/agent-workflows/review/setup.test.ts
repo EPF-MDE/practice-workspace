@@ -187,15 +187,15 @@ esac
   return readFileSync(join(dir, "posted"), "utf8").split("\n")[0];
 };
 
-const setup = (outcomes: [string, string][]) =>
-  outcomes.map(([outcome, name]) => `${outcome} ${name}\n`).join("");
+const stepOutcomes = (steps: [string, string][]) =>
+  steps.map(([outcome, name]) => `${outcome} ${name}\n`).join("");
 
 describeWhereBashRunsTheStep("the verdict when no agent ran", () => {
   it("names the first setup step that failed, and the runner image", () => {
     const verdict = postTheVerdict({
       SLOT: "skipped",
       JOB: "failure",
-      SETUP: setup([
+      SETUP: stepOutcomes([
         ["success", "Install dependencies"],
         ["skipped", "Cache Playwright's Chromium"],
         ["failure", "Install Playwright's Chromium"],
@@ -213,7 +213,7 @@ describeWhereBashRunsTheStep("the verdict when no agent ran", () => {
     const verdict = postTheVerdict({
       SLOT: "skipped",
       JOB: "failure",
-      SETUP: setup([
+      SETUP: stepOutcomes([
         ["success", "Install dependencies"],
         ["skipped", "Cache Playwright's Chromium"],
         ["success", "Open the branch"],
@@ -227,7 +227,7 @@ describeWhereBashRunsTheStep("the verdict when no agent ran", () => {
     const verdict = postTheVerdict({
       SLOT: "success",
       JOB: "failure",
-      SETUP: setup([["failure", "Install Playwright's Chromium"]]),
+      SETUP: stepOutcomes([["failure", "Install Playwright's Chromium"]]),
     });
 
     expect(verdict).not.toContain("Install Playwright's Chromium");
