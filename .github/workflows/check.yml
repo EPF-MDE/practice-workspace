@@ -71,8 +71,12 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
+      # Playwright's headless shell, as in agent-review.yml: the browser
+      # tests run headless, and need no system package the runner image
+      # lacks, so no `--with-deps` (#193, evidence there). The version is the
+      # one the front end's lockfile pins.
       - run: |
           npm ci --no-audit --no-fund
           npm --prefix frontend ci --no-audit --no-fund
-          (cd frontend && npx playwright install --with-deps chromium)
+          (cd frontend && npx playwright install --only-shell chromium)
       - run: npm run check -- frontend

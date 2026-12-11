@@ -100,8 +100,8 @@ name: Agent — Review A Pull Request
 #   of the pull request's head that the review's later steps run.
 #
 # A SETUP INSTALL IS TRIED THREE TIMES, THE AGENT ONCE (#174)
-#   The installs before the agent (npm, apt through Playwright's
-#   `--with-deps`, uv, agent-browser, the PostHog plugin) fail now and then
+#   The installs before the agent (npm, Playwright's headless shell, uv,
+#   agent-browser, the PostHog plugin) fail now and then
 #   on the runner, and work a moment later. Each is tried three times, 15
 #   then 30 seconds apart, with a one-line `with_retries` in each step. The
 #   step `Review the pull request` is never tried again: it may have failed
@@ -350,12 +350,19 @@ jobs:
         # `npm run check` runs the browser tests, both in the agent's session
         # and in `Run check` below. They run headless, which needs only the
         # headless shell. The version is the one the front end's lockfile
-        # pins, as in check.yml.
+        # pins, as in check.yml, which installs it the same way.
+        # No `--with-deps` (#193): it runs apt, and an image whose apt
+        # sources hold no Ubuntu archive (ubuntu-26.04 20261207.648) fails it
+        # every time. The headless shell does not need it. In run
+        # 48813944009, on 20261129.15.1, `--with-deps` installed seven font
+        # packages and nothing else: the image already held every library.
+        # Those seven are the ones 20261207.648 could not find. With them
+        # removed, `npm run check -- frontend` passed all its browser tests.
         if: steps.scope.outputs.docs_only != 'true'
         working-directory: frontend
         run: |
           with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
-          with_retries npx playwright install --with-deps --only-shell chromium
+          with_retries npx playwright install --only-shell chromium
 
       - name: Setup uv
         id: uv
