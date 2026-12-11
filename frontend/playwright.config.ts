@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -41,10 +41,12 @@ type InstanceEnv = ReturnType<typeof localInstance>["env"];
 
 const aStudentPerRun = (env: InstanceEnv): Partial<InstanceEnv> => {
   if (isWorker) return {};
+  const into = mkdtempSync(join(tmpdir(), "practice-workspace-roster-"));
+  process.on("exit", () => rmSync(into, { recursive: true, force: true }));
   const { roster, readings } = writeRosterWithAStudentPerRun(
     env.WORKSPACE_ROSTER_FILE,
     env.WORKSPACE_REPOSITORY_READINGS_DIR,
-    mkdtempSync(join(tmpdir(), "practice-workspace-roster-"))
+    into
   );
   return {
     WORKSPACE_ROSTER_FILE: roster,
