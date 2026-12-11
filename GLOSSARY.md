@@ -62,6 +62,8 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Correct option**: The option of a Check's choice field that the Instructor marks, with `correct=`. It is part of the Locked answer: once the Student has sent theirs, their options show it, and their own wrong option beside it. _Avoid_: right option, right answer
 
+A Check's choice field may also name the point of the Competency it checks, with `point=`, such as `point=C1.b`; the content check refuses a point the Competency does not have, and `point=` on any field but a choice field.
+
 **Practice**: A Student's Paths through a Course's Competencies before the Eval, each ending on their Self-assessment and Evidence Plan. It is not graded. _Avoid_: review, revision, training
 
 **Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. _Avoid_: exam, oral, test

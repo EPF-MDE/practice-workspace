@@ -352,6 +352,51 @@ def test_a_choice_field_may_name_its_correct_option() -> None:
     assert field.correct == "test"
 
 
+CHOICE = (
+    '## S {#s minutes=5}\n\n::: field {#f kind=choice options="a|b"}\nPick.\n:::\n\n'
+)
+
+
+def test_a_choice_field_may_name_the_point_it_checks() -> None:
+    page = parse(
+        CHOICE.replace('options="a|b"', 'options="a|b" point=C1.a') + CLOSING
+    ).for_group("Willow")
+
+    assert page.steps[0].fields[0].point == "C1.a"
+
+
+def test_a_choice_field_need_not_name_a_point() -> None:
+    page = parse(CHOICE + CLOSING).for_group("Willow")
+
+    assert page.steps[0].fields[0].point is None
+
+
+@pytest.mark.parametrize(
+    ("attrs", "problem"),
+    [
+        pytest.param(
+            'kind=choice options="a|b" point=C1.z',
+            "field f: point=C1.z, which is no point of C1",
+            id="a point the review doesn't have",
+        ),
+        pytest.param(
+            "kind=line point=C1.a",
+            "field f: point= goes with kind=choice",
+            id="a point on a line field",
+        ),
+        pytest.param(
+            "kind=text point=C1.a",
+            "field f: point= goes with kind=choice",
+            id="a point on a text field",
+        ),
+    ],
+)
+def test_the_loader_refuses_a_field_point(attrs: str, problem: str) -> None:
+    body = f"## S {{#s minutes=5}}\n\n::: field {{#f {attrs}}}\nPick.\n:::\n\n"
+    with pytest.raises(ContentError, match=problem):
+        parse(body + CLOSING)
+
+
 @pytest.mark.parametrize(
     "attrs",
     [

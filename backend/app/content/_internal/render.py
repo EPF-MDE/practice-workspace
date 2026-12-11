@@ -105,6 +105,7 @@ def _flatten(nodes: Iterable[_Node], block_id: str | None, out: list[Block]) -> 
                     _text_html(node.children),
                     _options(node.attrs),
                     node.attrs.get("correct"),
+                    node.attrs.get("point"),
                 )
             )
         elif node.name == "answer":

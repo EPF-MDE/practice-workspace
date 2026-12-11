@@ -45,6 +45,7 @@ def _check(
     points: list[_PointAt] = []
     transfers: list[_PointAt] = []
     check_points: list[_PointAt] = []
+    field_points: list[_PointAt] = []
     for index, step in enumerate(steps):
         where = f"{source}, step '{step.id}'"
         _check_waiting(
@@ -71,6 +72,7 @@ def _check(
             to_get_there_levels,
             points,
             check_points,
+            field_points,
             problems,
         )
         if len(problems) > found:
@@ -94,6 +96,11 @@ def _check(
         for where, point in check_points
         if point not in point_ids
     ]
+    problems += [
+        f"{where}: point={point}, which is no point of {competency.id}"
+        for where, point in field_points
+        if point not in point_ids
+    ]
     problems += _served_markers(f"{source}, intro", _render(competency.intro), "")
     return problems
 
@@ -105,6 +112,7 @@ def _check_directives(
     to_get_there_levels: Collection[str] | None,
     points: list[_PointAt],
     check_points: list[_PointAt],
+    field_points: list[_PointAt],
     problems: list[str],
 ) -> None:
     directives = list(_walk(step.nodes))
@@ -148,6 +156,16 @@ def _check_directives(
             problems.append(
                 f"{where}: field {d.attrs['id']}: correct= names one of its options"
             )
+        if d.name == "field" and "point" in d.attrs:
+            if d.attrs.get("kind") != "choice":
+                problems.append(
+                    f"{where}: field {d.attrs['id']}: point= goes with kind=choice, "
+                    "and only there"
+                )
+            else:
+                field_points.append(
+                    _PointAt(f"{where}: field {d.attrs['id']}", d.attrs["point"])
+                )
         if d.name == "point":
             if not re.fullmatch(rf"{competency}\.[a-z]", d.attrs.get("id", "")):
                 problems.append(
