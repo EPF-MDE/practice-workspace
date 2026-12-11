@@ -227,7 +227,7 @@ def test_the_closing_step_is_never_optional() -> None:
         ),
         pytest.param(
             drawing_step(point="C1.z") + CLOSING,
-            id="a check point beside no point of the review",
+            id="a check point beside no point of the Competency",
         ),
         pytest.param(
             drawing_step().replace("kind=drawing", "kind=answer") + CLOSING,
@@ -303,7 +303,7 @@ def test_a_transfer_names_the_point_whose_to_get_there_it_fills() -> None:
         ),
         pytest.param(
             TRANSFER.replace("fills=C1.a", "fills=C1.z") + CLOSING,
-            id="fills a point the review doesn't have",
+            id="fills a point the Competency doesn't have",
         ),
         pytest.param(
             TRANSFER.replace("{#project}", "{#where}") + CLOSING,
@@ -377,7 +377,7 @@ def test_a_choice_field_need_not_name_a_point() -> None:
         pytest.param(
             'kind=choice options="a|b" point=C1.z',
             "field f: point=C1.z, which is no point of C1",
-            id="a point the review doesn't have",
+            id="a point the Competency doesn't have",
         ),
         pytest.param(
             "kind=line point=C1.a",
