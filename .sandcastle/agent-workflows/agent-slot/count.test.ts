@@ -64,7 +64,7 @@ describe("counting the agent slots", () => {
           job: 10,
           run: 1,
           runner: "runner-1",
-          first: false,
+          firstInLine: false,
           since: "2026-12-09T14:42:55Z",
         },
       ],

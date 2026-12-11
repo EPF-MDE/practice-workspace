@@ -32,7 +32,7 @@ export type Waiting = {
   job: number;
   run: number;
   runner: string | null;
-  first: boolean;
+  firstInLine: boolean;
   since: string;
 };
 
@@ -52,7 +52,7 @@ export const slotsOf = (pages: z.infer<typeof JobsPage>[]): Slots => {
         job: job.id,
         run: job.run_id,
         runner: job.runner_name ?? null,
-        first: FIRST_IN_LINE.includes(job.workflow_name ?? ""),
+        firstInLine: FIRST_IN_LINE.includes(job.workflow_name ?? ""),
         since: step.started_at,
       });
     }
@@ -64,7 +64,7 @@ const waitedLonger = (a: Waiting, b: Waiting): boolean =>
   a.since < b.since || (a.since === b.since && a.job < b.job);
 
 const goesBefore = (a: Waiting, b: Waiting): boolean =>
-  a.first === b.first ? waitedLonger(a, b) : a.first;
+  a.firstInLine === b.firstInLine ? waitedLonger(a, b) : a.firstInLine;
 
 export type ThisJob = { run: number; runner: string };
 
