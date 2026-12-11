@@ -54,18 +54,17 @@ const install = async () => {
   }
   mkdirSync(cache, { recursive: true });
   const unpacked = mkdtempSync(join(cache, "unpack-"));
-  try {
-    writeFileSync(join(unpacked, archive), bytes);
-    const tar = spawnSync("tar", ["-xzf", archive, "actionlint"], {
-      cwd: unpacked,
-      stdio: "inherit",
-    });
-    if (tar.status !== 0) fail(`cannot unpack ${archive}.`);
+  writeFileSync(join(unpacked, archive), bytes);
+  const tar = spawnSync("tar", ["-xzf", archive, "actionlint"], {
+    cwd: unpacked,
+    stdio: "inherit",
+  });
+  if (tar.status === 0) {
     chmodSync(join(unpacked, "actionlint"), 0o755);
     renameSync(join(unpacked, "actionlint"), binary);
-  } finally {
-    rmSync(unpacked, { recursive: true, force: true });
   }
+  rmSync(unpacked, { recursive: true, force: true });
+  if (tar.status !== 0) fail(`cannot unpack ${archive}.`);
 };
 
 if (!existsSync(binary)) await install();
