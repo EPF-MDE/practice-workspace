@@ -16,6 +16,7 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import DrawingPayload
 
+from .events import _log_event
 from .models import (
     MAX_PNG_BYTES,
     MAX_SNAPSHOT_BYTES,
@@ -127,6 +128,13 @@ def send_answer(
             f"Send your answer to “{waits_for.title}” first: this step starts from it.",
         )
     entry = _store(request).send_answer(student, competency, step_id, answer.fields)
+    _log_event(
+        "answer_sent",
+        student,
+        competency=competency,
+        step=step_id,
+        version=entry.version,
+    )
     return AnswerSent(
         version=entry.version,
         sent_at=entry.at,

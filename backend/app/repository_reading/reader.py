@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -13,6 +15,8 @@ from .reading import (
     StudentToRead,
 )
 from .storage import ReadingStore
+
+logger = logging.getLogger("app.repository_reading")
 
 
 class RepositoryReader:
@@ -54,6 +58,17 @@ class RepositoryReader:
     def read_now(
         self, student: StudentToRead, previous: RepositoryReading | None = None
     ) -> RepositoryReading:
+        started, calls = time.monotonic(), self._github.calls()
         reading = _Reading(self._github, self.now, student, previous).run()
         self.readings.save(student.login, reading, changed=True)
+        logger.info(
+            "Repository reading of %s finished",
+            student.login,
+            extra={
+                "event": "repository_reading_finished",
+                "login": student.login,
+                "duration_ms": round((time.monotonic() - started) * 1000),
+                "github_calls": self._github.calls() - calls,
+            },
+        )
         return reading

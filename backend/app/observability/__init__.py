@@ -11,6 +11,7 @@ from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.resources import Resource
+from posthog.contexts import get_context_distinct_id
 
 LOGS_PATH = "/i/v1/logs"
 SERVICE_LOGGERS = ("uvicorn", "uvicorn.error")
@@ -36,9 +37,26 @@ def check_settings(
 @dataclass(frozen=True)
 class _Wiring:
     client: posthog.Posthog
-    logger_provider: LoggerProvider
-    handler: LoggingHandler
+    logger_provider: LoggerProvider | None
+    handlers: tuple[logging.Handler, ...]
     loggers: tuple[logging.Logger, ...]
+
+
+class _ErrorTracking(logging.Handler):
+    def __init__(self, client: posthog.Posthog) -> None:
+        super().__init__(logging.ERROR)
+        self._client = client
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if not record.exc_info or record.exc_info[1] is None:
+            return
+        if record.name.startswith("posthog"):
+            return
+        self._client.capture_exception(
+            record.exc_info[1],
+            distinct_id=get_context_distinct_id(),
+            properties={"logger": record.name, "log_message": record.getMessage()},
+        )
 
 
 class Signals:
@@ -59,7 +77,7 @@ class Signals:
         distinct_id: str | None,
         properties: dict[str, Any],
     ) -> Iterator[None]:
-        with posthog.new_context(client=client):
+        with posthog.new_context(client=client, capture_exceptions=True):
             if distinct_id:
                 posthog.identify_context(distinct_id)
             for name, value in properties.items():
@@ -70,8 +88,10 @@ class Signals:
         if self._wiring is None:
             return
         for logger in self._wiring.loggers:
-            logger.removeHandler(self._wiring.handler)
-        self._wiring.logger_provider.shutdown()
+            for handler in self._wiring.handlers:
+                logger.removeHandler(handler)
+        if self._wiring.logger_provider is not None:
+            self._wiring.logger_provider.shutdown()
         self._wiring.client.shutdown()
 
 
@@ -98,12 +118,21 @@ def start(service_name: str, token: str, host: str, environment: str) -> Signals
             )
         )
     )
-    handler = LoggingHandler(logger_provider=logger_provider)
+    return connect(client, logger_provider)
+
+
+def connect(
+    client: posthog.Posthog, logger_provider: LoggerProvider | None = None
+) -> Signals:
+    handlers: tuple[logging.Handler, ...] = (_ErrorTracking(client),)
+    if logger_provider is not None:
+        handlers += (LoggingHandler(logger_provider=logger_provider),)
     loggers = (logging.getLogger(),) + tuple(
         logger
         for logger in map(logging.getLogger, SERVICE_LOGGERS)
         if not logger.propagate
     )
     for logger in loggers:
-        logger.addHandler(handler)
-    return Signals(_Wiring(client, logger_provider, handler, loggers))
+        for handler in handlers:
+            logger.addHandler(handler)
+    return Signals(_Wiring(client, logger_provider, handlers, loggers))

@@ -199,6 +199,7 @@ def current_student(request: Request) -> Student:
         request.session.pop(SESSION_ID, None)
         raise HTTPException(401, "Not signed in")
     _sign_session_again(request, student)
+    request.state.login = student.github_login
     return student
 
 

@@ -14,6 +14,7 @@ from app.repository_reading import (
     RepositoryReading,
     StudentToRead,
 )
+from app.repository_reading.github import GitHubError
 from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
 from app.roster import Repository, Student
 
@@ -70,8 +71,20 @@ def read_panel(
     student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)
     try:
         found = _repository_reading(source, student, reading)
-    except Exception:
-        logger.exception("The Evidence Project of %s could not be read", student.login)
+    except Exception as error:
+        logger.exception(
+            "The Evidence Project of %s could not be read",
+            student.login,
+            extra={
+                "event": "repository_reading_failed",
+                "competency": competency,
+                "login": student.login,
+                "error": type(error).__name__,
+                "github_status": (
+                    error.status if isinstance(error, GitHubError) else None
+                ),
+            },
+        )
         return unavailable_panel(competency, student.evidence_project, declaration)
     if found is None:
         return unavailable_panel(

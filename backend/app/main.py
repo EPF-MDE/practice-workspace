@@ -3,12 +3,14 @@ from __future__ import annotations
 import logging
 import os
 import secrets
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import posthog
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -40,6 +42,9 @@ from app.settings import ConfigurationError, Settings, get_settings
 from app.store import GitHubStore, InMemoryStore, SendTooLarge, Store, StoreUnavailable
 
 logger = logging.getLogger("app")
+request_logger = logging.getLogger("app.requests")
+LOGGED_ROUTES = ("/api/", "/auth/")
+UNLOGGED_ROUTES = ("/api/health",)
 
 ENGINE = "practice-workspace"
 BACKEND = Path(__file__).resolve().parents[1]
@@ -180,6 +185,7 @@ def create_app(
     repository_reading: RepositoryReadingSource | None = None,
     access_check: AccessCheck | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    posthog_client: posthog.Posthog | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     if _on_azure():
@@ -196,11 +202,15 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.signals = observability.start(
-            ENGINE,
-            settings.posthog_project_token,
-            settings.posthog_host,
-            settings.posthog_environment,
+        app.state.signals = (
+            observability.connect(posthog_client)
+            if posthog_client is not None
+            else observability.start(
+                ENGINE,
+                settings.posthog_project_token,
+                settings.posthog_host,
+                settings.posthog_environment,
+            )
         )
         logging.getLogger("app").setLevel(logging.INFO)
         logger.info("%s %s started", ENGINE, revision)
@@ -235,10 +245,16 @@ def create_app(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         github_id = request.session.get(auth.SESSION_ID)
-        with request.app.state.signals.request_context(
-            str(github_id) if github_id else None, path=request.url.path
-        ):
-            response = await call_next(request)
+        started = time.monotonic()
+        status = 500
+        try:
+            with request.app.state.signals.request_context(
+                str(github_id) if github_id else None, path=request.url.path
+            ):
+                response = await call_next(request)
+            status = response.status_code
+        finally:
+            _log_request(request, status, started)
         response.headers["X-Revision"] = revision
         return response
 
@@ -289,6 +305,26 @@ def create_app(
 
     _serve_frontend(app)
     return app
+
+
+def _log_request(request: Request, status: int, started: float) -> None:
+    route = getattr(request.scope.get("route"), "path", "")
+    if not route.startswith(LOGGED_ROUTES) or route.startswith(UNLOGGED_ROUTES):
+        return
+    request_logger.info(
+        "%s %s %s",
+        request.method,
+        route,
+        status,
+        extra={
+            "event": "request",
+            "method": request.method,
+            "route": route,
+            "status": status,
+            "duration_ms": round((time.monotonic() - started) * 1000),
+            "login": getattr(request.state, "login", None),
+        },
+    )
 
 
 def _serve_frontend(app: FastAPI) -> None:
