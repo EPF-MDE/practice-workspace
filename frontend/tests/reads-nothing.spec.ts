@@ -43,7 +43,7 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
 
   await close.evidence
     .getByRole("button", {
-      name: "Withdraw it: nothing is read until you declare another",
+      name: "Withdraw it: nothing is read for C1 until you declare another",
     })
     .click();
   await expect(close.evidence.getByTestId("nothing-declared")).toBeVisible();

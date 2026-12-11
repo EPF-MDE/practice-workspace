@@ -301,6 +301,10 @@ export type Declaration = {
      * Declared At
      */
     declared_at: string;
+    /**
+     * For Every Competency
+     */
+    for_every_competency: boolean;
     access: Access;
 };
 
@@ -1672,9 +1676,14 @@ export type practiceRefreshEvidencePanelResponse = practiceRefreshEvidencePanelR
 
 export type practiceCheckProjectAccessData = {
     body: ProjectIn;
-    path?: never;
+    path: {
+        /**
+         * Competency
+         */
+        competency: string;
+    };
     query?: never;
-    url: '/api/evidence-project/check';
+    url: '/api/competencies/{competency}/evidence-project/check';
 };
 
 export type practiceCheckProjectAccessErrors = {
@@ -1697,10 +1706,24 @@ export type practiceCheckProjectAccessResponse = practiceCheckProjectAccessRespo
 
 export type practiceWithdrawEvidenceProjectData = {
     body?: never;
-    path?: never;
+    path: {
+        /**
+         * Competency
+         */
+        competency: string;
+    };
     query?: never;
-    url: '/api/evidence-project/declaration';
+    url: '/api/competencies/{competency}/evidence-project/declaration';
 };
+
+export type practiceWithdrawEvidenceProjectErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type practiceWithdrawEvidenceProjectError = practiceWithdrawEvidenceProjectErrors[keyof practiceWithdrawEvidenceProjectErrors];
 
 export type practiceWithdrawEvidenceProjectResponses = {
     /**
@@ -1711,9 +1734,14 @@ export type practiceWithdrawEvidenceProjectResponses = {
 
 export type practiceDeclareEvidenceProjectData = {
     body: DeclarationIn;
-    path?: never;
+    path: {
+        /**
+         * Competency
+         */
+        competency: string;
+    };
     query?: never;
-    url: '/api/evidence-project/declaration';
+    url: '/api/competencies/{competency}/evidence-project/declaration';
 };
 
 export type practiceDeclareEvidenceProjectErrors = {

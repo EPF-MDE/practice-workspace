@@ -158,7 +158,7 @@ def test_an_evidence_plan_comment_names_it_and_stores_its_kind(
     assert plan.startswith(
         "**Evidence Plan** for C1 (version 1), confirmed at the closing step, "
         "with the Evidence panel as shown; "
-        "**Evidence Project** declared: https://github.com/ada/bakery\n\n"
+        "**Evidence Project** declared for C1: https://github.com/ada/bakery\n\n"
     )
     assert '{"kind": "evidence-plan", "competency": "C1", "version": 1' in plan
     assert '"evidence_panel_snapshot": {"competency": "C1"' in plan
@@ -168,23 +168,23 @@ def test_an_evidence_plan_comment_names_it_and_stores_its_kind(
     assert '{"kind": "evidence-panel-snapshot", "competency": "C2"' in snapshot
 
 
-def test_a_declaration_comment_stores_one_for_every_competency(
+def test_a_declaration_comment_stores_the_competency_it_is_for(
     github: FakeGitHub,
 ) -> None:
     store = github_store(github)
     SENDS[Kind.DECLARATION](store, ADA_OF_WILLOW)
-    store.withdraw_declaration(ADA_OF_WILLOW)
+    store.withdraw_declaration(ADA_OF_WILLOW, "C2")
 
     declared, withdrawn = (_block(c["body"]) for c in github.comments[401])
 
     assert {k: declared[k] for k in ("kind", "competency", "version")} == {
         "kind": "declaration",
-        "competency": None,
+        "competency": "C2",
         "version": 1,
     }
     assert declared["payload"]["url"] == "https://gitlab.com/a/b"
     assert (withdrawn["competency"], withdrawn["version"], withdrawn["payload"]) == (
-        None,
+        "C2",
         2,
         {},
     )

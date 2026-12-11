@@ -57,9 +57,7 @@ def test_closing_with_a_repository_already_read_reads_nothing_more(
     make_client: MakeClient, student: OnTheRoster
 ) -> None:
     readings = InMemoryReadings()
-    readings.save(
-        student.github_login, reading_of(student, "ada/bakery", "on the bakery")
-    )
+    readings.save(reading_of(student, "ada/bakery", "on the bakery"))
 
     client, closed, github = _closed(readings, make_client, student)
 

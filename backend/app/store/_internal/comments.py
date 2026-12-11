@@ -78,18 +78,24 @@ def _line(
             )
             declared = payload.declaration
             evidence = (
-                f"; **Evidence Project** declared: {declared.url}" if declared else ""
+                f"; **Evidence Project** declared for {competency}: {declared.url}"
+                if declared
+                else ""
             )
             return (
                 f"**Evidence Plan** for {competency} {v}{confirmed}{snapshot}{evidence}"
             )
         case DeclarationPayload():
-            return f"**Evidence Project** declared for every Competency {v}"
+            return f"**Evidence Project** declared for {_for(competency)} {v}"
         case WithdrawalPayload():
-            return f"**Evidence Project** withdrawn for every Competency {v}"
+            return f"**Evidence Project** withdrawn for {_for(competency)} {v}"
         case EvidencePanelSnapshotPayload():
             return f"**Evidence panel** as seen at {competency}'s closing step {v}"
     raise ValueError(payload)
+
+
+def _for(competency: str | None) -> str:
+    return "every Competency" if competency is None else competency
 
 
 def comment_body(

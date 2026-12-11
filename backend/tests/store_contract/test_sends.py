@@ -140,78 +140,122 @@ def test_every_question_is_kept_with_its_step(store: Store) -> None:
 
 def test_a_declaration_reads_back_what_to_read(store: Store) -> None:
     store.send_declaration(
-        ADA_OF_WILLOW, declared("https://github.com/ada/a", "the README")
+        ADA_OF_WILLOW, "C1", declared("https://github.com/ada/a", "the README")
     )
 
-    declaration = store.record(ADA_OF_WILLOW).declaration()
+    declaration = store.record(ADA_OF_WILLOW).declaration("C1")
 
     assert declaration is not None
     assert declaration.what_to_read == "the README"
+    assert (declaration.competency, declaration.for_every_competency) == (
+        "C1",
+        False,
+    )
 
 
-def test_a_withdrawal_withdraws_the_last_declaration(store: Store) -> None:
-    store.send_declaration(ADA_OF_WILLOW, declared("https://github.com/a/b"))
-    withdrawn = store.withdraw_declaration(ADA_OF_WILLOW)
-
-    assert withdrawn.version == 2
-    latest = store.record(ADA_OF_WILLOW).latest(WithdrawalPayload, EVERY_COMPETENCY)
-    assert latest is not None
-    assert latest.payload == WithdrawalPayload()
-    assert store.record(ADA_OF_WILLOW).declaration() is None
-
-
-def test_one_declaration_per_student_the_latest_sent_alone_or_with_any_closing_step(
+def test_a_withdrawal_withdraws_the_last_declaration_for_its_competency(
     store: Store,
 ) -> None:
-    assert store.record(ADA_OF_WILLOW).declaration() is None
-    store.send_declaration(ADA_OF_WILLOW, declared("https://github.com/ada/a", "first"))
+    store.send_declaration(ADA_OF_WILLOW, "C2", declared("https://github.com/a/b"))
+    withdrawn = store.withdraw_declaration(ADA_OF_WILLOW, "C2")
+
+    assert withdrawn.version == 2
+    latest = store.record(ADA_OF_WILLOW).latest(WithdrawalPayload, "C2")
+    assert latest is not None
+    assert latest.payload == WithdrawalPayload()
+    assert store.record(ADA_OF_WILLOW).declaration("C2") is None
+
+
+def _url(store: Store, competency: str) -> str | None:
+    declaration = store.record(ADA_OF_WILLOW).declaration(competency)
+    return None if declaration is None else declaration.url
+
+
+def test_a_declaration_for_one_competency_leaves_the_others_on_the_one_for_every_competency(  # noqa: E501
+    store: Store,
+) -> None:
+    store.send_declaration(
+        ADA_OF_WILLOW, EVERY_COMPETENCY, declared("https://github.com/ada/a")
+    )
+    store.send_declaration(ADA_OF_WILLOW, "C2", declared("https://github.com/ada/b"))
+
+    assert [_url(store, c) for c in ("C1", "C2", "C3")] == [
+        "https://github.com/ada/a",
+        "https://github.com/ada/b",
+        "https://github.com/ada/a",
+    ]
+    every = store.record(ADA_OF_WILLOW).declaration("C1")
+    assert every is not None
+    assert every.for_every_competency
+
+    store.withdraw_declaration(ADA_OF_WILLOW, "C2")
+    assert _url(store, "C2") == "https://github.com/ada/a"
+
+    store.send_declaration(
+        ADA_OF_WILLOW, EVERY_COMPETENCY, declared("https://github.com/ada/c")
+    )
+    store.send_declaration(ADA_OF_WILLOW, "C3", declared("https://github.com/ada/d"))
+    store.withdraw_declaration(ADA_OF_WILLOW, EVERY_COMPETENCY)
+    assert [_url(store, c) for c in ("C1", "C2", "C3")] == [
+        None,
+        None,
+        "https://github.com/ada/d",
+    ]
+
+
+def test_an_evidence_plan_declares_for_its_competency_or_if_sent_before_for_every_one(  # noqa: E501
+    store: Store,
+) -> None:
+    store.send_evidence_plan(
+        ADA_OF_WILLOW,
+        "C1",
+        EvidencePlanPayload(text="p", declaration=declared("https://github.com/ada/a")),
+    )
     store.send_evidence_plan(
         ADA_OF_WILLOW,
         "C2",
         EvidencePlanPayload(
-            text="p", declaration=declared("https://github.com/ada/b", "n")
+            text="p",
+            declaration=declared("https://github.com/ada/b"),
+            declared_for_this_competency=True,
         ),
     )
 
-    declaration = store.record(ADA_OF_WILLOW).declaration()
-    assert declaration is not None
-    assert (declaration.url, declaration.repository_path, declaration.host) == (
+    assert [_url(store, c) for c in ("C1", "C2", "C3")] == [
+        "https://github.com/ada/a",
         "https://github.com/ada/b",
-        "ada/b",
-        "github",
-    )
+        "https://github.com/ada/a",
+    ]
+    declaration = store.record(ADA_OF_WILLOW).declaration("C2")
+    assert declaration is not None
     plan = store.record(ADA_OF_WILLOW).latest(EvidencePlanPayload, "C2")
     assert plan is not None
-    assert declaration.at == plan.at
-
-    store.send_declaration(ADA_OF_WILLOW, declared("https://github.com/ada/c", "c"))
-    changed = store.record(ADA_OF_WILLOW).declaration()
-    assert changed is not None
-    assert changed.url == "https://github.com/ada/c"
-    assert store.record(GRACE_OF_CEDAR).declaration() is None
-
-    store.withdraw_declaration(ADA_OF_WILLOW)
-    assert store.record(ADA_OF_WILLOW).declaration() is None
+    assert (declaration.at, declaration.competency) == (plan.at, "C2")
+    assert store.record(GRACE_OF_CEDAR).declaration("C1") is None
 
 
 def test_several_records_are_read_at_once_each_its_own_students(store: Store) -> None:
-    store.send_declaration(ADA_OF_WILLOW, declared("https://github.com/ada/a", "n"))
+    store.send_declaration(
+        ADA_OF_WILLOW, "C1", declared("https://github.com/ada/a", "n")
+    )
     store.send_answer(
         GRACE_OF_CEDAR, "C1", "guided-calculation", {"sentence": "Grace's"}
     )
-    store.send_declaration(ADA_OF_WILLOW, declared("https://github.com/ada/b", "n"))
+    store.send_declaration(
+        ADA_OF_WILLOW, "C1", declared("https://github.com/ada/b", "n")
+    )
     nobody = Student(3000, "nobody", "No One", "Willow", Repository("nobody/lendly"))
 
     ada, grace, none = store.records([ADA_OF_WILLOW, GRACE_OF_CEDAR, nobody])
 
     assert ada.entries == store.record(ADA_OF_WILLOW).entries
-    latest = ada.declaration()
+    latest = ada.declaration("C1")
     assert latest is not None
     assert latest.url == "https://github.com/ada/b"
-    versions = ada.history(DeclarationPayload, EVERY_COMPETENCY)
+    versions = ada.history(DeclarationPayload, "C1")
     assert [e.version for e in versions] == [1, 2]
     assert grace.entries == store.record(GRACE_OF_CEDAR).entries
-    assert grace.declaration() is None
+    assert grace.declaration("C1") is None
     assert none.entries == ()
 
 

@@ -92,7 +92,7 @@ def competency_page(
             _levels_now(record, page.competency),
             _scale(request),
         ),
-        evidence_project=_evidence_project(record),
+        evidence_project=_evidence_project(record, page.competency),
         tldraw_license_key=settings.tldraw_license_key,
     )
 

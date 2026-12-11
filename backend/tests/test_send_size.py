@@ -106,12 +106,12 @@ def test_the_longest_closing_send_with_a_repository_of_very_many_files_fits_one_
         (f"{C1}/close", {"text": "x" * 12_001, "example": "e"}, "Evidence Plan"),
         (f"{C1}/close", {"text": "p", "example": "x" * 2_001}, "example"),
         (
-            "/api/evidence-project/declaration",
+            f"{C1}/evidence-project/declaration",
             {"url": "https://github.com/ada/bakery", "what_to_read": "x" * 2_001},
             "note",
         ),
         (
-            "/api/evidence-project/declaration",
+            f"{C1}/evidence-project/declaration",
             {"url": "https://github.com/ada/" + "b" * 500, "what_to_read": "n"},
             "URL",
         ),
@@ -128,7 +128,7 @@ def test_the_longest_closing_send_with_a_repository_of_very_many_files_fits_one_
             "note",
         ),
         (
-            "/api/evidence-project/check",
+            f"{C1}/evidence-project/check",
             {"url": "https://github.com/ada/" + "b" * 500},
             "URL",
         ),

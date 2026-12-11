@@ -159,12 +159,17 @@ class InMemoryStore:
         return self._append(student, competency, None, plan)
 
     def send_declaration(
-        self, student: Student, declaration: DeclarationPayload
+        self,
+        student: Student,
+        competency: str | None,
+        declaration: DeclarationPayload,
     ) -> Entry[DeclarationPayload]:
-        return self._append(student, EVERY_COMPETENCY, None, declaration)
+        return self._append(student, competency, None, declaration)
 
-    def withdraw_declaration(self, student: Student) -> Entry[WithdrawalPayload]:
-        return self._append(student, EVERY_COMPETENCY, None, WithdrawalPayload())
+    def withdraw_declaration(
+        self, student: Student, competency: str | None
+    ) -> Entry[WithdrawalPayload]:
+        return self._append(student, competency, None, WithdrawalPayload())
 
     def send_question(
         self, student: Student, competency: str, step: str, text: str

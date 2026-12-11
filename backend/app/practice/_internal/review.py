@@ -105,8 +105,8 @@ def _evidence_plan(record: Record, competency: str) -> EvidencePlan | None:
     )
 
 
-def _evidence_project(record: Record) -> str | None:
-    declared = record.declaration()
+def _evidence_project(record: Record, competency: str) -> str | None:
+    declared = record.declaration(competency)
     return declared.url if declared else None
 
 
@@ -122,7 +122,7 @@ def _transfer(page: Page, record: Record) -> closing.Transfer | None:
         fields = sent.payload.fields
         project = (
             fields.get("project", "").strip()
-            or _evidence_project(record)
+            or _evidence_project(record, page.competency)
             or "my Evidence Project"
         )
         plan = "; ".join(
@@ -145,7 +145,7 @@ def _draft(
         levels,
         scale,
         _transfer(page, record),
-        _evidence_project(record),
+        _evidence_project(record, page.competency),
     )
 
 

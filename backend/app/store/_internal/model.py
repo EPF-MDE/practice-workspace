@@ -49,10 +49,15 @@ class StoredDeclaration:
     host: Host
     access_when_declared: str
     at: datetime
+    competency: str | None
+
+    @property
+    def for_every_competency(self) -> bool:
+        return self.competency is EVERY_COMPETENCY
 
     @classmethod
     def from_payload(
-        cls, payload: DeclarationPayload, at: datetime
+        cls, payload: DeclarationPayload, at: datetime, competency: str | None
     ) -> StoredDeclaration:
         return cls(
             url=payload.url,
@@ -61,6 +66,7 @@ class StoredDeclaration:
             host=payload.host,
             access_when_declared=payload.access_when_declared,
             at=at,
+            competency=competency,
         )
 
 
@@ -137,17 +143,26 @@ class Record:
             if isinstance(e.payload, payload) and competency in (None, e.competency)
         ]
 
-    def declaration(self) -> StoredDeclaration | None:
-        found: StoredDeclaration | None = None
+    def declaration(self, competency: str) -> StoredDeclaration | None:
+        found: dict[str | None, StoredDeclaration | None] = {}
         for entry in self.entries:
             match entry.payload:
                 case DeclarationPayload():
-                    found = StoredDeclaration.from_payload(entry.payload, entry.at)
+                    found[entry.competency] = StoredDeclaration.from_payload(
+                        entry.payload, entry.at, entry.competency
+                    )
                 case WithdrawalPayload():
-                    found = None
+                    found[entry.competency] = None
                 case EvidencePlanPayload(declaration=DeclarationPayload() as declared):
-                    found = StoredDeclaration.from_payload(declared, entry.at)
-        return found
+                    applies_to = (
+                        entry.competency
+                        if entry.payload.declared_for_this_competency
+                        else EVERY_COMPETENCY
+                    )
+                    found[applies_to] = StoredDeclaration.from_payload(
+                        declared, entry.at, applies_to
+                    )
+        return found.get(competency) or found.get(EVERY_COMPETENCY)
 
     def missed_check_points(self, competency: str, drawing: str) -> list[str] | None:
         missed = None
@@ -225,10 +240,15 @@ class Store(Protocol):
     ) -> Entry[EvidencePlanPayload]: ...
 
     def send_declaration(
-        self, student: Student, declaration: DeclarationPayload
+        self,
+        student: Student,
+        competency: str | None,
+        declaration: DeclarationPayload,
     ) -> Entry[DeclarationPayload]: ...
 
-    def withdraw_declaration(self, student: Student) -> Entry[WithdrawalPayload]: ...
+    def withdraw_declaration(
+        self, student: Student, competency: str | None
+    ) -> Entry[WithdrawalPayload]: ...
 
     def send_question(
         self, student: Student, competency: str, step: str, text: str

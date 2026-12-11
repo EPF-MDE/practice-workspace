@@ -66,6 +66,7 @@ def _declared(
             project.repository, student.evidence_project
         ),
         declared_at=declared.at,
+        for_every_competency=declared.for_every_competency,
         access=evidence_panel.access(
             project,
             student.evidence_project,

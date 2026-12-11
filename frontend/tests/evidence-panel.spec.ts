@@ -14,7 +14,7 @@ const onGitHub = (repository: string) => `https://github.com/${repository}`;
 const closingPanel = (page: Page) =>
   closing(page).section.getByTestId("evidence-panel");
 
-test("the Evidence panel says what the Reading Day would find, then the closing step declares an Evidence Project for every Competency", async ({
+test("the Evidence panel says what the Reading Day would find, then the closing step declares an Evidence Project for its Competency alone", async ({
   page,
 }, testInfo) => {
   await signIn(page, studentForThisRun(DECLARES_A_PROJECT, testInfo));
@@ -45,18 +45,18 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await page.goto("/competencies/C2");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
-  ).toHaveText("joan/bakery");
-  await expect(closing(page).evidence.getByTestId("declared")).toContainText(
-    "https://github.com/joan/bakery"
-  );
+  ).toHaveText("joan-willow/lendly");
+  await expect(
+    closing(page).evidence.getByTestId("roster-evidence-project")
+  ).toContainText("Nothing else declared for C2");
 
+  await page.goto("/competencies/C1");
   await closing(page)
     .evidence.getByRole("button", { name: /Withdraw it/ })
     .click();
   await expect(
     closing(page).evidence.getByTestId("roster-evidence-project")
   ).toBeVisible();
-  await page.goto("/competencies/C1");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
   ).toHaveText("joan-willow/lendly");
@@ -429,7 +429,9 @@ test("an empty repository reads as a provisional reading; a GitLab project and a
   ).toHaveAttribute("target", "_blank");
   await expectNotRead(closingPanel(page), notReadable("hedy/radio"));
   await page.goto("/competencies/C3");
-  await expectNotRead(closingPanel(page), notReadable("hedy/radio"));
+  await expect(
+    closingPanel(page).getByTestId("evidence-panel-project")
+  ).toHaveText("hedy-cedar/skywatch");
 });
 
 test("a draft of an Evidence Project kept before its note was named what to read still fills the closing step", async ({

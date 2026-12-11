@@ -87,6 +87,7 @@ class EvidencePlanPayload(Payload):
     confirmed: bool = False
     drafted: bool = False
     declaration: DeclarationPayload | None = None
+    declared_for_this_competency: bool = False
     evidence_panel_snapshot: dict[str, Any] | None = None
 
 

@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, healthHealthData, healthHealthResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
+import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, healthHealthData, healthHealthResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -248,7 +248,7 @@ export class PracticeService {
     public static checkProjectAccess<ThrowOnError extends boolean = true>(options: Options<practiceCheckProjectAccessData, ThrowOnError>) {
         return (options.client ?? client).post<practiceCheckProjectAccessResponses, practiceCheckProjectAccessErrors, ThrowOnError>({
             responseType: 'json',
-            url: '/api/evidence-project/check',
+            url: '/api/competencies/{competency}/evidence-project/check',
             ...options,
             headers: {
                 'Content-Type': 'application/json',
@@ -260,10 +260,10 @@ export class PracticeService {
     /**
      * Withdraw Evidence Project
      */
-    public static withdrawEvidenceProject<ThrowOnError extends boolean = true>(options?: Options<practiceWithdrawEvidenceProjectData, ThrowOnError>) {
-        return (options?.client ?? client).delete<practiceWithdrawEvidenceProjectResponses, unknown, ThrowOnError>({
+    public static withdrawEvidenceProject<ThrowOnError extends boolean = true>(options: Options<practiceWithdrawEvidenceProjectData, ThrowOnError>) {
+        return (options.client ?? client).delete<practiceWithdrawEvidenceProjectResponses, practiceWithdrawEvidenceProjectErrors, ThrowOnError>({
             responseType: 'json',
-            url: '/api/evidence-project/declaration',
+            url: '/api/competencies/{competency}/evidence-project/declaration',
             ...options
         });
     }
@@ -274,7 +274,7 @@ export class PracticeService {
     public static declareEvidenceProject<ThrowOnError extends boolean = true>(options: Options<practiceDeclareEvidenceProjectData, ThrowOnError>) {
         return (options.client ?? client).post<practiceDeclareEvidenceProjectResponses, practiceDeclareEvidenceProjectErrors, ThrowOnError>({
             responseType: 'json',
-            url: '/api/evidence-project/declaration',
+            url: '/api/competencies/{competency}/evidence-project/declaration',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

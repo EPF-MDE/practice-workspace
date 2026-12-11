@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 from courses_under_test import READS_NOTHING_FIXTURE
+from workspace_data_in_memory import WorkspaceDataInMemory
 
 from app.repository_reading import (
     GitHubWorkspaceData,
@@ -21,7 +22,7 @@ from app.repository_reading.batch import (
     summary,
 )
 from app.repository_reading.recorded import RecordedGitHub
-from app.roster import parse_roster
+from app.roster import Repository, parse_roster
 from app.settings import ConfigurationError
 from app.store import DeclarationPayload, InMemoryStore
 
@@ -34,19 +35,7 @@ ROSTER = (
     "barbara-willow,3,C,Willow,barbara-willow/lendly\r\n"
 )
 UPSTREAMS = {"Willow": WILLOW, "Cedar": CEDAR}
-
-
-class WorkspaceDataInMemory:
-    def __init__(self) -> None:
-        self.files: dict[str, bytes] = {}
-        self.commits: list[str] = []
-
-    def read(self, path: str) -> bytes | None:
-        return self.files.get(path)
-
-    def write(self, files: dict[str, bytes], message: str) -> None:
-        self.files.update(files)
-        self.commits.append(message)
+FOR_EVERY_COMPETENCY = None
 
 
 def recorded_github(*names: str) -> RecordedGitHub:
@@ -80,6 +69,7 @@ def test_a_declared_evidence_project_is_read_instead_and_a_gitlab_one_is_named()
     store = InMemoryStore()
     store.send_declaration(
         radia,
+        FOR_EVERY_COMPETENCY,
         DeclarationPayload(
             url="https://github.com/radia/notes",
             what_to_read="n",
@@ -90,6 +80,7 @@ def test_a_declared_evidence_project_is_read_instead_and_a_gitlab_one_is_named()
     )
     store.send_declaration(
         barbara,
+        FOR_EVERY_COMPETENCY,
         DeclarationPayload(
             url="https://gitlab.com/b/api",
             what_to_read="n",
@@ -105,9 +96,9 @@ def test_a_declared_evidence_project_is_read_instead_and_a_gitlab_one_is_named()
         ("dorothy-cedar", "dorothy-cedar/skywatch"),
         ("radia-willow", "radia/notes"),
     ]
-    assert found.gitlab == {"barbara-willow": "b/api"}
+    assert found.gitlab == {("barbara-willow", "b/api"): ["C1", "C2", "C3"]}
 
-    store.withdraw_declaration(radia)
+    store.withdraw_declaration(radia, FOR_EVERY_COMPETENCY)
     found = evidence_projects([radia], store, UPSTREAMS)
     assert found.to_read[0].evidence_project == "radia-willow/lendly"
 
@@ -133,6 +124,7 @@ def test_reading_nothing_a_student_who_declared_nothing_is_listed_not_declared()
     store = InMemoryStore()
     store.send_declaration(
         olive,
+        FOR_EVERY_COMPETENCY,
         DeclarationPayload(
             url="https://github.com/olive/orchard",
             what_to_read="n",
@@ -144,20 +136,75 @@ def test_reading_nothing_a_student_who_declared_nothing_is_listed_not_declared()
 
     found = evidence_projects([iris, olive], store, {"Orchard": None})
 
-    assert found.not_declared == [iris.github_login]
+    assert found.not_declared == {iris.github_login: ["C1", "C2", "C3"]}
     assert [(s.login, s.evidence_project) for s in found.to_read] == [
         (olive.github_login, "olive/orchard")
     ]
-    assert evidence_projects([iris], None, {"Orchard": None}).not_declared == [
-        iris.github_login
-    ]
+    assert evidence_projects([iris], None, {"Orchard": None}).not_declared == {
+        iris.github_login: ["C1", "C2", "C3"]
+    }
     assert (
-        f"\n  {iris.github_login}: not declared: no Evidence Project to read"
-        in summary(BatchResult(), found)
+        f"\n  {iris.github_login} for C1, C2, C3: not declared: no Evidence Project "
+        "to read" in summary(BatchResult(), found)
     )
 
 
-def test_the_batch_stores_one_file_per_student_in_one_commit() -> None:
+def _declared(repository: str) -> DeclarationPayload:
+    return DeclarationPayload(
+        url=f"https://github.com/{repository}",
+        what_to_read="n",
+        repository_path=Repository(repository),
+        host="github",
+        access_when_declared="readable",
+    )
+
+
+def test_each_distinct_project_of_a_student_is_read_once_for_the_competencies_using_it() -> (  # noqa: E501
+    None
+):
+    dorothy, radia = list(
+        parse_roster(ROSTER, UPSTREAMS, names_evidence_projects=True)
+    )[:2]
+    store = InMemoryStore()
+    store.send_declaration(radia, FOR_EVERY_COMPETENCY, _declared("radia/notes"))
+    store.send_declaration(radia, "C2", _declared("radia/api"))
+    store.send_declaration(dorothy, "C3", _declared("dorothy-cedar/skywatch"))
+
+    found = evidence_projects([dorothy, radia], store, UPSTREAMS)
+
+    assert [(s.login, s.evidence_project) for s in found.to_read] == [
+        ("dorothy-cedar", "dorothy-cedar/skywatch"),
+        ("radia-willow", "radia/notes"),
+        ("radia-willow", "radia/api"),
+    ]
+    assert found.read_for == {
+        ("dorothy-cedar", "dorothy-cedar/skywatch"): ["C1", "C2", "C3"],
+        ("radia-willow", "radia/notes"): ["C1", "C3"],
+        ("radia-willow", "radia/api"): ["C2"],
+    }
+
+
+def test_reading_nothing_a_competency_declared_for_no_other_is_listed_not_declared() -> (  # noqa: E501
+    None
+):
+    course = READS_NOTHING_FIXTURE
+    iris, olive = course.roster(course.roster_csv)
+    store = InMemoryStore()
+    store.send_declaration(olive, "C1", _declared("olive/orchard"))
+
+    found = evidence_projects([iris, olive], store, {"Orchard": None})
+
+    assert found.not_declared == {
+        iris.github_login: ["C1", "C2", "C3"],
+        olive.github_login: ["C2", "C3"],
+    }
+    assert found.read_for == {(olive.github_login, "olive/orchard"): ["C1"]}
+    assert f"\n  {olive.github_login} for C2, C3: not declared" in summary(
+        BatchResult(), found
+    )
+
+
+def test_the_batch_stores_one_file_per_student_and_repository_in_one_commit() -> None:
     data = WorkspaceDataInMemory()
     reader = RepositoryReader(
         recorded_github("empty-repository", "fallback-default", "deleted-pr-branch"),
@@ -169,15 +216,15 @@ def test_the_batch_stores_one_file_per_student_in_one_commit() -> None:
 
     assert result.failures == {}
     assert sorted(data.files) == [
-        "repository-readings/barbara-willow.json",
-        "repository-readings/dorothy-cedar.json",
-        "repository-readings/radia-willow.json",
+        "repository-readings/barbara-willow/barbara-willow/lendly.json",
+        "repository-readings/dorothy-cedar/dorothy-cedar/skywatch.json",
+        "repository-readings/radia-willow/radia-willow/lendly.json",
     ]
     assert len(data.commits) == 1
     assert (
-        json.loads(data.files["repository-readings/dorothy-cedar.json"])[
-            "branches_read"
-        ]
+        json.loads(
+            data.files["repository-readings/dorothy-cedar/dorothy-cedar/skywatch.json"]
+        )["branches_read"]
         == 1
     )
 
@@ -192,8 +239,8 @@ def test_a_repository_that_cannot_be_read_is_named_and_the_others_are_stored() -
 
     result = run_batch(roster_students(ROSTER), reader, data)
 
-    assert list(result.failures) == ["radia-willow"]
-    assert "repository-readings/barbara-willow.json" in data.files
+    assert list(result.failures) == ["radia-willow, radia-willow/lendly"]
+    assert "repository-readings/barbara-willow/barbara-willow/lendly.json" in data.files
 
 
 def test_the_app_reads_the_batch_file_without_asking_github() -> None:
@@ -226,7 +273,9 @@ def test_a_repository_missing_from_the_batch_is_read_on_first_view_and_stored() 
     reading = app_reader.read(REPOSITORIES["work-off-default"])
 
     assert github.requests
-    assert "repository-readings/rosalind-willow.json" in data.files
+    assert (
+        "repository-readings/rosalind-willow/rosalind-willow/lendly.json" in data.files
+    )
     assert not reading.empty
 
 

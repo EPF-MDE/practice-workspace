@@ -122,9 +122,7 @@ class OfflineRepositoryReading:
         self._readings[reading.student.key] = reading
 
     def read(self, student: StudentToRead) -> RepositoryReading:
-        seeded = self._seed.load(student.login) if self._seed else None
-        if seeded is not None and not seeded.reads(student):
-            seeded = None
+        seeded = self._seed.load(student) if self._seed else None
         found = self._readings.get(student.key) or seeded or self._empty(student)
         self._readings[student.key] = found
         return found

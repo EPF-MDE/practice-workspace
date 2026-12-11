@@ -1,5 +1,6 @@
 """The batch reading the Instructor runs before each session: every Student's Evidence
-Project, one file per Student.
+Projects, one file per Student and repository, each read once for the Competencies
+that use it.
 
     cd backend
     # reads all repositories, one commit on workspace-data
@@ -17,10 +18,11 @@ Repositories are read with the Student Connector App's installation on each one,
 its installation `WORKSPACE_GITHUB_APP_INSTALLATION_ID` (`WORKSPACE_GITHUB_APP_*`), or
 with `gh auth token` given `--gh-token`. The roster is read from, and the readings
 written to, `workspace-data` with the Store App's token (`WORKSPACE_STORE_APP_*`),
-unless `--roster` and `--out` are given. Each Student's Evidence Project is the GitHub
-repository they declared, read from the Store with the Store App's token, else the
-roster's when the Course folder reads it (`read_when_none_declared = "roster"`); a
-GitLab project is named, not read, and a Student with none is listed as not declared.
+unless `--roster` and `--out` are given. A Student's Evidence Project for a Competency
+is the GitHub repository they declared for it, else the one they declared for every
+Competency, read from the Store with the Store App's token, else the roster's when the
+Course folder reads it (`read_when_none_declared = "roster"`); a GitLab project is
+named, not read, and a Competency with none is listed as not declared for them.
 About 3,700 requests for 37 repositories; a repository that fails is named and the
 others are still written.
 """
@@ -34,7 +36,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.course import load_course
+from app.course import COMPETENCIES, load_course
 from app.roster import Repository, Student, parse_roster
 from app.settings import Settings
 from app.store import GITLAB, GitHubStore, Store
@@ -64,21 +66,29 @@ NOT_DECLARED = "not declared: no Evidence Project to read"
 @dataclass
 class EvidenceProjects:
     to_read: list[StudentToRead] = field(default_factory=list)
-    gitlab: dict[str, Repository] = field(default_factory=dict)
-    not_declared: list[str] = field(default_factory=list)
+    read_for: dict[tuple[str, str], list[str]] = field(default_factory=dict)
+    gitlab: dict[tuple[str, Repository], list[str]] = field(default_factory=dict)
+    not_declared: dict[str, list[str]] = field(default_factory=dict)
 
     def add(
         self,
         student: Student,
+        competency: str,
         evidence_project: Repository | None,
         upstream: Repository | None,
     ) -> None:
         if evidence_project is None:
-            self.not_declared.append(student.github_login)
-        else:
-            self.to_read.append(
-                StudentToRead.for_student(student, evidence_project, upstream)
-            )
+            self.not_declared.setdefault(student.github_login, []).append(competency)
+            return
+        to_read = StudentToRead.for_student(student, evidence_project, upstream)
+        if to_read.key not in self.read_for:
+            self.to_read.append(to_read)
+        self.read_for.setdefault(to_read.key, []).append(competency)
+
+    def add_gitlab(
+        self, student: Student, competency: str, project: Repository
+    ) -> None:
+        self.gitlab.setdefault((student.github_login, project), []).append(competency)
 
 
 def evidence_projects(
@@ -87,15 +97,20 @@ def evidence_projects(
     found = EvidenceProjects()
     records = [None] * len(students) if store is None else store.records(students)
     for student, record in zip(students, records, strict=True):
-        declared = None if record is None else record.declaration()
         upstream = upstreams[student.group]
-        if declared is None:
-            found.add(student, student.evidence_project, upstream)
-        elif declared.host == GITLAB:
-            found.gitlab[student.github_login] = declared.repository_path
-        else:
-            found.add(student, declared.repository_path, upstream)
+        for competency in COMPETENCIES:
+            declared = None if record is None else record.declaration(competency)
+            if declared is None:
+                found.add(student, competency, student.evidence_project, upstream)
+            elif declared.host == GITLAB:
+                found.add_gitlab(student, competency, declared.repository_path)
+            else:
+                found.add(student, competency, declared.repository_path, upstream)
     return found
+
+
+def _label(student: StudentToRead) -> str:
+    return f"{student.login}, {student.evidence_project}"
 
 
 @dataclass
@@ -118,12 +133,12 @@ def read_all(
         try:
             reading = reader.read_now(s)
         except Exception as e:
-            result.failures[s.login] = f"{type(e).__name__}: {e}"
-            log(f"{s.login}: FAILED {result.failures[s.login]}")
+            result.failures[_label(s)] = f"{type(e).__name__}: {e}"
+            log(f"{_label(s)}: FAILED {result.failures[_label(s)]}")
             continue
-        result.readings[s.login] = reading
+        result.readings[_label(s)] = reading
         log(
-            f"{s.login}: {reading.branches_read} branches, "
+            f"{_label(s)}: {reading.branches_read} branches, "
             f"{reading.pull_requests_read} pull requests, "
             f"{sum(len(c.facts) for c in reading.competencies.values())} facts"
         )
@@ -139,18 +154,33 @@ def run_batch(
     result = read_all(students, reader, log)
     if result.readings:
         data.write(
-            {reading_path(login): encode(r) for login, r in result.readings.items()},
+            {reading_path(r.student): encode(r) for r in result.readings.values()},
             f"data: batch reading of {len(result.readings)} repositories",
         )
     return result
 
 
+def _for(competencies: list[str]) -> str:
+    return f"for {', '.join(competencies)}"
+
+
 def summary(result: BatchResult, found: EvidenceProjects) -> str:
     return (
         f"{len(result.readings)} repositories read, {len(result.failures)} failed"
+        + "".join(
+            f"\n  {_label(r.student)}: read {_for(found.read_for[r.student.key])}"
+            for r in result.readings.values()
+            if r.student.key in found.read_for
+        )
         + "".join(f"\n  {k}: {v}" for k, v in result.failures.items())
-        + "".join(f"\n  {k}: {not_read_on_gitlab(v)}" for k, v in found.gitlab.items())
-        + "".join(f"\n  {k}: {NOT_DECLARED}" for k in found.not_declared)
+        + "".join(
+            f"\n  {login}, {project} {_for(cs)}: {not_read_on_gitlab(project)}"
+            for (login, project), cs in found.gitlab.items()
+        )
+        + "".join(
+            f"\n  {login} {_for(cs)}: {NOT_DECLARED}"
+            for login, cs in found.not_declared.items()
+        )
     )
 
 
@@ -243,8 +273,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.out:
         result = read_all(students, reader, log)
         out = DirectoryReadings(args.out)
-        for login, reading in result.readings.items():
-            out.save(login, reading)
+        for reading in result.readings.values():
+            out.save(reading)
     else:
         assert store is not None
         result = run_batch(students, reader, store, log)

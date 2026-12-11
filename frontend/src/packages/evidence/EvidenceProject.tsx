@@ -4,7 +4,12 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { type Access, type EvidencePanel, PracticeService } from "@/client";
+import {
+  type Access,
+  type Declaration,
+  type EvidencePanel,
+  PracticeService,
+} from "@/client";
 import { Button } from "@/components/ui/button";
 import { courseQuery } from "@/course";
 import { cn } from "@/lib/utils";
@@ -54,7 +59,8 @@ type Props = {
   children?: ReactNode;
 };
 
-function useEvidenceRequests({ draft, onDraft }: Props) {
+function useEvidenceRequests({ competency, draft, onDraft }: Props) {
+  const path = { competency };
   const queryClient = useQueryClient();
   const changed = () =>
     Promise.all([
@@ -65,13 +71,15 @@ function useEvidenceRequests({ draft, onDraft }: Props) {
     mutationFn: async () =>
       (
         await PracticeService.checkProjectAccess({
+          path,
           body: { url: draft.url },
         })
       ).data,
   });
   const declare = useMutation({
     mutationFn: async () =>
-      (await PracticeService.declareEvidenceProject({ body: draft })).data,
+      (await PracticeService.declareEvidenceProject({ path, body: draft }))
+        .data,
     onSuccess: () => {
       onDraft(null);
       return changed();
@@ -79,13 +87,39 @@ function useEvidenceRequests({ draft, onDraft }: Props) {
   });
   const withdraw = useMutation({
     mutationFn: async () =>
-      (await PracticeService.withdrawEvidenceProject()).data,
+      (await PracticeService.withdrawEvidenceProject({ path })).data,
     onSuccess: changed,
   });
   return { check, declare, withdraw };
 }
 
 type Requests = ReturnType<typeof useEvidenceRequests>;
+
+function DeclaredProject({
+  competency,
+  declared,
+}: {
+  competency: string;
+  declared: Declaration;
+}) {
+  return (
+    <>
+      <p>
+        For {competency}, the Reading Day reads{" "}
+        <NewTabLink href={declared.url}>{declared.url}</NewTabLink> (declared{" "}
+        {declared.for_every_competency && "for every Competency, "}
+        {new Date(declared.declared_at).toLocaleString()}). What to read:{" "}
+        {declared.what_to_read}
+      </p>
+      {declared.for_every_competency && (
+        <p className="text-muted-foreground" data-testid="for-every-competency">
+          Declared before each Competency could have its own: declare another
+          below to change {competency} alone.
+        </p>
+      )}
+    </>
+  );
+}
 
 function Declared({
   competency,
@@ -96,7 +130,7 @@ function Declared({
 }: {
   readsNothing: boolean;
   competency: string;
-  declared: NonNullable<EvidencePanel["declaration"]>;
+  declared: Declaration;
   over: boolean;
   withdraw: Requests["withdraw"];
 }) {
@@ -106,12 +140,7 @@ function Declared({
       data-testid="declared"
       className="flex flex-col gap-2 rounded-md border p-3 text-sm"
     >
-      <p>
-        For every Competency, the Reading Day reads{" "}
-        <NewTabLink href={declared.url}>{declared.url}</NewTabLink> (declared{" "}
-        {new Date(declared.declared_at).toLocaleString()}). What to read:{" "}
-        {declared.what_to_read}
-      </p>
+      <DeclaredProject competency={competency} declared={declared} />
       <AccessView access={declared.access} />
       <div className="flex flex-wrap gap-3">
         <Button
@@ -125,21 +154,26 @@ function Declared({
         >
           Check again
         </Button>
-        <WithdrawButton
-          over={over}
-          withdraw={withdraw}
-          readsNothing={readsNothing}
-        />
+        {!declared.for_every_competency && (
+          <WithdrawButton
+            competency={competency}
+            over={over}
+            withdraw={withdraw}
+            readsNothing={readsNothing}
+          />
+        )}
       </div>
     </div>
   );
 }
 
 function WithdrawButton({
+  competency,
   over,
   withdraw,
   readsNothing,
 }: {
+  competency: string;
   over: boolean;
   withdraw: Requests["withdraw"];
   readsNothing: boolean;
@@ -152,26 +186,32 @@ function WithdrawButton({
       onClick={() => withdraw.mutate()}
     >
       {readsNothing
-        ? "Withdraw it: nothing is read until you declare another"
+        ? `Withdraw it: nothing is read for ${competency} until you declare another`
         : "Withdraw it: back to the one the roster names"}
     </Button>
   );
 }
 
-function NothingDeclared() {
+function NothingDeclared({ competency }: { competency: string }) {
   return (
     <p className="text-sm" data-testid="nothing-declared">
-      Nothing declared: nothing is read until you declare your Evidence Project
-      below.
+      Nothing declared for {competency}: nothing is read for it until you
+      declare its Evidence Project below.
     </p>
   );
 }
 
-function RosterEvidenceProject({ repository }: { repository?: string | null }) {
+function RosterEvidenceProject({
+  competency,
+  repository,
+}: {
+  competency: string;
+  repository?: string | null;
+}) {
   return (
     <p className="text-sm" data-testid="roster-evidence-project">
-      Nothing else declared: for every Competency, the Reading Day reads the
-      Evidence Project the roster names
+      Nothing else declared for {competency}: the Reading Day reads the Evidence
+      Project the roster names
       {repository && (
         <>
           , <code>{repository}</code>
@@ -260,12 +300,13 @@ function DraftFields({
 }
 
 function DraftActions({
+  competency,
   draft,
   over,
   ridesWithClose,
   declared,
   requests: { check, declare },
-}: Pick<Props, "draft" | "over" | "ridesWithClose"> & {
+}: Pick<Props, "competency" | "draft" | "over" | "ridesWithClose"> & {
   declared: boolean;
   requests: Requests;
 }) {
@@ -287,13 +328,14 @@ function DraftActions({
           onClick={() => declare.mutate()}
         >
           {declared
-            ? "Change my Evidence Project"
-            : "Declare this Evidence Project"}
+            ? `Change my Evidence Project for ${competency}`
+            : `Declare this Evidence Project for ${competency}`}
         </Button>
       )}
       {ridesWithClose && filled && (
         <span className="text-sm text-muted-foreground">
-          It is declared with your Evidence Plan when you confirm it, below.
+          It is declared for {competency} with your Evidence Plan when you
+          confirm it, below.
         </span>
       )}
     </div>
@@ -315,7 +357,9 @@ function ProjectHead({
   const readsNothing = useReadsNothing();
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-xl font-semibold">Your Evidence Project</h3>
+      <h3 className="text-xl font-semibold">
+        Your Evidence Project for {competency}
+      </h3>
       {declared ? (
         <Declared
           competency={competency}
@@ -325,9 +369,12 @@ function ProjectHead({
           readsNothing={readsNothing}
         />
       ) : readsNothing ? (
-        <NothingDeclared />
+        <NothingDeclared competency={competency} />
       ) : (
-        <RosterEvidenceProject repository={panel?.evidence_project} />
+        <RosterEvidenceProject
+          competency={competency}
+          repository={panel?.evidence_project}
+        />
       )}
     </div>
   );
@@ -364,7 +411,7 @@ export function EvidenceProject(props: Props) {
         <DraftFields draft={draft} over={over} panel={data} edit={edit} />
         <DraftActions
           {...props}
-          declared={Boolean(declared)}
+          declared={Boolean(declared && !declared.for_every_competency)}
           requests={requests}
         />
         {check.data && <AccessView access={check.data} />}
