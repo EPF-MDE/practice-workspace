@@ -167,3 +167,13 @@ describeWhereBashRunsTheStep("saying so on the pull request", () => {
     );
   });
 });
+
+describeWhereBashRunsTheStep("reading agent-review.yml's run", () => {
+  it("names the step and the job agent-review.yml has", () => {
+    expect(decide).toContain('select(.name == "review")');
+    expect(decide).toContain('select(.name == "Wait for an agent slot")');
+    expect(() =>
+      stepScript("agent-review.yml", "review", "Wait for an agent slot")
+    ).not.toThrow();
+  });
+});

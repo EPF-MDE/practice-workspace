@@ -349,3 +349,21 @@ exit 0
     expect(relaunch("pr comment")).not.toContain("gh pr edit 1");
   });
 });
+
+describe("reading what agent-review.yml writes", () => {
+  const review = readFileSync(
+    join(import.meta.dirname, "../../../.github/workflows/agent-review.yml"),
+    "utf8"
+  );
+  const find = step("Find the blocked pull requests to relaunch");
+
+  it.each([
+    "The review never started: setup failed",
+    "The review never started: no agent slot",
+    "Reviewed by the review workflow",
+    CHECK_FAILED,
+  ])("matches the words agent-review.yml writes: %s", (words) => {
+    expect(find).toContain(words);
+    expect(review).toContain(words);
+  });
+});
