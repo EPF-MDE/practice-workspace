@@ -96,8 +96,8 @@ test("the home page's Evidence panel sums the Repository reading up by point, an
 
   const summary = panel(page).getByTestId("evidence-panel-summary");
   await expect(summary).toContainText("Found on 1 of 3 points: C2.c.");
-  await expect(summary).toContainText("Received from the course on C2.b.");
-  await expect(summary).toContainText("Nothing found yet on C2.a.");
+  await expect(summary).toContainText("Received from the course on C2.a.");
+  await expect(summary).toContainText("Nothing found yet on C2.b.");
   await expect(summary).toContainText("Also found, beyond these points: C2.d.");
   await expect(panel(page).getByTestId("reading-C2.c")).toHaveCount(0);
   await expect(
