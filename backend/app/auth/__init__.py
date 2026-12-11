@@ -204,6 +204,7 @@ def current_student(request: Request) -> Student:
 
 def _sign_session_again(request: Request, student: Student) -> None:
     request.session[SESSION_ID] = student.github_id
+    request.state.login = student.github_login
 
 
 class SignInPage(BaseModel):
