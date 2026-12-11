@@ -43,8 +43,12 @@ case "$*" in
     grep -vx "$gone" "${dir}/labels" > "${dir}/labels.next" || true
     mv "${dir}/labels.next" "${dir}/labels"
     echo "remove $gone" >> "${dir}/writes" ;;
-  "issue comment 7 --body-file "*)
-    { cat "$5"; echo; echo "attached: \${@:7}"; } >> "${dir}/comments"
+  "api repos/R/git/ref/heads/agent-evidence --silent") ;;
+  *"repos/R/git/"*) echo '{"sha":"made"}' ;;
+  "api --method PUT repos/R/contents/evidence/"*)
+    echo "store screenshot" >> "${dir}/writes" ;;
+  "api --method POST repos/R/issues/7/comments -F body=@"*)
+    cat "\${6#body=@}" >> "${dir}/comments"
     echo "comment" >> "${dir}/writes" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
@@ -106,12 +110,13 @@ describeWhereBashRunsTheStep(
       expect(statuses).toEqual([0, 0, 0]);
       expect(labels).toEqual(["agent:blocked"]);
       expect(writes).toEqual([
+        "store screenshot",
         "comment",
         "add agent:blocked",
         "remove agent:in-progress",
       ]);
       expect(comments).toContain("## Standards: PASS");
-      expect(comments).toContain("after.png");
+      expect(comments).toMatch(/\/raw\/agent-evidence\/evidence\/\w+\.png/);
     });
 
     it("fails each cleanup step, red, when GitHub never comes back", () => {

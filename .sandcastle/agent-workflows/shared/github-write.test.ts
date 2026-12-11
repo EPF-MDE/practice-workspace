@@ -190,24 +190,4 @@ describe("github-write, on comments", () => {
     expect(calls[0]?.startsWith(commentOn("R", 7))).toBe(true);
     expect(body).toBe("Rebased: `main` moved.");
   });
-
-  it("keeps a comment's screenshots, retrying the upload with it", () => {
-    const { status, calls } = githubWrite(
-      [
-        "comment",
-        "7",
-        "--body-file",
-        "/tmp/verdict.md",
-        "--attach",
-        "/tmp/evidence/after.png",
-      ],
-      { fails: 1 }
-    );
-
-    expect(status).toBe(0);
-    expect(calls).toEqual([
-      "issue comment 7 --body-file /tmp/verdict.md --attach /tmp/evidence/after.png",
-      "issue comment 7 --body-file /tmp/verdict.md --attach /tmp/evidence/after.png",
-    ]);
-  });
 });

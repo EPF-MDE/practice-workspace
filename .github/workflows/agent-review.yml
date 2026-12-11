@@ -570,8 +570,9 @@ jobs:
             echo "findings for a person, resolve their threads, then add"
             echo "\`agent:accept\` to accept them."
           } >> /tmp/review-verdict.md
-          # Uploads the agent's screenshots and swaps each /tmp/evidence path
-          # in the body for its URL. nullglob: none means no --attach.
+          # Stores the agent's screenshots on the agent-evidence branch and
+          # swaps each /tmp/evidence path in the body for its URL (ADR-0020).
+          # nullglob: none means no --attach.
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
