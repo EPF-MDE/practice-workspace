@@ -1,0 +1,153 @@
+name: Agent — Relaunch The Reviews A Red Main Or The Runner Stopped
+
+# A pull request whose review the runner or a red `main` stopped is
+# `agent:blocked` like one a person has to look at. When `main` turns green,
+# this workflow puts `agent:review` back on the first kind, so the label
+# stands only on the second (#192).
+#
+# WHAT TRIGGERS IT
+#   A push to `main`, or a person, by hand:
+#     gh workflow run agent-relaunch-blocked-reviews.yml
+#   A push to `main` is what "main turned green" means here. check.yml runs
+#   on pull requests and in the merge queue, not on `main`, so no Check run
+#   on `main` says it is green; but each merge through the queue lands a
+#   commit Check passed on. A successful `merge_group` Check is not used: the
+#   queue may still drop that commit, and `main` would not have moved.
+#   A person's direct push may be red, and then a relaunched review fails
+#   again: the guards below bound that to one review per pull request.
+#
+# WHAT IT ACTS ON
+#   Each open, same-repo pull request against `main`, labelled
+#   `agent:blocked`, not in the merge queue, not conflicting (agent-rebase.yml
+#   takes those), not labelled
+#   `agent:in-progress` or `agent:review`, whose last review, read from the
+#   comments and the `agent-review` status FACTORY_PAT's own account left:
+#     - never started: its verdict says setup failed, or no agent slot came
+#       free (agent-review.yml);
+#     - or failed only on `npm run check`: its `agent-review` status on the
+#       head reads "npm run check failed after the review.", its verdict
+#       passes both axes, it left no inline finding, and it was not itself
+#       a relaunch. Whether `main` was red when it failed cannot be read
+#       from GitHub, so such a pull request gets one relaunch, on a newer
+#       `main`: if check fails again there, the failure is its own.
+#   Once per pull request per `main` SHA: a comment carrying
+#   `<!-- factory:relaunch <sha> -->` goes on before the label, and a pull
+#   request that has it for this SHA is skipped.
+#   At most RELAUNCH_LIMIT of them per push, oldest first. At most 2 agent
+#   runs talk to Claude at once (.sandcastle/agent-workflows/agent-slot/),
+#   a review takes up to 45 minutes, and the slot wait gives up after three
+#   hours, shared with the other agent workflows: a bigger wave times out
+#   waiting and comes back blocked. The rest wait for the next push.
+#
+# WHAT IT NEVER DOES
+#   Relaunch a review whose verdict requested changes or left a finding for
+#   a person, or one that broke after the agent ran for any other reason:
+#   those wait for a person. Start an agent itself: the label starts
+#   agent-review.yml, which waits for its slot.
+#
+# WHAT IT NEEDS
+#   secrets.FACTORY_PAT — Pull requests: write, to read the pull requests
+#   and comment and label them. A label it puts on starts agent-review.yml,
+#   which one the GITHUB_TOKEN puts on would not. No GITHUB_TOKEN
+#   permission: it checks nothing out.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One wave at a time, never cancelled: a run stopped between a marker and
+# its label would leave a pull request blocked until the next push.
+concurrency:
+  group: agent-relaunch-blocked-reviews
+  cancel-in-progress: false
+
+jobs:
+  relaunch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      MAIN_SHA: ${{ github.sha }}
+      RELAUNCH_LIMIT: "4"
+      PRS: /tmp/relaunch.json
+
+    steps:
+      - name: Find the blocked pull requests to relaunch
+        run: |
+          set -euo pipefail
+          me="$(gh api user --jq .login)"
+          list="$(mktemp)"
+          gh api graphql -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -f query='
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) {
+                pullRequests(states: OPEN, baseRefName: "main", first: 100,
+                             orderBy: {field: CREATED_AT, direction: ASC}) {
+                  nodes {
+                    number isCrossRepository isInMergeQueue mergeable
+                    labels(first: 50) { nodes { name } }
+                    comments(last: 50) { nodes { author { login } body createdAt } }
+                    reviews(last: 20) { nodes { author { login } createdAt comments { totalCount } } }
+                    commits(last: 1) { nodes { commit { status {
+                      context(name: "agent-review") { description } } } } }
+                  }
+                }
+              }
+            }' > "$list"
+          jq -c --arg me "$me" --arg sha "$MAIN_SHA" --argjson limit "$RELAUNCH_LIMIT" '
+            def marker: "<!-- factory:relaunch ";
+            def is_marker: .body | startswith(marker);
+            def is_verdict: .body | contains("Reviewed by the review workflow");
+            def passes($axis): .body | test("(^|\n)## \($axis): PASS[ \t\r]*(\n|$)");
+            [.data.repository.pullRequests.nodes[]
+              | select(.isCrossRepository | not)
+              | select(.isInMergeQueue | not)
+              | select(.mergeable != "CONFLICTING")
+              | [.labels.nodes[].name] as $labels
+              | select($labels | index("agent:blocked"))
+              | select($labels | any(. == "agent:in-progress" or . == "agent:review") | not)
+              | [.comments.nodes[] | select(.author.login == $me)] as $ours
+              | select($ours | any(.body | contains(marker + $sha + " -->")) | not)
+              | ($ours | map(select(is_marker or is_verdict))) as $runs
+              | ($runs | last) as $verdict
+              | select($verdict != null and ($verdict | is_verdict))
+              | ($runs | if length > 1 then .[-2] | is_marker else false end) as $relaunched
+              | (.commits.nodes[0].commit.status.context.description // "") as $status
+              | ([.reviews.nodes[] | select(.author.login == $me)
+                  | select(.createdAt >= $verdict.createdAt and .comments.totalCount > 0)]
+                  | length > 0) as $findings_left
+              | {number, why: (
+                  if $verdict.body | contains("The review never started: setup failed") then "its setup failed on the runner"
+                  elif $verdict.body | contains("The review never started: no agent slot") then "no agent slot came free"
+                  elif $status == "npm run check failed after the review."
+                    and ($verdict | passes("Standards")) and ($verdict | passes("Spec"))
+                    and ($findings_left | not) and ($relaunched | not)
+                    then "only `npm run check` failed, maybe on a red `main`"
+                  else null end)}
+              | select(.why != null)
+            ] | .[:$limit]' "$list" > "$PRS"
+          echo "To relaunch on main at $MAIN_SHA: $(jq -c 'map(.number)' "$PRS")"
+
+      - name: Relaunch each one
+        run: |
+          set -euo pipefail
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          while read -r pr <&3; do
+            number="$(jq -r .number <<< "$pr")"
+            {
+              echo "<!-- factory:relaunch $MAIN_SHA -->"
+              echo "\`main\` moved to \`${MAIN_SHA:0:7}\`, and this pull request's last review stopped before a person was needed: $(jq -r .why <<< "$pr"). Its review starts again: \`agent:review\` is back on. This happens once per \`main\` commit."
+            } > /tmp/relaunch-comment.md
+            # The marker first: at most one relaunch per commit of `main`.
+            if ! with_retries gh pr comment "$number" --body-file /tmp/relaunch-comment.md < /dev/null; then
+              echo "::warning::#$number: the comment failed, so it is not relaunched."
+              continue
+            fi
+            with_retries gh pr edit "$number" --add-label "agent:review" < /dev/null \
+              || echo "::warning::#$number: the label failed; re-add \`agent:review\` by hand."
+            echo "#$number relaunched."
+          done 3< <(jq -c '.[]' "$PRS")

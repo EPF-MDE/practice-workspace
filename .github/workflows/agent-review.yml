@@ -106,6 +106,9 @@ name: Agent — Review A Pull Request
 #   A setup step that still fails ran no agent, so the verdict says so,
 #   naming the step, read from the run's own jobs with the GITHUB_TOKEN
 #   (`actions: read`), instead of "no verdict". `agent:blocked` stays on.
+#   At attempt 1, the last step then asks agent-rerun-failed-setup.yml to
+#   re-run the run once, on a fresh runner (#192): only a new job leaves a
+#   broken runner.
 #
 # A PULL REQUEST THAT ONLY CHANGES DOCS SKIPS THE BROWSERS (#174)
 #   When every path the diff against the base touches is under `docs/`, or
@@ -139,7 +142,8 @@ name: Agent — Review A Pull Request
 #     commits, posts its verdict, inline comments and replies, lists who has
 #     write access, sets the `agent-review` status and enables auto-merge
 #     on a two-way door, so it needs Contents, Pull requests and Commit
-#     statuses: write. Auto-merge goes through it, not the GITHUB_TOKEN,
+#     statuses: write. It asks for the re-run of a failed setup, so Actions:
+#     write too. Auto-merge goes through it, not the GITHUB_TOKEN,
 #     so the merge starts the workflows that follow one (ADR-0019). Keeping
 #     it out of the agent's environment is tidiness, not a wall: the agent shares the machine with
 #     the steps that push and post. The real defence is who can reach the
@@ -736,6 +740,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
+
+      - name: Ask for a re-run of the failed setup
+        # Setup failed before the slot, so no agent ran: the run goes once
+        # more on a fresh runner (agent-rerun-failed-setup.yml, which checks
+        # all of this again once this run has completed).
+        if: failure() && steps.slot.outcome == 'skipped' && github.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          RUN_ID: ${{ github.run_id }}
+        run: gh workflow run agent-rerun-failed-setup.yml -f "run=$RUN_ID"
 
   queue-only-agent-review:
     # Answers the merge queue, nothing else: the review ran on the pull
