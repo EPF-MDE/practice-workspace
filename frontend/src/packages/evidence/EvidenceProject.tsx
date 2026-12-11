@@ -226,7 +226,7 @@ function addressPlaceholder(
   rosterProject: string | null | undefined
 ) {
   if (readsNothing) return "https://github.com/…";
-  return `https://github.com/…, or leave it empty for ${rosterProject ?? "the one the Roster names"}`;
+  return `https://github.com/…, or leave it empty for ${rosterProject ?? "the one the roster names"}`;
 }
 
 function DraftFields({
