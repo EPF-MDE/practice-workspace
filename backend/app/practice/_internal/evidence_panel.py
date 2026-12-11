@@ -34,18 +34,25 @@ router = APIRouter()
 def evidence_panel_view(
     competency: str, request: Request, student: Student = Depends(current_student)
 ) -> EvidencePanel:
-    return _read_panel(request, student, competency, refresh=False)
+    return _read_panel(
+        request, student, competency, evidence_panel.PanelReading.STORED_OR_LIVE
+    )
 
 
 @router.post("/api/competencies/{competency}/evidence-panel/refresh", tags=["practice"])
 def refresh_evidence_panel(
     competency: str, request: Request, student: Student = Depends(current_student)
 ) -> EvidencePanel:
-    return _read_panel(request, student, competency, refresh=True)
+    return _read_panel(
+        request, student, competency, evidence_panel.PanelReading.REFRESH
+    )
 
 
 def _read_panel(
-    request: Request, student: Student, competency: str, refresh: bool
+    request: Request,
+    student: Student,
+    competency: str,
+    reading: evidence_panel.PanelReading,
 ) -> EvidencePanel:
     c = _competency(request, competency, student)
     record = _store(request).record(student)
@@ -57,7 +64,7 @@ def _read_panel(
         student,
         _upstream(request, student),
         None if declared is None else _declared(declared, request, student),
-        refresh,
+        reading,
     )
 
 

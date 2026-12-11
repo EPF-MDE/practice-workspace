@@ -27,13 +27,13 @@ class RepositoryReader:
         self.now = now
 
     def read(self, student: StudentToRead) -> RepositoryReading:
-        stored = self._stored(student)
+        stored = self.stored(student)
         if stored is not None:
             return stored
         return self.read_now(student)
 
     def refresh(self, student: StudentToRead) -> RepositoryReading:
-        stored = self._stored(student)
+        stored = self.stored(student)
         if stored is None:
             return self.read_now(student)
         branches, pulls = _ref_shas(*self._github.list_refs(student))
@@ -45,7 +45,7 @@ class RepositoryReader:
             return fresh
         return self.read_now(student, previous=stored)
 
-    def _stored(self, student: StudentToRead) -> RepositoryReading | None:
+    def stored(self, student: StudentToRead) -> RepositoryReading | None:
         stored = self.readings.load(student.login)
         if stored is None or not stored.reads(student):
             return None

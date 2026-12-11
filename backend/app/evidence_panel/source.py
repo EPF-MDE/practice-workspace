@@ -5,6 +5,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from enum import Enum
 from typing import Protocol
 
 from app.repository_reading import (
@@ -17,6 +18,7 @@ from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
 from app.roster import Repository, Student
 
 from .panel import (
+    NOT_READ_YET,
     READABLE_ACCESS,
     CoursePoints,
     Declaration,
@@ -35,6 +37,14 @@ class RepositoryReadingSource(Protocol):
 
     def refresh(self, student: StudentToRead) -> RepositoryReading: ...
 
+    def stored(self, student: StudentToRead) -> RepositoryReading | None: ...
+
+
+class PanelReading(Enum):
+    STORED = "stored"
+    STORED_OR_LIVE = "stored or live"
+    REFRESH = "refresh"
+
 
 def read_panel(
     competency: str,
@@ -43,7 +53,7 @@ def read_panel(
     on_the_roster: Student,
     upstream: Repository | None,
     declaration: Declaration | None,
-    refresh: bool = False,
+    reading: PanelReading = PanelReading.STORED_OR_LIVE,
 ) -> EvidencePanel:
     evidence_project = on_the_roster.evidence_project
     if declaration is not None and not declaration.declares_roster_evidence_project:
@@ -59,11 +69,29 @@ def read_panel(
         return undeclared_panel(competency)
     student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)
     try:
-        reading = source.refresh(student) if refresh else source.read(student)
+        found = _repository_reading(source, student, reading)
     except Exception:
         logger.exception("The Evidence Project of %s could not be read", student.login)
         return unavailable_panel(competency, student.evidence_project, declaration)
-    return build_panel(competency, points, reading, declaration)
+    if found is None:
+        return unavailable_panel(
+            competency, student.evidence_project, declaration, NOT_READ_YET
+        )
+    return build_panel(competency, points, found, declaration)
+
+
+def _repository_reading(
+    source: RepositoryReadingSource,
+    student: StudentToRead,
+    reading: PanelReading,
+) -> RepositoryReading | None:
+    match reading:
+        case PanelReading.STORED:
+            return source.stored(student)
+        case PanelReading.STORED_OR_LIVE:
+            return source.read(student)
+        case PanelReading.REFRESH:
+            return source.refresh(student)
 
 
 class OfflineRepositoryReading:
@@ -87,6 +115,9 @@ class OfflineRepositoryReading:
         found = self._readings.get(student.key) or seeded or self._empty(student)
         self._readings[student.key] = found
         return found
+
+    def stored(self, student: StudentToRead) -> RepositoryReading | None:
+        return self.read(student)
 
     def refresh(self, student: StudentToRead) -> RepositoryReading:
         self.refreshes += 1
@@ -128,3 +159,6 @@ class LazyRepositoryReadingSource:
 
     def refresh(self, student: StudentToRead) -> RepositoryReading:
         return self._get().refresh(student)
+
+    def stored(self, student: StudentToRead) -> RepositoryReading | None:
+        return self._get().stored(student)
