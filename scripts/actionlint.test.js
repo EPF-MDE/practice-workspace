@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const script = join(import.meta.dirname, "actionlint.js");
+const longEnoughForAColdDownload = { timeout: 60_000 };
 
 const lintWorkflow = (runName) => {
   const file = join(mkdtempSync(join(tmpdir(), "actionlint-")), "agent.yml");
@@ -25,7 +26,7 @@ jobs:
   return spawnSync("node", [script, "-no-color", file], { encoding: "utf8" });
 };
 
-describe("actionlint", () => {
+describe("actionlint", longEnoughForAColdDownload, () => {
   it("passes a run-name whose expression is quoted", () => {
     const result = lintWorkflow(
       `"\${{ format('{0} on #{1}', github.event_name, github.event.issue.number) }}"`
