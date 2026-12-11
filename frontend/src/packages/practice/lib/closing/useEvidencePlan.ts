@@ -161,6 +161,13 @@ function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
   };
 }
 
+function changedSinceStored({ stored, own, isDraft, draftText }: Plan) {
+  return (
+    (own !== null && own !== (stored?.text ?? "")) ||
+    (isDraft && !!stored && draftText !== stored.text)
+  );
+}
+
 export function useSendPlan({
   scope,
   plan,
@@ -173,17 +180,17 @@ export function useSendPlan({
   evidence: ReturnType<typeof useEvidence>;
 }) {
   const queryClient = useQueryClient();
-  const { stored, own, isDraft, draftText } = plan;
+  const { stored, isDraft } = plan;
   const sending = useSendOnce(scope, stored);
   const confirming = !stored?.confirmed || example.trim() !== stored.example;
   const declaring =
     !stored?.confirmed &&
     evidence.url.trim() !== "" &&
     evidence.what_to_read.trim() !== "";
-  const planChanged =
-    confirming ||
-    (own !== null && own !== (stored?.text ?? "")) ||
-    (isDraft && !!stored && draftText !== stored.text);
+  const planChanged = confirming || changedSinceStored(plan);
+  const held =
+    confirming &&
+    (sending.sentBeforeReload !== null || plan.doneLeftOut.length > 0);
   const send = useMutation({
     mutationFn: () =>
       sendPlan({
@@ -207,7 +214,7 @@ export function useSendPlan({
     send,
     submit: () => sending.once(() => send.mutate()),
     confirming,
-    planChanged,
+    ready: planChanged && !held,
     sentBeforeReload: sending.sentBeforeReload,
   };
 }

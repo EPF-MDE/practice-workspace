@@ -119,7 +119,7 @@ export function PlanSendBar({
   plan: { stored, isDraft, doneLeftOut },
   example,
   over,
-  sending: { send, submit, confirming, planChanged, sentBeforeReload },
+  sending: { send, submit, confirming, ready, sentBeforeReload },
 }: {
   plan: Plan;
   example: string;
@@ -129,14 +129,7 @@ export function PlanSendBar({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
-        disabled={
-          over ||
-          send.isPending ||
-          (confirming &&
-            (sentBeforeReload !== null || doneLeftOut.length > 0)) ||
-          !planChanged ||
-          !example.trim()
-        }
+        disabled={over || send.isPending || !ready || !example.trim()}
         onClick={submit}
       >
         {sendLabel(confirming, isDraft)}
