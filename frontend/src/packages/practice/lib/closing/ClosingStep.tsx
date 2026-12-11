@@ -43,7 +43,7 @@ function useClosing({
   const example = useExample(scope, plan.stored);
   const evidence = useEvidence(scope);
   const sending = useSendPlan({
-    competency: scope.competency,
+    scope,
     plan,
     example: example.example,
     evidence,

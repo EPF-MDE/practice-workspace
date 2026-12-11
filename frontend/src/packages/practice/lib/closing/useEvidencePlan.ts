@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type CompetencyPage, PracticeService } from "@/client";
 import { evidencePanelsKey } from "@/packages/evidence/EvidencePanel";
 import {
@@ -32,8 +32,8 @@ export function usePlan(
     placeholderData: (previous) => previous,
   });
   const draftText = draft.data?.text ?? page.evidence_plan_draft;
-  const [own, setOwn] = useState<string | null>(() =>
-    closingDrafts.getPlan(scope)
+  const [own, setOwn] = useState<string | null>(
+    () => closingDrafts.getPlan(scope) || null
   );
   const stored = page.evidence_plan;
   const ownStored = stored && !stored.drafted ? stored.text : null;
@@ -41,11 +41,17 @@ export function usePlan(
     setOwn(text);
     closingDrafts.setPlan(scope, text);
   };
+  const text = own ?? ownStored ?? draftText;
+  const emptyBecauseDone =
+    text.trim() === "" &&
+    Object.values(rated).some((v) => v.level === topLevel.id);
   return {
-    text: own ?? ownStored ?? draftText,
+    text,
     isDraft: own === null && ownStored === null,
     own,
     draftText,
+    emptyBecauseDone,
+    topLevel,
     stored,
     edit,
   };
@@ -99,19 +105,68 @@ async function sendPlan({
   ).data;
 }
 
+const CONFIRMATION_MAY_RUN_MS = 3 * 60_000;
+const RECHECK_MS = 15_000;
+
+function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
+  const queryClient = useQueryClient();
+  const [since] = useState(() => closingDrafts.getConfirming(scope));
+  const [now, setNow] = useState(() => Date.now());
+  const running =
+    since !== null &&
+    now - since.at < CONFIRMATION_MAY_RUN_MS &&
+    (stored?.version ?? 0) <= since.after;
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      void queryClient.invalidateQueries({
+        queryKey: pathKey(scope.competency),
+      });
+    }, RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [running, queryClient, scope.competency]);
+  return running ? since : null;
+}
+
+function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
+  const sentBeforeReload = useConfirmingBeforeReload(scope, stored);
+  const inFlight = useRef(false);
+  return {
+    sentBeforeReload,
+    begin: (confirming: boolean) => {
+      if (confirming)
+        closingDrafts.setConfirming(scope, {
+          at: Date.now(),
+          after: stored?.version ?? 0,
+        });
+    },
+    end: () => {
+      inFlight.current = false;
+      closingDrafts.setConfirming(scope, null);
+    },
+    once: (send: () => void) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      send();
+    },
+  };
+}
+
 export function useSendPlan({
-  competency,
+  scope,
   plan,
   example,
   evidence: { evidence, draftEvidence },
 }: {
-  competency: string;
+  scope: DraftScope;
   plan: Plan;
   example: string;
   evidence: ReturnType<typeof useEvidence>;
 }) {
   const queryClient = useQueryClient();
   const { stored, own, isDraft, draftText } = plan;
+  const sending = useSendOnce(scope, stored);
   const confirming = !stored?.confirmed || example.trim() !== stored.example;
   const declaring =
     !stored?.confirmed &&
@@ -124,13 +179,15 @@ export function useSendPlan({
   const send = useMutation({
     mutationFn: () =>
       sendPlan({
-        competency,
+        competency: scope.competency,
         confirming,
         text: plan.text,
         example,
         declaration: declaring ? evidence : null,
         drafted: isDraft,
       }),
+    onMutate: () => sending.begin(confirming),
+    onSettled: sending.end,
     onSuccess: () => {
       plan.edit(null);
       if (declaring) draftEvidence(null);
@@ -138,5 +195,11 @@ export function useSendPlan({
       return queryClient.invalidateQueries({ queryKey: pathsKey });
     },
   });
-  return { send, confirming, planChanged };
+  return {
+    send,
+    submit: () => sending.once(() => send.mutate()),
+    confirming,
+    planChanged,
+    sentBeforeReload: sending.sentBeforeReload,
+  };
 }
