@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import auth, course, observability, practice
 from app.auth import FakeIdentity, GitHubIdentity, Identity
+from app.closing.confirmations import Confirmations
 from app.course import Course, load_course
 from app.evidence_panel import (
     AccessCheck,
@@ -238,6 +239,7 @@ def create_app(
         access_check if access_check is not None else default_access_check(settings)
     )
     app.state.clock = clock
+    app.state.confirmations = Confirmations()
     app.state.signals = observability.Signals()
 
     @app.middleware("http")

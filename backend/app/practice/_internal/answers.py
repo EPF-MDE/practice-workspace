@@ -16,6 +16,7 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import DrawingPayload
 
+from .closing import _confirmation
 from .events import _log_event
 from .models import (
     MAX_PNG_BYTES,
@@ -86,6 +87,7 @@ def competency_page(
             _levels_now(record, page.competency),
             _scale(request),
         ),
+        confirmation=_confirmation(request, student, page.competency),
         evidence_project=_evidence_project(record),
         tldraw_license_key=settings.tldraw_license_key,
     )

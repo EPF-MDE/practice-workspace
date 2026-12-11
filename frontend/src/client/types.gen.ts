@@ -227,6 +227,7 @@ export type CompetencyPage = {
      * Evidence Plan Draft
      */
     evidence_plan_draft: string;
+    confirmation: ConfirmationOut | null;
     /**
      * Evidence Project
      */
@@ -236,6 +237,22 @@ export type CompetencyPage = {
      */
     tldraw_license_key: string;
 };
+
+/**
+ * ConfirmationOut
+ */
+export type ConfirmationOut = {
+    state: ConfirmationState;
+    /**
+     * Message
+     */
+    message: string | null;
+};
+
+/**
+ * ConfirmationState
+ */
+export type ConfirmationState = 'running' | 'failed';
 
 /**
  * CourseOut

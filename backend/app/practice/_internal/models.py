@@ -7,6 +7,8 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, Field
 from pydantic_core import PydanticCustomError
 
+from app.closing.confirmations import ConfirmationState
+
 
 class HtmlBlock(BaseModel):
     type: Literal["markdown"] = "markdown"
@@ -155,6 +157,11 @@ class EvidencePlan(EvidencePlanVersion):
     history: list[EvidencePlanVersion]
 
 
+class ConfirmationOut(BaseModel):
+    state: ConfirmationState
+    message: str | None
+
+
 class CompetencyPage(BaseModel):
     competency: str
     title: str
@@ -167,6 +174,7 @@ class CompetencyPage(BaseModel):
     self_assessment: SelfAssessment | None
     evidence_plan: EvidencePlan | None
     evidence_plan_draft: str
+    confirmation: ConfirmationOut | None
     evidence_project: str | None
     tldraw_license_key: str
 

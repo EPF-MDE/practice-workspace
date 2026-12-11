@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { PendingConfirmation } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Plan, useExample, useSendPlan } from "./useEvidencePlan";
 
@@ -85,11 +84,11 @@ function sendLabel(confirming: boolean, isDraft: boolean) {
 
 function ConfirmingStatus({
   pending,
-  sentBeforeReload,
+  runningOnServer,
   doneLeftOut,
 }: {
   pending: boolean;
-  sentBeforeReload: PendingConfirmation | null;
+  runningOnServer: boolean;
   doneLeftOut: string[];
 }) {
   if (doneLeftOut.length > 0)
@@ -105,13 +104,30 @@ function ConfirmingStatus({
         Confirming… this can take a minute. Keep this page open.
       </output>
     );
-  if (!sentBeforeReload) return null;
+  if (!runningOnServer) return null;
   return (
     <output className="text-sm text-muted-foreground">
-      The confirmation sent at{" "}
-      {new Date(sentBeforeReload.at).toLocaleTimeString()} may still be running:
-      it can take a minute, and this page shows it once stored.
+      Your Evidence Plan is being confirmed, from another tab or from this page
+      before it reloaded: this page shows it once stored.
     </output>
+  );
+}
+
+function SendFailure({
+  send,
+  confirming,
+  onServer,
+}: Pick<ReturnType<typeof useSendPlan>, "send" | "confirming" | "onServer">) {
+  const failure = send.isError
+    ? errorMessage(send.error)
+    : confirming && !send.isPending
+      ? onServer.failure
+      : null;
+  if (!failure) return null;
+  return (
+    <span role="alert" className="text-sm text-destructive">
+      {failure}
+    </span>
   );
 }
 
@@ -119,7 +135,7 @@ export function PlanSendBar({
   plan: { stored, isDraft, doneLeftOut },
   example,
   over,
-  sending: { send, submit, confirming, ready, sentBeforeReload },
+  sending: { send, submit, confirming, ready, onServer },
 }: {
   plan: Plan;
   example: string;
@@ -137,7 +153,7 @@ export function PlanSendBar({
       {confirming && (
         <ConfirmingStatus
           pending={send.isPending}
-          sentBeforeReload={sentBeforeReload}
+          runningOnServer={onServer.running}
           doneLeftOut={doneLeftOut}
         />
       )}
@@ -147,11 +163,7 @@ export function PlanSendBar({
           {new Date(stored.sent_at).toLocaleString()}.
         </span>
       )}
-      {send.isError && (
-        <span role="alert" className="text-sm text-destructive">
-          {errorMessage(send.error)}
-        </span>
-      )}
+      <SendFailure send={send} confirming={confirming} onServer={onServer} />
     </div>
   );
 }

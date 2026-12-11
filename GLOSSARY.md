@@ -78,6 +78,8 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Evidence Plan**: For one Student and each Competency, for each point of their Self-assessment not yet done, the evidence they will put in their Evidence Project before the Reading Day, and what to do to get there. The Practice workspace drafts it from their Self-assessment and the Student amends it until the Reading Day. _Avoid_: Practice Plan, roadmap
 
+**Confirmation**: A Student confirming their Evidence Plan at the closing step, which stores it with what the Evidence panel shows. It takes a while: until it ends, the server knows it runs, the closing step says so, even after a reload or in another tab, and a second one is refused; if it fails, the closing step gives its message until the Student confirms again. Once stored, the confirmed Evidence Plan is all that remains of it.
+
 **Evidence Project**: The one repository a Student puts their evidence in, for every Competency: the one the Roster names for them, which they may change for another until the Reading Day; in a Course whose settings read nothing when a Student declares none, only the one they declare. _Avoid_: default repository, fork, portfolio, project
 
 **Repository reading**: What the Practice workspace reads of a Student's Evidence Project, to show the Student and the Instructor where it stands for each Competency. It never changes what a Path shows. _Avoid_: fork reading, scan

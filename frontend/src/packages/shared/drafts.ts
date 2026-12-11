@@ -45,8 +45,6 @@ export const drafts = {
 
 export type LevelDraft = { level: string; link: string };
 
-export type PendingConfirmation = { at: number; after: number };
-
 export const closingDrafts = {
   getTicks: (scope: DraftScope, step: string) =>
     read<string[] | null>(key(scope, "ticks", step), null),
@@ -63,15 +61,6 @@ export const closingDrafts = {
     text === null
       ? localStorage.removeItem(key(scope, "plan"))
       : write(key(scope, "plan"), text),
-  getPendingConfirmation: (scope: DraftScope) =>
-    read<PendingConfirmation | null>(key(scope, "confirming"), null),
-  setPendingConfirmation: (
-    scope: DraftScope,
-    confirming: PendingConfirmation | null
-  ) =>
-    confirming === null
-      ? localStorage.removeItem(key(scope, "confirming"))
-      : write(key(scope, "confirming"), confirming),
   getExample: (scope: DraftScope) =>
     read<string | null>(key(scope, "example"), null),
   setExample: (scope: DraftScope, text: string) =>
