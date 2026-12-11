@@ -112,10 +112,11 @@ name: Agent — Review A Pull Request
 #   is a Markdown file at the root other than the factory's own
 #   (CODING_STANDARDS.md, GLOSSARY.md, CLAUDE.md, AGENTS.md, which the
 #   review reads as its rules), nothing the browser tests run changed. So
-#   the run skips Playwright's Chromium, agent-browser and `Run check`, and
-#   tells the agent not to run `npm run check`. `agent-review` counts the
-#   skipped check as passed; `check` still runs on the pull request and in
-#   the merge queue, and stays required on its own. Markdown anywhere else
+#   the run skips Playwright's Chromium and agent-browser, `Run check`
+#   passes without running `npm run check`, and the agent is told not to
+#   run it. So `agent-review` counts the skipped check as passed, as long
+#   as every step before it passed; `check` still runs on the pull request
+#   and in the merge queue, and stays required on its own. Markdown anywhere else
 #   is not docs: the Demo course, the test fixtures and the agents' prompts
 #   are Markdown that code reads. uv and the back end stay installed: the
 #   pre-commit hook runs the back end's types and boundaries through uv on
@@ -582,10 +583,18 @@ jobs:
         # same-repo PRs only, and a label only a collaborator can apply.
         # If it fails, the next step is skipped, the PR stays a draft, and
         # the failure path below adds `agent:blocked` and says how to retry.
-        # Skipped on a docs-only diff: see the header.
+        # Passes without running on a docs-only diff: see the header. It
+        # still runs only when every step before it passed, so its outcome
+        # says the same thing on both paths.
         id: check
-        if: steps.scope.outputs.docs_only != 'true'
-        run: npm run check
+        env:
+          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
+        run: |
+          if [ "$DOCS_ONLY" = true ]; then
+            echo "Docs only: the check workflow runs npm run check."
+          else
+            npm run check
+          fi
 
       - name: Find whether the pull request is still open
         # A person may have merged or closed it during the run. Then it is
@@ -655,15 +664,9 @@ jobs:
           FALLBACK: ${{ steps.push.outputs.fallback }}
           CHECK: ${{ steps.check.outcome }}
           DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
-          JOB: ${{ job.status }}
           CLOSED: ${{ steps.open.outputs.closed }}
         run: |
           set -euo pipefail
-          # On a docs-only diff check was skipped, not failed: it passes
-          # unless a step before it failed.
-          if [ "$DOCS_ONLY" = true ] && [ "$CHECK" = skipped ] && [ "$JOB" = success ]; then
-            CHECK=success
-          fi
           sha="$HEAD_SHA"
           if [ "$PUSH" = "success" ] && [ "$FALLBACK" != "true" ]; then
             sha="$(git rev-parse HEAD)"

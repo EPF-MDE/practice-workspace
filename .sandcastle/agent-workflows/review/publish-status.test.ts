@@ -26,7 +26,6 @@ type Run = {
   status?: { state: string; description: string };
   doorAnswers?: DoorAnswers;
   docsOnly?: string;
-  job?: string;
   closed?: string;
 };
 
@@ -82,7 +81,6 @@ const publish = ({
   status,
   doorAnswers = twoWay,
   docsOnly = "false",
-  job = "success",
   closed = "false",
 }: Run) => {
   const { dir, reviewHead } = aCheckoutWithTheReviewsCommit();
@@ -107,7 +105,6 @@ const publish = ({
       FALLBACK: fallback,
       CHECK: check,
       DOCS_ONLY: docsOnly,
-      JOB: job,
       CLOSED: closed,
     },
   });
@@ -185,21 +182,20 @@ describe("the agent-review status", () => {
 describe("the agent-review status on a docs-only diff", () => {
   const docsOnly = {
     push: "success",
-    check: "skipped",
+    check: "success",
     status: passing,
     docsOnly: "true",
   };
 
-  it("passes with check skipped", () => {
+  it("passes when Run check passed without running npm run check", () => {
     expect(publish(docsOnly).state).toBe("success");
   });
 
-  it("fails when a step after the review failed", () => {
-    expect(publish({ ...docsOnly, job: "failure" }).state).toBe("failure");
-  });
-
-  it("fails on a diff that touches code when check was skipped", () => {
-    expect(publish({ ...docsOnly, docsOnly: "false" }).state).toBe("failure");
+  it("fails when a step before Run check failed", () => {
+    expect(publish({ ...docsOnly, check: "skipped" })).toMatchObject({
+      state: "failure",
+      description: "A step after the review failed.",
+    });
   });
 });
 
