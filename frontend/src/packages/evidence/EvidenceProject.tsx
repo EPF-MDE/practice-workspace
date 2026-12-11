@@ -33,15 +33,16 @@ function AccessView({ access }: { access: Access }) {
   );
 }
 
-export function declarable(draft: EvidenceDraft, readsNothing: boolean) {
-  const address = draft.url.trim() !== "" || !readsNothing;
-  return address && draft.what_to_read.trim() !== "";
-}
-
-export function useReadsNothing() {
+function useReadsNothing() {
   return (
     useSuspenseQuery(courseQuery).data.read_when_none_declared === "nothing"
   );
+}
+
+export function useDeclarable(draft: EvidenceDraft) {
+  const readsNothing = useReadsNothing();
+  const address = draft.url.trim() !== "" || !readsNothing;
+  return address && draft.what_to_read.trim() !== "";
 }
 
 type Props = {
@@ -225,7 +226,7 @@ function addressPlaceholder(
   rosterProject: string | null | undefined
 ) {
   if (readsNothing) return "https://github.com/…";
-  return `https://github.com/…, or leave it empty for ${rosterProject ?? "the one the roster names"}`;
+  return `https://github.com/…, or leave it empty for ${rosterProject ?? "the one the Roster names"}`;
 }
 
 function DraftFields({
@@ -268,7 +269,7 @@ function DraftActions({
   declared: boolean;
   requests: Requests;
 }) {
-  const filled = declarable(draft, useReadsNothing());
+  const filled = useDeclarable(draft);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
