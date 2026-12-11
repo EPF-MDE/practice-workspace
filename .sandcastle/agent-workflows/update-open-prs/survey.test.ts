@@ -19,7 +19,7 @@ type PullRequest = {
   queued?: boolean;
   labels?: string[];
   review?: "SUCCESS" | "FAILURE" | "PENDING";
-  reviewedCommit?: string;
+  lastCommit?: string;
 };
 
 const node = ({
@@ -30,7 +30,7 @@ const node = ({
   queued = false,
   labels = [],
   review,
-  reviewedCommit = `sha-${number}`,
+  lastCommit = `sha-${number}`,
 }: PullRequest) => ({
   number,
   headRefName: branch,
@@ -43,7 +43,7 @@ const node = ({
     nodes: [
       {
         commit: {
-          oid: reviewedCommit,
+          oid: lastCommit,
           status: review ? { context: { state: review } } : null,
         },
       },
@@ -171,7 +171,7 @@ describe("finding the factory's pull requests whose review passed", () => {
 
   it("does not mark one whose review passed on another commit", () => {
     expect(
-      survey([[{ number: 1, review: "SUCCESS", reviewedCommit: "older" }]])
+      survey([[{ number: 1, review: "SUCCESS", lastCommit: "older" }]])
     ).toMatchObject([{ number: 1, reviewed: false }]);
   });
 });
