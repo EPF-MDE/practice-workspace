@@ -250,7 +250,7 @@ jobs:
         run: |
           set -uo pipefail
           answered_by() {
-            local head requested status url run at
+            local head requested status url run run_status at
             head="$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)" || return 1
             requested="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .created_at)" || return 1
             status="$(gh api "repos/$GH_REPO/commits/$head/status" \
@@ -262,8 +262,8 @@ jobs:
                 run="${url##*/runs/}"
                 run="${run%%[!0-9]*}"
                 if [ -n "$run" ] && [ "$run" != "$RUN_ID" ]; then
-                  run="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" || return 1
-                  [ "$run" = completed ] || echo "review run $url, still in progress on ${head:0:7}"
+                  run_status="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" || return 1
+                  [ "$run_status" = completed ] || echo "review run $url, still in progress on ${head:0:7}"
                 fi
                 ;;
               *)
