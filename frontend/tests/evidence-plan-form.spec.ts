@@ -92,7 +92,7 @@ test("an empty plan, every rated point at the top level, asks where each shows a
   await expect(close.confirm).toBeEnabled();
 });
 
-test("an emptied plan kept in the browser does not hide the draft after a reload", async ({
+test("a blank plan kept in the browser does not hide the draft after a reload", async ({
   page,
 }) => {
   await signIn(page, 1032);
@@ -101,7 +101,10 @@ test("an emptied plan kept in the browser does not hide the draft after a reload
       "practice-workspace:1032:C1:levels",
       JSON.stringify({ "C1.a": { level: "understand", link: "" } })
     );
-    localStorage.setItem("practice-workspace:1032:C1:plan", JSON.stringify(""));
+    localStorage.setItem(
+      "practice-workspace:1032:C1:plan",
+      JSON.stringify(" \n")
+    );
   });
   await page.goto("/competencies/C1");
   const close = closing(page);

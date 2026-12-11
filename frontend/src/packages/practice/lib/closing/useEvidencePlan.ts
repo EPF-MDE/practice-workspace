@@ -11,6 +11,11 @@ import {
 import type { Levels } from "./useSelfAssessment";
 import { pathKey, pathsKey } from "@/packages/shared/pathKeys";
 
+function keptPlan(scope: DraftScope) {
+  const kept = closingDrafts.getPlan(scope);
+  return kept?.trim() ? kept : null;
+}
+
 export function usePlan(
   scope: DraftScope,
   page: CompetencyPage,
@@ -32,9 +37,7 @@ export function usePlan(
     placeholderData: (previous) => previous,
   });
   const draftText = draft.data?.text ?? page.evidence_plan_draft;
-  const [own, setOwn] = useState<string | null>(
-    () => closingDrafts.getPlan(scope) || null
-  );
+  const [own, setOwn] = useState<string | null>(() => keptPlan(scope));
   const stored = page.evidence_plan;
   const ownStored = stored && !stored.drafted ? stored.text : null;
   const edit = (text: string | null) => {
