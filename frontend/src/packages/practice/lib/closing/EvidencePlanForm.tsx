@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { Confirming } from "@/packages/shared/drafts";
+import type { PendingConfirmation } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Plan, useExample, useSendPlan } from "./useEvidencePlan";
 
@@ -89,7 +89,7 @@ function ConfirmingStatus({
   doneLeftOut,
 }: {
   pending: boolean;
-  sentBeforeReload: Confirming | null;
+  sentBeforeReload: PendingConfirmation | null;
   doneLeftOut: string[];
 }) {
   if (doneLeftOut.length > 0)

@@ -116,7 +116,7 @@ const CONFIRMATION_MAY_RUN_MS = 3 * 60_000;
 
 function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
   const queryClient = useQueryClient();
-  const [since] = useState(() => closingDrafts.getConfirming(scope));
+  const [since] = useState(() => closingDrafts.getPendingConfirmation(scope));
   const [now, setNow] = useState(() => Date.now());
   const running =
     since !== null &&
@@ -142,14 +142,14 @@ function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
     sentBeforeReload,
     begin: (confirming: boolean) => {
       if (confirming)
-        closingDrafts.setConfirming(scope, {
+        closingDrafts.setPendingConfirmation(scope, {
           at: Date.now(),
           after: stored?.version ?? 0,
         });
     },
     end: () => {
       inFlight.current = false;
-      closingDrafts.setConfirming(scope, null);
+      closingDrafts.setPendingConfirmation(scope, null);
     },
     once: (send: () => void) => {
       if (inFlight.current) return;
