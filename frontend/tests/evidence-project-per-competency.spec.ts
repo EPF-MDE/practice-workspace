@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const LISE = 1071;
 const A = "https://github.com/lise/orders";
@@ -51,8 +52,8 @@ async function expectDeclared(
 
 test("each Competency keeps the Evidence Project declared for it, and changing one leaves the others as they were", async ({
   page,
-}) => {
-  await signIn(page, LISE);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(LISE, testInfo));
   const c1Orders = { competency: "C1", address: A, note: ORDERS };
   const c2Pipeline = { competency: "C2", address: B, note: PIPELINE };
   const c2Orders = { competency: "C2", address: A, note: ORDERS_FOR_C2 };
