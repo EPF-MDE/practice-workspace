@@ -7,7 +7,7 @@ type Step = {
   run?: string;
   env?: Record<string, unknown>;
 };
-type Workflow = { jobs: Record<string, { steps?: Step[] }> };
+type Workflow = { name: string; jobs: Record<string, { steps?: Step[] }> };
 
 const WORKFLOWS = join(import.meta.dirname, "../../../.github/workflows");
 
@@ -23,6 +23,8 @@ export const stepScript = (file: string, job: string, step: string): string => {
   }
   return run;
 };
+
+export const workflowName = (file: string): string => workflow(file).name;
 
 export const everyJob = (): { where: string; steps: Step[] }[] =>
   readdirSync(WORKFLOWS)

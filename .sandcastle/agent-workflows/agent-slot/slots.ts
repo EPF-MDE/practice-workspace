@@ -3,6 +3,11 @@ import { z } from "zod";
 export const AGENT_SLOTS = 2;
 export const SLOT_STEP = "Wait for an agent slot";
 
+export const FIRST_IN_LINE = [
+  "Agent — Review A Pull Request",
+  "Agent — Rebase The Pull Requests That Conflict",
+];
+
 const Step = z.object({
   name: z.string(),
   status: z.string(),
@@ -17,6 +22,7 @@ export const JobsPage = z.object({
       run_id: z.number(),
       status: z.string(),
       runner_name: z.string().nullable().optional(),
+      workflow_name: z.string().nullable().optional(),
       steps: z.array(Step).optional(),
     })
   ),
@@ -26,6 +32,7 @@ export type Waiting = {
   job: number;
   run: number;
   runner: string | null;
+  first: boolean;
   since: string;
 };
 
@@ -45,6 +52,7 @@ export const slotsOf = (pages: z.infer<typeof JobsPage>[]): Slots => {
         job: job.id,
         run: job.run_id,
         runner: job.runner_name ?? null,
+        first: FIRST_IN_LINE.includes(job.workflow_name ?? ""),
         since: step.started_at,
       });
     }
@@ -54,6 +62,9 @@ export const slotsOf = (pages: z.infer<typeof JobsPage>[]): Slots => {
 
 const waitedLonger = (a: Waiting, b: Waiting): boolean =>
   a.since < b.since || (a.since === b.since && a.job < b.job);
+
+const goesBefore = (a: Waiting, b: Waiting): boolean =>
+  a.first === b.first ? waitedLonger(a, b) : a.first;
 
 export type ThisJob = { run: number; runner: string };
 
@@ -68,7 +79,7 @@ export const turnOf = (slots: Slots, me: ThisJob): Turn => {
   );
   if (mine === undefined) return { kind: "unseen" };
   const before = slots.waiting.filter((other) =>
-    waitedLonger(other, mine)
+    goesBefore(other, mine)
   ).length;
   return slots.taken + before < AGENT_SLOTS
     ? { kind: "start" }
