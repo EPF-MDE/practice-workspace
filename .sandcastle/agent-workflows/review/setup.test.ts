@@ -15,7 +15,7 @@ import {
   commentOn,
   putGithubWriteOnPath,
 } from "../shared/fake-github-write";
-import { stepScript } from "../shared/step-script";
+import { jobSteps, stepScript } from "../shared/step-script";
 
 const step = (name: string) => stepScript("agent-review.yml", "review", name);
 
@@ -157,9 +157,6 @@ const postTheVerdict = (env: Record<string, string>) => {
     join(dir, "gh"),
     `#!/bin/bash
 case "$*" in
-  "api --paginate repos/R/actions/runs/9/attempts/1/jobs "*)
-    echo '{"jobs":[{"name":"review","steps":[{"name":"Install dependencies","conclusion":"success"},{"name":"Install Playwright\\u0027s Chromium","conclusion":"failure"}]}]}' \\
-      | jq -r "\${@: -1}" ;;
   "${commentOn("R", 7)}"*) cp ${BODY_FILE} "${dir}/posted" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
@@ -177,12 +174,12 @@ esac
       PATH: `${dir}:${process.env.PATH}`,
       GH_REPO: "R",
       PR_NUMBER: "7",
-      RUN_ID: "9",
-      RUN_ATTEMPT: "1",
-      ACTIONS_TOKEN: "the-github-token",
       RUN_URL: "https://run",
       FALLBACK: "",
       FALLBACK_URL: "",
+      ImageOS: "ubuntu26",
+      ImageVersion: "20261207.648",
+      SETUP: "",
       ...env,
     },
   });
@@ -190,16 +187,68 @@ esac
   return readFileSync(join(dir, "posted"), "utf8").split("\n")[0];
 };
 
+const stepOutcomes = (steps: [string, string][]) =>
+  steps.map(([outcome, name]) => `${outcome} ${name}\n`).join("");
+
 describeWhereBashRunsTheStep("the verdict when no agent ran", () => {
-  it("names the setup step that failed", () => {
-    expect(postTheVerdict({ SLOT: "skipped", JOB: "failure" })).toContain(
-      "**Install Playwright's Chromium**"
+  it("names the first setup step that failed, and the runner image", () => {
+    const verdict = postTheVerdict({
+      SLOT: "skipped",
+      JOB: "failure",
+      SETUP: stepOutcomes([
+        ["success", "Install dependencies"],
+        ["skipped", "Cache Playwright's Chromium"],
+        ["failure", "Install Playwright's Chromium"],
+        ["failure", "Install the back end"],
+        ["skipped", "Open the branch"],
+      ]),
+    });
+
+    expect(verdict).toContain(
+      "setup failed at step **Install Playwright's Chromium** on runner image ubuntu26 20261207.648 (infra)"
     );
   });
 
+  it("says to see the logs when no setup step failed", () => {
+    const verdict = postTheVerdict({
+      SLOT: "skipped",
+      JOB: "failure",
+      SETUP: stepOutcomes([
+        ["success", "Install dependencies"],
+        ["skipped", "Cache Playwright's Chromium"],
+        ["success", "Open the branch"],
+      ]),
+    });
+
+    expect(verdict).toContain("**unknown, see the logs**");
+  });
+
   it("names no setup step when the agent ran and wrote no verdict", () => {
-    expect(postTheVerdict({ SLOT: "success", JOB: "failure" })).not.toContain(
-      "Install Playwright's Chromium"
+    const verdict = postTheVerdict({
+      SLOT: "success",
+      JOB: "failure",
+      SETUP: stepOutcomes([["failure", "Install Playwright's Chromium"]]),
+    });
+
+    expect(verdict).not.toContain("Install Playwright's Chromium");
+  });
+});
+
+describe("the setup steps the verdict reads", () => {
+  it("are every step before the agent slot, in order, each by its own id", () => {
+    const steps = jobSteps("agent-review.yml", "review");
+    const verdict = steps.find(
+      ({ name }) => name === "Post the verdict on the pull request"
+    );
+    const beforeTheSlot = steps.slice(
+      0,
+      steps.findIndex(({ name }) => name === "Wait for an agent slot")
+    );
+
+    expect(String(verdict?.env?.SETUP)).toBe(
+      beforeTheSlot
+        .map(({ id, name }) => `\${{ steps.${id}.outcome }} ${name}\n`)
+        .join("")
     );
   });
 });

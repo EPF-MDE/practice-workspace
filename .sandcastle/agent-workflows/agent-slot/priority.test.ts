@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { workflowName } from "../shared/step-script";
-import { SLOT_STEP, slotsOf, turnOf } from "./slots";
+import { DEFAULT_AGENT_SLOTS, SLOT_STEP, slotsOf, turnOf } from "./slots";
 
 type Workflow =
   | "agent-review.yml"
@@ -43,7 +43,8 @@ const turnsOf = (jobs: Job[]) => {
       .filter(({ gate }) => gate === "waiting")
       .map(({ run }) => [
         run,
-        turnOf(slots, { run, runner: `runner-${run}` }).kind,
+        turnOf(slots, { run, runner: `runner-${run}` }, DEFAULT_AGENT_SLOTS)
+          .kind,
       ])
   );
 };

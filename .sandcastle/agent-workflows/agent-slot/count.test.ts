@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countSlots, type Get } from "./count";
-import { SLOT_STEP, turnOf } from "./slots";
+import { DEFAULT_AGENT_SLOTS, SLOT_STEP, turnOf } from "./slots";
 
 const job = (run: number, runner: string, slot: "waiting" | "passed") => ({
   id: run * 10,
@@ -42,7 +42,9 @@ describe("counting the agent slots", () => {
 
     const slots = await countSlots(get, 1);
 
-    expect(turnOf(slots, { run: 1, runner: "runner-1" })).toEqual({
+    expect(
+      turnOf(slots, { run: 1, runner: "runner-1" }, DEFAULT_AGENT_SLOTS)
+    ).toEqual({
       kind: "start",
     });
   });

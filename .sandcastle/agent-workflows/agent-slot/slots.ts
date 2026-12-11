@@ -1,12 +1,27 @@
 import { z } from "zod";
 
-export const AGENT_SLOTS = 2;
+export const DEFAULT_AGENT_SLOTS = 2;
 export const SLOT_STEP = "Wait for an agent slot";
 
 export const FIRST_IN_LINE = [
   "Agent — Review A Pull Request",
   "Agent — Rebase The Pull Requests That Conflict",
 ];
+
+export type Cap = { slots: number; warning: string | null };
+
+export const capOf = (variable: string | undefined): Cap => {
+  if (variable === undefined || variable.trim() === "") {
+    return { slots: DEFAULT_AGENT_SLOTS, warning: null };
+  }
+  const slots = /^\d+$/.test(variable.trim()) ? Number(variable) : NaN;
+  return Number.isSafeInteger(slots) && slots > 0
+    ? { slots, warning: null }
+    : {
+        slots: DEFAULT_AGENT_SLOTS,
+        warning: `::warning::The repository variable AGENT_SLOTS is ${JSON.stringify(variable)}, not a positive whole number: this job counts ${DEFAULT_AGENT_SLOTS} agent slots instead.`,
+      };
+};
 
 const Step = z.object({
   name: z.string(),
@@ -73,7 +88,7 @@ export type Turn =
   | { kind: "wait"; taken: number; ahead: number }
   | { kind: "unseen" };
 
-export const turnOf = (slots: Slots, me: ThisJob): Turn => {
+export const turnOf = (slots: Slots, me: ThisJob, cap: number): Turn => {
   const mine = slots.waiting.find(
     ({ run, runner }) => run === me.run && runner === me.runner
   );
@@ -81,7 +96,7 @@ export const turnOf = (slots: Slots, me: ThisJob): Turn => {
   const before = slots.waiting.filter((other) =>
     goesBefore(other, mine)
   ).length;
-  return slots.taken + before < AGENT_SLOTS
+  return slots.taken + before < cap
     ? { kind: "start" }
     : { kind: "wait", taken: slots.taken, ahead: before };
 };

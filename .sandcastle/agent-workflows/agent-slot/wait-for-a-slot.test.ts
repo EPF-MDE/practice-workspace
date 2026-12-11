@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_SLOTS, slotsOf, SLOT_STEP } from "./slots";
+import { DEFAULT_AGENT_SLOTS, slotsOf, SLOT_STEP } from "./slots";
 import {
   type Clock,
   UNSEEN_AT_MOST_MINUTES,
@@ -58,7 +58,8 @@ const fakeClock = (): Clock & { slept: number[] } => {
 
 const waits = (
   answers: ReturnType<typeof page>[][],
-  me = { run: 1, runner: "runner-1" }
+  me = { run: 1, runner: "runner-1" },
+  cap = DEFAULT_AGENT_SLOTS
 ) => {
   const clock = fakeClock();
   const lines: string[] = [];
@@ -67,6 +68,7 @@ const waits = (
     read: async () =>
       slotsOf(answers[Math.min(asked++, answers.length - 1)] ?? []),
     me,
+    cap,
     clock,
     log: (line) => lines.push(line),
   });
@@ -118,26 +120,28 @@ describe("waiting for an agent slot: taking one", () => {
   });
 });
 
-describe("waiting for an agent slot: counting them", () => {
-  it(`does not let five runs waiting at once start more than ${AGENT_SLOTS}`, async () => {
-    const runners = [1, 2, 3, 4, 5];
-    const all = runners.map((n) =>
-      page(n, [
-        {
-          id: n,
-          runner: `runner-${n}`,
-          gate: "waiting",
-          since: "2026-11-26T17:09:00Z",
-        },
-      ])
-    );
-    const started = await Promise.all(
-      runners.map(
-        (n) => waits([all], { run: n, runner: `runner-${n}` }).outcome
-      )
-    );
+const fiveAtOnce = (cap: number) => {
+  const runners = [1, 2, 3, 4, 5];
+  const all = runners.map((n) =>
+    page(n, [
+      {
+        id: n,
+        runner: `runner-${n}`,
+        gate: "waiting",
+        since: "2026-11-26T17:09:00Z",
+      },
+    ])
+  );
+  return Promise.all(
+    runners.map(
+      (n) => waits([all], { run: n, runner: `runner-${n}` }, cap).outcome
+    )
+  );
+};
 
-    expect(started).toEqual([
+describe("waiting for an agent slot: counting them", () => {
+  it(`does not let five runs waiting at once start more than ${DEFAULT_AGENT_SLOTS}`, async () => {
+    expect(await fiveAtOnce(DEFAULT_AGENT_SLOTS)).toEqual([
       "start",
       "start",
       "timed-out",
@@ -164,6 +168,33 @@ describe("waiting for an agent slot: counting them", () => {
 
     expect(await outcome).toBe("start");
     expect(asked()).toBe(4);
+  });
+});
+
+describe("waiting for an agent slot: under the cap the repository sets", () => {
+  it("lets a third run start while two hold slots when the cap is 3", async () => {
+    expect(await fiveAtOnce(3)).toEqual([
+      "start",
+      "start",
+      "start",
+      "timed-out",
+      "timed-out",
+    ]);
+  });
+
+  it("names the cap it uses in its log lines", async () => {
+    const full = [
+      page(2, [
+        { id: 20, runner: "a", gate: "passed" },
+        { id: 21, runner: "b", gate: "passed" },
+        { id: 22, runner: "c", gate: "passed" },
+      ]),
+      me(),
+    ];
+    const { outcome, lines } = waits([full], undefined, 3);
+    await outcome;
+
+    expect(lines[0]).toMatch(/\b3 of 3 agent slots taken/);
   });
 });
 
@@ -200,6 +231,7 @@ describe("waiting for an agent slot: when GitHub is slow", () => {
       read: async () =>
         asked++ === 0 ? { failed: "GET answered 502" } : slotsOf([me()]),
       me: { run: 1, runner: "runner-1" },
+      cap: DEFAULT_AGENT_SLOTS,
       clock,
       log: (line) => lines.push(line),
     });
