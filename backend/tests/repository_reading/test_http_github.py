@@ -116,7 +116,7 @@ def test_a_refused_access_is_logged_and_returned_without_waiting(
         httpx.Response(
             403,
             json={"message": "Resource not accessible by integration"},
-            headers={"x-ratelimit-remaining": "4999"},
+            headers={"x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1700"},
         ),
     )
 
@@ -124,7 +124,9 @@ def test_a_refused_access_is_logged_and_returned_without_waiting(
         assert github.get("repos/ada/bakery/branches").status == 403
 
     assert waits.seconds == []
+    assert "with 403" in caplog.text
     assert "x-ratelimit-remaining=4999" in caplog.text
+    assert "x-ratelimit-reset=1700" in caplog.text
     assert "Resource not accessible by integration" in caplog.text
 
 
