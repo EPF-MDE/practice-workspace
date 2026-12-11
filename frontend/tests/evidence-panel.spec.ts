@@ -125,9 +125,9 @@ test("at the closing step, each point's Self-assessment faces its Repository rea
   await expect(twoFacts).toHaveCount(1);
   await expect(twoFacts.getByText("Found:")).toHaveCount(2);
 
-  const notFound = section.getByTestId("reading-C2.a");
+  const notFound = section.getByTestId("reading-C2.b");
   await expect(notFound).toHaveAttribute("data-status", "nothing_found");
-  await expect(notFound.getByTestId("nothing-found-C2.a")).toContainText(
+  await expect(notFound.getByTestId("nothing-found-C2.b")).toContainText(
     "Nothing found yet."
   );
 
@@ -463,15 +463,15 @@ test("a point the Student only received from a Fallback Branch shows as received
   await page.goto("/competencies/C2");
   const panel = closing(page).section;
 
-  await expect(panel.getByTestId("received-C2.b")).toContainText(
+  await expect(panel.getByTestId("received-C2.a")).toContainText(
     "received from the course"
   );
-  await expect(panel.getByTestId("received-C2.b")).toContainText(
+  await expect(panel.getByTestId("received-C2.a")).toContainText(
     "Clean Bench Fallback Branch"
   );
   await expect(panel.getByTestId("received-C2.c")).toHaveCount(0);
   await expect(
-    panel.getByTestId("received-C2.b").getByTestId("fact-C2.b")
+    panel.getByTestId("received-C2.a").getByTestId("fact-C2.a")
   ).toBeVisible();
-  await expect(panel.getByTestId("found-C2.b")).toHaveCount(0);
+  await expect(panel.getByTestId("found-C2.a")).toHaveCount(0);
 });
