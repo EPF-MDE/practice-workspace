@@ -8,9 +8,10 @@ name: Agent — Clear Labels On A Closed Pull Request
 # label from a pull request once it is closed, merged or not.
 #
 # WHAT IT NEEDS
-#   GITHUB_TOKEN with Pull requests and Issues: write, to remove labels. No
-#   secret, no checkout, nothing of the pull request's code: it runs `gh`
-#   only, on the pull request's number.
+#   GITHUB_TOKEN with Pull requests and Issues: write, to remove labels, and
+#   Contents: read, to fetch github-write (ADR-0020). No secret, no
+#   checkout, nothing of the pull request's code: it runs `gh` and
+#   github-write only, on the pull request's number.
 
 on:
   pull_request:
@@ -22,7 +23,9 @@ jobs:
   clear:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # github-write may try a write for 11 minutes
     permissions:
+      contents: read
       pull-requests: write
       issues: write
     env:
@@ -30,10 +33,25 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Remove the agent labels
         run: |
           gh pr view "$PR_NUMBER" --json labels --jq '.labels[].name | select(startswith("agent:"))' |
             while read -r label; do
-              gh pr edit "$PR_NUMBER" --remove-label "$label"
+              github-write label "$PR_NUMBER" --remove "$label"
               echo "Removed $label"
             done

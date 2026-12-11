@@ -72,13 +72,14 @@ describe("door, on the paths the diff touches", () => {
     });
   });
 
-  it("overrides a two-way claim on a pull request that touches the factory's brakes or this rule", () => {
+  it("overrides a two-way claim on a pull request that touches the factory's brakes, this rule or the script every workflow writes to GitHub with", () => {
     for (const filename of [
       ".husky/pre-commit",
       "scripts/pre-commit.sh",
       "scripts/check-steps.sh",
       "scripts/check-workflow-triggers.js",
       "scripts/door.jq",
+      ".sandcastle/agent-workflows/shared/github-write.sh",
     ]) {
       expect(
         doorOf({ body: withDoor("two-way"), files: [{ filename }] }).door

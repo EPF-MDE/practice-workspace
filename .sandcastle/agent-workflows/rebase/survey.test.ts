@@ -3,6 +3,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { putGithubWriteOnPath } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const findThePullRequests = stepScript(
@@ -53,7 +54,7 @@ const fakeGh = (lists: PullRequest[][], viewed?: Viewed): string => {
     `#!/bin/sh
 case "$1 $2" in
   "pr view") cat "${dir}/view.json"; exit ;;
-  "pr comment") echo "$3" >> "${dir}/comments"; exit ;;
+  "api --method") n=\${4%/comments}; echo "\${n##*/}" >> "${dir}/comments"; exit ;;
   "pr list") ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
@@ -65,6 +66,7 @@ cat "${dir}/list-$calls.json"
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
   return dir;
 };
 
@@ -78,6 +80,7 @@ const runTheSurvey = (dir: string, requested: string) => {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
       GITHUB_OUTPUT: output,
+      GH_REPO: "R",
       SETTLE_SECONDS: "0",
       REQUESTED_PR: requested,
     },

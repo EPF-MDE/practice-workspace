@@ -1,4 +1,5 @@
 import { describe } from "vitest";
+import { addLabel } from "../shared/fake-github-write";
 import { itRetriesTheLabel, runWithAFlakyLabel } from "../shared/flaky-label";
 import { stepScript } from "../shared/step-script";
 
@@ -8,13 +9,13 @@ const step = (name: string) =>
 const steps: { name: string; call: string; env: Record<string, string> }[] = [
   {
     name: "Transition labels",
-    call: "issue edit 42 --add-label agent:in-progress",
+    call: addLabel("R", 42, "agent:in-progress"),
     env: { ISSUE_NUMBER: "42" },
   },
   {
     name: "Hand the pull request to the reviewer",
-    call: "pr edit https://pr --add-label agent:review",
-    env: { PR_URL: "https://pr" },
+    call: addLabel("R", 8, "agent:review"),
+    env: { PR_URL: "https://github.com/R/pull/8" },
   },
 ];
 

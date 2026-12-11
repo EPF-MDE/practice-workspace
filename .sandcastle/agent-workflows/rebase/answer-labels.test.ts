@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { answersMergeable, type Mergeable } from "../shared/fake-gh-mergeable";
+import { commentOn, putGithubWriteOnPath } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const answerTheLabel = stepScript(
@@ -21,13 +22,14 @@ const fakeGh = (mergeable: Mergeable[]): string => {
     `#!/bin/bash
 case "$*" in
 ${mergeableCase}
-  "pr comment 7 --body "*) echo "comment" >> "${dir}/calls" ;;
+  "${commentOn("R", 7)}"*) echo "comment" >> "${dir}/calls" ;;
   "workflow run agent-rebase.yml -f pr=7") echo "rebase" >> "${dir}/calls" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
   return dir;
 };
 
@@ -38,6 +40,7 @@ const label = (name: string, ...mergeable: Mergeable[]) => {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      GH_REPO: "R",
       PR_NUMBER: "7",
       LABEL: name,
       SETTLE_TRIES: "3",

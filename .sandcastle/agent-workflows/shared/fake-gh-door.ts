@@ -1,5 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  addLabel,
+  BODY_FILE,
+  commentOn,
+  removeLabel,
+} from "./fake-github-write";
 
 export type ChangedFile = { filename: string; previous_filename?: string };
 
@@ -36,8 +42,9 @@ export const answersTheDoor = (
   "api --paginate repos/owner/repo/pulls/${pr}/files?per_page=100") cat "${dir}/answer-files.json" ;;
   "pr merge ${pr} --auto --match-head-commit "*) ${autoMerge === "refused" ? `echo "auto-merge refused" >> "${dir}/calls"; exit 1` : `echo "auto-merge $6" >> "${dir}/calls"`} ;;
   "pr merge ${pr} --disable-auto") echo "auto-merge off" >> "${dir}/calls" ;;
-  "pr edit ${pr} --remove-label merge:by-hand") ;;
+  "${removeLabel("owner/repo", pr, "merge:by-hand")}") ;;
   "label create merge:by-hand "*) ;;
-  "pr edit ${pr} --add-label merge:by-hand") echo "merge:by-hand" >> "${dir}/calls" ;;
-  "pr comment ${pr} --body "*"auto-merge off"*) echo "door comment" >> "${dir}/calls" ;;`;
+  "${addLabel("owner/repo", pr, "merge:by-hand")}") echo "merge:by-hand" >> "${dir}/calls" ;;
+  "${commentOn("owner/repo", pr)}"*)
+    if grep -q "auto-merge off" ${BODY_FILE}; then echo "door comment"; else echo "comment"; fi >> "${dir}/calls" ;;`;
 };

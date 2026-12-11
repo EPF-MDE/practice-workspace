@@ -3,6 +3,13 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  addLabel,
+  BODY_FILE,
+  commentOn,
+  putGithubWriteOnPath,
+  removeLabel,
+} from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const sendBack = stepScript(
@@ -40,12 +47,14 @@ const close = (closed: number, { blocking, blockedBy }: Relations) => {
     `#!/bin/bash
 case "$*" in
 ${lists.join("\n")}
-  "issue edit "*|"issue comment "*) echo "$*" >> "${dir}/calls" ;;
+  "api --method "*"/labels"*) echo "$*" >> "${dir}/calls" ;;
+  "${commentOn("R", 7)}"*) echo "comment on 7: $(cat ${BODY_FILE})" >> "${dir}/calls" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
   const result = spawnSync("bash", ["-c", sendBack], {
     encoding: "utf8",
     env: {
@@ -82,11 +91,12 @@ describe("closing an issue that blocks others", () => {
 
     expect(stderr).toBe("");
     expect(status).toBe(0);
-    expect(calls).toHaveLength(2);
-    expect(calls[0]).toBe(
-      "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore"
-    );
-    expect(calls[1]).toMatch(/^issue comment 7 .*<!-- factory:status -->$/);
+    expect(calls).toHaveLength(3);
+    expect(calls.slice(0, 2)).toEqual([
+      removeLabel("R", 7, "agent:blocked-by-ticket"),
+      addLabel("R", 7, "agent:explore"),
+    ]);
+    expect(calls[2]).toMatch(/^comment on 7: .*<!-- factory:status -->$/);
   });
 
   it("leaves an issue that another open issue still blocks", () => {
