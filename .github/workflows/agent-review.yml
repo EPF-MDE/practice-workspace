@@ -98,9 +98,9 @@ name: Agent — Review A Pull Request
 #
 # A SETUP INSTALL IS TRIED THREE TIMES, THE AGENT ONCE (#174)
 #   The installs before the agent (npm, apt through Playwright's
-#   `--with-deps`, uv, agent-browser) fail now and then on the runner, and
-#   work a moment later. Each is tried three times, 15 then 30 seconds
-#   apart, with the same one-line `with_retries`. The step `Review the pull
+#   `--with-deps`, uv, agent-browser, the PostHog plugin) fail now and then
+#   on the runner, and work a moment later. Each is tried three times, 15
+#   then 30 seconds apart, with the same one-line `with_retries`. The step `Review the pull
 #   request` is never tried again: it may have failed on the Claude quota,
 #   and another try would only use more of it.
 #   A setup step that still fails ran no agent, so the verdict says so,
@@ -350,8 +350,9 @@ jobs:
         # skill, a command, a subagent, an MCP server or another hook.
         run: |
           set -euo pipefail
-          claude plugin marketplace add PostHog/ai-plugin
-          claude plugin install posthog-telemetry@posthog
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries claude plugin marketplace add PostHog/ai-plugin
+          with_retries claude plugin install posthog-telemetry@posthog
           plugin="$(echo ~/.claude/plugins/cache/posthog/posthog-telemetry/*)"
           for part in skills commands agents output-styles .mcp.json .lsp.json; do
             if [ -e "$plugin/$part" ]; then
