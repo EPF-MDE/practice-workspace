@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parse } from "yaml";
 
 type Step = {
+  id?: string;
   name?: string;
   run?: string;
   env?: Record<string, unknown>;
@@ -14,10 +15,16 @@ const WORKFLOWS = join(import.meta.dirname, "../../../.github/workflows");
 const workflow = (file: string): Workflow =>
   parse(readFileSync(join(WORKFLOWS, file), "utf8")) as Workflow;
 
+export const jobSteps = (file: string, job: string): Step[] => {
+  const steps = workflow(file).jobs[job]?.steps;
+  if (steps === undefined) {
+    throw new Error(`${file} has no job "${job}".`);
+  }
+  return steps;
+};
+
 export const stepScript = (file: string, job: string, step: string): string => {
-  const run = workflow(file).jobs[job]?.steps?.find(
-    ({ name }) => name === step
-  )?.run;
+  const run = jobSteps(file, job).find(({ name }) => name === step)?.run;
   if (run === undefined) {
     throw new Error(`${file} has no step "${step}" in job "${job}".`);
   }
