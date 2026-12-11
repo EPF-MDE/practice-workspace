@@ -1,6 +1,9 @@
-import httpx
+import logging
 
-from app.repository_reading.github import HttpGitHub
+import httpx
+import pytest
+
+from app.repository_reading.github import HttpGitHub, RateLimited
 from app.roster import Repository
 
 TOKENS = {"ada/bakery": "ada's"}
@@ -36,3 +39,90 @@ def test_every_page_of_a_list_uses_the_token_of_its_repository() -> None:
     second = github.get(first.next_page)
 
     assert (second.status, second.body) == (200, [{"name": "b"}])
+
+
+class Waits:
+    def __init__(self) -> None:
+        self.seconds: list[float] = []
+
+    def __call__(self, seconds: float) -> None:
+        self.seconds.append(seconds)
+
+
+def answering(*responses: httpx.Response) -> tuple[HttpGitHub, Waits]:
+    queue = list(responses)
+    waits = Waits()
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        return queue.pop(0)
+
+    github = HttpGitHub(
+        token_for,
+        client(httpx.MockTransport(handle)),
+        sleep=waits,
+        now=lambda: 1_000.0,
+    )
+    return github, waits
+
+
+LIMITED = {"message": "You have exceeded a secondary rate limit."}
+
+
+def test_a_rate_limit_is_waited_out_once_then_read_again() -> None:
+    github, waits = answering(
+        httpx.Response(403, json=LIMITED, headers={"retry-after": "7"}),
+        httpx.Response(200, json=[]),
+    )
+
+    assert github.get("repos/ada/bakery/branches").status == 200
+    assert waits.seconds == [7]
+
+
+def test_a_rate_limit_waits_until_the_reset_and_never_more_than_a_minute() -> None:
+    github, waits = answering(
+        httpx.Response(
+            429,
+            json=LIMITED,
+            headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": "5000"},
+        ),
+        httpx.Response(200, json=[]),
+    )
+
+    github.get("repos/ada/bakery/branches")
+    assert waits.seconds == [60]
+
+
+def test_a_rate_limit_that_holds_after_the_wait_is_raised_as_such(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    github, waits = answering(
+        httpx.Response(403, json=LIMITED, headers={"retry-after": "1"}),
+        httpx.Response(403, json=LIMITED, headers={"retry-after": "1"}),
+    )
+
+    with caplog.at_level(logging.WARNING), pytest.raises(RateLimited):
+        github.get("repos/ada/bakery/branches")
+
+    assert waits.seconds == [1]
+    assert "retry-after=1" in caplog.text
+    assert "secondary rate limit" in caplog.text
+    assert "ada's" not in caplog.text
+
+
+def test_a_refused_access_is_logged_and_returned_without_waiting(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    github, waits = answering(
+        httpx.Response(
+            403,
+            json={"message": "Resource not accessible by integration"},
+            headers={"x-ratelimit-remaining": "4999"},
+        ),
+    )
+
+    with caplog.at_level(logging.WARNING):
+        assert github.get("repos/ada/bakery/branches").status == 403
+
+    assert waits.seconds == []
+    assert "x-ratelimit-remaining=4999" in caplog.text
+    assert "Resource not accessible by integration" in caplog.text

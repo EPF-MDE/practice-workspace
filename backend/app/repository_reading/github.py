@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 import time
 from collections.abc import Callable
@@ -28,6 +29,15 @@ class GitHubError(RuntimeError):
     pass
 
 
+class RateLimited(GitHubError):
+    pass
+
+
+logger = logging.getLogger(__name__)
+
+MAX_RATE_LIMIT_WAIT = 60
+
+
 _NEXT = re.compile(r'<https://api\.github\.com(/[^>]+)>;\s*rel="next"')
 
 
@@ -44,16 +54,29 @@ TokenFor = Callable[[Repository], str]
 
 
 class HttpGitHub:
-    def __init__(self, token: TokenFor, client: httpx.Client | None = None):
+    def __init__(
+        self,
+        token: TokenFor,
+        client: httpx.Client | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        now: Callable[[], float] = time.time,
+    ):
         self._token = token
         self._client = client or httpx.Client(base_url=API, timeout=30)
+        self._sleep = sleep
+        self._now = now
 
     def get(self, path: str) -> Response:
-        token = self._token(repository_of(path))
-        r = self._client.get(
-            "/" + path.lstrip("/"),
-            headers={**HEADERS, "Authorization": f"Bearer {token}"},
-        )
+        r = self._send(path)
+        if r.status_code in (403, 429):
+            _warn_refused(path, r)
+            wait = self._rate_limit_wait(r)
+            if wait is not None:
+                self._sleep(wait)
+                r = self._send(path)
+                if r.status_code in (403, 429):
+                    _warn_refused(path, r)
+                    raise RateLimited(f"GET {path}: {r.status_code}")
         if r.status_code >= 500:
             raise GitHubError(f"GET {path}: {r.status_code}")
         try:
@@ -65,6 +88,50 @@ class HttpGitHub:
             body,
             _next_page_in_repository_of(next_page_path(r.headers.get("link")), path),
         )
+
+    def _send(self, path: str) -> httpx.Response:
+        token = self._token(repository_of(path))
+        return self._client.get(
+            "/" + path.lstrip("/"),
+            headers={**HEADERS, "Authorization": f"Bearer {token}"},
+        )
+
+    def _rate_limit_wait(self, r: httpx.Response) -> float | None:
+        if "retry-after" in r.headers:
+            wait = _number(r.headers["retry-after"])
+        elif r.headers.get("x-ratelimit-remaining") == "0":
+            wait = _number(r.headers.get("x-ratelimit-reset")) - self._now()
+        else:
+            return None
+        return min(max(wait, 0), MAX_RATE_LIMIT_WAIT)
+
+
+def _warn_refused(path: str, r: httpx.Response) -> None:
+    logger.warning(
+        "GitHub answered GET %s with %s: retry-after=%s "
+        "x-ratelimit-remaining=%s x-ratelimit-reset=%s message=%r",
+        path,
+        r.status_code,
+        r.headers.get("retry-after"),
+        r.headers.get("x-ratelimit-remaining"),
+        r.headers.get("x-ratelimit-reset"),
+        _message(r),
+    )
+
+
+def _number(header: str | None) -> float:
+    try:
+        return float(header or "")
+    except ValueError:
+        return MAX_RATE_LIMIT_WAIT
+
+
+def _message(r: httpx.Response) -> str | None:
+    try:
+        body = r.json()
+    except ValueError:
+        return None
+    return body.get("message") if isinstance(body, dict) else None
 
 
 def repository_of(path: str) -> Repository:
