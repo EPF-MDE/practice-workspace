@@ -3,7 +3,10 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { commentOn, putGithubWriteOnPath } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
+
+const commentedOn7 = "repos/owner/repo/issues/7/comments";
 
 const report = stepScript(
   "agent-update-open-prs.yml",
@@ -67,11 +70,12 @@ echo "$*" >> "${dir}/calls"
 case "$*" in
   "api repos/owner/repo/commits/"*"/status") ${statusReadFails ? "exit 1" : `cat "${dir}/status.json"`} ;;
   *--input*) ${statusWriteFails ? "exit 1" : `cat "$6" >> "${dir}/calls"`} ;;
-  "pr comment ${commentsFailOn ?? "none"} "*) exit 1 ;;
+  "${commentOn("owner/repo", commentsFailOn ?? "none")}"*) exit 1 ;;
 esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
 };
 
 const reportOn = (results: Result[], gitHub: GitHub = {}) => {
@@ -119,7 +123,7 @@ describe("a pull request whose diff is unchanged", () => {
     expect(calls).toContain(
       '{"state":"success","context":"agent-review","description":"PASS"}'
     );
-    expect(calls).not.toContain("pr comment");
+    expect(calls).not.toContain("/comments");
   });
 
   it("carries nothing, and comments, when the old head had no review", () => {
@@ -128,7 +132,7 @@ describe("a pull request whose diff is unchanged", () => {
     });
 
     expect(calls).not.toContain("statuses/new7");
-    expect(calls).toContain("pr comment 7");
+    expect(calls).toContain(commentedOn7);
   });
 
   it.each([
@@ -140,7 +144,7 @@ describe("a pull request whose diff is unchanged", () => {
       gitHub
     );
 
-    expect(calls).toContain("pr comment 7");
+    expect(calls).toContain(commentedOn7);
   });
 });
 
@@ -150,13 +154,13 @@ describe("reporting on each pull request", () => {
 
     expect(calls).not.toContain("statuses/new7");
     expect(calls).not.toContain("--add-label");
-    expect(calls).toContain("pr comment 7");
+    expect(calls).toContain(commentedOn7);
   });
 
   it.each(["moved", "superseded", "stopped"])(
     "comments on one that %s",
     (outcome) => {
-      expect(reportOn([{ outcome }]).calls).toContain("pr comment 7");
+      expect(reportOn([{ outcome }]).calls).toContain(commentedOn7);
     }
   );
 

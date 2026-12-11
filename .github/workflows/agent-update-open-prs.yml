@@ -3,7 +3,8 @@ name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 # A push to `main` touching the factory (.sandcastle/, .claude/skills/,
 # CODING_STANDARDS.md, GLOSSARY.md), or by hand, rebases the factory's open
 # `agent/` pull requests onto it with a script, so their next review runs the
-# fixed factory. It starts no agent and adds no label.
+# fixed factory. It starts no agent and adds no label. Its comments go
+# through github-write, which tries each for 11 minutes (ADR-0020).
 
 on:
   push:
@@ -28,7 +29,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40 # github-write may try a comment for 11 minutes
 
     env:
       GH_REPO: ${{ github.repository }}
@@ -37,6 +38,21 @@ jobs:
       RESULTS: /tmp/results.jsonl
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Checkout main
         uses: actions/checkout@v7.0.1
         with:
@@ -199,6 +215,6 @@ jobs:
             esac
             echo "- #$number: $summary" >> "$GITHUB_STEP_SUMMARY"
             [ -n "$body" ] || continue
-            gh pr comment "$number" --body "$body" < /dev/null \
+            github-write comment "$number" --body "$body" < /dev/null \
               || echo "::warning::#$number could not be told: $body"
           done 3< "$RESULTS"

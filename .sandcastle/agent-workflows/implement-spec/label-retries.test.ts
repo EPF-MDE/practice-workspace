@@ -1,4 +1,5 @@
 import { describe } from "vitest";
+import { addLabel } from "../shared/fake-github-write";
 import { itRetriesTheLabel, runWithAFlakyLabel } from "../shared/flaky-label";
 import { stepScript } from "../shared/step-script";
 
@@ -10,15 +11,15 @@ const stepOfARunThatCouldNotShip = (name: string) =>
 const steps = [
   {
     name: "Claim the ticket",
-    call: "issue edit 9 --remove-label agent:queued --add-label agent:in-progress",
+    call: addLabel("R", 9, "agent:in-progress"),
   },
   {
     name: "Hand the pull request to the reviewer",
-    call: "pr edit agent/spec-1-ticket-9-5 --add-label agent:review",
+    call: addLabel("R", 8, "agent:review"),
   },
   {
     name: "Leave the ticket to its pull request, or park it",
-    call: "issue edit 9 --add-label agent:blocked",
+    call: addLabel("R", 9, "agent:blocked"),
   },
 ];
 
@@ -28,7 +29,11 @@ describe.each(steps)("the spec run's $name step", ({ name, call }) => {
       stepScript: stepOfARunThatCouldNotShip(name),
       flakyCall: call,
       failuresBeforeItWorks: failures,
-      env: { TICKET: "9", BRANCH: "agent/spec-1-ticket-9-5" },
+      env: {
+        TICKET: "9",
+        BRANCH: "agent/spec-1-ticket-9-5",
+        PR_URL: "https://github.com/R/pull/8",
+      },
     });
 
   itRetriesTheLabel(run);

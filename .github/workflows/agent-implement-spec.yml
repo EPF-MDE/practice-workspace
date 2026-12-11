@@ -50,14 +50,15 @@ name: Agent — Implement A Spec
 #   The workflow has no memory between runs; the queue on GitHub is the state.
 #   That is the trick — the issues are the program counter.
 #
-# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
-#   GitHub's API now and then fails a call that works a moment later. Each
-#   label call that would fail the run is tried three times, 5 then 15
-#   seconds apart, before it does. `with_retries` is one line, copied into
-#   each step that labels, as in agent-implement.yml: sharing it means
-#   reading a script from the checkout, and the hand-off and the park run
-#   after the agent has written to the checkout, with FACTORY_PAT in their
-#   environment.
+# EVERY WRITE TO GITHUB GOES THROUGH github-write (ADR-0020)
+#   Each label, comment and review goes through
+#   .sandcastle/agent-workflows/shared/github-write.sh, which the job's
+#   first step fetches from this run's own workflow commit, before any
+#   checkout or agent. It writes through GitHub's REST API and tries a write
+#   for 11 minutes before it fails the step: on 11 December a 9-minute
+#   GraphQL outage left #187 `agent:in-progress` with no verdict. A write
+#   that still fails turns the run red, cleanup steps included, and
+#   `agent:blocked` still goes on before `agent:in-progress` comes off.
 #
 # WHAT IT NEEDS
 #
@@ -320,13 +321,28 @@ jobs:
     needs: survey
     if: needs.survey.outputs.mode == 'decompose'
     runs-on: ubuntu-latest
-    timeout-minutes: 210 # 30 for the agent, 180 to wait for its slot
+    timeout-minutes: 225 # 30 for the agent, 180 to wait for its slot, 15 for github-write
 
     env:
       GH_REPO: ${{ github.repository }}
       SPEC: ${{ needs.survey.outputs.spec }}
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -513,7 +529,7 @@ jobs:
             echo "Position ${position} is #${issue_of[$position]}."
           done
 
-          gh issue comment "$SPEC" --body \
+          github-write comment "$SPEC" --body \
             "Decomposed into ${total} tickets, labelled \`spec:${SPEC}\`. The chain takes it from here. <!-- factory:status -->"
 
   # ── LOOP TWO: implement one ticket ────────────────────────────────────────
@@ -529,7 +545,7 @@ jobs:
     needs: survey
     if: needs.survey.outputs.mode == 'implement'
     runs-on: ubuntu-latest
-    timeout-minutes: 240 # 60 for the agent, 180 to wait for its slot
+    timeout-minutes: 255 # 60 for the agent, 180 to wait for its slot, 15 for github-write
 
     env:
       GH_REPO: ${{ github.repository }}
@@ -539,6 +555,21 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -622,11 +653,10 @@ jobs:
           set -euo pipefail
           gh label create "agent:in-progress" --color FBCA04 \
             --description "An agent is working on this right now" || true
-          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
-          with_retries gh issue edit "$TICKET" \
-            --remove-label "agent:queued" \
-            --add-label "agent:in-progress"
-          gh issue comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
+          github-write label "$TICKET" \
+            --remove "agent:queued" \
+            --add "agent:in-progress"
+          github-write comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
 
       - name: Read the ticket and its spec
         env:
@@ -776,6 +806,7 @@ jobs:
           # never wakes: the last link in the chain breaks and says nothing.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           GH_REPO: ${{ github.repository }}
+          PR_URL: ${{ steps.ship.outputs.url }}
         run: |
           set -euo pipefail
           gh label create "agent:review" --color 5319E7 \
@@ -784,8 +815,7 @@ jobs:
           # No `|| true` and no `::warning` fallback here, on purpose. If this
           # fails the factory has stopped at its last hop, and a green tick over
           # a chain that ended is worse than a red one.
-          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
-          with_retries gh pr edit "$BRANCH" --add-label "agent:review"
+          github-write label "${PR_URL##*/}" --add "agent:review"
 
       - name: Leave the ticket to its pull request, or park it
         if: always()
@@ -793,23 +823,28 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.ship.outputs.url }}
         run: |
-          set -euo pipefail
-          gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
-          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
-
+          set -uo pipefail
+          # Every write is tried, and the step fails after them if one did.
+          failed=0
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then
-            gh issue comment "$TICKET" \
-              --body "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). The pull request is where the review happens. This ticket closes when it merges, and only then are the tickets that depend on it built. <!-- factory:status -->"
+            github-write comment "$TICKET" \
+              --body "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). The pull request is where the review happens. This ticket closes when it merges, and only then are the tickets that depend on it built. <!-- factory:status -->" \
+              || failed=1
           else
             # Left open on purpose. A failed ticket must not silently drain
             # out of the queue, and it must not be retried forever either — so
             # it is parked for a person.
             gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
-            with_retries gh issue edit "$TICKET" --add-label "agent:blocked"
-            gh issue comment "$TICKET" \
-              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->"
+            github-write label "$TICKET" --add "agent:blocked" || failed=1
+            github-write comment "$TICKET" \
+              --body "The chain could not finish this one (**${{ job.status }}**) — [logs](${RUN_URL}). Left open and labelled for a person. The queue will skip past it. Take \`agent:blocked\` off to put it back in the queue. <!-- factory:status -->" \
+              || failed=1
           fi
+          # Last, so a parked ticket is `agent:blocked` before it stops
+          # looking in progress.
+          github-write label "$TICKET" --remove "agent:in-progress" || failed=1
+          exit "$failed"
 
   # ── THE CHAIN ─────────────────────────────────────────────────────────────
   #

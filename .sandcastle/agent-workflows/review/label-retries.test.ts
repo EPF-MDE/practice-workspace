@@ -1,11 +1,12 @@
 import { describe } from "vitest";
+import { addLabel } from "../shared/fake-github-write";
 import { itRetriesTheLabel, runWithAFlakyLabel } from "../shared/flaky-label";
 import { stepScript } from "../shared/step-script";
 
 const run = (failures: number) =>
   runWithAFlakyLabel({
     stepScript: stepScript("agent-review.yml", "review", "Transition labels"),
-    flakyCall: "pr edit 7 --add-label agent:in-progress",
+    flakyCall: addLabel("R", 7, "agent:in-progress"),
     failuresBeforeItWorks: failures,
     env: { PR_NUMBER: "7" },
   });

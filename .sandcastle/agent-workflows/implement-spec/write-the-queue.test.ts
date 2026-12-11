@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { describeWhereBashRunsTheStep } from "../shared/bash-version";
+import { putGithubWriteOnPath } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const writeTheQueue = stepScript(
@@ -23,7 +24,7 @@ const fakeGh = (dir: string): void => {
     join(dir, "gh"),
     `#!/bin/bash
 case "$1 $2" in
-  "label create"|"issue comment") ;;
+  "label create"|"api --method") ;;
   "issue create")
     shift 2
     args=("$@")
@@ -39,6 +40,7 @@ esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
 };
 
 const writeQueue = (tickets: Ticket[]) => {
@@ -61,6 +63,7 @@ const writeQueue = (tickets: Ticket[]) => {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
       RUNNER_TEMP: dir,
+      GH_REPO: "owner/repo",
       SPEC: String(SPEC),
     },
   });

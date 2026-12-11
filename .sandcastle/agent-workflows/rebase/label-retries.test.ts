@@ -1,4 +1,5 @@
 import { describe } from "vitest";
+import { addLabel, removeLabel } from "../shared/fake-github-write";
 import { itRetriesTheLabel, runWithAFlakyLabel } from "../shared/flaky-label";
 import { stepScript } from "../shared/step-script";
 
@@ -15,7 +16,7 @@ type Step = {
 const steps: Step[] = [
   {
     name: "Read the pull request and transition labels",
-    call: "pr edit 7 --add-label agent:in-progress",
+    call: addLabel("R", 7, "agent:in-progress"),
     env: { ISSUE_MARKER: "agent-rebase" },
     answers: {
       "pr view 7 --json": JSON.stringify({
@@ -33,7 +34,7 @@ const steps: Step[] = [
   },
   {
     name: "Hand it to a human",
-    call: "pr edit 7 --add-label agent:blocked",
+    call: addLabel("R", 7, "agent:blocked"),
     env: { OUTCOME: "superseded", BASE_REF: "main", MARKER: "<!-- m -->" },
     answers: {
       "issue list": "[]",
@@ -43,7 +44,7 @@ const steps: Step[] = [
   },
   {
     name: "Hand it to the review",
-    call: "pr edit 7 --add-label agent:review",
+    call: addLabel("R", 7, "agent:review"),
     env: { REVIEW: "review" },
     answers: {
       "pr view 7 --json mergeable": JSON.stringify({ mergeable: "MERGEABLE" }),
@@ -52,7 +53,7 @@ const steps: Step[] = [
   },
   {
     name: "Hand it to the review",
-    call: "pr edit 7 --remove-label agent:review",
+    call: removeLabel("R", 7, "agent:review"),
     env: { REVIEW: "review" },
     answers: {
       "pr view 7 --json mergeable": JSON.stringify({ mergeable: "MERGEABLE" }),

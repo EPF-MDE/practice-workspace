@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { putGithubWriteOnPath, SLOW_DOWN } from "./fake-github-write";
 
 type FlakyLabel = {
   stepScript: string;
@@ -41,7 +42,7 @@ if [ "$*" = "${flakyCall}" ]; then
   left=$(cat "${dir}/failures")
   if [ "$left" -gt 0 ]; then
     echo $((left - 1)) > "${dir}/failures"
-    echo "GraphQL: Something went wrong while executing your query." >&2
+    echo "gh: 504 Gateway Timeout (HTTP 504)" >&2
     exit 1
   fi
 fi
@@ -88,6 +89,7 @@ export const runWithAFlakyLabel = ({
 }: FlakyLabel) => {
   const dir = workspaceWith(filesUnderTmp, failuresBeforeItWorks);
   fakeGhFailingTransiently(dir, flakyCall, ghPrintsByStartOfArguments);
+  putGithubWriteOnPath(dir);
   fakeSleepThatOnlyRecords(dir);
   const script = stepScript.replaceAll("/tmp/", `${dir}/tmp/`);
   const result = spawnSync("bash", ["-e", "-c", script], {
@@ -112,14 +114,16 @@ export const runWithAFlakyLabel = ({
   };
 };
 
+const sleeps = (count: number) =>
+  SLOW_DOWN.slice(0, count).map((seconds) => `sleep ${seconds}`);
+
+const TRIES = SLOW_DOWN.length + 1;
+
 const OUTCOMES = {
   answeredAtOnce: { status: 0, tries: 1, sleeps: [] as string[] },
-  recoveredOnTheThirdTry: {
-    status: 0,
-    tries: 3,
-    sleeps: ["sleep 5", "sleep 15"],
-  },
-  failedThreeTimes: { status: 1, tries: 3, sleeps: ["sleep 5", "sleep 15"] },
+  recoveredOnTheThirdTry: { status: 0, tries: 3, sleeps: sleeps(2) },
+  recoveredOnTheLastTry: { status: 0, tries: TRIES, sleeps: sleeps(TRIES - 1) },
+  failedEveryTry: { status: 1, tries: TRIES, sleeps: sleeps(TRIES - 1) },
 };
 
 type Outcome = typeof OUTCOMES.answeredAtOnce;
@@ -142,7 +146,11 @@ export const itRetriesTheLabel = (
     expect(run(2)).toEqual(after(OUTCOMES.recoveredOnTheThirdTry));
   });
 
-  it("fails the run after three failed tries", () => {
-    expect(run(3)).toEqual(after(OUTCOMES.failedThreeTimes));
+  it("outlasts an outage of more than ten minutes", () => {
+    expect(run(TRIES - 1)).toEqual(after(OUTCOMES.recoveredOnTheLastTry));
+  });
+
+  it("fails the run once every try failed", () => {
+    expect(run(TRIES)).toEqual(after(OUTCOMES.failedEveryTry));
   });
 };

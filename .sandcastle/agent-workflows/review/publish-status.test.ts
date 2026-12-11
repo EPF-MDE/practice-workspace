@@ -9,6 +9,7 @@ import {
   twoWay,
   withDoor,
 } from "../shared/fake-gh-door";
+import { putGithubWriteOnPath } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const publishTheStatus = stepScript(
@@ -71,6 +72,7 @@ esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
   return posted;
 };
 

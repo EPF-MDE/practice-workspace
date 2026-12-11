@@ -46,16 +46,17 @@ name: Agent — Accept The Review's Findings
 #   also answers a label on a pull request that conflicts. It runs with a
 #   token that can post a merge gate on any commit, so code of the pull
 #   request running next to it could pass anything. So this workflow checks
-#   out nothing, uses no action, calls no `git`, runs nothing but `gh` and
-#   `jq`, reads only the pull request's number and the sender's login
+#   out nothing, uses no action, calls no `git`, runs nothing but `gh`,
+#   `jq` and github-write, the base branch's own (ADR-0020), reads only the pull request's number and the sender's login
 #   through `env`, and skips a fork's pull request: ADR-0014's rules, which
 #   `scripts/check-workflow-triggers.js` enforces. The body, which the
 #   pull request's author wrote, reaches `jq` only as a file `gh` wrote,
 #   and the door rule comes from the base branch, never the pull request.
 #
 # WHAT IT NEEDS
-#   The GITHUB_TOKEN: Commit statuses: write for the status, Pull
-#   requests: write for the comment and the label, as
+#   The GITHUB_TOKEN: Contents: read to fetch github-write, Commit
+#   statuses: write for the status, Pull requests: write for the comment
+#   and the label, as
 #   `queue-only-agent-review` in agent-review.yml posts `agent-review` too.
 #   secrets.FACTORY_PAT for the door only: it reads the rule, labels,
 #   comments and enables auto-merge (Contents and Pull requests: write).
@@ -87,8 +88,9 @@ jobs:
       github.event.label.name == 'agent:accept' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30 # github-write may try a write for 11 minutes
     permissions:
+      contents: read
       statuses: write
       pull-requests: write
 
@@ -105,13 +107,28 @@ jobs:
       FACTORY_PAT: ${{ secrets.FACTORY_PAT }}
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Accept the findings
         run: |
           set -euo pipefail
           findings_left="Both axes pass, and the review left findings for a person: resolve the threads, then add agent:accept."
-          gh pr edit "$PR_NUMBER" --remove-label "agent:accept" || true
+          github-write label "$PR_NUMBER" --remove "agent:accept"
           refuse() {
-            gh pr comment "$PR_NUMBER" --body "\`agent:accept\` left \`agent-review\` as it was: $1"
+            github-write comment "$PR_NUMBER" --body "\`agent:accept\` left \`agent-review\` as it was: $1"
             exit 0
           }
           writes() {
@@ -180,7 +197,7 @@ jobs:
           fi
           if [ "$door" = two-way ]; then
             if gh pr merge "$PR_NUMBER" --auto --match-head-commit "$head"; then
-              gh pr edit "$PR_NUMBER" --remove-label "merge:by-hand" || true
+              github-write label "$PR_NUMBER" --remove "merge:by-hand"
               echo "Auto-merge is on: $reason."
               exit 0
             fi
@@ -189,6 +206,6 @@ jobs:
           gh pr merge "$PR_NUMBER" --disable-auto 2>/dev/null || true
           gh label create "merge:by-hand" --color D93F0B \
             --description "A one-way door: a person merges this pull request" || true
-          gh pr edit "$PR_NUMBER" --add-label "merge:by-hand"
-          gh pr comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${head:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
+          github-write label "$PR_NUMBER" --add "merge:by-hand"
+          github-write comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${head:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
           echo "Auto-merge stays off: $reason."

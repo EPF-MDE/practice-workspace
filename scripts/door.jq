@@ -7,6 +7,7 @@
 def one_way_paths: [
   ".github/",
   ".husky/",
+  ".sandcastle/agent-workflows/shared/github-write.sh",
   "scripts/pre-commit.sh",
   "scripts/check-steps.sh",
   "scripts/check-workflow-triggers.js",

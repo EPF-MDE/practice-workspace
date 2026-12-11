@@ -10,6 +10,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { describeWhereBashRunsTheStep } from "../shared/bash-version";
+import {
+  BODY_FILE,
+  commentOn,
+  putGithubWriteOnPath,
+} from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const step = (name: string) => stepScript("agent-review.yml", "review", name);
@@ -155,11 +160,12 @@ case "$*" in
   "api --paginate repos/R/actions/runs/9/attempts/1/jobs "*)
     echo '{"jobs":[{"name":"review","steps":[{"name":"Install dependencies","conclusion":"success"},{"name":"Install Playwright\\u0027s Chromium","conclusion":"failure"}]}]}' \\
       | jq -r "\${@: -1}" ;;
-  "pr comment 7 --body-file "*) cp "$5" "${dir}/posted" ;;
+  "${commentOn("R", 7)}"*) cp ${BODY_FILE} "${dir}/posted" ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
 `
   );
+  putGithubWriteOnPath(dir);
   const script = step("Post the verdict on the pull request").replaceAll(
     "/tmp/",
     `${dir}/tmp/`

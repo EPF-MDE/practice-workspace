@@ -10,6 +10,7 @@ import {
   twoWay,
   withDoor,
 } from "../shared/fake-gh-door";
+import { putGithubWriteOnPath, removeLabel } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
 const acceptTheFindings = stepScript(
@@ -114,11 +115,10 @@ case "$*" in
 ${answersTheDoor(dir, 7, pr.doorAnswers)}
 ${permissionCases.join("\n")}
   "api repos/owner/repo/collaborators/"*) echo '{"message":"Not Found"}'; exit 1 ;;
-  "pr edit 7 --remove-label agent:accept") echo "unlabel" >> "${dir}/calls" ;;
+  "${removeLabel("owner/repo", 7, "agent:accept")}") echo "unlabel" >> "${dir}/calls" ;;
   "pr view 7 --json headRefOid") cat "${dir}/head" ;;
   "api --paginate repos/owner/repo/commits/${HEAD}/statuses?per_page=100") cat "${dir}/statuses" ;;
   "api graphql --paginate "*"-F owner=owner -F name=repo -F number=7") cat "${dir}/threads" ;;
-  "pr comment 7 --body "*) echo "comment" >> "${dir}/calls" ;;
   "api --method POST repos/owner/repo/statuses/"*)
     echo "status" >> "${dir}/calls"
     printf '%s\\n' "$@" > "${dir}/status" ;;
@@ -127,6 +127,7 @@ esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
   return dir;
 };
 

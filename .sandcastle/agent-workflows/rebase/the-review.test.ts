@@ -4,7 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { answersMergeable, type Mergeable } from "../shared/fake-gh-mergeable";
+import {
+  addLabel,
+  commentOn,
+  putGithubWriteOnPath,
+  removeLabel,
+} from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
+
+const REPO = "EPF-MDE/practice-workspace";
 
 const decideWhetherTheReviewStands = stepScript(
   "agent-rebase.yml",
@@ -153,8 +161,9 @@ const fakeGh = ({
 case "$*" in
   "pr view 7 --json labels") cat "${dir}/labels.json" ;;
 ${mergeableCase}
-  "pr edit 7 "*) echo "$4 $5" >> "${dir}/edits" ;;
-  "pr comment 7 "*) echo "comment" >> "${dir}/comments" ;;
+  "${addLabel(REPO, 7, "agent:review")}") echo "--add-label agent:review" >> "${dir}/edits" ;;
+  "${removeLabel(REPO, 7, "agent:review")}") echo "--remove-label agent:review" >> "${dir}/edits" ;;
+  "${commentOn(REPO, 7)}"*) echo "comment" >> "${dir}/comments" ;;
   "api repos/EPF-MDE/practice-workspace/commits/${OLD_HEAD}/status") cat "${dir}/status.json" ;;
   "api --method POST repos/EPF-MDE/practice-workspace/statuses/${NEW_HEAD} --input "*)
     cat "$6" >> "${dir}/posted" ;;
@@ -163,6 +172,7 @@ esac
 `
   );
   chmodSync(join(dir, "gh"), 0o755);
+  putGithubWriteOnPath(dir);
   return dir;
 };
 

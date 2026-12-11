@@ -15,6 +15,8 @@ repository() {
   node scripts/check-agent-secrets.js .github/workflows/*.yml
   step "Repository: triggers (no workflow_run, pull_request_target runs no code)"
   node scripts/check-workflow-triggers.js .github/workflows/*.yml
+  step "Repository: GitHub writes (every label, comment and review through github-write)"
+  node scripts/check-github-writes.js .github/workflows/*.yml
   step "Repository: caches (every agent workflow reads a key warm-caches.yml writes)"
   node scripts/check-cache-keys.js .github/workflows/*.yml
   step "Repository: ADRs (numbers unique and contiguous, every ADR-NNNN cited exists)"

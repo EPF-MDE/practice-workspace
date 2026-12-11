@@ -25,15 +25,15 @@ name: Agent — Implement A Ticket
 #   .sandcastle/agent-workflows/implement/implement.ts, with its prompt next
 #   to it in prompt.md.
 #
-# A LABEL THAT MOVES THE RUN ON IS TRIED THREE TIMES (#131)
-#   GitHub's API now and then fails a call that works a moment later. Each
-#   label call that would fail the run is tried three times, 5 then 15
-#   seconds apart, before it does. `with_retries` is one line, copied into
-#   each step that labels: sharing it means reading a script from the
-#   checkout, and the first label step runs before the checkout, the hand-off
-#   after the agent has written to it, with FACTORY_PAT in its environment.
-#   The same line is in agent-review.yml, agent-rebase.yml, agent-explore.yml
-#   and agent-implement-spec.yml.
+# EVERY WRITE TO GITHUB GOES THROUGH github-write (ADR-0020)
+#   Each label, comment and review goes through
+#   .sandcastle/agent-workflows/shared/github-write.sh, which the job's
+#   first step fetches from this run's own workflow commit, before any
+#   checkout or agent. It writes through GitHub's REST API and tries a write
+#   for 11 minutes before it fails the step: on 11 December a 9-minute
+#   GraphQL outage left #187 `agent:in-progress` with no verdict. A write
+#   that still fails turns the run red, cleanup steps included, and
+#   `agent:blocked` still goes on before `agent:in-progress` comes off.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. To change the
@@ -111,7 +111,7 @@ jobs:
     # Every other label on every other issue stops here, for free.
     if: github.event.label.name == 'agent:implement'
     runs-on: ubuntu-latest
-    timeout-minutes: 225 # 45 for the agent, 180 to wait for its slot
+    timeout-minutes: 240 # 45 for the agent, 180 to wait for its slot, 15 for github-write
 
     env:
       GH_REPO: ${{ github.repository }}
@@ -121,6 +121,21 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Transition labels
         # The trigger comes off, so putting it back on is how you retry.
         # `agent:in-progress` goes on until the run ends, however it ends.
@@ -132,10 +147,8 @@ jobs:
             --description "An agent is working on this right now" || true
           gh label create "agent:blocked" --color B60205 \
             --description "An agent run failed here. Its comment says how to retry" || true
-          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:implement" || true
-          gh issue edit "$ISSUE_NUMBER" --remove-label "agent:blocked" || true
-          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
-          with_retries gh issue edit "$ISSUE_NUMBER" --add-label "agent:in-progress"
+          github-write label "$ISSUE_NUMBER" --remove "agent:implement" \
+            --remove "agent:blocked" --add "agent:in-progress"
 
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -369,14 +382,13 @@ jobs:
           # No `|| true` here, on purpose. If this fails, the chain has
           # stopped at its last hop, and a red run says so. A green run over
           # a chain that stopped says nothing.
-          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
-          with_retries gh pr edit "$PR_URL" --add-label "agent:review"
+          github-write label "${PR_URL##*/}" --add "agent:review"
 
       - name: Mark blocked on failure
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh issue edit "$ISSUE_NUMBER" --add-label "agent:blocked" || true
+        run: github-write label "$ISSUE_NUMBER" --add "agent:blocked"
 
       - name: Report back on the ticket
         if: always()
@@ -385,6 +397,7 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
+          set -euo pipefail
           where=""
           [ -n "$PR_URL" ] && where=" Pull request: ${PR_URL}, from \`${BRANCH}\`."
           retry=""
@@ -398,11 +411,11 @@ jobs:
             fi
           fi
           # Tagged, so the next run on this ticket leaves it out of the ticket.
-          gh issue comment "$ISSUE_NUMBER" --body \
+          github-write comment "$ISSUE_NUMBER" --body \
             "Implementer run **${JOB_STATUS}** — [logs](${RUN_URL}).${where}${retry} <!-- factory:status -->"
 
       - name: Always remove in-progress
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: gh issue edit "$ISSUE_NUMBER" --remove-label "agent:in-progress" || true
+        run: github-write label "$ISSUE_NUMBER" --remove "agent:in-progress"

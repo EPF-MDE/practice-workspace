@@ -1,4 +1,5 @@
 import { describe } from "vitest";
+import { addLabel, removeLabel } from "../shared/fake-github-write";
 import { itRetriesTheLabel, runWithAFlakyLabel } from "../shared/flaky-label";
 import { stepScript } from "../shared/step-script";
 
@@ -31,7 +32,7 @@ const steps: Step[] = [
   {
     job: "explore",
     name: "List the batch",
-    call: "issue edit 42 --add-label agent:in-progress",
+    call: addLabel("R", 42, "agent:in-progress"),
     sleepsForLabelsThatLandTogether: ["sleep 5"],
     answers: {
       "issue list --state open --label agent:explore": JSON.stringify([
@@ -42,29 +43,26 @@ const steps: Step[] = [
     },
   },
   applyThePlan(
-    "issue edit 7 --remove-label agent:in-progress",
+    removeLabel("R", 7, "agent:in-progress"),
     plan({ tag: "easy-call", duplicate_of: 3 })
   ),
+  applyThePlan(addLabel("R", 7, "agent:implement"), plan({ tag: "easy-call" })),
   applyThePlan(
-    "issue edit 7 --remove-label agent:in-progress --add-label agent:implement",
-    plan({ tag: "easy-call" })
-  ),
-  applyThePlan(
-    "issue edit 7 --remove-label agent:in-progress --add-label agent:blocked-by-ticket",
+    addLabel("R", 7, "agent:blocked-by-ticket"),
     plan({ tag: "blocked", blocked_by: [] })
   ),
   applyThePlan(
-    "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore",
+    addLabel("R", 7, "agent:explore"),
     plan({ tag: "blocked", blocked_by: [] })
   ),
   applyThePlan(
-    "issue edit 7 --remove-label agent:in-progress --add-label needs-a-human",
+    addLabel("R", 7, "needs-a-human"),
     plan({ tag: "needs-a-human" })
   ),
   {
     job: "unblock",
     name: "Send the issues it blocked back to explore",
-    call: "issue edit 7 --remove-label agent:blocked-by-ticket --add-label agent:explore",
+    call: addLabel("R", 7, "agent:explore"),
     answers: { "api --paginate repos/R/issues/3/dependencies/blocking": "7" },
   },
 ];
