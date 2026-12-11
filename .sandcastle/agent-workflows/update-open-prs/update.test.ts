@@ -24,6 +24,7 @@ type Story = {
   onTheBranch: [file: string, text: string][];
   onMainSince: [file: string, text: string][];
   conflicting?: boolean;
+  reviewed?: boolean;
   movedSince?: boolean;
   deletedSince?: boolean;
 };
@@ -68,6 +69,7 @@ const aRepository = ({
 const update = (story: Story) => {
   const { dir, origin, checkout, git, head, main } = aRepository(story);
   const conflicting = story.conflicting ?? false;
+  const reviewed = story.reviewed ?? false;
   const prs = join(dir, "prs.json");
   const results = join(dir, "results.jsonl");
   const output = join(dir, "output");
@@ -75,7 +77,7 @@ const update = (story: Story) => {
   writeFileSync(
     prs,
     JSON.stringify([
-      { number: 1, branch: "agent/issue-1-1", head, conflicting },
+      { number: 1, branch: "agent/issue-1-1", head, conflicting, reviewed },
     ])
   );
   const run = spawnSync("bash", ["-c", updateEach], {
@@ -153,6 +155,21 @@ describe("updating a factory pull request with a script", {
     });
 
     expect(result).toMatchObject({ outcome: "conflicts" });
+    expect(pushed).toBe(result.old);
+  });
+});
+
+describe("a factory pull request whose review passed", {
+  timeout: 20_000,
+}, () => {
+  it("is neither rebased nor pushed to", () => {
+    const { result, pushed } = update({
+      onTheBranch: [["feature.txt", "the feature"]],
+      onMainSince: [["other.txt", "the factory fix"]],
+      reviewed: true,
+    });
+
+    expect(result).toMatchObject({ outcome: "reviewed" });
     expect(pushed).toBe(result.old);
   });
 });
