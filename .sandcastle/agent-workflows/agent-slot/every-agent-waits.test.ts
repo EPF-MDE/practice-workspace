@@ -27,6 +27,7 @@ describe("every agent job waits for an agent slot", () => {
       expect(wait).toBeGreaterThan(-1);
       expect(wait).toBeLessThan(agent);
       expect(steps[wait]?.run).toBe(WAIT);
+      expect(steps[wait]?.env?.["AGENT_SLOTS"]).toBe("${{ vars.AGENT_SLOTS }}");
     }
   );
 });
