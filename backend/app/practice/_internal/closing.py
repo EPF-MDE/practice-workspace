@@ -11,6 +11,7 @@ from app.store import (
     StoredDeclaration,
 )
 
+from .events import _log_event
 from .evidence import (
     _changed,
     _declaration_payload,
@@ -35,7 +36,6 @@ from .review import (
     _ticks,
 )
 from .steps import (
-    _log_event,
     _now,
     _page,
     _phase,

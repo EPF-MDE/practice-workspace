@@ -16,6 +16,7 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import DrawingPayload
 
+from .events import _log_event
 from .models import (
     MAX_PNG_BYTES,
     MAX_SNAPSHOT_BYTES,
@@ -45,7 +46,6 @@ from .steps import (
     _competency,
     _drawing_sent,
     _hints,
-    _log_event,
     _page,
     _reference,
     _refuse_after_the_close,
