@@ -67,7 +67,7 @@ const decideOn = ({ status, otherRun = "in_progress", failing }: Head) => {
     `#!/bin/bash
 echo "GH_TOKEN=$GH_TOKEN gh $*" >> "${dir}/calls"
 case "$*" in
-  ${failing ?? "never"}*) echo "HTTP 502" >&2; exit 1 ;;
+  "${failing ?? "never"}"*) echo "HTTP 502" >&2; exit 1 ;;
   "pr view 7 --json headRefOid --jq .headRefOid") echo "abc1234def" ;;
   "api repos/R/actions/runs/${THIS_RUN} --jq .created_at") echo "${REQUESTED}" ;;
   "api repos/R/actions/runs/${OTHER_RUN} --jq .status") echo "${otherRun}" ;;
