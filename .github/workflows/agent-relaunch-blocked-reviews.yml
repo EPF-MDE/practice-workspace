@@ -31,6 +31,9 @@ name: Agent — Relaunch The Reviews A Red Main Or The Runner Stopped
 #       a relaunch. Whether `main` was red when it failed cannot be read
 #       from GitHub, so such a pull request gets one relaunch, on a newer
 #       `main`: if check fails again there, the failure is its own.
+#   Not one whose last word from the factory is agent-rerun-failed-setup.yml's
+#   `<!-- factory:rerun-setup ` notice: that re-run is under way, and posts
+#   its own verdict.
 #   Once per pull request per `main` SHA: a comment carrying
 #   `<!-- factory:relaunch <sha> -->` goes on before the label, and a pull
 #   request that has it for this SHA is skipped.
@@ -103,6 +106,7 @@ jobs:
             def marker: "<!-- factory:relaunch ";
             def is_marker: .body | startswith(marker);
             def is_verdict: .body | contains("Reviewed by the review workflow");
+            def is_rerun: .body | startswith("<!-- factory:rerun-setup ");
             def passes($axis): .body | test("(^|\n)## \($axis): PASS[ \t\r]*(\n|$)");
             [.data.repository.pullRequests.nodes[]
               | select(.isCrossRepository | not)
@@ -113,7 +117,7 @@ jobs:
               | select($labels | any(. == "agent:in-progress" or . == "agent:review") | not)
               | [.comments.nodes[] | select(.author.login == $me)] as $ours
               | select($ours | any(.body | contains(marker + $sha + " -->")) | not)
-              | ($ours | map(select(is_marker or is_verdict))) as $runs
+              | ($ours | map(select(is_marker or is_verdict or is_rerun))) as $runs
               | ($runs | last) as $verdict
               | select($verdict != null and ($verdict | is_verdict))
               | ($runs | if length > 1 then .[-2] | is_marker else false end) as $relaunched

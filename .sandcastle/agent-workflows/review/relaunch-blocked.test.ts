@@ -44,6 +44,10 @@ const marker = (at: string, sha = "0ld5ha"): Comment => ({
   at,
   body: `<!-- factory:relaunch ${sha} -->\nIts review starts again.`,
 });
+const rerunUnderWay = (at: string): Comment => ({
+  at,
+  body: "<!-- factory:rerun-setup 9 -->\nThe review's setup failed. It is re-running once.",
+});
 const CHECK_FAILED = "npm run check failed after the review.";
 
 const statusContext = ({ by = FACTORY, description }: Status) => ({
@@ -218,6 +222,10 @@ const LEFT_FOR_A_PERSON: [string, PullRequest][] = [
     "that conflicts with main",
     { number: 4, mergeable: "CONFLICTING", comments: [setupFailed(T1)] },
   ],
+  [
+    "whose failed setup is being re-run",
+    { number: 4, comments: [setupFailed(T1), rerunUnderWay(T2)] },
+  ],
   ["with no review", { number: 4 }],
 ];
 
@@ -255,6 +263,17 @@ describe("relaunching once per commit of main", () => {
     expect(
       relaunched([{ number: 1, comments: [setupFailed(T1), marker(T2, MAIN)] }])
     ).toEqual([]);
+  });
+
+  it("relaunches a re-run's own setup failure", () => {
+    expect(
+      relaunched([
+        {
+          number: 1,
+          comments: [setupFailed(T1), rerunUnderWay(T2), setupFailed(T3)],
+        },
+      ])
+    ).toEqual([1]);
   });
 
   it("relaunches a setup failure again on a newer main", () => {

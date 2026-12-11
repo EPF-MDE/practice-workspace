@@ -28,7 +28,10 @@ name: Agent — Re-run A Review Whose Setup Failed
 #   labels` takes `agent:blocked` off; if the second attempt fails too, the
 #   label stays on, for a person.
 #   A comment on the pull request links the re-run, so the first "setup
-#   failed" verdict is not read as final.
+#   failed" verdict is not read as final. It carries
+#   `<!-- factory:rerun-setup <run id> -->`, so that
+#   agent-relaunch-blocked-reviews.yml does not start a second review while
+#   this one runs.
 #
 # WHAT IT NEVER DOES
 #   Re-run a run in which an agent ran: `Review the pull request` may have
@@ -130,6 +133,8 @@ jobs:
         run: |
           url="https://github.com/$GH_REPO/actions/runs/$RUN_ID/attempts/2"
           {
+            # agent-relaunch-blocked-reviews.yml leaves the pull request to this re-run.
+            echo "<!-- factory:rerun-setup $RUN_ID -->"
             echo "The review's setup failed at step **$FAILED** on the runner, before any agent ran. It is [re-running once, on a fresh runner]($url): the \"setup failed\" verdict above is not final."
             echo "If the re-run fails too, \`agent:blocked\` stays on for a person, who re-adds \`agent:review\` to retry."
           } > /tmp/rerun-comment.md

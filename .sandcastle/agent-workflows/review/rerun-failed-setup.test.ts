@@ -138,3 +138,32 @@ describeWhereBashRunsTheStep("re-running a review run", () => {
     expect(calls.match(/gh api repos\/R\/actions\/runs\/9$/gm)).toHaveLength(3);
   });
 });
+
+describeWhereBashRunsTheStep("saying so on the pull request", () => {
+  it("marks the comment, so a relaunch leaves the re-run alone", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rerun-say-"));
+    writeFileSync(join(dir, "gh"), `#!/bin/bash\ncp "$5" "${dir}/comment"\n`);
+    chmodSync(join(dir, "gh"), 0o755);
+    const say = stepScript(
+      "agent-rerun-failed-setup.yml",
+      "rerun",
+      "Say so on the pull request"
+    ).replaceAll("/tmp/", `${dir}/`);
+    const result = spawnSync("bash", ["-c", say], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH}`,
+        GH_REPO: "R",
+        RUN_ID: "9",
+        PR_NUMBER: "7",
+        FAILED: "Install dependencies",
+      },
+    });
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(join(dir, "comment"), "utf8")).toMatch(
+      /^<!-- factory:rerun-setup 9 -->\n/
+    );
+  });
+});
