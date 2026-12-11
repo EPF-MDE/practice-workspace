@@ -227,7 +227,7 @@ def test_the_closing_step_is_never_optional() -> None:
         ),
         pytest.param(
             drawing_step(point="C1.z") + CLOSING,
-            id="a check point beside no point of the review",
+            id="a check point beside no point of the Competency",
         ),
         pytest.param(
             drawing_step().replace("kind=drawing", "kind=answer") + CLOSING,
@@ -303,7 +303,7 @@ def test_a_transfer_names_the_point_whose_to_get_there_it_fills() -> None:
         ),
         pytest.param(
             TRANSFER.replace("fills=C1.a", "fills=C1.z") + CLOSING,
-            id="fills a point the review doesn't have",
+            id="fills a point the Competency doesn't have",
         ),
         pytest.param(
             TRANSFER.replace("{#project}", "{#where}") + CLOSING,
@@ -350,6 +350,51 @@ def test_a_choice_field_may_name_its_correct_option() -> None:
 
     (field,) = page.steps[0].fields
     assert field.correct == "test"
+
+
+CHOICE = (
+    '## S {#s minutes=5}\n\n::: field {#f kind=choice options="a|b"}\nPick.\n:::\n\n'
+)
+
+
+def test_a_choice_field_may_name_the_point_it_checks() -> None:
+    page = parse(
+        CHOICE.replace('options="a|b"', 'options="a|b" point=C1.a') + CLOSING
+    ).for_group("Willow")
+
+    assert page.steps[0].fields[0].point == "C1.a"
+
+
+def test_a_choice_field_need_not_name_a_point() -> None:
+    page = parse(CHOICE + CLOSING).for_group("Willow")
+
+    assert page.steps[0].fields[0].point is None
+
+
+@pytest.mark.parametrize(
+    ("attrs", "problem"),
+    [
+        pytest.param(
+            'kind=choice options="a|b" point=C1.z',
+            "field f: point=C1.z, which is no point of C1",
+            id="a point the Competency doesn't have",
+        ),
+        pytest.param(
+            "kind=line point=C1.a",
+            "field f: point= goes with kind=choice",
+            id="a point on a line field",
+        ),
+        pytest.param(
+            "kind=text point=C1.a",
+            "field f: point= goes with kind=choice",
+            id="a point on a text field",
+        ),
+    ],
+)
+def test_the_loader_refuses_a_field_point(attrs: str, problem: str) -> None:
+    body = f"## S {{#s minutes=5}}\n\n::: field {{#f {attrs}}}\nPick.\n:::\n\n"
+    with pytest.raises(ContentError, match=problem):
+        parse(body + CLOSING)
 
 
 @pytest.mark.parametrize(

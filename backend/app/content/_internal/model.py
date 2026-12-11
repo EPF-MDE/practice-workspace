@@ -60,6 +60,7 @@ class Field:
     label_html: str
     options: tuple[str, ...] = ()
     correct: str | None = None
+    point: str | None = None
 
 
 @dataclass(frozen=True)
