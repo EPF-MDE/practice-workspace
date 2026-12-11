@@ -578,7 +578,7 @@ jobs:
               > /tmp/review-verdict.md
           elif [ "$SLOT" = "skipped" ] && [ "$JOB" = "failure" ]; then
             # A step before the slot failed, after its retries: no agent ran.
-            failed="$(sed -n 's/^failure //p' <<<"$SETUP" | head -n1)"
+            failed="$(sed -n '/^failure /{s///p;q}' <<<"$SETUP")"
             image="${ImageOS:-unknown} ${ImageVersion:-unknown}"
             echo "The review never started: setup failed at step **${failed:-unknown, see the logs}** on runner image $image (infra), no agent ran. Re-add \`agent:review\` to retry." \
               > /tmp/review-verdict.md
