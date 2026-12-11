@@ -47,7 +47,7 @@ class _CachedGitHub:
         while next_path:
             r = self.get(next_path)
             if r.status != 200:
-                raise GitHubError(f"GET {next_path}: {r.status}")
+                raise GitHubError(f"GET {next_path}: {r.status}", r.status)
             items.extend(r.body)
             next_path = r.next_page
         return items

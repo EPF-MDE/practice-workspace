@@ -61,7 +61,7 @@ def test_a_repository_reading_that_fails_logs_the_github_answer(
 ) -> None:
     class Down:
         def read(self, student: StudentToRead) -> RepositoryReading:
-            raise GitHubError("GET repos/someone/project: 502")
+            raise GitHubError("GET repos/someone/project: 502", 502)
 
         refresh = read
 
@@ -77,4 +77,4 @@ def test_a_repository_reading_that_fails_logs_the_github_answer(
     ]
     assert failed["competency"] == "C1"
     assert failed["error"] == "GitHubError"
-    assert "502" in failed["detail"]
+    assert failed["github_status"] == 502

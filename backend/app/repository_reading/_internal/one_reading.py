@@ -35,7 +35,9 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
         s = self.s
         repo = self.github.get(f"repos/{s.evidence_project}")
         if repo.status != 200:
-            raise GitHubError(f"GET repos/{s.evidence_project}: {repo.status}")
+            raise GitHubError(
+                f"GET repos/{s.evidence_project}: {repo.status}", repo.status
+            )
         answer = _Repository.model_validate(repo.body)
         self.default = answer.default_branch
         self.linked_to_upstream = (

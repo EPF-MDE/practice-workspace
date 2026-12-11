@@ -25,7 +25,9 @@ class GitHub(Protocol):
 
 
 class GitHubError(RuntimeError):
-    pass
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 _NEXT = re.compile(r'<https://api\.github\.com(/[^>]+)>;\s*rel="next"')
@@ -55,7 +57,7 @@ class HttpGitHub:
             headers={**HEADERS, "Authorization": f"Bearer {token}"},
         )
         if r.status_code >= 500:
-            raise GitHubError(f"GET {path}: {r.status_code}")
+            raise GitHubError(f"GET {path}: {r.status_code}", r.status_code)
         try:
             body = r.json()
         except ValueError:

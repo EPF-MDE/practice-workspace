@@ -14,6 +14,7 @@ from app.repository_reading import (
     RepositoryReading,
     StudentToRead,
 )
+from app.repository_reading.github import GitHubError
 from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
 from app.roster import Repository, Student
 
@@ -79,7 +80,9 @@ def read_panel(
                 "competency": competency,
                 "login": student.login,
                 "error": type(error).__name__,
-                "detail": str(error),
+                "github_status": (
+                    error.status if isinstance(error, GitHubError) else None
+                ),
             },
         )
         return unavailable_panel(competency, student.evidence_project, declaration)
