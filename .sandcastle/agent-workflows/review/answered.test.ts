@@ -190,7 +190,7 @@ describeWhereBashRunsTheStep("a request the review runs for", () => {
   });
 });
 
-describeWhereBashRunsTheStep("reading agent-review.yml's own statuses", () => {
+describe("reading agent-review.yml's own statuses", () => {
   it("names the description the review publishes when it broke before its verdict", () => {
     expect(
       stepScript(
