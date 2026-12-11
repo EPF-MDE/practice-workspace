@@ -136,3 +136,13 @@ def test_a_rate_limit_with_an_unreadable_reset_waits_a_minute() -> None:
 
     github.get("repos/ada/bakery/branches")
     assert waits.seconds == [60]
+
+
+def test_a_refused_access_after_the_wait_is_returned_as_today() -> None:
+    github, waits = answering(
+        httpx.Response(403, json=LIMITED, headers={"retry-after": "1"}),
+        httpx.Response(403, json={"message": "Resource not accessible"}),
+    )
+
+    assert github.get("repos/ada/bakery/branches").status == 403
+    assert waits.seconds == [1]

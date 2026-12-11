@@ -69,15 +69,12 @@ class HttpGitHub:
 
     def get(self, path: str) -> Response:
         r = self._send(path)
-        if r.status_code in _REFUSED:
-            _warn_refused(path, r)
-            wait = self._rate_limit_wait(r)
-            if wait is not None:
-                self._sleep(wait)
-                r = self._send(path)
-                if r.status_code in _REFUSED:
-                    _warn_refused(path, r)
-                    raise RateLimited(f"GET {path}: {r.status_code}")
+        wait = self._log_refusal_and_wait(path, r)
+        if wait is not None:
+            self._sleep(wait)
+            r = self._send(path)
+            if self._log_refusal_and_wait(path, r) is not None:
+                raise RateLimited(f"GET {path}: {r.status_code}")
         if r.status_code >= 500:
             raise GitHubError(f"GET {path}: {r.status_code}")
         try:
@@ -97,7 +94,10 @@ class HttpGitHub:
             headers={**HEADERS, "Authorization": f"Bearer {token}"},
         )
 
-    def _rate_limit_wait(self, r: httpx.Response) -> float | None:
+    def _log_refusal_and_wait(self, path: str, r: httpx.Response) -> float | None:
+        if r.status_code not in _REFUSED:
+            return None
+        _warn_refused(path, r)
         if "retry-after" in r.headers:
             wait = _number(r.headers["retry-after"])
         elif r.headers.get("x-ratelimit-remaining") == "0":
