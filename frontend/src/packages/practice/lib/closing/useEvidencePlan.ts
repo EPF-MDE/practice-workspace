@@ -149,15 +149,21 @@ function useSendOnce() {
 }
 
 function useRefused(
-  send: { isError: boolean; error: unknown; reset: () => void },
-  confirming: boolean,
-  { state, message }: ConfirmationOut
+  {
+    isError,
+    error,
+    reset,
+  }: { isError: boolean; error: unknown; reset: () => void },
+  running: boolean,
+  failed: string | null
 ) {
-  const running = state === "running";
   useEffect(() => {
-    if (running && send.isError) send.reset();
-  }, [running, send]);
-  if (send.isError) return errorMessage(send.error);
+    if (running && isError) reset();
+  }, [running, isError, reset]);
+  return isError ? errorMessage(error) : failed;
+}
+
+function failure({ state, message }: ConfirmationOut, confirming: boolean) {
   return confirming && state === "failed" ? message : null;
 }
 
@@ -219,6 +225,6 @@ export function useSendPlan({
     confirming,
     ready: planChanged && !held,
     running,
-    refused: useRefused(send, confirming, confirmation),
+    refused: useRefused(send, running, failure(confirmation, confirming)),
   };
 }
