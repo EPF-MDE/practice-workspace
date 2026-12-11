@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any, NamedTuple
@@ -30,15 +31,21 @@ class _CachedGitHub:
         self._github = github
         self._comparisons: dict[_ComparisonKey, dict[str, Any] | None] = {}
         self._upstream: dict[Repository, _CourseBranches] = {}
+        self._calls = threading.local()
+
+    def calls(self) -> int:
+        count: int = getattr(self._calls, "count", 0)
+        return count
 
     def get(self, path: str) -> Response:
+        self._calls.count = self.calls() + 1
         return self._github.get(path)
 
     def get_all(self, path: str) -> list[Any]:
         items: list[Any] = []
         next_path: str | None = path
         while next_path:
-            r = self._github.get(next_path)
+            r = self.get(next_path)
             if r.status != 200:
                 raise GitHubError(f"GET {next_path}: {r.status}")
             items.extend(r.body)
@@ -73,14 +80,12 @@ class _CachedGitHub:
     ) -> dict[str, Any] | None:
         key = _ComparisonKey(repository, base, head)
         if key not in self._comparisons:
-            r = self._github.get(
-                f"repos/{repository}/compare/{base}...{head}?per_page=100"
-            )
+            r = self.get(f"repos/{repository}/compare/{base}...{head}?per_page=100")
             self._comparisons[key] = r.body if r.status == 200 else None
         return self._comparisons[key]
 
     def file_at(self, repository: Repository, sha: str, path: str) -> str | None:
-        r = self._github.get(f"repos/{repository}/contents/{quote(path)}?ref={sha}")
+        r = self.get(f"repos/{repository}/contents/{quote(path)}?ref={sha}")
         if r.status != 200 or not isinstance(r.body, dict) or "content" not in r.body:
             return None
         return base64.b64decode(r.body["content"]).decode("utf-8", "replace")

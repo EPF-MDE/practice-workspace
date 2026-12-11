@@ -35,6 +35,7 @@ from .review import (
     _ticks,
 )
 from .steps import (
+    _log_event,
     _now,
     _page,
     _phase,
@@ -71,6 +72,13 @@ def send_self_assessment(
         competency,
         SelfAssessmentPayload(levels=levels, missed_check_points=ticks),
     )
+    _log_event(
+        "self_assessment_sent",
+        student,
+        competency=competency,
+        version=entry.version,
+        points=len(levels),
+    )
     return Stored(version=entry.version, sent_at=entry.at)
 
 
@@ -84,6 +92,9 @@ def draft_evidence_plan(
     page = _page(request, competency, student)
     scale = _scale(request)
     levels = _levels(page, sent.levels, scale) if sent.levels else {}
+    _log_event(
+        "evidence_plan_drafted", student, competency=competency, points=len(levels)
+    )
     return Draft(text=_draft(page, _store(request).record(student), levels, scale))
 
 
@@ -159,4 +170,8 @@ def close_competency(
         declaration=changed,
         evidence_panel_snapshot=evidence_panel.snapshot(panel),
     )
-    return _plan_version(store.send_evidence_plan(student, competency, plan))
+    entry = store.send_evidence_plan(student, competency, plan)
+    _log_event(
+        "evidence_plan_confirmed", student, competency=competency, version=entry.version
+    )
+    return _plan_version(entry)

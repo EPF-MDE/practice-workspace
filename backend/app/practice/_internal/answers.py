@@ -45,6 +45,7 @@ from .steps import (
     _competency,
     _drawing_sent,
     _hints,
+    _log_event,
     _page,
     _reference,
     _refuse_after_the_close,
@@ -127,6 +128,13 @@ def send_answer(
             f"Send your answer to “{waits_for.title}” first: this step starts from it.",
         )
     entry = _store(request).send_answer(student, competency, step_id, answer.fields)
+    _log_event(
+        "answer_saved",
+        student,
+        competency=competency,
+        step=step_id,
+        version=entry.version,
+    )
     return AnswerSent(
         version=entry.version,
         sent_at=entry.at,

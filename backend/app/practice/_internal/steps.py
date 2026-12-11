@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime
 from typing import cast
@@ -48,6 +49,17 @@ from .models import (
     WaitingBlock,
     WaitsFor,
 )
+
+_events = logging.getLogger("app.practice")
+
+
+def _log_event(event: str, student: Student, **attributes: object) -> None:
+    _events.info(
+        "%s %s",
+        event,
+        attributes,
+        extra={"event": event, "login": student.github_login, **attributes},
+    )
 
 
 def _now(request: Request) -> datetime:
