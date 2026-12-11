@@ -749,7 +749,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           RUN_ID: ${{ github.run_id }}
-        run: gh workflow run agent-rerun-failed-setup.yml -f "run=$RUN_ID"
+        run: |
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          with_retries gh workflow run agent-rerun-failed-setup.yml -f "run=$RUN_ID"
 
   queue-only-agent-review:
     # Answers the merge queue, nothing else: the review ran on the pull

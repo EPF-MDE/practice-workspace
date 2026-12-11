@@ -13,3 +13,18 @@ const run = (failures: number) =>
 describe("the review run's Transition labels step", () => {
   itRetriesTheLabel(run);
 });
+
+describe("the review run's ask for a re-run of its failed setup", () => {
+  itRetriesTheLabel((failures) =>
+    runWithAFlakyLabel({
+      stepScript: stepScript(
+        "agent-review.yml",
+        "review",
+        "Ask for a re-run of the failed setup"
+      ),
+      flakyCall: "workflow run agent-rerun-failed-setup.yml -f run=42",
+      failuresBeforeItWorks: failures,
+      env: { RUN_ID: "42" },
+    })
+  );
+});
