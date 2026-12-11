@@ -100,9 +100,9 @@ name: Agent — Review A Pull Request
 #   The installs before the agent (npm, apt through Playwright's
 #   `--with-deps`, uv, agent-browser, the PostHog plugin) fail now and then
 #   on the runner, and work a moment later. Each is tried three times, 15
-#   then 30 seconds apart, with the same one-line `with_retries`. The step `Review the pull
-#   request` is never tried again: it may have failed on the Claude quota,
-#   and another try would only use more of it.
+#   then 30 seconds apart, with the same one-line `with_retries`. The step
+#   `Review the pull request` is never tried again: it may have failed on
+#   the Claude quota, and another try would only use more of it.
 #   A setup step that still fails ran no agent, so the verdict says so,
 #   naming the step, read from the run's own jobs with the GITHUB_TOKEN
 #   (`actions: read`), instead of "no verdict". `agent:blocked` stays on.
@@ -114,11 +114,12 @@ name: Agent — Review A Pull Request
 #   review reads as its rules), nothing the browser tests run changed. So
 #   the run skips Playwright's Chromium and agent-browser, `Run check`
 #   passes without running `npm run check`, and the agent is told not to
-#   run it. So `agent-review` counts the skipped check as passed, as long
-#   as every step before it passed; `check` still runs on the pull request
-#   and in the merge queue, and stays required on its own. Markdown anywhere else
-#   is not docs: the Demo course, the test fixtures and the agents' prompts
-#   are Markdown that code reads. uv and the back end stay installed: the
+#   run it. `Run check` still runs only when every step before it passed,
+#   so `agent-review` reads its outcome the same way on both paths;
+#   `check` still runs on the pull request and in the merge queue, and
+#   stays required on its own. Markdown anywhere else is not docs: the
+#   Demo course, the test fixtures and the agents' prompts are Markdown
+#   that code reads. uv and the back end stay installed: the
 #   pre-commit hook runs the back end's types and boundaries through uv on
 #   each of the review's commits.
 #
@@ -582,8 +583,9 @@ jobs:
         # $GITHUB_PATH, and every later step inherits them, the ones holding
         # FACTORY_PAT included. The real defence is who can reach this run —
         # same-repo PRs only, and a label only a collaborator can apply.
-        # If it fails, the next step is skipped, the PR stays a draft, and
-        # the failure path below adds `agent:blocked` and says how to retry.
+        # If it fails, `Mark the pull request ready` is skipped, the PR
+        # stays a draft, and the failure path below adds `agent:blocked` and
+        # says how to retry.
         # Passes without running on a docs-only diff: see the header. It
         # still runs only when every step before it passed, so its outcome
         # says the same thing on both paths.
