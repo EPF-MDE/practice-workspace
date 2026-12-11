@@ -17,6 +17,7 @@ from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
 from app.roster import Repository, Student
 
 from .panel import (
+    NOT_READ_YET,
     READABLE_ACCESS,
     CoursePoints,
     Declaration,
@@ -35,6 +36,8 @@ class RepositoryReadingSource(Protocol):
 
     def refresh(self, student: StudentToRead) -> RepositoryReading: ...
 
+    def stored(self, student: StudentToRead) -> RepositoryReading | None: ...
+
 
 def read_panel(
     competency: str,
@@ -44,6 +47,7 @@ def read_panel(
     upstream: Repository | None,
     declaration: Declaration | None,
     refresh: bool = False,
+    stored_only: bool = False,
 ) -> EvidencePanel:
     evidence_project = on_the_roster.evidence_project
     if declaration is not None and not declaration.declares_roster_evidence_project:
@@ -59,11 +63,26 @@ def read_panel(
         return undeclared_panel(competency)
     student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)
     try:
-        reading = source.refresh(student) if refresh else source.read(student)
+        reading = _reading(source, student, refresh, stored_only)
     except Exception:
         logger.exception("The Evidence Project of %s could not be read", student.login)
         return unavailable_panel(competency, student.evidence_project, declaration)
+    if reading is None:
+        return unavailable_panel(
+            competency, student.evidence_project, declaration, NOT_READ_YET
+        )
     return build_panel(competency, points, reading, declaration)
+
+
+def _reading(
+    source: RepositoryReadingSource,
+    student: StudentToRead,
+    refresh: bool,
+    stored_only: bool,
+) -> RepositoryReading | None:
+    if stored_only:
+        return source.stored(student)
+    return source.refresh(student) if refresh else source.read(student)
 
 
 class OfflineRepositoryReading:
@@ -87,6 +106,9 @@ class OfflineRepositoryReading:
         found = self._readings.get(student.key) or seeded or self._empty(student)
         self._readings[student.key] = found
         return found
+
+    def stored(self, student: StudentToRead) -> RepositoryReading | None:
+        return self.read(student)
 
     def refresh(self, student: StudentToRead) -> RepositoryReading:
         self.refreshes += 1
@@ -128,3 +150,6 @@ class LazyRepositoryReadingSource:
 
     def refresh(self, student: StudentToRead) -> RepositoryReading:
         return self._get().refresh(student)
+
+    def stored(self, student: StudentToRead) -> RepositoryReading | None:
+        return self._get().stored(student)
