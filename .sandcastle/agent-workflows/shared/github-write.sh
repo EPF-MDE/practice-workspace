@@ -29,7 +29,7 @@ http_status_in() {
 write() {
   local what=$1 gone_is_done=$2
   shift 2
-  local errors status code try=0
+  local errors status code try=0 waited=0
   errors=$(mktemp)
   while true; do
     try=$((try + 1))
@@ -51,10 +51,11 @@ write() {
         ;;
     esac
     if [ "$try" -gt "${#DELAYS[@]}" ]; then
-      echo "::error::$what: failed $try times over 11 minutes (last: ${code:+HTTP }${code:-exit $status}). Giving up."
+      echo "::error::$what: failed $try times over $((waited / 60)) minutes (last: ${code:+HTTP }${code:-exit $status}). Giving up."
       return 1
     fi
     local delay=${DELAYS[$((try - 1))]}
+    waited=$((waited + delay))
     echo "::warning::$what: try $try failed (${code:+HTTP }${code:-exit $status}). Next try in ${delay}s."
     sleep "$delay"
   done
