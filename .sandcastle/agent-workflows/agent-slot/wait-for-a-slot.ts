@@ -1,5 +1,4 @@
 import {
-  AGENT_SLOTS,
   SLOT_STEP,
   type Slots,
   type ThisJob,
@@ -21,12 +20,13 @@ export type Read = () => Promise<Slots | { failed: string }>;
 
 export type Outcome = "start" | "timed-out" | "unseen";
 
-const NO_SLOT_CAME_FREE = `::error::No agent slot came free in ${WAIT_AT_MOST_MINUTES} minutes: ${AGENT_SLOTS} agent runs kept them all. The agent did not start. Put the label back to try again.`;
+const noSlotCameFree = (cap: number) =>
+  `::error::No agent slot came free in ${WAIT_AT_MOST_MINUTES} minutes: ${cap} agent runs kept them all. The agent did not start. Put the label back to try again.`;
 
 const neverListed = ({ run, runner }: ThisJob) =>
   `::error::GitHub did not list this job as waiting for ${UNSEEN_AT_MOST_MINUTES} minutes: the jobs of its own run, ${run}, never showed runner ${runner} in the "${SLOT_STEP}" step, so this job could not tell its place in line. The agent did not start. Put the label back to try again.`;
 
-const pauseFor = (turn: Turn): { line: string; ms: number } => {
+const pauseFor = (turn: Turn, cap: number): { line: string; ms: number } => {
   switch (turn.kind) {
     case "start":
       return {
@@ -40,7 +40,7 @@ const pauseFor = (turn: Turn): { line: string; ms: number } => {
       };
     case "wait":
       return {
-        line: `${turn.taken} of ${AGENT_SLOTS} agent slots taken, ${turn.ahead} run(s) waiting ahead of this one.`,
+        line: `${turn.taken} of ${cap} agent slots taken, ${turn.ahead} run(s) waiting ahead of this one.`,
         ms: CHECK_EVERY_MS * (turn.ahead + 1),
       };
   }
@@ -49,11 +49,13 @@ const pauseFor = (turn: Turn): { line: string; ms: number } => {
 export const waitForASlot = async ({
   read,
   me,
+  cap,
   clock,
   log,
 }: {
   read: Read;
   me: ThisJob;
+  cap: number;
   clock: Clock;
   log: (line: string) => void;
 }): Promise<Outcome> => {
@@ -70,10 +72,10 @@ export const waitForASlot = async ({
       await sleep(CHECK_EVERY_MS);
       continue;
     }
-    const turn = turnOf(slots, me);
+    const turn = turnOf(slots, me, cap);
     unseenSince = turn.kind === "unseen" ? (unseenSince ?? clock.now()) : null;
     if (turn.kind === "start" && freeOnce) {
-      log(`A slot is free (${AGENT_SLOTS} at most). The agent starts.`);
+      log(`A slot is free (${cap} at most). The agent starts.`);
       return "start";
     }
     if (
@@ -84,10 +86,10 @@ export const waitForASlot = async ({
       return "unseen";
     }
     freeOnce = turn.kind === "start";
-    const { line, ms } = pauseFor(turn);
+    const { line, ms } = pauseFor(turn, cap);
     log(line);
     await sleep(ms);
   }
-  log(NO_SLOT_CAME_FREE);
+  log(noSlotCameFree(cap));
   return "timed-out";
 };

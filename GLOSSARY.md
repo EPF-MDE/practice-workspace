@@ -24,7 +24,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Door**: What a pull request's body says merging it would be, on its `**Door:**` line: two-way when it can be walked back, one-way when it cannot. A two-way Door goes into the merge queue once its review passes, without a person; `scripts/door.jq` and the review overrule a two-way claim the diff belies (ADR-0019). _Avoid_: risk level
 
-**Agent slot**: One of the two places the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
+**Agent slot**: One of the places, two unless the repository variable `AGENT_SLOTS` says otherwise, the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 
 ### People
 

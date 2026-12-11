@@ -1,11 +1,15 @@
 import { required } from "../shared/common";
 import { countSlots } from "./count";
+import { capOf } from "./slots";
 import { type Read, waitForASlot } from "./wait-for-a-slot";
 
 const repo = required("GH_REPO");
 const token = required("GITHUB_TOKEN");
 const run = Number(required("GITHUB_RUN_ID"));
 const runner = required("RUNNER_NAME");
+
+const cap = capOf(process.env.AGENT_SLOTS);
+if (cap.warning !== null) process.stdout.write(`${cap.warning}\n`);
 
 class Failed extends Error {}
 
@@ -34,6 +38,7 @@ const read: Read = async () => {
 const outcome = await waitForASlot({
   read,
   me: { run, runner },
+  cap: cap.slots,
   clock: {
     now: () => Date.now(),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

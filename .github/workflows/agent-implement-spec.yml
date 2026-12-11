@@ -428,13 +428,15 @@ jobs:
         run: (cd frontend && npx playwright install --with-deps --only-shell chromium)
 
       - name: Wait for an agent slot
-        # At most AGENT_SLOTS agent runs talk to Claude at once, across the
-        # agent workflows (.sandcastle/agent-workflows/agent-slot/slots.ts).
+        # At most AGENT_SLOTS agent runs talk to Claude at once, across the agent
+        # workflows: the repository variable, or the default in
+        # .sandcastle/agent-workflows/agent-slot/slots.ts when it is unset or invalid.
         # This job waits its turn here, for up to three hours (ADR-0018).
         timeout-minutes: 185
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          AGENT_SLOTS: ${{ vars.AGENT_SLOTS }}
         run: npx tsx .sandcastle/agent-workflows/agent-slot/wait.ts
 
       - name: Decompose the spec into a queue
@@ -700,13 +702,15 @@ jobs:
           fi
 
       - name: Wait for an agent slot
-        # At most AGENT_SLOTS agent runs talk to Claude at once, across the
-        # agent workflows (.sandcastle/agent-workflows/agent-slot/slots.ts).
+        # At most AGENT_SLOTS agent runs talk to Claude at once, across the agent
+        # workflows: the repository variable, or the default in
+        # .sandcastle/agent-workflows/agent-slot/slots.ts when it is unset or invalid.
         # This job waits its turn here, for up to three hours (ADR-0018).
         timeout-minutes: 185
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          AGENT_SLOTS: ${{ vars.AGENT_SLOTS }}
         run: npx tsx .sandcastle/agent-workflows/agent-slot/wait.ts
 
       - name: Build the ticket
