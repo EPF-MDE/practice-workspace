@@ -34,7 +34,7 @@ const fail = (message) => {
 };
 
 const install = async () => {
-  const platform = `${process.platform}_${ARCH[process.arch]}`;
+  const platform = `${process.platform}_${ARCH[process.arch] ?? process.arch}`;
   const expected = SHA256[platform];
   if (!expected) {
     fail(
