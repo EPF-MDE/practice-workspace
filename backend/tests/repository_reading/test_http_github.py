@@ -126,3 +126,13 @@ def test_a_refused_access_is_logged_and_returned_without_waiting(
     assert waits.seconds == []
     assert "x-ratelimit-remaining=4999" in caplog.text
     assert "Resource not accessible by integration" in caplog.text
+
+
+def test_a_rate_limit_with_an_unreadable_reset_waits_a_minute() -> None:
+    github, waits = answering(
+        httpx.Response(403, json=LIMITED, headers={"x-ratelimit-remaining": "0"}),
+        httpx.Response(200, json=[]),
+    )
+
+    github.get("repos/ada/bakery/branches")
+    assert waits.seconds == [60]

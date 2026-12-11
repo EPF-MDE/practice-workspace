@@ -35,7 +35,8 @@ class RateLimited(GitHubError):
 
 logger = logging.getLogger(__name__)
 
-MAX_RATE_LIMIT_WAIT = 60
+_MAX_RATE_LIMIT_WAIT = 60
+_REFUSED = (403, 429)
 
 
 _NEXT = re.compile(r'<https://api\.github\.com(/[^>]+)>;\s*rel="next"')
@@ -68,13 +69,13 @@ class HttpGitHub:
 
     def get(self, path: str) -> Response:
         r = self._send(path)
-        if r.status_code in (403, 429):
+        if r.status_code in _REFUSED:
             _warn_refused(path, r)
             wait = self._rate_limit_wait(r)
             if wait is not None:
                 self._sleep(wait)
                 r = self._send(path)
-                if r.status_code in (403, 429):
+                if r.status_code in _REFUSED:
                     _warn_refused(path, r)
                     raise RateLimited(f"GET {path}: {r.status_code}")
         if r.status_code >= 500:
@@ -100,10 +101,13 @@ class HttpGitHub:
         if "retry-after" in r.headers:
             wait = _number(r.headers["retry-after"])
         elif r.headers.get("x-ratelimit-remaining") == "0":
-            wait = _number(r.headers.get("x-ratelimit-reset")) - self._now()
+            reset = _number(r.headers.get("x-ratelimit-reset"))
+            wait = None if reset is None else reset - self._now()
         else:
             return None
-        return min(max(wait, 0), MAX_RATE_LIMIT_WAIT)
+        if wait is None:
+            return _MAX_RATE_LIMIT_WAIT
+        return min(max(wait, 0), _MAX_RATE_LIMIT_WAIT)
 
 
 def _warn_refused(path: str, r: httpx.Response) -> None:
@@ -119,11 +123,11 @@ def _warn_refused(path: str, r: httpx.Response) -> None:
     )
 
 
-def _number(header: str | None) -> float:
+def _number(header: str | None) -> float | None:
     try:
         return float(header or "")
     except ValueError:
-        return MAX_RATE_LIMIT_WAIT
+        return None
 
 
 def _message(r: httpx.Response) -> str | None:
