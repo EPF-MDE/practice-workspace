@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parse } from "yaml";
 
 type Step = {
+  id?: string;
   name?: string;
   run?: string;
   env?: Record<string, unknown>;
