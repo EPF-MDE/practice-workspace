@@ -294,7 +294,7 @@ def test_a_repository_that_cannot_be_read_now_is_said_plainly_never_a_zero(
         def read(self, student: StudentToRead) -> RepositoryReading:
             raise RuntimeError("The GitHub App has no installation")
 
-        refresh = read
+        refresh = stored = read
 
     client = make_client(repository_reading=Down(), access_check=FakeAccessCheck())
     sign_in(client, student.github_id)

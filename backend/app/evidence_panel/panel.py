@@ -38,6 +38,10 @@ UNAVAILABLE = (
     "This says nothing about your work: the Reading Day will read it. "
     "Press Refresh later."
 )
+NOT_READ_YET = (
+    "Your Evidence Project has not been read yet. "
+    "This says nothing about your work: the Reading Day will read it."
+)
 UNDECLARED = (
     "You have not declared your Evidence Project yet, and this Course reads nothing "
     "until you do: nothing of your work shows here, which is not a zero. "
