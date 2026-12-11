@@ -199,12 +199,12 @@ def current_student(request: Request) -> Student:
         request.session.pop(SESSION_ID, None)
         raise HTTPException(401, "Not signed in")
     _sign_session_again(request, student)
+    request.state.login = student.github_login
     return student
 
 
 def _sign_session_again(request: Request, student: Student) -> None:
     request.session[SESSION_ID] = student.github_id
-    request.state.login = student.github_login
 
 
 class SignInPage(BaseModel):
