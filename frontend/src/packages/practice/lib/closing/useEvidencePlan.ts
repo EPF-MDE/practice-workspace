@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { type CompetencyPage, PracticeService } from "@/client";
+import {
+  type CompetencyPage,
+  type ConfirmationOut,
+  PracticeService,
+} from "@/client";
 import { evidencePanelsKey } from "@/packages/evidence/EvidencePanel";
 import { useDeclarable } from "@/packages/evidence/EvidenceProject";
 import {
@@ -9,7 +13,7 @@ import {
   type EvidenceDraft,
   evidenceDrafts,
 } from "@/packages/shared/drafts";
-import { TICK } from "../time";
+import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Levels } from "./useSelfAssessment";
 import { pathKey, pathsKey } from "@/packages/shared/pathKeys";
 
@@ -113,46 +117,28 @@ async function sendPlan({
   ).data;
 }
 
-const CONFIRMATION_MAY_RUN_MS = 3 * 60_000;
+const RUNNING_REFETCH_MS = 2_000;
 
-function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
+function useRefetchWhileRunning(scope: DraftScope, running: boolean) {
   const queryClient = useQueryClient();
-  const [pending] = useState(() => closingDrafts.getPendingConfirmation(scope));
-  const [now, setNow] = useState(() => Date.now());
-  const running =
-    pending !== null &&
-    now - pending.at < CONFIRMATION_MAY_RUN_MS &&
-    (stored?.version ?? 0) <= pending.after;
   useEffect(() => {
     if (!running) return;
-    const timer = setInterval(() => {
-      setNow(Date.now());
-      void queryClient.invalidateQueries({
-        queryKey: pathKey(scope.competency),
-      });
-    }, TICK);
+    const timer = setInterval(
+      () =>
+        void queryClient.invalidateQueries({
+          queryKey: pathKey(scope.competency),
+        }),
+      RUNNING_REFETCH_MS
+    );
     return () => clearInterval(timer);
   }, [running, queryClient, scope.competency]);
-  return running ? pending : null;
 }
 
-function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
-  const sentBeforeReload = useConfirmingBeforeReload(scope, stored);
+function useSendOnce() {
   const inFlight = useRef(false);
-  const recorded = useRef(false);
   return {
-    sentBeforeReload,
-    begin: (confirming: boolean) => {
-      recorded.current = confirming;
-      if (confirming)
-        closingDrafts.setPendingConfirmation(scope, {
-          at: Date.now(),
-          after: stored?.version ?? 0,
-        });
-    },
     end: () => {
       inFlight.current = false;
-      if (recorded.current) closingDrafts.setPendingConfirmation(scope, null);
     },
     once: (send: () => void) => {
       if (inFlight.current) return;
@@ -162,6 +148,19 @@ function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
   };
 }
 
+function useRefused(
+  send: { isError: boolean; error: unknown; reset: () => void },
+  confirming: boolean,
+  { state, message }: ConfirmationOut
+) {
+  const running = state === "running";
+  useEffect(() => {
+    if (running && send.isError) send.reset();
+  }, [running, send]);
+  if (send.isError) return errorMessage(send.error);
+  return confirming && state === "failed" ? message : null;
+}
+
 function changedSinceStored({ stored, own, isDraft, draftText }: Plan) {
   return (
     (own !== null && own !== (stored?.text ?? "")) ||
@@ -169,27 +168,31 @@ function changedSinceStored({ stored, own, isDraft, draftText }: Plan) {
   );
 }
 
+type SendPlanProps = {
+  scope: DraftScope;
+  plan: Plan;
+  example: string;
+  evidence: ReturnType<typeof useEvidence>;
+  confirmation: ConfirmationOut;
+};
+
 export function useSendPlan({
   scope,
   plan,
   example,
   evidence: { evidence, draftEvidence },
-}: {
-  scope: DraftScope;
-  plan: Plan;
-  example: string;
-  evidence: ReturnType<typeof useEvidence>;
-}) {
+  confirmation,
+}: SendPlanProps) {
   const queryClient = useQueryClient();
   const { stored, isDraft } = plan;
-  const sending = useSendOnce(scope, stored);
+  const sending = useSendOnce();
+  const running = confirmation.state === "running";
+  useRefetchWhileRunning(scope, running);
   const confirming = !stored?.confirmed || example.trim() !== stored.example;
   const declarable = useDeclarable(evidence);
   const declaring = !stored?.confirmed && declarable;
   const planChanged = confirming || changedSinceStored(plan);
-  const held =
-    confirming &&
-    (sending.sentBeforeReload !== null || plan.doneLeftOut.length > 0);
+  const held = confirming && (running || plan.doneLeftOut.length > 0);
   const send = useMutation({
     mutationFn: () =>
       sendPlan({
@@ -200,8 +203,9 @@ export function useSendPlan({
         declaration: declaring ? evidence : null,
         drafted: isDraft,
       }),
-    onMutate: () => sending.begin(confirming),
     onSettled: sending.end,
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: pathKey(scope.competency) }),
     onSuccess: () => {
       plan.edit(null);
       if (declaring) draftEvidence(null);
@@ -214,6 +218,7 @@ export function useSendPlan({
     submit: () => sending.once(() => send.mutate()),
     confirming,
     ready: planChanged && !held,
-    sentBeforeReload: sending.sentBeforeReload,
+    running,
+    refused: useRefused(send, confirming, confirmation),
   };
 }

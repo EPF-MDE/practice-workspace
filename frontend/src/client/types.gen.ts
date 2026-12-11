@@ -223,6 +223,7 @@ export type CompetencyPage = {
     reading_day_passed: boolean;
     self_assessment: SelfAssessment | null;
     evidence_plan: EvidencePlan | null;
+    confirmation: ConfirmationOut;
     /**
      * Evidence Plan Draft
      */
@@ -236,6 +237,22 @@ export type CompetencyPage = {
      */
     tldraw_license_key: string;
 };
+
+/**
+ * ConfirmationOut
+ */
+export type ConfirmationOut = {
+    state: ConfirmationState;
+    /**
+     * Message
+     */
+    message: string | null;
+};
+
+/**
+ * ConfirmationState
+ */
+export type ConfirmationState = 'none' | 'running' | 'failed';
 
 /**
  * CourseOut

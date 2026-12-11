@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app import closing, evidence_panel
 from app.auth import current_student
+from app.closing.confirmations import Confirmations
+from app.content import Page
 from app.roster import Student
 from app.store import (
     EvidencePlanPayload,
@@ -44,6 +46,8 @@ from .steps import (
     _store,
     _upstream,
 )
+
+CONFIRMATION_FAILED = "Your Evidence Plan could not be confirmed: try again."
 
 router = APIRouter()
 
@@ -131,6 +135,27 @@ def close_competency(
     student: Student = Depends(current_student),
 ) -> EvidencePlanVersion:
     page = _page(request, competency, student)
+    confirmations: Confirmations = request.app.state.confirmations
+    try:
+        with confirmations.running(student.github_id, competency, _failure_message):
+            return _close(page, competency, sent, request, student)
+    except closing.Refused as refused:
+        raise HTTPException(refused.status, refused.message) from refused
+
+
+def _failure_message(error: Exception) -> str:
+    if isinstance(error, HTTPException) and isinstance(error.detail, str):
+        return error.detail
+    return CONFIRMATION_FAILED
+
+
+def _close(
+    page: Page,
+    competency: str,
+    sent: ClosingIn,
+    request: Request,
+    student: Student,
+) -> EvidencePlanVersion:
     if not sent.example.strip():
         raise HTTPException(422, "Write one example you will show at the Eval")
     declaration = (
