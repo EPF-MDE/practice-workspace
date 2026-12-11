@@ -161,7 +161,7 @@ def test_a_confirmation_refused_reads_failed_with_its_message_until_one_succeeds
     assert page(client)["confirmation"] == {"state": "none", "message": None}
 
 
-def test_a_confirmation_the_store_failed_reads_failed_with_a_message_to_try_again(
+def test_a_confirmation_the_store_failed_reads_failed_with_what_the_student_was_told(
     make_client: MakeClient, student: OnTheRoster
 ) -> None:
     client = assessed(
@@ -173,8 +173,10 @@ def test_a_confirmation_the_store_failed_reads_failed_with_a_message_to_try_agai
         student,
     )
 
-    assert close(client).status_code == 503
+    told = close(client)
 
-    confirmation = page(client)["confirmation"]
-    assert confirmation["state"] == "failed"
-    assert "try again" in confirmation["message"]
+    assert told.status_code == 503
+    assert page(client)["confirmation"] == {
+        "state": "failed",
+        "message": told.json()["detail"],
+    }

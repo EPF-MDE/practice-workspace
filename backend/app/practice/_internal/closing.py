@@ -46,6 +46,7 @@ from .steps import (
     _store,
     _upstream,
 )
+from .store_messages import store_message
 
 CONFIRMATION_FAILED = "Your Evidence Plan could not be confirmed: try again."
 
@@ -146,7 +147,7 @@ def close_competency(
 def _failure_message(error: Exception) -> str:
     if isinstance(error, HTTPException) and isinstance(error.detail, str):
         return error.detail
-    return CONFIRMATION_FAILED
+    return store_message(error) or CONFIRMATION_FAILED
 
 
 def _close(
