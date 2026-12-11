@@ -14,6 +14,8 @@ const MAIN = "c0ffee1234";
 type Comment = { author?: string; body: string; at: string };
 type Review = { author?: string; at: string; findings: number };
 
+type Status = { by?: string; description: string };
+
 type PullRequest = {
   number: number;
   labels?: string[];
@@ -22,7 +24,7 @@ type PullRequest = {
   mergeable?: string;
   comments?: Comment[];
   reviews?: Review[];
-  status?: string;
+  status?: string | Status;
 };
 
 const footer = "\n---\n\nReviewed by the review workflow — [logs](u).";
@@ -43,6 +45,11 @@ const marker = (at: string, sha = "0ld5ha"): Comment => ({
   body: `<!-- factory:relaunch ${sha} -->\nIts review starts again.`,
 });
 const CHECK_FAILED = "npm run check failed after the review.";
+
+const statusContext = ({ by = FACTORY, description }: Status) => ({
+  description,
+  creator: { login: by },
+});
 
 const node = ({
   number,
@@ -78,7 +85,15 @@ const node = ({
       {
         commit: {
           status:
-            status === undefined ? null : { context: { description: status } },
+            status === undefined
+              ? null
+              : {
+                  context: statusContext(
+                    typeof status === "string"
+                      ? { description: status }
+                      : status
+                  ),
+                },
         },
       },
     ],
@@ -168,6 +183,14 @@ const LEFT_FOR_A_PERSON: [string, PullRequest][] = [
       number: 4,
       comments: [verdict(T1, "PASS", "PASS")],
       status: "The review run broke before its verdict.",
+    },
+  ],
+  [
+    "whose check status someone else set",
+    {
+      number: 4,
+      comments: [verdict(T1, "PASS", "PASS")],
+      status: { by: "stranger", description: CHECK_FAILED },
     },
   ],
   [

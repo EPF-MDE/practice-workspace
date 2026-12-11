@@ -94,7 +94,7 @@ jobs:
                     comments(last: 50) { nodes { author { login } body createdAt } }
                     reviews(last: 20) { nodes { author { login } createdAt comments { totalCount } } }
                     commits(last: 1) { nodes { commit { status {
-                      context(name: "agent-review") { description } } } } }
+                      context(name: "agent-review") { description creator { login } } } } } }
                   }
                 }
               }
@@ -117,7 +117,8 @@ jobs:
               | ($runs | last) as $verdict
               | select($verdict != null and ($verdict | is_verdict))
               | ($runs | if length > 1 then .[-2] | is_marker else false end) as $relaunched
-              | (.commits.nodes[0].commit.status.context.description // "") as $status
+              | ((.commits.nodes[0].commit.status.context // {}
+                  | select(.creator.login == $me) | .description) // "") as $status
               | ([.reviews.nodes[] | select(.author.login == $me)
                   | select(.createdAt >= $verdict.createdAt and .comments.totalCount > 0)]
                   | length > 0) as $findings_left
