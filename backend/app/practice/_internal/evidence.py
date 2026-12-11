@@ -18,11 +18,17 @@ def _changed(current: StoredDeclaration, new: DeclarationPayload) -> bool:
     return (current.url, current.what_to_read) != (new.url, new.what_to_read)
 
 
+def _address(student: Student, sent: DeclarationIn) -> str:
+    if not sent.url.strip() and student.evidence_project:
+        return f"https://github.com/{student.evidence_project}"
+    return sent.url
+
+
 def _declaration_payload(
     request: Request, student: Student, sent: DeclarationIn
 ) -> DeclarationPayload:
     try:
-        project = evidence_panel.parse_project(sent.url)
+        project = evidence_panel.parse_project(_address(student, sent))
     except NotAProject as error:
         raise HTTPException(422, str(error)) from error
     if not sent.what_to_read.strip():

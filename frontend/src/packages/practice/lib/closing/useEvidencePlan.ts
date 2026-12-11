@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { type CompetencyPage, PracticeService } from "@/client";
 import { evidencePanelsKey } from "@/packages/evidence/EvidencePanel";
 import {
+  declarable,
+  useReadsNothing,
+} from "@/packages/evidence/EvidenceProject";
+import {
   closingDrafts,
   type DraftScope,
   type EvidenceDraft,
@@ -183,10 +187,8 @@ export function useSendPlan({
   const { stored, isDraft } = plan;
   const sending = useSendOnce(scope, stored);
   const confirming = !stored?.confirmed || example.trim() !== stored.example;
-  const declaring =
-    !stored?.confirmed &&
-    evidence.url.trim() !== "" &&
-    evidence.what_to_read.trim() !== "";
+  const readsNothing = useReadsNothing();
+  const declaring = !stored?.confirmed && declarable(evidence, readsNothing);
   const planChanged = confirming || changedSinceStored(plan);
   const held =
     confirming &&
