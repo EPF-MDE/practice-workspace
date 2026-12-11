@@ -4,6 +4,7 @@ import { signIn } from "./helpers/path";
 
 const READS_A_BRANCH = 1041;
 const READS_EMPTY = 1042;
+const DECLARES_A_PROJECT = 1043;
 const GRACE = 1002;
 
 const notReadable = (repository: string) => `${repository}-private`;
@@ -15,7 +16,7 @@ const closingPanel = (page: Page) =>
 test("the Evidence panel says what the Reading Day would find, then the closing step declares an Evidence Project for every Competency", async ({
   page,
 }) => {
-  await signIn(page, READS_A_BRANCH);
+  await signIn(page, DECLARES_A_PROJECT);
   await page.goto("/competencies/C1");
   await readThePanel(page);
 
@@ -32,20 +33,20 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
     "Version 1 confirmed"
   );
   await expect(close.evidence.getByTestId("declared")).toContainText(
-    "https://github.com/alan/bakery"
+    "https://github.com/joan/bakery"
   );
 
   const panel = closingPanel(page);
   await expect(panel.getByTestId("evidence-panel-project")).toHaveText(
-    "alan/bakery"
+    "joan/bakery"
   );
   await expect(panel.getByTestId("found-C1")).toHaveCount(0);
   await page.goto("/competencies/C2");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
-  ).toHaveText("alan/bakery");
+  ).toHaveText("joan/bakery");
   await expect(closing(page).evidence.getByTestId("declared")).toContainText(
-    "https://github.com/alan/bakery"
+    "https://github.com/joan/bakery"
   );
 
   await closing(page)
@@ -57,7 +58,7 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await page.goto("/competencies/C1");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
-  ).toHaveText("alan-willow/lendly");
+  ).toHaveText("joan-willow/lendly");
   await expect(closingPanel(page).getByTestId("found-C1")).toContainText(
     "feature/order-timeout"
   );
@@ -125,9 +126,9 @@ test("at the closing step, each point's Self-assessment faces its Repository rea
   await expect(twoFacts).toHaveCount(1);
   await expect(twoFacts.getByText("Found:")).toHaveCount(2);
 
-  const notFound = section.getByTestId("reading-C2.a");
+  const notFound = section.getByTestId("reading-C2.b");
   await expect(notFound).toHaveAttribute("data-status", "nothing_found");
-  await expect(notFound.getByTestId("nothing-found-C2.a")).toContainText(
+  await expect(notFound.getByTestId("nothing-found-C2.b")).toContainText(
     "Nothing found yet."
   );
 
@@ -316,7 +317,7 @@ test("beyond the step's points, only found and received work shows: a point the 
   );
 });
 
-test("on C1, the changed files show once above the points, which the Repository reading does not look for", async ({
+test("on C1, the changed files show once above the points, and every point is one the Repository reading does not judge", async ({
   page,
 }) => {
   await signIn(page, READS_A_BRANCH);
@@ -327,8 +328,8 @@ test("on C1, the changed files show once above the points, which the Repository 
   await expect(panel.getByTestId("evidence-panel-not-judged")).toBeVisible();
   for (const point of ["C1.a", "C1.b", "C1.c", "C1.d"])
     await expect(
-      closing(page).section.getByTestId(`not-looked-for-${point}`)
-    ).toContainText("does not look for this point");
+      closing(page).section.getByTestId(`not-visible-${point}`)
+    ).toContainText("does not judge this point");
 });
 
 async function readTheFormInOrder(close: ReturnType<typeof closing>) {
@@ -376,12 +377,12 @@ async function checkAccess(evidence: Locator) {
   );
 
   const url = evidence.getByRole("textbox", { name: /its address on GitHub/ });
-  await url.fill(onGitHub(notReadable("alan/bakery")));
+  await url.fill(onGitHub(notReadable("joan/bakery")));
   await evidence.getByRole("button", { name: "Check access" }).click();
   await expect(evidence.getByTestId("access")).toContainText(
     "Not readable yet: grant read-only access."
   );
-  await url.fill("https://github.com/alan/bakery");
+  await url.fill("https://github.com/joan/bakery");
   await evidence
     .getByRole("textbox", { name: /A note saying what to read/ })
     .fill("The README, then the orders pull request.");
@@ -463,15 +464,15 @@ test("a point the Student only received from a Fallback Branch shows as received
   await page.goto("/competencies/C2");
   const panel = closing(page).section;
 
-  await expect(panel.getByTestId("received-C2.b")).toContainText(
+  await expect(panel.getByTestId("received-C2.a")).toContainText(
     "received from the course"
   );
-  await expect(panel.getByTestId("received-C2.b")).toContainText(
+  await expect(panel.getByTestId("received-C2.a")).toContainText(
     "Clean Bench Fallback Branch"
   );
   await expect(panel.getByTestId("received-C2.c")).toHaveCount(0);
   await expect(
-    panel.getByTestId("received-C2.b").getByTestId("fact-C2.b")
+    panel.getByTestId("received-C2.a").getByTestId("fact-C2.a")
   ).toBeVisible();
-  await expect(panel.getByTestId("found-C2.b")).toHaveCount(0);
+  await expect(panel.getByTestId("found-C2.a")).toHaveCount(0);
 });

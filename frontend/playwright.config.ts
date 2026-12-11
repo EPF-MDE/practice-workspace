@@ -1,10 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { staleBuild } from "../scripts/stale-build.ts";
 import { demoCourse, localInstance } from "./instance.ts";
 import { DRAWING_WITH_THE_MOUSE } from "./tests/helpers/draw";
 
 const isWorker = process.env.TEST_WORKER_INDEX !== undefined;
+
+const stale = isWorker ? undefined : staleBuild(import.meta.dirname);
+if (stale) {
+  console.error(stale);
+  process.exit(1);
+}
 
 const freePort = () =>
   execFileSync(process.execPath, [
