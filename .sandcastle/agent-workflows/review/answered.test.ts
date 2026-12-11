@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { describeWhereBashRunsTheStep } from "../shared/bash-version";
-import {
-  putGithubWriteOnPath,
-  removeLabel,
-} from "../shared/fake-github-write";
+import { putGithubWriteOnPath, removeLabel } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 import { reviewStatus } from "./status";
 
