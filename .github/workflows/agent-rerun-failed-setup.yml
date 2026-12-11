@@ -1,0 +1,142 @@
+name: Agent — Re-run A Review Whose Setup Failed
+
+# A review run whose setup failed on the runner, before any agent ran, runs
+# once more on a fresh runner, with no person (#192).
+#
+# WHAT TRIGGERS IT
+#   agent-review.yml's last step, `Ask for a re-run of the failed setup`,
+#   when a step before `Wait for an agent slot` failed at attempt 1:
+#     gh workflow run agent-rerun-failed-setup.yml -f run=<run id>
+#   A person can dispatch it the same way.
+#   Not `workflow_run`, which the ticket proposed: `npm run check` refuses
+#   any workflow on it (scripts/check-workflow-triggers.js, ADR-0014).
+#   `workflow_dispatch` needs write access to start, and a fork's pull
+#   request never gets that far: its review fails at its first `gh` call,
+#   before this step, with no FACTORY_PAT.
+#
+# WHAT IT ACTS ON
+#   The run it is given, read again from GitHub, never from the caller. It
+#   waits until the run has completed, then re-runs its failed job with
+#   `gh run rerun --failed` only when all of these hold:
+#     - the run is agent-review.yml's, on `pull_request`, and failed;
+#     - it is attempt 1;
+#     - in its `review` job, `Wait for an agent slot` was skipped and a step
+#       before it failed (agent-review.yml's verdict reads the same);
+#     - its pull request is still open.
+#   Only a new job can land on a good runner: the install steps already try
+#   three times on the one they have (#174). The re-run's `Transition
+#   labels` takes `agent:blocked` off; if the second attempt fails too, the
+#   label stays on, for a person.
+#   A comment on the pull request links the re-run, so the first "setup
+#   failed" verdict is not read as final. It carries
+#   `<!-- factory:rerun-setup <run id> -->`, so that
+#   agent-relaunch-blocked-reviews.yml does not start a second review while
+#   this one runs.
+#
+# WHAT IT NEVER DOES
+#   Re-run a run in which an agent ran: `Review the pull request` may have
+#   failed on the Claude quota, and another try would spend more of it.
+#   Re-run an attempt 2 or later: one automatic re-run, then a person.
+#   Change an install step: #174 owns those.
+#
+# WHAT IT NEEDS
+#   The GITHUB_TOKEN with `actions: write`: it reads the run and its jobs,
+#   and re-runs it.
+#   secrets.FACTORY_PAT — Pull requests: write, to read whether the pull
+#   request is open and to comment on it. agent-review.yml's dispatch needs
+#   its Actions: write.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "The id of the agent-review.yml run whose setup failed."
+        required: true
+        type: string
+
+permissions:
+  actions: write # read the run and its jobs, and re-run it
+
+concurrency:
+  group: agent-rerun-failed-setup-${{ inputs.run }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run }}
+
+    steps:
+      - name: Find whether the run failed in setup, before any agent
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if ! [[ $RUN_ID =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Not a run id: '$RUN_ID'."
+            exit 1
+          fi
+          run_json="$(mktemp)"
+          # The run that dispatched this one ends a few seconds after it.
+          for _ in $(seq "${POLL_TRIES:-40}"); do
+            gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > "$run_json"
+            [ "$(jq -r .status "$run_json")" = completed ] && break
+            sleep "${POLL_SECONDS:-15}"
+          done
+          skip() {
+            echo "Not re-run: $1"
+            echo "rerun=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          IFS=$'\x1f' read -r status path event conclusion attempt pr < <(jq -r '[
+            .status, .path, .event, (.conclusion // ""), (.run_attempt | tostring),
+            (.pull_requests[0].number // "" | tostring)] | join("\u001f")' "$run_json")
+          [ "$status" = completed ] || skip "the run has not completed."
+          [ "$path" = .github/workflows/agent-review.yml ] || skip "not a review run ($path)."
+          [ "$event" = pull_request ] || skip "the run is on $event, not a pull request."
+          [ "$conclusion" = failure ] || skip "the run's conclusion is ${conclusion:-none}, not failure."
+          [ "$attempt" = 1 ] || skip "attempt $attempt: a review is re-run once, then a person looks."
+          [ -n "$pr" ] || skip "the run names no pull request."
+          gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/1/jobs" \
+            --jq '.jobs[] | select(.name == "review")' | jq -s 'first // {}' > "$run_json.job"
+          slot="$(jq -r '.steps[]? | select(.name == "Wait for an agent slot") | .conclusion' "$run_json.job")"
+          failed="$(jq -r 'first(.steps[]? | select(.conclusion == "failure") | .name) // ""' "$run_json.job")"
+          [ "$slot" = skipped ] || skip "the slot step was ${slot:-not found}: an agent may have run."
+          [ -n "$failed" ] || skip "no setup step failed."
+          state="$(GH_TOKEN="$PR_TOKEN" gh pr view "$pr" --json state --jq .state)"
+          [ "$state" = OPEN ] || skip "#$pr is $state."
+          echo "Re-run: #$pr's review failed at \"$failed\", before any agent ran."
+          {
+            echo "rerun=true"
+            echo "pr=$pr"
+            echo "failed=$failed"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Re-run its failed job
+        if: steps.decide.outputs.rerun == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run rerun "$RUN_ID" --failed
+
+      - name: Say so on the pull request
+        if: steps.decide.outputs.rerun == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_NUMBER: ${{ steps.decide.outputs.pr }}
+          FAILED: ${{ steps.decide.outputs.failed }}
+        run: |
+          url="https://github.com/$GH_REPO/actions/runs/$RUN_ID/attempts/2"
+          {
+            # agent-relaunch-blocked-reviews.yml leaves the pull request to this re-run.
+            echo "<!-- factory:rerun-setup $RUN_ID -->"
+            echo "The review's setup failed at step **$FAILED** on the runner, before any agent ran. It is [re-running once, on a fresh runner]($url): the \"setup failed\" verdict above is not final."
+            echo "If the re-run fails too, \`agent:blocked\` stays on for a person, who re-adds \`agent:review\` to retry."
+          } > /tmp/rerun-comment.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/rerun-comment.md \
+            || echo "::warning::The comment on #$PR_NUMBER failed; the re-run started anyway."
