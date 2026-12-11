@@ -8,7 +8,7 @@ from enum import Enum
 
 from app.closing import Refused
 
-ALREADY_RUNNING = (
+_ALREADY_RUNNING = (
     "A confirmation of this Evidence Plan is already running: "
     "this page shows the plan once it is stored."
 )
@@ -26,7 +26,7 @@ class Confirmation:
     message: str | None = None
 
 
-NO_CONFIRMATION = Confirmation(ConfirmationState.NONE)
+_NO_CONFIRMATION = Confirmation(ConfirmationState.NONE)
 
 
 class Confirmations:
@@ -36,7 +36,7 @@ class Confirmations:
 
     def of(self, student: int, competency: str) -> Confirmation:
         with self._lock:
-            return self._by_student.get((student, competency), NO_CONFIRMATION)
+            return self._by_student.get((student, competency), _NO_CONFIRMATION)
 
     @contextmanager
     def running(
@@ -47,12 +47,12 @@ class Confirmations:
     ) -> Iterator[None]:
         key = (student, competency)
         with self._lock:
-            if self._by_student.get(key, NO_CONFIRMATION).state is (
+            if self._by_student.get(key, _NO_CONFIRMATION).state is (
                 ConfirmationState.RUNNING
             ):
-                raise Refused(409, ALREADY_RUNNING)
+                raise Refused(409, _ALREADY_RUNNING)
             self._by_student[key] = Confirmation(ConfirmationState.RUNNING)
-        ended = NO_CONFIRMATION
+        ended = _NO_CONFIRMATION
         try:
             yield
         except Exception as error:
@@ -63,7 +63,7 @@ class Confirmations:
 
     def _end(self, key: tuple[int, str], confirmation: Confirmation) -> None:
         with self._lock:
-            if confirmation == NO_CONFIRMATION:
+            if confirmation == _NO_CONFIRMATION:
                 self._by_student.pop(key, None)
             else:
                 self._by_student[key] = confirmation

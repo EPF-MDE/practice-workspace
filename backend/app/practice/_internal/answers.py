@@ -7,7 +7,6 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.auth import current_student
-from app.closing.confirmations import Confirmations
 from app.content import (
     Answer,
     Page,
@@ -46,6 +45,7 @@ from .steps import (
     _after_the_reading_day,
     _calendar,
     _competency,
+    _confirmations,
     _drawing_sent,
     _hints,
     _page,
@@ -67,8 +67,7 @@ def competency_page(
 ) -> CompetencyPage:
     course_competency = _competency(request, competency)
     page = course_competency.content.for_group(student.group)
-    confirmations: Confirmations = request.app.state.confirmations
-    confirmation = confirmations.of(student.github_id, page.competency)
+    confirmation = _confirmations(request).of(student.github_id, page.competency)
     record = _store(request).record(student)
     settings: Settings = request.app.state.settings
     calendar = _calendar(request)

@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app import closing, evidence_panel
 from app.auth import current_student
-from app.closing.confirmations import Confirmations
 from app.content import Page
 from app.roster import Student
 from app.store import (
@@ -38,6 +37,7 @@ from .review import (
     _ticks,
 )
 from .steps import (
+    _confirmations,
     _now,
     _page,
     _phase,
@@ -136,9 +136,10 @@ def close_competency(
     student: Student = Depends(current_student),
 ) -> EvidencePlanVersion:
     page = _page(request, competency, student)
-    confirmations: Confirmations = request.app.state.confirmations
     try:
-        with confirmations.running(student.github_id, competency, _failure_message):
+        with _confirmations(request).running(
+            student.github_id, page.competency, _failure_message
+        ):
             return _close(page, competency, sent, request, student)
     except closing.Refused as refused:
         raise HTTPException(refused.status, refused.message) from refused
