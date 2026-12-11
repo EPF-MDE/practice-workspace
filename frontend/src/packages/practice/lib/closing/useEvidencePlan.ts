@@ -2,10 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { type CompetencyPage, PracticeService } from "@/client";
 import { evidencePanelsKey } from "@/packages/evidence/EvidencePanel";
-import {
-  declarable,
-  useReadsNothing,
-} from "@/packages/evidence/EvidenceProject";
+import { useDeclarable } from "@/packages/evidence/EvidenceProject";
 import {
   closingDrafts,
   type DraftScope,
@@ -117,8 +114,8 @@ export function useSendPlan({
   const queryClient = useQueryClient();
   const { stored, own, isDraft, draftText } = plan;
   const confirming = !stored?.confirmed || example.trim() !== stored.example;
-  const readsNothing = useReadsNothing();
-  const declaring = !stored?.confirmed && declarable(evidence, readsNothing);
+  const declarable = useDeclarable(evidence);
+  const declaring = !stored?.confirmed && declarable;
   const planChanged =
     confirming ||
     (own !== null && own !== (stored?.text ?? "")) ||
