@@ -1,9 +1,19 @@
-import { chmodSync, copyFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const GITHUB_WRITE = join(import.meta.dirname, "github-write.sh");
 
-export const DELAYS = [10, 20, 40, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60];
+const delaysInGithubWrite = () => {
+  const schedule = readFileSync(GITHUB_WRITE, "utf8").match(
+    /^readonly DELAYS=\(([\d ]+)\)$/m
+  );
+  if (!schedule) {
+    throw new Error("github-write.sh has no readonly DELAYS=(...) line");
+  }
+  return schedule[1].split(" ").map(Number);
+};
+
+export const DELAYS = delaysInGithubWrite();
 
 export const addLabel = (repo: string, issue: number | string, label: string) =>
   `api --method POST repos/${repo}/issues/${issue}/labels -f labels[]=${label} --silent`;
