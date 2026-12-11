@@ -14,7 +14,7 @@ EOF
   exit 2
 }
 
-once() {
+one_try() {
   if command -v timeout >/dev/null; then
     timeout "$TRY_SECONDS" "$@"
   else
@@ -32,7 +32,7 @@ write() {
   local errors=$scratch/errors status code try=0 waited=0
   while true; do
     try=$((try + 1))
-    once "$@" 2>"$errors" >/dev/null
+    one_try "$@" 2>"$errors" >/dev/null
     status=$?
     [ "$status" -eq 0 ] && return 0
     code=$(http_status_in "$errors")
