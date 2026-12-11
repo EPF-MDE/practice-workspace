@@ -316,7 +316,7 @@ test("beyond the step's points, only found and received work shows: a point the 
   );
 });
 
-test("on C1, the changed files show once above the points, which the Repository reading does not look for", async ({
+test("on C1, the changed files show once above the points, and every point is one the Repository reading does not judge", async ({
   page,
 }) => {
   await signIn(page, READS_A_BRANCH);
@@ -327,8 +327,8 @@ test("on C1, the changed files show once above the points, which the Repository 
   await expect(panel.getByTestId("evidence-panel-not-judged")).toBeVisible();
   for (const point of ["C1.a", "C1.b", "C1.c", "C1.d"])
     await expect(
-      closing(page).section.getByTestId(`not-looked-for-${point}`)
-    ).toContainText("does not look for this point");
+      closing(page).section.getByTestId(`not-visible-${point}`)
+    ).toBeVisible();
 });
 
 async function readTheFormInOrder(close: ReturnType<typeof closing>) {

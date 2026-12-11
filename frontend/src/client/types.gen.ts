@@ -713,7 +713,10 @@ export type MyDrawing = {
  * NotVisible
  */
 export type NotVisible = {
-    point: PointId;
+    /**
+     * Point
+     */
+    point: string;
     /**
      * Statement
      */
