@@ -155,6 +155,7 @@ jobs:
           writes "$creator" \
             || refuse "the latest \`agent-review\` on \`${head:0:7}\` was not posted by someone with write access."
 
+          # shellcheck disable=SC2016 # $owner and $name are the GraphQL query's variables, not the shell's.
           query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             repository(owner: $owner, name: $name) {
               pullRequest(number: $number) {
