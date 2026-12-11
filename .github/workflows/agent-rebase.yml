@@ -514,7 +514,8 @@ jobs:
           gh issue list --state open --label "needs-a-human" --limit 100 --json number,body \
             | jq -r --arg marker "$MARKER" '.[] | select(.body | contains($marker)) | .number' \
             | while read -r issue; do
-                gh issue close "$issue" --comment "#$PR_NUMBER is rebased: [logs](${RUN_URL})." < /dev/null
+                github-write comment "$issue" --body "#$PR_NUMBER is rebased: [logs](${RUN_URL})." < /dev/null
+                gh issue close "$issue" < /dev/null
               done
 
       - name: Hand it to a human
