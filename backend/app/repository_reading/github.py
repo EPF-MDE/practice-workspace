@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+import logging
+import math
 import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Annotated, Any, Protocol
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 
 from app.github_app import API, HEADERS, InstallationAuth, private_key_from_base64
 from app.roster import Repository
@@ -30,6 +32,16 @@ class GitHubError(RuntimeError):
         self.status = status
 
 
+class RateLimited(GitHubError):
+    pass
+
+
+logger = logging.getLogger(__name__)
+
+_MAX_RATE_LIMIT_WAIT = 60
+_REFUSED = (403, 429)
+
+
 _NEXT = re.compile(r'<https://api\.github\.com(/[^>]+)>;\s*rel="next"')
 
 
@@ -46,27 +58,113 @@ TokenFor = Callable[[Repository], str]
 
 
 class HttpGitHub:
-    def __init__(self, token: TokenFor, client: httpx.Client | None = None):
+    def __init__(
+        self,
+        token: TokenFor,
+        client: httpx.Client | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        now: Callable[[], float] = time.time,
+    ):
         self._token = token
         self._client = client or httpx.Client(base_url=API, timeout=30)
+        self._sleep = sleep
+        self._now = now
 
     def get(self, path: str) -> Response:
-        token = self._token(repository_of(path))
-        r = self._client.get(
-            "/" + path.lstrip("/"),
-            headers={**HEADERS, "Authorization": f"Bearer {token}"},
-        )
+        r = self._send(path)
+        wait = self._log_refusal_and_wait(path, r)
+        if wait is not None:
+            self._sleep(wait)
+            r = self._send(path)
+            if self._log_refusal_and_wait(path, r) is not None:
+                raise RateLimited(f"GET {path}: {r.status_code}")
         if r.status_code >= 500:
             raise GitHubError(f"GET {path}: {r.status_code}", r.status_code)
         try:
             body = r.json()
         except ValueError:
             body = None
-        return Response(r.status_code, body, next_page_path(r.headers.get("link")))
+        return Response(
+            r.status_code,
+            body,
+            _next_page_in_repository_of(next_page_path(r.headers.get("link")), path),
+        )
+
+    def _send(self, path: str) -> httpx.Response:
+        token = self._token(repository_of(path))
+        return self._client.get(
+            "/" + path.lstrip("/"),
+            headers={**HEADERS, "Authorization": f"Bearer {token}"},
+        )
+
+    def _log_refusal_and_wait(self, path: str, r: httpx.Response) -> float | None:
+        if r.status_code not in _REFUSED:
+            return None
+        _warn_refused(path, r)
+        limit = _RateLimit.model_validate(dict(r.headers))
+        if "retry_after" in limit.model_fields_set:
+            wait = limit.retry_after
+        elif limit.remaining == 0:
+            wait = None if limit.reset is None else limit.reset - self._now()
+        else:
+            return None
+        if wait is None:
+            return _MAX_RATE_LIMIT_WAIT
+        return min(max(wait, 0), _MAX_RATE_LIMIT_WAIT)
+
+
+def _warn_refused(path: str, r: httpx.Response) -> None:
+    logger.warning(
+        "GitHub answered GET %s with %s: retry-after=%s "
+        "x-ratelimit-remaining=%s x-ratelimit-reset=%s message=%r",
+        path,
+        r.status_code,
+        r.headers.get("retry-after"),
+        r.headers.get("x-ratelimit-remaining"),
+        r.headers.get("x-ratelimit-reset"),
+        _message(r),
+    )
+
+
+def _seconds(header: object) -> float | None:
+    try:
+        seconds = float(str(header))
+    except ValueError:
+        return None
+    return seconds if math.isfinite(seconds) else None
+
+
+_Seconds = Annotated[float | None, BeforeValidator(_seconds)]
+
+
+class _RateLimit(BaseModel):
+    retry_after: _Seconds = Field(None, alias="retry-after")
+    remaining: _Seconds = Field(None, alias="x-ratelimit-remaining")
+    reset: _Seconds = Field(None, alias="x-ratelimit-reset")
+
+
+class _Refusal(BaseModel):
+    message: str | None = None
+
+
+def _message(r: httpx.Response) -> str | None:
+    try:
+        return _Refusal.model_validate_json(r.content).message
+    except ValidationError:
+        return None
 
 
 def repository_of(path: str) -> Repository:
     return Repository("/".join(path.lstrip("/").split("/")[1:3]))
+
+
+def _next_page_in_repository_of(next_page: str | None, path: str) -> str | None:
+    if not next_page or not path.lstrip("/").startswith("repos/"):
+        return next_page
+    parts = next_page.split("/", 2)
+    if parts[0] != "repositories" or len(parts) < 3:
+        return next_page
+    return f"repos/{repository_of(path)}/{parts[2]}"
 
 
 def static_token(token: str) -> TokenFor:
