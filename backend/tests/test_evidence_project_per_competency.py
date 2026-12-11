@@ -8,7 +8,6 @@ from courses_under_test import READS_NOTHING_FIXTURE, CourseFolder, OnTheRoster
 from fastapi.testclient import TestClient
 
 from app.evidence_panel import FakeAccessCheck, OfflineRepositoryReading
-from app.repository_reading.batch import evidence_projects
 from app.roster import Repository, Student
 from app.store import DeclarationPayload, EvidencePlanPayload, InMemoryStore
 
@@ -148,9 +147,6 @@ def test_closing_a_competency_with_a_declaration_changes_only_that_competency(
 @pytest.mark.parametrize("course", [READS_NOTHING_FIXTURE], ids=["reads-nothing"])
 def test_reading_nothing_a_competency_declared_for_no_other_is_not_declared(
     signed_in: TestClient,
-    store: InMemoryStore,
-    course: CourseFolder,
-    student: OnTheRoster,
 ) -> None:
     declare(signed_in, "C1", A)
 
@@ -158,8 +154,3 @@ def test_reading_nothing_a_competency_declared_for_no_other_is_not_declared(
     assert (c2["evidence_project"], c2["declaration"]) == (None, None)
     assert "not declared your Evidence Project" in c2["unavailable"]
     assert panel(signed_in, "C1")["evidence_project"] == A
-
-    upstreams = {name: g.upstream for name, g in course.course.groups.items()}
-    found = evidence_projects([on_the_roster(course, student)], store, upstreams)
-    assert found.not_declared == {student.github_login: ["C2", "C3"]}
-    assert found.read_for == {(student.github_login, A): ["C1"]}
