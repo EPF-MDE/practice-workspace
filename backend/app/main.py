@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import posthog
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -184,6 +185,7 @@ def create_app(
     repository_reading: RepositoryReadingSource | None = None,
     access_check: AccessCheck | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    posthog_client: posthog.Posthog | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     if _on_azure():
@@ -200,11 +202,15 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.signals = observability.start(
-            ENGINE,
-            settings.posthog_project_token,
-            settings.posthog_host,
-            settings.posthog_environment,
+        app.state.signals = (
+            observability.connect(posthog_client)
+            if posthog_client is not None
+            else observability.start(
+                ENGINE,
+                settings.posthog_project_token,
+                settings.posthog_host,
+                settings.posthog_environment,
+            )
         )
         logging.getLogger("app").setLevel(logging.INFO)
         logger.info("%s %s started", ENGINE, revision)
