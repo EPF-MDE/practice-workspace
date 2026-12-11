@@ -108,9 +108,10 @@ name: Agent — Review A Pull Request
 #   on the Claude quota, and another try would only use more of it.
 #   A setup step that still fails ran no agent, so the verdict says so,
 #   naming the first step whose outcome is `failure`, read from this run's
-#   own `steps` context, and the runner image (`ImageOS`, `ImageVersion`),
-#   so a broken image reads apart from a broken step (#195), instead of
-#   "no verdict". `agent:blocked` stays on.
+#   own `steps` context (the jobs API has no step's conclusion while the
+#   job still runs), and the runner image (`ImageOS`, `ImageVersion`), so
+#   a broken image reads apart from a broken step (#195), instead of "no
+#   verdict". `agent:blocked` stays on.
 #   At attempt 1, the last step then asks agent-rerun-failed-setup.yml to
 #   re-run the run once, on a fresh runner (#192): only a new job leaves a
 #   broken runner.
@@ -551,8 +552,6 @@ jobs:
           SLOT: ${{ steps.slot.outcome }}
           JOB: ${{ job.status }}
           # Each step before the slot, in order: its outcome, then its name.
-          # Read from this run itself: the jobs API has no step's conclusion
-          # while the job still runs.
           SETUP: |
             ${{ steps.github-write.outcome }} Fetch github-write
             ${{ steps.labels.outcome }} Transition labels
