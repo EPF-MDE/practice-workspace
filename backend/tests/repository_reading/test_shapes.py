@@ -91,11 +91,11 @@ def test_a_fallback_branch_as_default_is_credited_to_it_not_to_the_student(
     assert reading.default_branch == "course-2026-fallback-clean-bench"
     assert reading.empty
     contained = [
-        f for f in reading["C2"].facts_for(PointId.C2_B) if "Clean Bench" in f.text
+        f for f in reading["C2"].facts_for(PointId.C2_A) if "Clean Bench" in f.text
     ]
     assert contained and contained[0].credited_to == "course-2026-fallback-clean-bench"
     assert all(
-        f.credited_to != "student" for f in reading["C2"].facts_for(PointId.C2_B)
+        f.credited_to != "student" for f in reading["C2"].facts_for(PointId.C2_A)
     )
 
 
@@ -136,13 +136,16 @@ def test_points_no_repository_can_show_are_named(recorded: type[Recorded]) -> No
     assert reading["C3"].not_visible == ["C3.a", "C3.c", "C3.d", "C3.f"]
 
 
-def test_a_red_then_green_pull_request(recorded: type[Recorded]) -> None:
+def test_a_red_then_green_pull_request_supports_c2b(recorded: type[Recorded]) -> None:
     r = recorded("deleted-pr-branch")
     reading = r.reader.read(r.student)
 
     assert [
-        f.detail["pull_request"] for f in reading["C2"].facts_for(PointId.C2_A)
+        f.detail["pull_request"] for f in reading["C2"].facts_for(PointId.C2_B)
     ] == [2]
+    assert not any(
+        "red, then green" in f.text for f in reading["C2"].facts_for(PointId.C2_A)
+    )
 
 
 def test_errors_sent_to_posthog_with_an_identity_by_the_students_code(

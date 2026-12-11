@@ -32,7 +32,7 @@ class _C2Facts(_ReadingState):
             path = r.next_page
         return sorted(runs, key=lambda x: x["created_at"], reverse=True)
 
-    def _c2a(self, pull_list: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
+    def _c2b(self, pull_list: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
         for p in sorted(pull_list, key=lambda p: p["number"]):
             until = p.get("closed_at") or "9999"
             mine = sorted(
@@ -61,7 +61,7 @@ class _C2Facts(_ReadingState):
             if green_after or rerun_green:
                 self.facts["C2"].append(
                     Fact(
-                        point=PointId.C2_A,
+                        point=PointId.C2_B,
                         text=f"Pull request #{p['number']} “{p['title']}”: "
                         "its check went red, then green.",
                         link=p.get("html_url"),
@@ -72,7 +72,7 @@ class _C2Facts(_ReadingState):
                     )
                 )
 
-    def _c2b(self, default_sha: str | None) -> None:
+    def _c2a(self, default_sha: str | None) -> None:
         a = self.analyses.get(default_sha) if default_sha else None
         if not a:
             return
@@ -80,7 +80,7 @@ class _C2Facts(_ReadingState):
             if w.architecture:
                 self.facts["C2"].append(
                     Fact(
-                        point=PointId.C2_B,
+                        point=PointId.C2_A,
                         text="The Architecture Check runs from "
                         f"`{path}` on `{self.default}`.",
                         credited_to=STUDENT
@@ -97,7 +97,7 @@ class _C2Facts(_ReadingState):
         ):
             self.facts["C2"].append(
                 Fact(
-                    point=PointId.C2_B,
+                    point=PointId.C2_A,
                     text=f"`{self.default}` contains the Clean Bench Fallback Branch "
                     f"(it is built on `{fallback}`).",
                     credited_to=Credit(fallback),
