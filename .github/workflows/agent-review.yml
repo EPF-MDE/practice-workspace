@@ -143,8 +143,8 @@ name: Agent — Review A Pull Request
 #       went on: any status but "The review run broke before its verdict."
 #       (setup failed, no agent slot, the agent broke) and "The review
 #       produced no verdict.", which are retries.
-#   A label added after the last verdict still runs: that is how a person
-#   asks for a fresh review. A skipped run only takes `agent:review` off,
+#   A label added after the last verdict still runs, and so does a re-run
+#   of this run: that is how a person asks for a fresh review. A skipped run only takes `agent:review` off,
 #   says in a notice which run answered, and posts nothing; `agent:in-progress`,
 #   `agent:blocked` and the status stay the answering run's. If GitHub does
 #   not answer, the review runs. Not cancelling the run in progress: a
@@ -256,12 +256,15 @@ jobs:
             status="$(gh api "repos/$GH_REPO/commits/$head/status" \
               --jq '[.statuses[] | select(.context == "agent-review")][0] // {}')" || return 1
             url="$(jq -r '.target_url // ""' <<< "$status")"
+            run="${url##*/runs/}"
+            run="${run%%[!0-9]*}"
+            # This run's own status, from an earlier attempt, answers nothing:
+            # a person who re-runs it asks for the review again.
+            [ "$run" = "$RUN_ID" ] && return 0
             case "$(jq -r '.state // ""' <<< "$status")" in
               "") ;;
               pending)
-                run="${url##*/runs/}"
-                run="${run%%[!0-9]*}"
-                if [ -n "$run" ] && [ "$run" != "$RUN_ID" ]; then
+                if [ -n "$run" ]; then
                   run_status="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" || return 1
                   [ "$run_status" = completed ] || echo "review run $url, still in progress on ${head:0:7}"
                 fi

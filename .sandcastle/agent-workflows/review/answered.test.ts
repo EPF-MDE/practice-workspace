@@ -147,6 +147,10 @@ const UNANSWERED: [string, Head][] = [
   ["a verdict set before the request", { status: verdict(BEFORE) }],
   ["this run's own pending status, on a re-run", { status: pending(THIS_RUN) }],
   [
+    "this run's own verdict, on a re-run",
+    { status: { ...verdict(AFTER), target_url: runUrl(THIS_RUN) } },
+  ],
+  [
     "a pending status whose run has completed",
     { status: pending(OTHER_RUN), otherRun: "completed" },
   ],
