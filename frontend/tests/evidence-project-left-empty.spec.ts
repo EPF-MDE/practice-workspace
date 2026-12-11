@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
 
-const BARBARA = 1031;
-const FRANCES = 1032;
+const ANNIE = 1061;
+const EVELYN = 1062;
 const NOTE = "Branch c1, folder api/.";
 
 test("with its address left empty, the Evidence Project the roster names is declared with the note, when the Evidence Plan is confirmed", async ({
   page,
 }) => {
-  await signIn(page, BARBARA);
+  await signIn(page, ANNIE);
   await page.goto("/competencies/C1");
   const close = closing(page);
   await close.rate("C1.a", "I understand");
@@ -27,7 +27,7 @@ test("with its address left empty, the Evidence Project the roster names is decl
   );
   const declared = close.evidence.getByTestId("declared");
   await expect(declared).toContainText(
-    "https://github.com/barbara-willow/lendly"
+    "https://github.com/annie-willow/lendly"
   );
   await expect(declared).toContainText(NOTE);
   await expect(close.whatToRead).toHaveValue("");
@@ -36,7 +36,7 @@ test("with its address left empty, the Evidence Project the roster names is decl
 test("after the Evidence Plan is confirmed, the address left empty, its placeholder names the one the roster names, and a note alone declares it", async ({
   page,
 }) => {
-  await signIn(page, FRANCES);
+  await signIn(page, EVELYN);
   await page.goto("/competencies/C1");
   const close = closing(page);
   await close.rate("C1.a", "I understand");
@@ -49,7 +49,7 @@ test("after the Evidence Plan is confirmed, the address left empty, its placehol
 
   await expect(close.url).toHaveAttribute(
     "placeholder",
-    /leave it empty for frances-cedar\/skywatch/
+    /leave it empty for evelyn-cedar\/skywatch/
   );
   await close.whatToRead.fill(NOTE);
   await close.evidence
@@ -58,7 +58,7 @@ test("after the Evidence Plan is confirmed, the address left empty, its placehol
 
   const declared = close.evidence.getByTestId("declared");
   await expect(declared).toContainText(
-    "https://github.com/frances-cedar/skywatch"
+    "https://github.com/evelyn-cedar/skywatch"
   );
   await expect(declared).toContainText(NOTE);
 });
