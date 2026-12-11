@@ -18,6 +18,8 @@ type PullRequest = {
   fork?: boolean;
   queued?: boolean;
   labels?: string[];
+  review?: "SUCCESS" | "FAILURE" | "PENDING";
+  reviewedCommit?: string;
 };
 
 const node = ({
@@ -27,6 +29,8 @@ const node = ({
   fork = false,
   queued = false,
   labels = [],
+  review,
+  reviewedCommit = `sha-${number}`,
 }: PullRequest) => ({
   number,
   headRefName: branch,
@@ -35,6 +39,16 @@ const node = ({
   isInMergeQueue: queued,
   mergeable,
   labels: { nodes: labels.map((name) => ({ name })) },
+  commits: {
+    nodes: [
+      {
+        commit: {
+          oid: reviewedCommit,
+          status: review ? { context: { state: review } } : null,
+        },
+      },
+    ],
+  },
 });
 
 const survey = (lists: PullRequest[][]) => {
@@ -76,6 +90,7 @@ cat "${dir}/list-$calls.json"
   return JSON.parse(readFileSync(prs, "utf8")) as {
     number: number;
     conflicting: boolean;
+    reviewed: boolean;
   }[];
 };
 
@@ -90,6 +105,7 @@ describe("finding the factory's open pull requests", () => {
         branch: "agent/issue-1-1",
         head: "sha-1",
         conflicting: false,
+        reviewed: false,
       },
     ]);
   });
@@ -134,5 +150,28 @@ describe("finding the factory's open pull requests", () => {
         [{ number: 1, mergeable: "CONFLICTING" }],
       ])
     ).toMatchObject([{ number: 1, conflicting: true }]);
+  });
+});
+
+describe("finding the factory's pull requests whose review passed", () => {
+  it("marks one whose head's review passed", () => {
+    expect(survey([[{ number: 1, review: "SUCCESS" }]])).toMatchObject([
+      { number: 1, reviewed: true },
+    ]);
+  });
+
+  it.each(["FAILURE", "PENDING"] as const)(
+    "does not mark one whose head's review is %s",
+    (review) => {
+      expect(survey([[{ number: 1, review }]])).toMatchObject([
+        { number: 1, reviewed: false },
+      ]);
+    }
+  );
+
+  it("does not mark one whose review passed on another commit", () => {
+    expect(
+      survey([[{ number: 1, review: "SUCCESS", reviewedCommit: "older" }]])
+    ).toMatchObject([{ number: 1, reviewed: false }]);
   });
 });

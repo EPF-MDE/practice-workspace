@@ -5,6 +5,14 @@ name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 # `agent/` pull requests onto it with a script, so their next review runs the
 # fixed factory. It starts no agent and adds no label. Its comments go
 # through github-write, which tries each for 11 minutes (ADR-0020).
+#
+# It leaves out a pull request whose head already carries an `agent-review`
+# status of `success`: it needs no next review, and rebasing it would only
+# void a passing review for a factory change that was not about it. Such a
+# pull request stays on an older `main` until it merges, and is tested on
+# current `main` only by the merge queue's Check: merge it with
+# `gh pr merge <N>`, into the queue, never with `--admin`, which skips the
+# queue and its Check.
 
 on:
   push:
@@ -76,6 +84,9 @@ jobs:
                     nodes {
                       number headRefName headRefOid isCrossRepository
                       isInMergeQueue mergeable labels(first: 50) { nodes { name } }
+                      commits(last: 1) { nodes { commit {
+                        oid status { context(name: "agent-review") { state } }
+                      } } }
                     }
                   }
                 }
@@ -91,8 +102,11 @@ jobs:
             | select([.labels.nodes[].name]
                 | any(. == "agent:in-progress" or . == "agent:review" or . == "agent:rebase")
                 | not)
-            | {number, branch: .headRefName, head: .headRefOid,
-               conflicting: (.mergeable == "CONFLICTING")}]' "$list" > "$PRS"
+            | .headRefOid as $head
+            | {number, branch: .headRefName, head: $head,
+               conflicting: (.mergeable == "CONFLICTING"),
+               reviewed: any(.commits.nodes[]?.commit;
+                 .oid == $head and .status.context.state == "SUCCESS")}]' "$list" > "$PRS"
           echo "To update: $(jq -c 'map(.number)' "$PRS")"
 
       - name: Update each one with a script
@@ -122,6 +136,10 @@ jobs:
                 '{$number, $old, $outcome, $new, $diff}' >> "$RESULTS"
               echo "#$number: $*"
             }
+            if [ "$(jq -r .reviewed <<< "$pr")" = "true" ]; then
+              result reviewed
+              continue
+            fi
             if [ "$(jq -r .conflicting <<< "$pr")" = "true" ]; then
               result conflicts
               continue
@@ -208,6 +226,8 @@ jobs:
               "stopped "*)
                 summary="not rebased: its rebase stopped on a conflict GitHub does not see, so agent-rebase.yml does not take it: needs \`agent:rebase\`."
                 body="Not brought onto \`main\`: rebasing it commit by commit stopped on a conflict, though GitHub does not call it conflicting, so agent-rebase.yml does not take it on its own. Its next review runs the factory from its branch, not $fix. Add \`agent:rebase\` once an agent slot is free. [Logs](${RUN_URL})." ;;
+              "reviewed "*)
+                summary="not rebased: its review passed; the merge queue tests it on \`main\`." ;;
               "up-to-date "*)
                 summary="already on \`main\`." ;;
               *)

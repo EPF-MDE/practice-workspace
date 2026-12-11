@@ -113,6 +113,7 @@ const OUTCOMES: Result[] = [
   { outcome: "moved" },
   { outcome: "up-to-date" },
   { outcome: "superseded" },
+  { outcome: "reviewed" },
 ];
 
 describe("a pull request whose diff is unchanged", () => {
@@ -164,9 +165,12 @@ describe("reporting on each pull request", () => {
     }
   );
 
-  it.each(["up-to-date", "conflicts"])("says nothing when %s", (outcome) => {
-    expect(reportOn([{ outcome }]).calls).toBe("");
-  });
+  it.each(["up-to-date", "conflicts", "reviewed"])(
+    "says nothing when %s",
+    (outcome) => {
+      expect(reportOn([{ outcome }]).calls).toBe("");
+    }
+  );
 
   it("carries the next one's review over when a comment fails", () => {
     const { calls } = reportOn(
