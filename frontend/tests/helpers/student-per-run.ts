@@ -9,8 +9,8 @@ import {
 import { join } from "node:path";
 import type { TestInfo } from "@playwright/test";
 
-export const WRITING_STUDENTS = [1001, 1042, 1043];
-export const RUNS_PER_STUDENT = 100;
+const WRITING_STUDENTS = [1001, 1042, 1043];
+const RUNS_PER_STUDENT = 100;
 
 const READINGS = "repository-readings";
 
@@ -31,39 +31,39 @@ export function studentForThisRun(githubId: number, testInfo: TestInfo) {
 
 export function writeRosterWithAStudentPerRun(
   roster: string,
-  readings: string,
+  fixtures: string,
   into: string
 ) {
   const [header = "", ...rows] = readFileSync(roster, "utf8")
     .trim()
     .split("\n");
   const columns = header.split(",");
-  const login = columns.indexOf("github_login");
-  const id = columns.indexOf("github_id");
+  const loginColumn = columns.indexOf("github_login");
+  const idColumn = columns.indexOf("github_id");
   const copies: string[] = [];
   mkdirSync(join(into, READINGS), { recursive: true });
-  for (const file of readdirSync(join(readings, READINGS)))
-    copyFileSync(join(readings, READINGS, file), join(into, READINGS, file));
+  for (const file of readdirSync(join(fixtures, READINGS)))
+    copyFileSync(join(fixtures, READINGS, file), join(into, READINGS, file));
 
   for (const row of rows) {
     const cells = row.split(",");
-    const githubId = Number(cells[id]);
+    const githubId = Number(cells[idColumn]);
     if (!WRITING_STUDENTS.includes(githubId)) continue;
-    const fixture = join(readings, READINGS, `${cells[login]}.json`);
+    const fixture = join(fixtures, READINGS, `${cells[loginColumn]}.json`);
     const reading = existsSync(fixture)
       ? JSON.parse(readFileSync(fixture, "utf8"))
       : undefined;
     for (let run = 0; run < RUNS_PER_STUDENT; run++) {
       const copy = [...cells];
-      copy[login] = loginForRun(cells[login] ?? "", run);
-      copy[id] = String(idForRun(githubId, run));
+      copy[loginColumn] = loginForRun(cells[loginColumn] ?? "", run);
+      copy[idColumn] = String(idForRun(githubId, run));
       copies.push(copy.join(","));
       if (reading)
         writeFileSync(
-          join(into, READINGS, `${copy[login]}.json`),
+          join(into, READINGS, `${copy[loginColumn]}.json`),
           JSON.stringify({
             ...reading,
-            student: { ...reading.student, login: copy[login] },
+            student: { ...reading.student, login: copy[loginColumn] },
           })
         );
     }
