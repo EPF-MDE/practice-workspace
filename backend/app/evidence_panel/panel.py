@@ -33,15 +33,12 @@ NOT_READ = (
     "The Repository reading has no rule for this point: your Evidence Plan says "
     "where it shows, and you show it at the Eval."
 )
+_NOT_A_ZERO = "This says nothing about your work: the Reading Day will read it."
 UNAVAILABLE = (
-    "Your Evidence Project could not be read just now. "
-    "This says nothing about your work: the Reading Day will read it. "
+    f"Your Evidence Project could not be read just now. {_NOT_A_ZERO} "
     "Press Refresh later."
 )
-NOT_READ_YET = (
-    "Your Evidence Project has not been read yet. "
-    "This says nothing about your work: the Reading Day will read it."
-)
+NOT_READ_YET = f"Your Evidence Project has not been read yet. {_NOT_A_ZERO}"
 UNDECLARED = (
     "You have not declared your Evidence Project yet, and this Course reads nothing "
     "until you do: nothing of your work shows here, which is not a zero. "
