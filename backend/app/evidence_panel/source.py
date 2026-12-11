@@ -5,6 +5,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from enum import Enum
 from typing import Protocol
 
 from app.repository_reading import (
@@ -39,6 +40,12 @@ class RepositoryReadingSource(Protocol):
     def stored(self, student: StudentToRead) -> RepositoryReading | None: ...
 
 
+class Reading(Enum):
+    STORED = "stored"
+    STORED_OR_NOW = "stored or now"
+    REFRESHED = "refreshed"
+
+
 def read_panel(
     competency: str,
     points: CoursePoints,
@@ -46,8 +53,7 @@ def read_panel(
     on_the_roster: Student,
     upstream: Repository | None,
     declaration: Declaration | None,
-    refresh: bool = False,
-    stored_only: bool = False,
+    reading: Reading = Reading.STORED_OR_NOW,
 ) -> EvidencePanel:
     evidence_project = on_the_roster.evidence_project
     if declaration is not None and not declaration.declares_roster_evidence_project:
@@ -63,26 +69,29 @@ def read_panel(
         return undeclared_panel(competency)
     student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)
     try:
-        reading = _reading(source, student, refresh, stored_only)
+        found = _reading(source, student, reading)
     except Exception:
         logger.exception("The Evidence Project of %s could not be read", student.login)
         return unavailable_panel(competency, student.evidence_project, declaration)
-    if reading is None:
+    if found is None:
         return unavailable_panel(
             competency, student.evidence_project, declaration, NOT_READ_YET
         )
-    return build_panel(competency, points, reading, declaration)
+    return build_panel(competency, points, found, declaration)
 
 
 def _reading(
     source: RepositoryReadingSource,
     student: StudentToRead,
-    refresh: bool,
-    stored_only: bool,
+    reading: Reading,
 ) -> RepositoryReading | None:
-    if stored_only:
-        return source.stored(student)
-    return source.refresh(student) if refresh else source.read(student)
+    match reading:
+        case Reading.STORED:
+            return source.stored(student)
+        case Reading.STORED_OR_NOW:
+            return source.read(student)
+        case Reading.REFRESHED:
+            return source.refresh(student)
 
 
 class OfflineRepositoryReading:

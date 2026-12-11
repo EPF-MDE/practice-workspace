@@ -149,7 +149,7 @@ def close_competency(
         student,
         _upstream(request, student),
         None if current is None else _declared(current, request, student),
-        stored_only=True,
+        evidence_panel.Reading.STORED,
     )
     plan = EvidencePlanPayload(
         text=sent.text,
