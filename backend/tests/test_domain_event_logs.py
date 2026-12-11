@@ -62,6 +62,7 @@ def test_a_repository_reading_that_fails_logs_the_github_answer(
             raise GitHubError("GET repos/someone/project: 502", 502)
 
         refresh = read
+        stored = read
 
     client = make_client(repository_reading=Down(), access_check=FakeAccessCheck())
     sign_in(client, student.github_id)

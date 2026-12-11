@@ -32,6 +32,7 @@ class Down:
         raise GitHubError("GET repos/someone/project: 502", 502)
 
     refresh = read
+    stored = read
 
 
 def app_sending_to(
