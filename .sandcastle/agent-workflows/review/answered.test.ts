@@ -144,51 +144,50 @@ describeWhereBashRunsTheStep("a request a review already answers", () => {
   });
 });
 
+const UNANSWERED: [string, Head][] = [
+  ["a head no review has read", {}],
+  ["a verdict set before the request", { status: verdict(BEFORE) }],
+  ["this run's own pending status, on a re-run", { status: pending(THIS_RUN) }],
+  [
+    "a pending status whose run has completed",
+    { status: pending(OTHER_RUN), otherRun: "completed" },
+  ],
+  [
+    "a pending status from no run",
+    { status: { ...pending(OTHER_RUN), target_url: undefined } },
+  ],
+  [
+    "a setup that failed, or no agent slot, after the request",
+    {
+      status: verdict(
+        AFTER,
+        "The review run broke before its verdict.",
+        "failure"
+      ),
+    },
+  ],
+  [
+    "no verdict after the request",
+    {
+      status: verdict(AFTER, reviewStatus(undefined, 0).description, "failure"),
+    },
+  ],
+  [
+    "GitHub failing to say the head",
+    { status: verdict(AFTER), failing: "pr view" },
+  ],
+  [
+    "GitHub failing to say the status",
+    { status: verdict(AFTER), failing: "api repos/R/commits" },
+  ],
+  [
+    "GitHub failing to say whether the pending run is in progress",
+    { status: pending(OTHER_RUN), failing: "api repos/R/actions/runs/10" },
+  ],
+];
+
 describeWhereBashRunsTheStep("a request the review runs for", () => {
-  it.each<[string, Head]>([
-    ["a head no review has read", {}],
-    ["a verdict set before the request", { status: verdict(BEFORE) }],
-    [
-      "this run's own pending status, on a re-run",
-      { status: pending(THIS_RUN) },
-    ],
-    [
-      "a pending status whose run has completed",
-      { status: pending(OTHER_RUN), otherRun: "completed" },
-    ],
-    [
-      "a pending status from no run",
-      { status: { ...pending(OTHER_RUN), target_url: undefined } },
-    ],
-    [
-      "a setup that failed, or no agent slot, after the request",
-      {
-        status: verdict(
-          AFTER,
-          "The review run broke before its verdict.",
-          "failure"
-        ),
-      },
-    ],
-    [
-      "no verdict after the request",
-      {
-        status: verdict(
-          AFTER,
-          reviewStatus(undefined, 0).description,
-          "failure"
-        ),
-      },
-    ],
-    [
-      "GitHub failing to say the head",
-      { status: verdict(AFTER), failing: "pr view" },
-    ],
-    [
-      "GitHub failing to say the status",
-      { status: verdict(AFTER), failing: "api repos/R/commits" },
-    ],
-  ])("runs on %s", (_, head) => {
+  it.each(UNANSWERED)("runs on %s", (_, head) => {
     expect(decideOn(head).answered).toBe("answered=false\n");
   });
 });

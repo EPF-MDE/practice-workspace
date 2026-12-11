@@ -261,9 +261,9 @@ jobs:
               pending)
                 run="${url##*/runs/}"
                 run="${run%%[!0-9]*}"
-                if [ -n "$run" ] && [ "$run" != "$RUN_ID" ] \
-                  && [ "$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" != completed ]; then
-                  echo "review run $url, still in progress on ${head:0:7}"
+                if [ -n "$run" ] && [ "$run" != "$RUN_ID" ]; then
+                  run="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" || return 1
+                  [ "$run" = completed ] || echo "review run $url, still in progress on ${head:0:7}"
                 fi
                 ;;
               *)
