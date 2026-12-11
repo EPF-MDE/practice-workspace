@@ -328,7 +328,7 @@ test("on C1, the changed files show once above the points, and every point is on
   for (const point of ["C1.a", "C1.b", "C1.c", "C1.d"])
     await expect(
       closing(page).section.getByTestId(`not-visible-${point}`)
-    ).toBeVisible();
+    ).toContainText("does not judge this point");
 });
 
 async function readTheFormInOrder(close: ReturnType<typeof closing>) {
