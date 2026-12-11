@@ -116,12 +116,12 @@ const CONFIRMATION_MAY_RUN_MS = 3 * 60_000;
 
 function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
   const queryClient = useQueryClient();
-  const [since] = useState(() => closingDrafts.getPendingConfirmation(scope));
+  const [pending] = useState(() => closingDrafts.getPendingConfirmation(scope));
   const [now, setNow] = useState(() => Date.now());
   const running =
-    since !== null &&
-    now - since.at < CONFIRMATION_MAY_RUN_MS &&
-    (stored?.version ?? 0) <= since.after;
+    pending !== null &&
+    now - pending.at < CONFIRMATION_MAY_RUN_MS &&
+    (stored?.version ?? 0) <= pending.after;
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => {
@@ -132,7 +132,7 @@ function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
     }, TICK);
     return () => clearInterval(timer);
   }, [running, queryClient, scope.competency]);
-  return running ? since : null;
+  return running ? pending : null;
 }
 
 function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
