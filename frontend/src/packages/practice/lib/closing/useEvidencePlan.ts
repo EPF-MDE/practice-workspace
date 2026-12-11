@@ -8,6 +8,7 @@ import {
   type EvidenceDraft,
   evidenceDrafts,
 } from "@/packages/shared/drafts";
+import { TICK } from "../time";
 import type { Levels } from "./useSelfAssessment";
 import { pathKey, pathsKey } from "@/packages/shared/pathKeys";
 
@@ -112,7 +113,6 @@ async function sendPlan({
 }
 
 const CONFIRMATION_MAY_RUN_MS = 3 * 60_000;
-const RECHECK_MS = 15_000;
 
 function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
   const queryClient = useQueryClient();
@@ -129,7 +129,7 @@ function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
       void queryClient.invalidateQueries({
         queryKey: pathKey(scope.competency),
       });
-    }, RECHECK_MS);
+    }, TICK);
     return () => clearInterval(timer);
   }, [running, queryClient, scope.competency]);
   return running ? since : null;
