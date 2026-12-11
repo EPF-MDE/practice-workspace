@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { PendingConfirmation } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Plan, useExample, useSendPlan } from "./useEvidencePlan";
 
@@ -7,11 +8,20 @@ export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
   return (
     <>
       <h3 className="text-xl font-semibold">Your Evidence Plan</h3>
-      <p className="text-sm text-muted-foreground">
-        {plan.isDraft
-          ? "It drafts itself as you rate. Rewrite, move, remove or add lines as you like: once you edit it, your text wins."
-          : "Your own text. Removing a line leaves your levels as they are."}
-      </p>
+      {plan.doneLeftOut.length > 0 ? (
+        <p className="text-sm" data-testid="plan-empty">
+          Your Evidence Plan is empty. Its draft never lists the points at the
+          top level, “{plan.topLevel.label}”, and the Repository reading does
+          not look for them. For each of them, write here where it shows in your
+          repository: {plan.doneLeftOut.join(", ")}.
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {plan.isDraft
+            ? "It drafts itself as you rate. Rewrite, move, remove or add lines as you like: once you edit it, your text wins."
+            : "Your own text. Removing a line leaves your levels as they are."}
+        </p>
+      )}
       <textarea
         aria-label="Your Evidence Plan"
         rows={14}
@@ -20,6 +30,11 @@ export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
           plan.isDraft && "text-muted-foreground"
         )}
         value={plan.text}
+        placeholder={
+          plan.doneLeftOut.length > 0
+            ? `${plan.doneLeftOut[0]}: where it shows in your repository`
+            : undefined
+        }
         disabled={over}
         onChange={(event) => plan.edit(event.target.value)}
       />
@@ -68,11 +83,43 @@ function sendLabel(confirming: boolean, isDraft: boolean) {
   return isDraft ? "Send the updated draft" : "Send my edited plan";
 }
 
+function ConfirmingStatus({
+  pending,
+  sentBeforeReload,
+  doneLeftOut,
+}: {
+  pending: boolean;
+  sentBeforeReload: PendingConfirmation | null;
+  doneLeftOut: string[];
+}) {
+  if (doneLeftOut.length > 0)
+    return (
+      <span className="text-sm text-muted-foreground">
+        Write in your Evidence Plan where your points at the top level show,
+        then confirm it.
+      </span>
+    );
+  if (pending)
+    return (
+      <output className="text-sm text-muted-foreground">
+        Confirming… this can take a minute. Keep this page open.
+      </output>
+    );
+  if (!sentBeforeReload) return null;
+  return (
+    <output className="text-sm text-muted-foreground">
+      The confirmation sent at{" "}
+      {new Date(sentBeforeReload.at).toLocaleTimeString()} may still be running:
+      it can take a minute, and this page shows it once stored.
+    </output>
+  );
+}
+
 export function PlanSendBar({
-  plan: { stored, isDraft },
+  plan: { stored, isDraft, doneLeftOut },
   example,
   over,
-  sending: { send, confirming, planChanged },
+  sending: { send, submit, confirming, ready, sentBeforeReload },
 }: {
   plan: Plan;
   example: string;
@@ -82,11 +129,18 @@ export function PlanSendBar({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
-        disabled={over || send.isPending || !planChanged || !example.trim()}
-        onClick={() => send.mutate()}
+        disabled={over || send.isPending || !ready || !example.trim()}
+        onClick={submit}
       >
         {sendLabel(confirming, isDraft)}
       </Button>
+      {confirming && (
+        <ConfirmingStatus
+          pending={send.isPending}
+          sentBeforeReload={sentBeforeReload}
+          doneLeftOut={doneLeftOut}
+        />
+      )}
       {stored && (
         <span className="text-sm text-muted-foreground" data-testid="plan-sent">
           Version {stored.version} {stored.confirmed ? "confirmed" : "sent"}{" "}
