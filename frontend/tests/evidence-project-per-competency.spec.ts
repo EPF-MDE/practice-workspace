@@ -53,14 +53,13 @@ test("each Competency keeps the Evidence Project declared for it, and changing o
   page,
 }) => {
   await signIn(page, LISE);
+  const c1Orders = { competency: "C1", address: A, note: ORDERS };
+  const c2Pipeline = { competency: "C2", address: B, note: PIPELINE };
+  const c2Orders = { competency: "C2", address: A, note: ORDERS_FOR_C2 };
   const c1 = await confirmPlan(page, "C1", "C1.a");
-  await c1.url.fill(A);
-  await c1.whatToRead.fill(ORDERS);
-  await expect(c1.evidence).toContainText(
-    "It is declared for C1 with your Evidence Plan when you confirm it"
-  );
   await c1.confirm.click();
   await expect(c1.section.getByTestId("plan-sent")).toContainText("confirmed");
+  await declareInThePanel(page, c1Orders);
 
   const c2 = await confirmPlan(page, "C2", "C2.a");
   await expect(
@@ -68,9 +67,6 @@ test("each Competency keeps the Evidence Project declared for it, and changing o
   ).toContainText("Nothing else declared for C2");
   await c2.confirm.click();
   await expect(c2.section.getByTestId("plan-sent")).toContainText("confirmed");
-  const c1Orders = { competency: "C1", address: A, note: ORDERS };
-  const c2Pipeline = { competency: "C2", address: B, note: PIPELINE };
-  const c2Orders = { competency: "C2", address: A, note: ORDERS_FOR_C2 };
   await declareInThePanel(page, c2Pipeline);
 
   await page.reload();
