@@ -42,15 +42,18 @@ export function usePlan(
     closingDrafts.setPlan(scope, text);
   };
   const text = own ?? ownStored ?? draftText;
-  const emptyBecauseDone =
-    text.trim() === "" &&
-    Object.values(rated).some((v) => v.level === topLevel.id);
+  const doneLeftOut =
+    text.trim() === ""
+      ? Object.entries(rated)
+          .filter(([, v]) => v.level === topLevel.id)
+          .map(([point]) => point)
+      : [];
   return {
     text,
     isDraft: own === null && ownStored === null,
     own,
     draftText,
-    emptyBecauseDone,
+    doneLeftOut,
     topLevel,
     stored,
     edit,

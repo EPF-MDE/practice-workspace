@@ -71,7 +71,7 @@ test("while a confirmation runs, the form says so and sends it once, a reload in
   release();
 });
 
-test("an empty draft, every rated point at the top level, says, in place of a blank box, that there is nothing to redo", async ({
+test("an empty plan, every rated point at the top level, asks where each shows and cannot be confirmed", async ({
   page,
 }) => {
   await signIn(page, 1031);
@@ -82,14 +82,14 @@ test("an empty draft, every rated point at the top level, says, in place of a bl
   await close.example.fill("My README, line 3.");
 
   await expect(close.plan).toHaveValue("");
-  const why = close.section.getByTestId("plan-empty-draft");
-  await expect(why).toContainText(
-    "every point you rated is at the top level, “I have done it”, so there is nothing to redo"
-  );
-  await expect(close.confirm).toBeEnabled();
+  const ask = close.section.getByTestId("plan-empty");
+  await expect(ask).toContainText("I have done it");
+  await expect(ask).toContainText("C1.d");
+  await expect(close.confirm).toBeDisabled();
 
   await close.plan.fill(`C1.d: ${LINK}`);
-  await expect(why).toHaveCount(0);
+  await expect(ask).toHaveCount(0);
+  await expect(close.confirm).toBeEnabled();
 });
 
 test("an emptied plan kept in the browser does not hide the draft after a reload", async ({

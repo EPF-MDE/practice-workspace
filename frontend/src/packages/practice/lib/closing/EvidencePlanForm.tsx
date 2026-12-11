@@ -8,11 +8,12 @@ export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
   return (
     <>
       <h3 className="text-xl font-semibold">Your Evidence Plan</h3>
-      {plan.emptyBecauseDone ? (
-        <p className="text-sm" data-testid="plan-empty-draft">
-          Well done: every point you rated is at the top level, “
-          {plan.topLevel.label}”, so there is nothing to redo and nothing to
-          prefill. You may still write your own plan here.
+      {plan.doneLeftOut.length > 0 ? (
+        <p className="text-sm" data-testid="plan-empty">
+          Your Evidence Plan is empty: it leaves out the points at the top
+          level, “{plan.topLevel.label}”, and the Repository reading does not
+          look for them. For each of them, write here where it shows in your
+          repository: {plan.doneLeftOut.join(", ")}.
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
@@ -30,7 +31,9 @@ export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
         )}
         value={plan.text}
         placeholder={
-          plan.emptyBecauseDone ? "Your own plan, if you write one." : undefined
+          plan.doneLeftOut.length > 0
+            ? `${plan.doneLeftOut[0]}: where it shows in your repository`
+            : undefined
         }
         disabled={over}
         onChange={(event) => plan.edit(event.target.value)}
@@ -83,10 +86,19 @@ function sendLabel(confirming: boolean, isDraft: boolean) {
 function ConfirmingStatus({
   pending,
   sentBeforeReload,
+  doneLeftOut,
 }: {
   pending: boolean;
   sentBeforeReload: Confirming | null;
+  doneLeftOut: string[];
 }) {
+  if (doneLeftOut.length > 0)
+    return (
+      <span className="text-sm text-muted-foreground">
+        Write in your Evidence Plan where your points at the top level show,
+        then confirm it.
+      </span>
+    );
   if (pending)
     return (
       <output className="text-sm text-muted-foreground">
@@ -104,7 +116,7 @@ function ConfirmingStatus({
 }
 
 export function PlanSendBar({
-  plan: { stored, isDraft },
+  plan: { stored, isDraft, doneLeftOut },
   example,
   over,
   sending: { send, submit, confirming, planChanged, sentBeforeReload },
@@ -120,7 +132,8 @@ export function PlanSendBar({
         disabled={
           over ||
           send.isPending ||
-          (confirming && sentBeforeReload !== null) ||
+          (confirming &&
+            (sentBeforeReload !== null || doneLeftOut.length > 0)) ||
           !planChanged ||
           !example.trim()
         }
@@ -132,6 +145,7 @@ export function PlanSendBar({
         <ConfirmingStatus
           pending={send.isPending}
           sentBeforeReload={sentBeforeReload}
+          doneLeftOut={doneLeftOut}
         />
       )}
       {stored && (
