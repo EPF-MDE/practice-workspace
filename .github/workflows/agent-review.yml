@@ -124,7 +124,8 @@ name: Agent — Review A Pull Request
 # A CLOSED PULL REQUEST ENDS QUIETLY (#174)
 #   A person may merge or close the pull request while its review runs.
 #   Then the run neither marks it ready nor labels it `agent:blocked`, and
-#   reads no door: there is nothing left to merge.
+#   reads no door: there is nothing left to merge. If GitHub does not say
+#   whether it is open, the run ends as if it were, as before.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
@@ -589,7 +590,6 @@ jobs:
       - name: Find whether the pull request is still open
         # A person may have merged or closed it during the run. Then it is
         # not marked ready, not labelled blocked, and its door is not read.
-        # If GitHub does not answer, the run ends as if it were open.
         id: open
         if: always()
         env:
