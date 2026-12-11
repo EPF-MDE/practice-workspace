@@ -4,7 +4,12 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { type Access, type EvidencePanel, PracticeService } from "@/client";
+import {
+  type Access,
+  type Declaration,
+  type EvidencePanel,
+  PracticeService,
+} from "@/client";
 import { Button } from "@/components/ui/button";
 import { courseQuery } from "@/course";
 import { cn } from "@/lib/utils";
@@ -90,14 +95,12 @@ function useEvidenceRequests({ competency, draft, onDraft }: Props) {
 
 type Requests = ReturnType<typeof useEvidenceRequests>;
 
-type DeclaredDeclaration = NonNullable<EvidencePanel["declaration"]>;
-
 function DeclaredProject({
   competency,
   declared,
 }: {
   competency: string;
-  declared: DeclaredDeclaration;
+  declared: Declaration;
 }) {
   return (
     <>
@@ -127,7 +130,7 @@ function Declared({
 }: {
   readsNothing: boolean;
   competency: string;
-  declared: DeclaredDeclaration;
+  declared: Declaration;
   over: boolean;
   withdraw: Requests["withdraw"];
 }) {
