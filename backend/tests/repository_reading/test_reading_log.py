@@ -1,5 +1,3 @@
-import logging
-
 import pytest
 from usage_logs import logged
 
@@ -7,10 +5,7 @@ from app.repository_reading.github import GitHubError
 
 from .conftest import Recorded
 
-
-@pytest.fixture(autouse=True)
-def info_logs(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="app")
+pytestmark = pytest.mark.usefixtures("info_logs")
 
 
 def test_a_finished_reading_logs_its_duration_and_github_calls(

@@ -1,15 +1,10 @@
-import logging
-
 import pytest
 from conftest import sign_in
 from courses_under_test import OnTheRoster
 from fastapi.testclient import TestClient
 from usage_logs import logged
 
-
-@pytest.fixture(autouse=True)
-def info_logs(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="app")
+pytestmark = pytest.mark.usefixtures("info_logs")
 
 
 def test_an_api_request_logs_its_route_status_duration_and_login(

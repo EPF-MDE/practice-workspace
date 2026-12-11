@@ -13,9 +13,7 @@ from app.repository_reading.github import GitHubError
 PAGE = "/api/competencies/C1"
 
 
-@pytest.fixture(autouse=True)
-def info_logs(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="app")
+pytestmark = pytest.mark.usefixtures("info_logs")
 
 
 def test_a_sent_answer_logs_its_step_and_version_not_its_text(
@@ -70,11 +68,7 @@ def test_a_repository_reading_that_fails_logs_the_github_answer(
 
     client.get(f"{PAGE}/evidence-panel")
 
-    (failed,) = [
-        vars(r)
-        for r in caplog.records
-        if getattr(r, "event", None) == "repository_reading_failed"
-    ]
+    (failed,) = logged(caplog, "repository_reading_failed", logging.ERROR)
     assert failed["competency"] == "C1"
     assert failed["error"] == "GitHubError"
     assert failed["github_status"] == 502

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any, NamedTuple, Protocol
@@ -171,3 +172,8 @@ def c1_levels(**by_point: str | tuple[str, str]) -> dict[str, Any]:
         level, link = value if isinstance(value, tuple) else (value, None)
         rated[f"C1.{letter}"] = {"level": level, "link": link}
     return {"levels": rated}
+
+
+@pytest.fixture
+def info_logs(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, logger="app")
