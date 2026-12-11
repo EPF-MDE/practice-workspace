@@ -21,6 +21,7 @@ const find = stepScript(
   "Find the open pull requests that build this ticket"
 );
 const refuse = stepScript(WORKFLOW, JOB, "Refuse the ticket");
+const reportFailedLookup = stepScript(WORKFLOW, JOB, "Report a failed lookup");
 
 type OpenPullRequest = {
   number: number;
@@ -117,7 +118,7 @@ describeWhereBashRunsTheStep("finding the open pull requests", () => {
   });
 });
 
-const refusal = (numbers: string) => {
+const githubWrites = (script: string, env: Record<string, string> = {}) => {
   const dir = workspace();
   executable(
     join(dir, "github-write"),
@@ -125,11 +126,13 @@ const refusal = (numbers: string) => {
 if [ "$1" = comment ]; then echo "comment $2 $4" >> "${dir}/calls"; else echo "$*" >> "${dir}/calls"; fi
 `
   );
-  const result = runStep(dir, refuse, { NUMBERS: numbers });
+  const result = runStep(dir, script, env);
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
   return readFileSync(join(dir, "calls"), "utf8").split("\n").filter(Boolean);
 };
+
+const refusal = (numbers: string) => githubWrites(refuse, { NUMBERS: numbers });
 
 describeWhereBashRunsTheStep("refusing the ticket", () => {
   it("takes the trigger and any block off the ticket", () => {
@@ -150,6 +153,17 @@ describeWhereBashRunsTheStep("refusing the ticket", () => {
     const comment = refusal("#9 #203 #210")[1];
 
     for (const each of ["#9", "#203", "#210"]) expect(comment).toContain(each);
+  });
+});
+
+describeWhereBashRunsTheStep("a lookup that failed", () => {
+  it("blocks the ticket and says to retry, as a status line", () => {
+    const [label, comment] = githubWrites(reportFailedLookup);
+
+    expect(label).toBe("label 2 --remove agent:implement --add agent:blocked");
+    expect(comment).toMatch(/^comment 2 /);
+    expect(comment).toContain("Re-add `agent:implement` to retry");
+    expect(comment).toContain("<!-- factory:status -->");
   });
 });
 
