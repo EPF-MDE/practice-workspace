@@ -117,3 +117,18 @@ describe("waiting for an agent slot: reviews and rebases go first", () => {
     }
   );
 });
+
+describe("waiting for an agent slot: a job GitHub names no workflow for", () => {
+  it("ranks with implement jobs", () => {
+    const review = page(waiting(4, "agent-review.yml", "2026-12-11T11:05:00Z"));
+    const named = page(waiting(3, "agent-review.yml", "2026-12-11T11:00:00Z"));
+    const unnamed = {
+      jobs: named.jobs.map((job) => ({ ...job, workflow_name: null })),
+    };
+    const slots = slotsOf([page(holding(1)), unnamed, review]);
+    const turn = (run: number) =>
+      turnOf(slots, { run, runner: `runner-${run}` }, DEFAULT_AGENT_SLOTS).kind;
+
+    expect([turn(3), turn(4)]).toEqual(["wait", "start"]);
+  });
+});
