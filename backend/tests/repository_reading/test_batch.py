@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 from courses_under_test import READS_NOTHING_FIXTURE
+from workspace_data_in_memory import WorkspaceDataInMemory
 
 from app.repository_reading import (
     GitHubWorkspaceData,
@@ -35,19 +36,6 @@ ROSTER = (
 )
 UPSTREAMS = {"Willow": WILLOW, "Cedar": CEDAR}
 FOR_EVERY_COMPETENCY = None
-
-
-class WorkspaceDataInMemory:
-    def __init__(self) -> None:
-        self.files: dict[str, bytes] = {}
-        self.commits: list[str] = []
-
-    def read(self, path: str) -> bytes | None:
-        return self.files.get(path)
-
-    def write(self, files: dict[str, bytes], message: str) -> None:
-        self.files.update(files)
-        self.commits.append(message)
 
 
 def recorded_github(*names: str) -> RecordedGitHub:

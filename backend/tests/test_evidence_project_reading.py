@@ -8,6 +8,7 @@ import pytest
 from conftest import CountedReading, MakeClient, sign_in
 from courses_under_test import OnTheRoster
 from fastapi.testclient import TestClient
+from workspace_data_in_memory import WorkspaceDataInMemory
 
 from app.evidence_panel import FakeAccessCheck
 from app.repository_reading import (
@@ -274,17 +275,6 @@ def test_the_architecture_check_is_found_only_in_a_workflow_github_runs(
         if f["text"].startswith("The Architecture Check runs from")
     ]
     assert found == ([f"The Architecture Check runs from `{ci}` on `main`."] * shown)
-
-
-class WorkspaceDataInMemory:
-    def __init__(self) -> None:
-        self.files: dict[str, bytes] = {}
-
-    def read(self, path: str) -> bytes | None:
-        return self.files.get(path)
-
-    def write(self, files: dict[str, bytes], message: str) -> None:
-        self.files.update(files)
 
 
 class CountedRepositories(UnforkedRepositories):
