@@ -85,6 +85,10 @@ name: Agent — Implement A Ticket
 #   this job's secrets, and a fork can label nothing but can change the code
 #   the agent runs.
 
+# The run's name starts with the label that started it and the item it is
+# for: agent-sweep.yml reads it to find this item's runs.
+run-name: ${{ format('{0} on #{1}: {2}', github.event.label.name, github.event.issue.number, github.event.issue.title) }}
+
 on:
   issues:
     types: [labeled]

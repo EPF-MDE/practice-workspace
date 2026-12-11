@@ -1,0 +1,151 @@
+name: Agent — Turn A Stuck In-Progress Label Blocked
+
+# `agent:in-progress` says an agent run is working on a pull request or an
+# issue right now. Each run takes it off in its last step, and that step
+# swallows a failure. On 11 December #187 kept the label for 35 minutes
+# after its review run ended: GitHub's API failed the run's last writes. A
+# run can also die with the label on: its runner lost, the run cancelled,
+# an outage longer than its retries. Nothing then says the item is stuck,
+# or how to retry. This workflow finds such items, turns them
+# `agent:blocked`, and says on each which run died and how to retry.
+#
+# WHAT TRIGGERS IT
+#   Every 15 minutes, and by hand: GitHub's `*/15` schedule has run hours
+#   late before, so the dispatch is the fallback.
+#     gh workflow run agent-sweep.yml
+#   It starts no agent run, and re-runs nothing: re-adding the trigger label
+#   is the person's retry.
+#
+# WHEN AN ITEM IS STUCK
+#   .sandcastle/agent-workflows/sweep/ decides, item by item, for every
+#   open pull request and issue labelled `agent:in-progress`:
+#     1. a run of an agent workflow for the item that has not completed
+#        (queued, pending on a `concurrency:` group, waiting, or in
+#        progress, which includes a job in "Wait for an agent slot" for up
+#        to 180 minutes, ADR-0018) leaves it alone;
+#     2. otherwise the run that took it, the latest that started before the
+#        label went on, must have ended at least 10 minutes ago, so its own
+#        clean-up and retries finish first;
+#     3. with no such run, the label must have gone on at least 10 minutes
+#        ago.
+#   Before it calls an item stuck, it reads that run, and the item's latest
+#   run, again by id, and decides on what they say: on 9 December GitHub's
+#   list of runs in progress left one out for over 20 minutes (ADR-0018).
+#   It lists the runs by creation, from 24 hours before the oldest label
+#   went on, so a run queued that long still counts.
+#
+# HOW A RUN IS TIED TO ITS ITEM
+#   agent-review.yml, agent-implement.yml and agent-explore.yml name each
+#   run `<label> on #<number>: <title>`, through `run-name:`. Every label
+#   put on an item starts a run of the workflow that listens to labels,
+#   most of which skip their job at once; the label in the name tells the
+#   sweep which runs the trigger started without reading any run's jobs.
+#   Not the run's `pull_requests` field: an issue's run has none, and a
+#   name works the same for both. Not `concurrency:` groups: GitHub's API
+#   does not return a run's group.
+#   agent-rebase.yml runs one job per pull request, so its runs are tied
+#   through each job's name, `rebase (<number>)`, read from the run's jobs:
+#   the run itself may still be busy with another pull request.
+#   agent-explore.yml explores a batch of issues, and its run's name only
+#   carries the issue whose label started it. So every explore run counts
+#   for every issue: one in progress leaves them all alone, and the one
+#   that took an issue is the latest that started before its label went on.
+#   A second `agent:review` on a pull request under review (#194) is a run
+#   pending on its group: the item is left alone until it has run.
+#   agent-implement-spec.yml never puts `agent:in-progress` on.
+#
+# WHAT IT WRITES
+#   For each stuck item: a comment naming the run that died, its link and
+#   conclusion, and the label to re-add (`agent:review`, `agent:implement`,
+#   `agent:rebase`, `agent:explore`); then `agent:blocked` on and
+#   `agent:in-progress` off. An item already `agent:blocked` only loses
+#   `agent:in-progress`, with no second comment. Each write is tried three
+#   times, 5 then 15 seconds apart, as in the agent workflows (#131).
+#
+# WHAT IT NEEDS, AND WHY THE GITHUB_TOKEN
+#   The GITHUB_TOKEN, with `actions: read` for the runs and their jobs,
+#   and Issues and Pull requests: write for the labels and the comment. No
+#   secret, and no FACTORY_PAT: a label the GITHUB_TOKEN puts on starts no
+#   workflow, so `agent:blocked` starts no review, and the sweep cannot
+#   start an agent run even by mistake. It runs only `main`'s code, never a
+#   pull request's, but ADR-0018's rule holds anyway: no step that runs
+#   code from the checkout holds FACTORY_PAT. Its reads share the
+#   GITHUB_TOKEN's 1,000 calls an hour with the agent-slot wait: a GraphQL
+#   query, one list per agent workflow, and the jobs of each rebase run of
+#   the last day, only while an item is labelled `agent:in-progress`.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# One sweep at a time: two would comment twice on the same item.
+concurrency:
+  group: agent-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # the checkout
+      actions: read # the runs and their jobs
+      issues: write # the labels and the comment, on an issue
+      pull-requests: write # the labels and the comment, on a pull request
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      STUCK: /tmp/stuck.json
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Find the stuck items
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npx tsx .sandcastle/agent-workflows/sweep/main.ts
+
+      - name: Mark the stuck items blocked
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          gh label create "agent:blocked" --color B60205 \
+            --description "An agent run failed here. Its comment says how to retry" || true
+          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
+          failed=0
+          while read -r stuck; do
+            n=$(jq -r '.number' <<< "$stuck")
+            comment=$(jq -r '.comment // empty' <<< "$stuck")
+            # The comment first: an item whose labels then fail is found
+            # again by the next sweep, and an item already blocked gets none.
+            if [ -n "$comment" ]; then
+              with_retries gh api "repos/$GH_REPO/issues/$n/comments" -f body="$comment" > /dev/null \
+                || { failed=1; continue; }
+            fi
+            with_retries gh api "repos/$GH_REPO/issues/$n/labels" -f "labels[]=agent:blocked" > /dev/null \
+              || { failed=1; continue; }
+            with_retries gh api -X DELETE "repos/$GH_REPO/issues/$n/labels/agent%3Ain-progress" > /dev/null \
+              || failed=1
+            echo "#$n: agent:blocked"
+          done < <(jq -c '.[]' /tmp/stuck.json)
+          exit "$failed"

@@ -156,6 +156,10 @@ name: Agent — Review A Pull Request
 #   fork PR. That is the correct trade: reviewing a stranger's code
 #   with a writable token is how a factory gets robbed.
 
+# The run's name starts with the label that started it and the item it is
+# for: agent-sweep.yml reads it to find this item's runs.
+run-name: ${{ github.event_name == 'merge_group' && format('merge group {0}', github.ref_name) || format('{0} on #{1}: {2}', github.event.label.name, github.event.pull_request.number, github.event.pull_request.title) }}
+
 on:
   pull_request:
     types: [labeled]

@@ -26,6 +26,8 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Agent slot**: One of the two places the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 
+**Stuck item**: An open pull request or issue labelled `agent:in-progress` that no agent run is left to finish: none of its runs is queued, pending or in progress, and the one that took it ended over 10 minutes ago. `agent-sweep.yml` turns it `agent:blocked` and says how to retry. _Avoid_: zombie, orphan
+
 ### People
 
 **Student**: Someone on a Course's Roster, who follows the Paths. _Avoid_: user, learner

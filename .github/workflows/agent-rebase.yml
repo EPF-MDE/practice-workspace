@@ -173,6 +173,8 @@ jobs:
               done
 
   rebase:
+    # agent-sweep.yml reads the pull request from this name.
+    name: rebase (${{ matrix.pr }})
     needs: survey
     if: needs.survey.outputs.prs != '[]' && needs.survey.outputs.prs != ''
     runs-on: ubuntu-latest

@@ -107,6 +107,10 @@ name: Agent — Explore The Tickets
 #       gh label create "agent:explore" --color 5319E7 \
 #         --description "The factory explores this ticket"
 
+# The run's name starts with the label that started it and the issue it
+# landed on, though the run explores a batch: agent-sweep.yml reads it.
+run-name: ${{ format('{0} on #{1}: {2}', github.event.label.name || github.event.action, github.event.issue.number, github.event.issue.title) }}
+
 on:
   issues:
     # `closed` is for the unblock job only: see it at the end.
