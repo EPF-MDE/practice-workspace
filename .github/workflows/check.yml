@@ -71,10 +71,11 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-      # Playwright's headless shell, as in agent-review.yml: the browser
-      # tests run headless, and need no system package the runner image
-      # lacks, so no `--with-deps` (#193, evidence there). The version is the
-      # one the front end's lockfile pins.
+      # Playwright's headless shell, installed as in agent-review.yml. The
+      # version is the one the front end's lockfile pins. No `--with-deps`
+      # (#193): the headless shell does not need it. In run 48813944009,
+      # `--with-deps` installed only seven font packages, and with them
+      # removed the browser tests all passed.
       - run: |
           npm ci --no-audit --no-fund
           npm --prefix frontend ci --no-audit --no-fund
