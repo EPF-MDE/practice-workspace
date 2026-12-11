@@ -138,9 +138,11 @@ function useConfirmingBeforeReload(scope: DraftScope, stored: Plan["stored"]) {
 function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
   const sentBeforeReload = useConfirmingBeforeReload(scope, stored);
   const inFlight = useRef(false);
+  const recorded = useRef(false);
   return {
     sentBeforeReload,
     begin: (confirming: boolean) => {
+      recorded.current = confirming;
       if (confirming)
         closingDrafts.setPendingConfirmation(scope, {
           at: Date.now(),
@@ -149,7 +151,7 @@ function useSendOnce(scope: DraftScope, stored: Plan["stored"]) {
     },
     end: () => {
       inFlight.current = false;
-      closingDrafts.setPendingConfirmation(scope, null);
+      if (recorded.current) closingDrafts.setPendingConfirmation(scope, null);
     },
     once: (send: () => void) => {
       if (inFlight.current) return;
