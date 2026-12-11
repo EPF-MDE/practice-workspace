@@ -179,6 +179,7 @@ class Declaration(BaseModel):
     host: Host
     declares_roster_evidence_project: bool
     declared_at: datetime
+    for_every_competency: bool
     access: Access
 
 

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.store import InMemoryStore
 
-DECLARATION = "/api/evidence-project/declaration"
+DECLARATION = "/api/competencies/C2/evidence-project/declaration"
 C1 = "/api/competencies/C1"
 C2 = "/api/competencies/C2"
 LEFT_EMPTY = {"url": "  ", "what_to_read": "Branch c1, folder api/."}

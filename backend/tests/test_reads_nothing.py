@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.evidence_panel import FakeAccessCheck
 from app.settings import ConfigurationError, Settings
 
-DECLARATION = "/api/evidence-project/declaration"
+DECLARATION = "/api/competencies/C1/evidence-project/declaration"
 ORCHARD = {
     "url": "https://github.com/iris/orchard",
     "what_to_read": "The pipeline in .github/workflows.",

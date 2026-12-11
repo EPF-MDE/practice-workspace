@@ -172,14 +172,14 @@ def _close(
         raise HTTPException(
             409, "Send your Self-assessment first: the Evidence Plan is drafted from it"
         )
-    current = record.declaration()
+    current = record.declaration(competency)
     changed = (
         declaration
         if declaration and (current is None or _changed(current, declaration))
         else None
     )
     if changed:
-        current = StoredDeclaration.from_payload(changed, _now(request))
+        current = StoredDeclaration.from_payload(changed, _now(request), competency)
     panel = evidence_panel.read_panel(
         competency,
         _course_points(page, record, _scale(request)),
@@ -195,6 +195,7 @@ def _close(
         confirmed=True,
         drafted=_drafted(page, record, sent.text, sent.drafted, _scale(request)),
         declaration=changed,
+        declared_for_this_competency=changed is not None,
         evidence_panel_snapshot=evidence_panel.snapshot(panel),
     )
     entry = store.send_evidence_plan(student, competency, plan)

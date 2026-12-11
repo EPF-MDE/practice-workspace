@@ -20,8 +20,8 @@ from app.settings import Settings
 from app.store import InMemoryStore
 
 C2 = "/api/competencies/C2"
-DECLARATION = "/api/evidence-project/declaration"
-CHECK = "/api/evidence-project/check"
+DECLARATION = f"{C2}/evidence-project/declaration"
+CHECK = f"{C2}/evidence-project/check"
 BAKERY = {
     "url": "https://github.com/ada/bakery",
     "what_to_read": "The pipeline: .github/workflows, and pull request #4.",
@@ -79,8 +79,8 @@ def test_the_panel_tells_the_student_who_reads_a_declared_project_and_what_canno
     )
 
 
-def test_a_readable_github_project_is_declared_once_for_every_competency(
-    signed_in: TestClient, store: InMemoryStore
+def test_a_readable_github_project_is_declared_once_for_its_competency(
+    signed_in: TestClient, store: InMemoryStore, student: OnTheRoster
 ) -> None:
     before = store.writes
 
@@ -90,12 +90,17 @@ def test_a_readable_github_project_is_declared_once_for_every_competency(
     assert declared["url"] == "https://github.com/ada/bakery"
     assert declared["what_to_read"] == BAKERY["what_to_read"]
     assert declared["access"]["status"] == "readable"
-    for competency in ("C1", "C2", "C3"):
-        panel = signed_in.get(f"/api/competencies/{competency}/evidence-panel").json()
-        assert panel["declaration"]["repository"] == "ada/bakery"
-        assert panel["evidence_project"] == "ada/bakery"
-    page = signed_in.get("/api/competencies/C1").json()
-    assert page["evidence_project"] == "https://github.com/ada/bakery"
+    assert declared["for_every_competency"] is False
+    panel = signed_in.get(f"{C2}/evidence-panel").json()
+    assert panel["declaration"]["repository"] == "ada/bakery"
+    assert panel["evidence_project"] == "ada/bakery"
+    assert signed_in.get(C2).json()["evidence_project"] == (
+        "https://github.com/ada/bakery"
+    )
+    for other in ("C1", "C3"):
+        panel = signed_in.get(f"/api/competencies/{other}/evidence-panel").json()
+        assert panel["declaration"] is None
+        assert panel["evidence_project"] == student.evidence_project
 
 
 def test_a_private_github_project_not_readable_yet_says_how_to_grant_read_only_access(
@@ -232,6 +237,17 @@ def test_a_declaration_can_be_changed_then_withdrawn_back_to_the_rosters(
     assert signed_in.delete(DECLARATION).status_code == 409
 
 
+def test_a_declaration_for_an_unknown_competency_is_not_found(
+    signed_in: TestClient, store: InMemoryStore
+) -> None:
+    before = store.writes
+    unknown = "/api/competencies/C9/evidence-project/declaration"
+
+    assert signed_in.post(unknown, json=BAKERY).status_code == 404
+    assert signed_in.delete(unknown).status_code == 404
+    assert store.writes == before
+
+
 def test_a_declaration_changes_until_the_reading_day_and_no_later(
     make_client: MakeClient,
     student: OnTheRoster,
@@ -284,7 +300,7 @@ def test_the_closing_step_stores_the_panel_and_the_declaration_in_its_one_send(
 
     assert closed.status_code == 200
     assert writes() == before + 1
-    panel = client.get("/api/competencies/C2/evidence-panel").json()
+    panel = client.get(f"{C1}/evidence-panel").json()
     assert panel["declaration"]["repository"] == "ada/bakery"
     assert panel["evidence_project"] == "ada/bakery"
     assert client.get(C1).json()["evidence_project"] == "https://github.com/ada/bakery"
@@ -317,7 +333,7 @@ def test_a_declaration_after_the_closing_step_is_its_own_send_and_wins(
     _rate_and_close(client, declaration=BAKERY)
     before = writes()
 
-    client.delete(DECLARATION)
+    client.delete(f"{C1}/evidence-project/declaration")
 
     assert writes() == before + 1
     assert client.get(f"{C1}/evidence-panel").json()["declaration"] is None

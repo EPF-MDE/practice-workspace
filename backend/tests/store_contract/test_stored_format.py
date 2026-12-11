@@ -41,6 +41,7 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
             "host": "github",
             "access_when_declared": "readable",
         },
+        "declared_for_this_competency": True,
         "evidence_panel_snapshot": {
             "competency": "C1",
             "facts": [{"point": "C1", "files": []}],
@@ -81,7 +82,7 @@ def test_a_field_left_at_its_default_is_not_written(github: FakeGitHub) -> None:
     store = github_store(github)
     store.send_evidence_plan(ADA_OF_WILLOW, "C1", EvidencePlanPayload(text="plan"))
     store.send_self_assessment(ADA_OF_WILLOW, "C1", SelfAssessmentPayload(levels={}))
-    store.withdraw_declaration(ADA_OF_WILLOW)
+    store.withdraw_declaration(ADA_OF_WILLOW, "C1")
 
     assert _payloads(github) == [{"text": "plan"}, {"levels": {}}, {}]
 
@@ -150,7 +151,7 @@ def test_entries_written_before_read_back_typed(github: FakeGitHub) -> None:
         False,
     )
     assert record.latest(WithdrawalPayload, EVERY_COMPETENCY) is not None
-    assert record.declaration() is None
+    assert record.declaration("C1") is None
 
 
 def test_a_declaration_stored_under_its_former_names_reads_back(

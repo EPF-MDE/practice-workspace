@@ -12,13 +12,18 @@ import httpx
 from app.github_app import data_branch_lock
 
 if TYPE_CHECKING:
-    from .reading import RepositoryReading
+    from .reading import RepositoryReading, StudentToRead
 
 READINGS_DIR = "repository-readings"
 BRANCH = "workspace-data"
 
 
-def reading_path(login: str) -> str:
+def reading_path(student: StudentToRead) -> str:
+    login, repository = student.key
+    return f"{READINGS_DIR}/{login}/{repository}.json"
+
+
+def former_reading_path(login: str) -> str:
     return f"{READINGS_DIR}/{login}.json"
 
 
@@ -36,25 +41,32 @@ def decode(data: bytes) -> RepositoryReading:
 
 
 class ReadingStore(Protocol):
-    def load(self, login: str) -> RepositoryReading | None: ...
+    def load(self, student: StudentToRead) -> RepositoryReading | None: ...
 
-    def save(
-        self, login: str, reading: RepositoryReading, changed: bool = True
-    ) -> None: ...
+    def save(self, reading: RepositoryReading, changed: bool = True) -> None: ...
+
+
+def _stored(
+    student: StudentToRead, read: Callable[[str], bytes | None]
+) -> RepositoryReading | None:
+    for path in (reading_path(student), former_reading_path(student.login)):
+        raw = read(path)
+        found = None if raw is None else decode(raw)
+        if found is not None and found.reads(student):
+            return found
+    return None
 
 
 class InMemoryReadings:
     def __init__(self) -> None:
-        self.readings: dict[str, RepositoryReading] = {}
+        self.readings: dict[tuple[str, str], RepositoryReading] = {}
         self.writes = 0
 
-    def load(self, login: str) -> RepositoryReading | None:
-        return self.readings.get(login)
+    def load(self, student: StudentToRead) -> RepositoryReading | None:
+        return self.readings.get(student.key)
 
-    def save(
-        self, login: str, reading: RepositoryReading, changed: bool = True
-    ) -> None:
-        self.readings[login] = reading
+    def save(self, reading: RepositoryReading, changed: bool = True) -> None:
+        self.readings[reading.student.key] = reading
         self.writes += changed
 
 
@@ -62,14 +74,15 @@ class DirectoryReadings:
     def __init__(self, root: Path) -> None:
         self.root = root
 
-    def load(self, login: str) -> RepositoryReading | None:
-        p = self.root / reading_path(login)
-        return decode(p.read_bytes()) if p.exists() else None
+    def _read(self, path: str) -> bytes | None:
+        p = self.root / path
+        return p.read_bytes() if p.exists() else None
 
-    def save(
-        self, login: str, reading: RepositoryReading, changed: bool = True
-    ) -> None:
-        p = self.root / reading_path(login)
+    def load(self, student: StudentToRead) -> RepositoryReading | None:
+        return _stored(student, self._read)
+
+    def save(self, reading: RepositoryReading, changed: bool = True) -> None:
+        p = self.root / reading_path(reading.student)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(encode(reading))
 
@@ -83,24 +96,23 @@ class WorkspaceData(Protocol):
 class WorkspaceDataReadings:
     def __init__(self, data: WorkspaceData) -> None:
         self.data = data
-        self._memory: dict[str, RepositoryReading] = {}
+        self._memory: dict[tuple[str, str], RepositoryReading] = {}
 
-    def load(self, login: str) -> RepositoryReading | None:
-        if login not in self._memory:
-            raw = self.data.read(reading_path(login))
-            if raw is None:
+    def load(self, student: StudentToRead) -> RepositoryReading | None:
+        if student.key not in self._memory:
+            found = _stored(student, self.data.read)
+            if found is None:
                 return None
-            self._memory[login] = decode(raw)
-        return self._memory[login]
+            self._memory[student.key] = found
+        return self._memory[student.key]
 
-    def save(
-        self, login: str, reading: RepositoryReading, changed: bool = True
-    ) -> None:
-        self._memory[login] = reading
+    def save(self, reading: RepositoryReading, changed: bool = True) -> None:
+        student = reading.student
+        self._memory[student.key] = reading
         if changed:
             self.data.write(
-                {reading_path(login): encode(reading)},
-                f"data: read the repository of {login}",
+                {reading_path(student): encode(reading)},
+                f"data: read {student.evidence_project} for {student.login}",
             )
 
 

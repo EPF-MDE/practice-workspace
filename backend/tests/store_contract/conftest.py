@@ -95,6 +95,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
             example="my README",
             confirmed=True,
             declaration=declared("https://github.com/ada/bakery", "été"),
+            declared_for_this_competency=True,
             evidence_panel_snapshot={
                 "competency": "C1",
                 "facts": [{"point": "C1", "files": []}],
@@ -103,7 +104,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
         ),
     ),
     Kind.DECLARATION: lambda s, who: s.send_declaration(
-        who, declared("https://gitlab.com/a/b", "été")
+        who, "C2", declared("https://gitlab.com/a/b", "été")
     ),
     Kind.QUESTION: lambda s, who: s.send_question(
         who, "C1", "read-the-chain", "Why 10?\nAnd why ``` here?"

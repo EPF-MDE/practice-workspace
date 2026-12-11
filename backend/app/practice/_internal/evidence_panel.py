@@ -56,7 +56,7 @@ def _read_panel(
 ) -> EvidencePanel:
     c = _competency(request, competency, student)
     record = _store(request).record(student)
-    declared = record.declaration()
+    declared = record.declaration(c)
     return evidence_panel.read_panel(
         c,
         _course_points(_page(request, c, student), record, _scale(request)),
@@ -68,12 +68,17 @@ def _read_panel(
     )
 
 
-@router.post("/api/evidence-project/check", tags=["practice"])
+EVIDENCE_PROJECT = "/api/competencies/{competency}/evidence-project"
+
+
+@router.post(f"{EVIDENCE_PROJECT}/check", tags=["practice"])
 def check_project_access(
+    competency: str,
     sent: ProjectIn,
     request: Request,
     student: Student = Depends(current_student),
 ) -> evidence_panel.Access:
+    _competency(request, competency, student)
     try:
         project = evidence_panel.parse_project(sent.url)
     except NotAProject as error:
@@ -87,26 +92,30 @@ def check_project_access(
     )
 
 
-@router.post("/api/evidence-project/declaration", tags=["practice"])
+@router.post(f"{EVIDENCE_PROJECT}/declaration", tags=["practice"])
 def declare_evidence_project(
+    competency: str,
     sent: DeclarationIn,
     request: Request,
     student: Student = Depends(current_student),
 ) -> Declaration:
+    c = _competency(request, competency, student)
     declaration = _declaration_payload(request, student, sent)
     _refuse_after_the_reading_day(request, "your Evidence Project")
-    entry = _store(request).send_declaration(student, declaration)
+    entry = _store(request).send_declaration(student, c, declaration)
     return _declared(
-        StoredDeclaration.from_payload(entry.payload, entry.at), request, student
+        StoredDeclaration.from_payload(entry.payload, entry.at, c), request, student
     )
 
 
-@router.delete("/api/evidence-project/declaration", tags=["practice"])
+@router.delete(f"{EVIDENCE_PROJECT}/declaration", tags=["practice"])
 def withdraw_evidence_project(
-    request: Request, student: Student = Depends(current_student)
+    competency: str, request: Request, student: Student = Depends(current_student)
 ) -> None:
+    c = _competency(request, competency, student)
     _refuse_after_the_reading_day(request, "your Evidence Project")
     store = _store(request)
-    if store.record(student).declaration() is None:
-        raise HTTPException(409, "No other Evidence Project is declared")
-    store.withdraw_declaration(student)
+    declared = store.record(student).declaration(c)
+    if declared is None or declared.for_every_competency:
+        raise HTTPException(409, f"No other Evidence Project is declared for {c}")
+    store.withdraw_declaration(student, c)

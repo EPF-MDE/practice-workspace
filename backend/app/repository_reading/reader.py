@@ -45,22 +45,19 @@ class RepositoryReader:
             "pulls"
         ):
             fresh = replace(stored, last_checked_at=self.now())
-            self.readings.save(student.login, fresh, changed=False)
+            self.readings.save(fresh, changed=False)
             return fresh
         return self.read_now(student, previous=stored)
 
     def stored(self, student: StudentToRead) -> RepositoryReading | None:
-        stored = self.readings.load(student.login)
-        if stored is None or not stored.reads(student):
-            return None
-        return stored
+        return self.readings.load(student)
 
     def read_now(
         self, student: StudentToRead, previous: RepositoryReading | None = None
     ) -> RepositoryReading:
         started, calls = time.monotonic(), self._github.calls()
         reading = _Reading(self._github, self.now, student, previous).run()
-        self.readings.save(student.login, reading, changed=True)
+        self.readings.save(reading, changed=True)
         logger.info(
             "Repository reading of %s finished",
             student.login,

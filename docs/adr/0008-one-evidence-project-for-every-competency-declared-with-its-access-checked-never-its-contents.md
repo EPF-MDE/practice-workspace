@@ -11,3 +11,19 @@ This decision first assumed that the Roster names a repository for every Student
 
 - **`roster`**: the repository the Roster names for them, as above. The Roster must name one on every row, and a declaration of that same repository reads as no change.
 - **`nothing`**: there is none. The Roster names no Evidence Project, and a Student's Evidence Project is only the one they declare. Until they do, nothing is read: their Evidence panel asks them to declare it, and the Reading Day's batch lists them as not declared. Withdrawing a declaration takes them back to nothing.
+
+## Amended: one Evidence Project per Competency
+
+The decision above held one Evidence Project per Student for every Competency. Students of a course running the Engine were told they could put each Competency's evidence in its own repository, and found during a Rehearsal (December 2026) that declaring one in C2's panel replaced C1's too. **So a Student declares, sees and changes their Evidence Project per Competency.** For a Student and a Competency C, the Evidence Project is, in this order:
+
+1. the latest declaration for C, unless withdrawn for C since;
+2. else the latest declaration for every Competency: every one sent before this amendment, as a `declaration` entry whose `competency` is `null`, or as the `declaration` of an Evidence Plan entry;
+3. else the one `read_when_none_declared` gives: the Roster's, or nothing.
+
+- **No stored entry is rewritten.** A Send is never rewritten (ADR-0005), and a person may point at the comment that holds one, so every declaration sent before keeps its meaning for every Competency until the Student declares one for a given Competency. Withdrawing C's declaration takes C back to step 2.
+- **A declaration and a withdrawal carry their Competency in the entry's `competency` field**, with the same payload as before (ADR-0016). Nothing new writes one for every Competency.
+- **The closing step stays one Send** (ADR-0011). An Evidence Plan entry that declares a project for its Competency says so with `declared_for_this_competency: true`; one without it was sent before and declares for every Competency. Writing the closing step's declaration as a separate `declaration` entry was rejected: it would make the closing step two writes, one landing without the other.
+- **A declaration for every Competency is withdrawn for none.** The panel shows it with the Competency it is read for, but its withdraw control is hidden and the API refuses it: withdrawing it for C would change nothing C reads. The Student declares another for C instead.
+- **Repository readings are kept per Student and repository**, in `repository-readings/<login>/<owner>/<repository>.json`, so the readings of a Student's two projects are both kept and neither invalidates the other. A reading kept before in `repository-readings/<login>.json` is still served for the repository it read.
+- **The Reading Day's batch reads each distinct project of a Student once**, names the Competencies it is read for, and lists each Competency with no Evidence Project as not declared for that Student.
+- **The Roster keeps one Evidence Project per Student.** A control declaring one project for every Competency at once was left out until Students ask for it.

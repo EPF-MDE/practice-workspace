@@ -22,7 +22,6 @@ from app.store._internal.data_branch import DataBranch
 from app.store._internal.github_api import GitHubApi
 from app.store._internal.issue_index import IssueIndex
 from app.store._internal.model import (
-    EVERY_COMPETENCY,
     GITHUB_COMMENT_LIMIT,
     DrawingFiles,
     Entry,
@@ -249,12 +248,17 @@ class GitHubStore:
         return self._append(student, competency, None, plan)
 
     def send_declaration(
-        self, student: Student, declaration: DeclarationPayload
+        self,
+        student: Student,
+        competency: str | None,
+        declaration: DeclarationPayload,
     ) -> Entry[DeclarationPayload]:
-        return self._append(student, EVERY_COMPETENCY, None, declaration)
+        return self._append(student, competency, None, declaration)
 
-    def withdraw_declaration(self, student: Student) -> Entry[WithdrawalPayload]:
-        return self._append(student, EVERY_COMPETENCY, None, WithdrawalPayload())
+    def withdraw_declaration(
+        self, student: Student, competency: str | None
+    ) -> Entry[WithdrawalPayload]:
+        return self._append(student, competency, None, WithdrawalPayload())
 
     def send_question(
         self, student: Student, competency: str, step: str, text: str

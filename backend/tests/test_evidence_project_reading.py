@@ -18,9 +18,10 @@ from app.repository_reading import (
     RepositoryReader,
     RepositoryReading,
     Response,
+    WorkspaceDataReadings,
 )
+from app.repository_reading.storage import encode
 
-DECLARATION = "/api/evidence-project/declaration"
 COMPETENCIES = ("C1", "C2", "C3")
 FRESH_READING_AT = datetime(2026, 11, 1, 8, 0, tzinfo=UTC)
 
@@ -32,10 +33,15 @@ def panel(client: TestClient, competency: str) -> dict[str, Any]:
     return body
 
 
-def declare(client: TestClient, url: str) -> None:
-    assert client.post(
-        DECLARATION, json={"url": url, "what_to_read": "README"}
-    ).is_success
+def declaration(competency: str) -> str:
+    return f"/api/competencies/{competency}/evidence-project/declaration"
+
+
+def declare(client: TestClient, url: str, *competencies: str) -> None:
+    for competency in competencies or COMPETENCIES:
+        assert client.post(
+            declaration(competency), json={"url": url, "what_to_read": "README"}
+        ).is_success
 
 
 def reading_of(
@@ -105,7 +111,7 @@ def test_withdrawing_the_declaration_reads_the_rosters_evidence_project_again(
         == "The ruleset `on the bakery`."
     )
 
-    signed_in.delete(DECLARATION)
+    signed_in.delete(declaration("C2"))
 
     shown = panel(signed_in, "C2")
     assert shown["evidence_project"] == student.evidence_project
@@ -268,3 +274,74 @@ def test_the_architecture_check_is_found_only_in_a_workflow_github_runs(
         if f["text"].startswith("The Architecture Check runs from")
     ]
     assert found == ([f"The Architecture Check runs from `{ci}` on `main`."] * shown)
+
+
+class WorkspaceDataInMemory:
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {}
+
+    def read(self, path: str) -> bytes | None:
+        return self.files.get(path)
+
+    def write(self, files: dict[str, bytes], message: str) -> None:
+        self.files.update(files)
+
+
+class CountedRepositories(UnforkedRepositories):
+    def __init__(self, upstream: str | None, files: dict[str, list[str]]) -> None:
+        super().__init__(upstream, files)
+        self.asked: list[str] = []
+
+    def get(self, path: str) -> Response:
+        self.asked.append(path)
+        return super().get(path)
+
+
+def test_the_readings_of_two_projects_of_one_student_are_both_kept(
+    make_client: MakeClient, student: OnTheRoster
+) -> None:
+    github = CountedRepositories(
+        student.upstream, {"ada/bakery": ["README.md"], "ada/mill": ["mill.py"]}
+    )
+    client = make_client(
+        repository_reading=RepositoryReader(
+            github, WorkspaceDataReadings(WorkspaceDataInMemory())
+        ),
+        access_check=FakeAccessCheck(),
+    )
+    sign_in(client, student.github_id)
+    declare(client, "https://github.com/ada/bakery", "C1")
+    declare(client, "https://github.com/ada/mill", "C2")
+    panel(client, "C1")
+    panel(client, "C2")
+    github.asked.clear()
+
+    bakery, mill = panel(client, "C1"), panel(client, "C2")
+
+    assert github.asked == []
+    assert (bakery["evidence_project"], mill["evidence_project"]) == (
+        "ada/bakery",
+        "ada/mill",
+    )
+    assert bakery["found"][0]["facts"][0]["files"][0]["path"] == "README.md"
+
+
+def test_a_reading_stored_under_the_students_login_alone_is_still_served(
+    make_client: MakeClient, student: OnTheRoster
+) -> None:
+    data = WorkspaceDataInMemory()
+    data.files[f"repository-readings/{student.github_login}.json"] = encode(
+        reading_of(student, "ada/bakery", "kept from before")
+    )
+    github = CountedRepositories(student.upstream, {})
+    client = make_client(
+        repository_reading=RepositoryReader(github, WorkspaceDataReadings(data)),
+        access_check=FakeAccessCheck(),
+    )
+    sign_in(client, student.github_id)
+    declare(client, "https://github.com/ada/bakery", "C2")
+
+    shown = panel(client, "C2")
+
+    assert github.asked == []
+    assert shown["found"][0]["facts"][0]["text"] == "The ruleset `kept from before`."

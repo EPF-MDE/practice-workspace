@@ -17,7 +17,7 @@ test("with its address left empty, the Evidence Project the roster names is decl
   await close.example.fill("The orders timeout.");
   await close.whatToRead.fill(NOTE);
   await expect(close.evidence).toContainText(
-    "It is declared with your Evidence Plan when you confirm it"
+    "It is declared for C1 with your Evidence Plan when you confirm it"
   );
 
   await close.confirm.click();

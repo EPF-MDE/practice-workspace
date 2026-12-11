@@ -102,7 +102,7 @@ def test_the_transfer_defaults_to_the_evidence_project(
     signed_in: TestClient, store: InMemoryStore
 ) -> None:
     signed_in.post(
-        "/api/evidence-project/declaration",
+        f"{PAGE}/evidence-project/declaration",
         json={"url": "https://github.com/ada/best", "what_to_read": "The README"},
     )
 
