@@ -35,7 +35,7 @@ def evidence_panel_view(
     competency: str, request: Request, student: Student = Depends(current_student)
 ) -> EvidencePanel:
     return _read_panel(
-        request, student, competency, evidence_panel.Reading.STORED_OR_NOW
+        request, student, competency, evidence_panel.PanelReading.STORED_OR_LIVE
     )
 
 
@@ -43,11 +43,16 @@ def evidence_panel_view(
 def refresh_evidence_panel(
     competency: str, request: Request, student: Student = Depends(current_student)
 ) -> EvidencePanel:
-    return _read_panel(request, student, competency, evidence_panel.Reading.REFRESHED)
+    return _read_panel(
+        request, student, competency, evidence_panel.PanelReading.REFRESH
+    )
 
 
 def _read_panel(
-    request: Request, student: Student, competency: str, reading: evidence_panel.Reading
+    request: Request,
+    student: Student,
+    competency: str,
+    reading: evidence_panel.PanelReading,
 ) -> EvidencePanel:
     c = _competency(request, competency, student)
     record = _store(request).record(student)

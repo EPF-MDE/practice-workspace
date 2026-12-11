@@ -25,7 +25,7 @@ from .panel import (
 from .source import (
     LazyRepositoryReadingSource,
     OfflineRepositoryReading,
-    Reading,
+    PanelReading,
     RepositoryReadingSource,
     read_panel,
 )
@@ -50,7 +50,7 @@ __all__ = [
     "PanelFact",
     "Project",
     "Readability",
-    "Reading",
+    "PanelReading",
     "access",
     "is_roster_evidence_project",
     "parse_project",

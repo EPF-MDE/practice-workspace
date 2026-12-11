@@ -40,10 +40,10 @@ class RepositoryReadingSource(Protocol):
     def stored(self, student: StudentToRead) -> RepositoryReading | None: ...
 
 
-class Reading(Enum):
+class PanelReading(Enum):
     STORED = "stored"
-    STORED_OR_NOW = "stored or now"
-    REFRESHED = "refreshed"
+    STORED_OR_LIVE = "stored or live"
+    REFRESH = "refresh"
 
 
 def read_panel(
@@ -53,7 +53,7 @@ def read_panel(
     on_the_roster: Student,
     upstream: Repository | None,
     declaration: Declaration | None,
-    reading: Reading = Reading.STORED_OR_NOW,
+    reading: PanelReading = PanelReading.STORED_OR_LIVE,
 ) -> EvidencePanel:
     evidence_project = on_the_roster.evidence_project
     if declaration is not None and not declaration.declares_roster_evidence_project:
@@ -69,7 +69,7 @@ def read_panel(
         return undeclared_panel(competency)
     student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)
     try:
-        found = _reading(source, student, reading)
+        found = _repository_reading(source, student, reading)
     except Exception:
         logger.exception("The Evidence Project of %s could not be read", student.login)
         return unavailable_panel(competency, student.evidence_project, declaration)
@@ -80,17 +80,17 @@ def read_panel(
     return build_panel(competency, points, found, declaration)
 
 
-def _reading(
+def _repository_reading(
     source: RepositoryReadingSource,
     student: StudentToRead,
-    reading: Reading,
+    reading: PanelReading,
 ) -> RepositoryReading | None:
     match reading:
-        case Reading.STORED:
+        case PanelReading.STORED:
             return source.stored(student)
-        case Reading.STORED_OR_NOW:
+        case PanelReading.STORED_OR_LIVE:
             return source.read(student)
-        case Reading.REFRESHED:
+        case PanelReading.REFRESH:
             return source.refresh(student)
 
 
