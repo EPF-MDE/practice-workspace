@@ -26,7 +26,8 @@ name: Agent — Relaunch The Reviews A Red Main Or The Runner Stopped
 #       free (agent-review.yml);
 #     - or failed only on `npm run check`: its `agent-review` status on the
 #       head reads "npm run check failed after the review.", its verdict
-#       passes both axes, it left no inline finding, and it was not itself
+#       passes both axes, it left no finding (inline, or under **Left**
+#       in the verdict, for one outside the diff), and it was not itself
 #       a relaunch. Whether `main` was red when it failed cannot be read
 #       from GitHub, so such a pull request gets one relaunch, on a newer
 #       `main`: if check fails again there, the failure is its own.
@@ -125,7 +126,8 @@ jobs:
                   elif $verdict.body | contains("The review never started: no agent slot") then "no agent slot came free"
                   elif $status == "npm run check failed after the review."
                     and ($verdict | passes("Standards")) and ($verdict | passes("Spec"))
-                    and ($findings_left | not) and ($relaunched | not)
+                    and ($findings_left | not) and ($verdict.body | contains("**Left**") | not)
+                    and ($relaunched | not)
                     then "only `npm run check` failed, maybe on a red `main`"
                   else null end)}
               | select(.why != null)

@@ -150,6 +150,19 @@ const LEFT_FOR_A_PERSON: [string, PullRequest][] = [
     },
   ],
   [
+    "whose verdict left a finding outside the diff",
+    {
+      number: 4,
+      comments: [
+        {
+          at: T1,
+          body: `## Standards: PASS\n\nok\n\n**Left**\n\n- **A finding**, at \`a.ts:1\`\n\n## Spec: PASS\n\nok\n${footer}`,
+        },
+      ],
+      status: CHECK_FAILED,
+    },
+  ],
+  [
     "whose review broke after the agent ran",
     {
       number: 4,
