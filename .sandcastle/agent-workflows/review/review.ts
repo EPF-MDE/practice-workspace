@@ -14,7 +14,7 @@ import { reviewStatus } from "./status";
 import { repliesToAnswers, reviewThreads, threadsMarkdown } from "./threads";
 
 const BASE_REF = required("BASE_REF");
-const CHECK =
+const FIX_IS_DONE_WHEN =
   process.env.DOCS_ONLY === "true"
     ? "This pull request only changes docs, so this run installed no browser: do not run `npm run check`, whose browser tests cannot start here. The `check` workflow runs it on the pull request. A fix is done when the hook accepts its commit."
     : "A fix is done when `npm run check` passes and the hook accepts its commit.";
@@ -43,7 +43,7 @@ const result = await runWithExtraction({
     PR_NUMBER: required("PR_NUMBER"),
     BRANCH: required("BRANCH"),
     BASE_REF,
-    CHECK,
+    FIX_IS_DONE_WHEN,
   },
   output: sandcastle.Output.object({ tag: "comments", schema: reviewSchema }),
   extractionPrompt: extractionPrompt("comments", reviewSchema),
