@@ -298,7 +298,9 @@ jobs:
 
   review:
     needs: request
-    if: needs.request.outputs.answered != 'true'
+    # Also when `request` itself failed: a request nobody could read is
+    # not answered, so the review runs, as the header says.
+    if: ${{ !cancelled() && github.event.label.name == 'agent:review' && needs.request.outputs.answered != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240 # 45 for the agent, 180 to wait for its slot, 15 for github-write
 

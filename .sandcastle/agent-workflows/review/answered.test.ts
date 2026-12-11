@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { describeWhereBashRunsTheStep } from "../shared/bash-version";
 import { putGithubWriteOnPath, removeLabel } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
@@ -234,5 +235,24 @@ describeWhereBashRunsTheStep("taking off the answered request", () => {
     expect(readFileSync(join(dir, "calls"), "utf8")).toBe(
       `gh ${removeLabel("R", 7, "agent:review")}\n`
     );
+  });
+});
+
+describe("the review job", () => {
+  const { review } = parse(
+    readFileSync(
+      join(import.meta.dirname, "../../../.github/workflows/agent-review.yml"),
+      "utf8"
+    )
+  ).jobs as Record<string, { needs?: string; if?: string }>;
+
+  it("runs after the request, unless it found the request answered", () => {
+    expect(review?.needs).toBe("request");
+    expect(review?.if).toContain("needs.request.outputs.answered != 'true'");
+  });
+
+  it("runs too when the request job itself failed, but only for agent:review", () => {
+    expect(review?.if).toContain("!cancelled()");
+    expect(review?.if).toContain("github.event.label.name == 'agent:review'");
   });
 });
