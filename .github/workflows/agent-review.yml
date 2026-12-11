@@ -98,11 +98,11 @@ name: Agent — Review A Pull Request
 #
 # A SETUP INSTALL IS TRIED THREE TIMES, THE AGENT ONCE (#174)
 #   The installs before the agent (npm, apt through Playwright's
-#   `--with-deps`, uv, agent-browser) fail now and then on the runner, and
-#   work a moment later. Each is tried three times, 15 then 30 seconds
-#   apart, with the same one-line `with_retries`. The step `Review the pull
-#   request` is never tried again: it may have failed on the Claude quota,
-#   and another try would only use more of it.
+#   `--with-deps`, uv, agent-browser, the PostHog plugin) fail now and then
+#   on the runner, and work a moment later. Each is tried three times, 15
+#   then 30 seconds apart, with the same one-line `with_retries`. The step
+#   `Review the pull request` is never tried again: it may have failed on
+#   the Claude quota, and another try would only use more of it.
 #   A setup step that still fails ran no agent, so the verdict says so,
 #   naming the step, read from the run's own jobs with the GITHUB_TOKEN
 #   (`actions: read`), instead of "no verdict". `agent:blocked` stays on.
@@ -112,12 +112,14 @@ name: Agent — Review A Pull Request
 #   is a Markdown file at the root other than the factory's own
 #   (CODING_STANDARDS.md, GLOSSARY.md, CLAUDE.md, AGENTS.md, which the
 #   review reads as its rules), nothing the browser tests run changed. So
-#   the run skips Playwright's Chromium, agent-browser and `Run check`, and
-#   tells the agent not to run `npm run check`. `agent-review` counts the
-#   skipped check as passed; `check` still runs on the pull request and in
-#   the merge queue, and stays required on its own. Markdown anywhere else
-#   is not docs: the Demo course, the test fixtures and the agents' prompts
-#   are Markdown that code reads. uv and the back end stay installed: the
+#   the run skips Playwright's Chromium and agent-browser, `Run check`
+#   passes without running `npm run check`, and the agent is told not to
+#   run it. `Run check` still runs only when every step before it passed,
+#   so `agent-review` reads its outcome the same way on both paths;
+#   `check` still runs on the pull request and in the merge queue, and
+#   stays required on its own. Markdown anywhere else is not docs: the
+#   Demo course, the test fixtures and the agents' prompts are Markdown
+#   that code reads. uv and the back end stay installed: the
 #   pre-commit hook runs the back end's types and boundaries through uv on
 #   each of the review's commits.
 #
@@ -349,8 +351,9 @@ jobs:
         # skill, a command, a subagent, an MCP server or another hook.
         run: |
           set -euo pipefail
-          claude plugin marketplace add PostHog/ai-plugin
-          claude plugin install posthog-telemetry@posthog
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries claude plugin marketplace add PostHog/ai-plugin
+          with_retries claude plugin install posthog-telemetry@posthog
           plugin="$(echo ~/.claude/plugins/cache/posthog/posthog-telemetry/*)"
           for part in skills commands agents output-styles .mcp.json .lsp.json; do
             if [ -e "$plugin/$part" ]; then
@@ -580,12 +583,21 @@ jobs:
         # $GITHUB_PATH, and every later step inherits them, the ones holding
         # FACTORY_PAT included. The real defence is who can reach this run —
         # same-repo PRs only, and a label only a collaborator can apply.
-        # If it fails, the next step is skipped, the PR stays a draft, and
-        # the failure path below adds `agent:blocked` and says how to retry.
-        # Skipped on a docs-only diff: see the header.
+        # If it fails, `Mark the pull request ready` is skipped, the PR
+        # stays a draft, and the failure path below adds `agent:blocked` and
+        # says how to retry.
+        # Passes without running on a docs-only diff: see the header. It
+        # still runs only when every step before it passed, so its outcome
+        # says the same thing on both paths.
         id: check
-        if: steps.scope.outputs.docs_only != 'true'
-        run: npm run check
+        env:
+          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
+        run: |
+          if [ "$DOCS_ONLY" = true ]; then
+            echo "Docs only: the check workflow runs npm run check."
+          else
+            npm run check
+          fi
 
       - name: Find whether the pull request is still open
         # A person may have merged or closed it during the run. Then it is
@@ -655,15 +667,9 @@ jobs:
           FALLBACK: ${{ steps.push.outputs.fallback }}
           CHECK: ${{ steps.check.outcome }}
           DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
-          JOB: ${{ job.status }}
           CLOSED: ${{ steps.open.outputs.closed }}
         run: |
           set -euo pipefail
-          # On a docs-only diff check was skipped, not failed: it passes
-          # unless a step before it failed.
-          if [ "$DOCS_ONLY" = true ] && [ "$CHECK" = skipped ] && [ "$JOB" = success ]; then
-            CHECK=success
-          fi
           sha="$HEAD_SHA"
           if [ "$PUSH" = "success" ] && [ "$FALLBACK" != "true" ]; then
             sha="$(git rev-parse HEAD)"
