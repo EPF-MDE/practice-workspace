@@ -15,6 +15,15 @@ const decide = stepScript(
   "Find whether the request is already answered"
 );
 
+const BROKE_BEFORE_ITS_VERDICT =
+  /description="(The review run broke[^"]*)"/.exec(
+    stepScript(
+      "agent-review.yml",
+      "review",
+      "Publish the verdict as the agent-review status"
+    )
+  )?.[1];
+
 const THIS_RUN = 20;
 const OTHER_RUN = 10;
 const REQUESTED = "2026-12-11T10:50:12Z";
@@ -161,11 +170,7 @@ const UNANSWERED: [string, Head][] = [
   [
     "a setup that failed, or no agent slot, after the request",
     {
-      status: verdict(
-        AFTER,
-        "The review run broke before its verdict.",
-        "failure"
-      ),
+      status: verdict(AFTER, BROKE_BEFORE_ITS_VERDICT ?? "", "failure"),
     },
   ],
   [
@@ -195,14 +200,8 @@ describeWhereBashRunsTheStep("a request the review runs for", () => {
 });
 
 describe("reading agent-review.yml's own statuses", () => {
-  it("names the description the review publishes when it broke before its verdict", () => {
-    expect(
-      stepScript(
-        "agent-review.yml",
-        "review",
-        "Publish the verdict as the agent-review status"
-      )
-    ).toContain('description="The review run broke before its verdict."');
+  it("finds the description the review publishes when it broke before its verdict", () => {
+    expect(BROKE_BEFORE_ITS_VERDICT).toBeDefined();
   });
 });
 
