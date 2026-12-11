@@ -11,7 +11,7 @@ A split that `scripts/check-file-tokens.js` forced is in scope for any ticket: t
 
 ## Fix everything a person does not have to decide
 
-The human reviewer gets **decisions** only: product behaviour the ticket leaves open, or a trade-off between two documented rules. Everything else you fix on `{{BRANCH}}`, however large: deepening a module, taking the Store or the clock as a parameter, writing the tests a module lacks, extracting a shared component, splitting a function off a lint exemption list. A fix is done when `npm run check` passes and the hook accepts its commit. Commit each fix on its own. The workflow pushes your commits. Leave `.github/` untouched, unless the ticket explicitly asks for a change there.
+The human reviewer gets **decisions** only: product behaviour the ticket leaves open, or a trade-off between two documented rules. Everything else you fix on `{{BRANCH}}`, however large: deepening a module, taking the Store or the clock as a parameter, writing the tests a module lacks, extracting a shared component, splitting a function off a lint exemption list. {{FIX_IS_DONE_WHEN}} Commit each fix on its own. The workflow pushes your commits. Leave `.github/` untouched, unless the ticket explicitly asks for a change there.
 
 An ADR the change adds that fails the test in CODING_STANDARDS.md's "A decision lives in an ADR, not a comment" (hard to reverse, surprising without context, the result of a real trade-off) is a fix, not a finding: delete it, or fold it into the ADR on the same subject, and say its why in the verdict, for the pull request.
 
