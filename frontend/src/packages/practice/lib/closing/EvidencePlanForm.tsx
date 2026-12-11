@@ -10,9 +10,9 @@ export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
       <h3 className="text-xl font-semibold">Your Evidence Plan</h3>
       {plan.doneLeftOut.length > 0 ? (
         <p className="text-sm" data-testid="plan-empty">
-          Your Evidence Plan is empty: it leaves out the points at the top
-          level, “{plan.topLevel.label}”, and the Repository reading does not
-          look for them. For each of them, write here where it shows in your
+          Your Evidence Plan is empty. Its draft never lists the points at the
+          top level, “{plan.topLevel.label}”, and the Repository reading does
+          not look for them. For each of them, write here where it shows in your
           repository: {plan.doneLeftOut.join(", ")}.
         </p>
       ) : (
