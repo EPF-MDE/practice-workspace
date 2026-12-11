@@ -601,8 +601,9 @@ jobs:
           set -eu
           # Only the issues apply did not get to. One it did is already moved on.
           for n in $(jq -r '.[]' <<< "$BATCH"); do
-            # A failed read fails the step, rather than skip the issue.
-            labels=$(gh issue view "$n" --json labels --jq '.labels[].name')
+            # It decides whether the writes happen, so it retries as they do
+            # (ADR-0020), and fails the step once it gives up.
+            labels=$(github-write read-labels "$n")
             grep -qx "agent:in-progress" <<< "$labels" || continue
             github-write label "$n" --add "agent:blocked"
             github-write comment "$n" --body \

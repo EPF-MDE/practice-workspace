@@ -11,6 +11,7 @@ Usage:
   github-write label <number> (--add <label> | --remove <label>)...
   github-write comment <number> (--body <text> | --body-file <file>) [--attach <file>]...
   github-write review <pull request number> <review JSON file>
+  github-write read-labels <number>
 EOF
   exit 2
 }
@@ -156,6 +157,13 @@ store_screenshot() {
   url=${GITHUB_SERVER_URL:-https://github.com}/$GH_REPO/raw/$EVIDENCE_BRANCH/$path
 }
 
+read_labels() {
+  [ $# -eq 1 ] || usage
+  write "Read the labels of #$1" "" \
+    gh api --paginate "repos/$GH_REPO/issues/$1/labels" --jq '.[].name' >&2 || return 1
+  cat "$scratch/answer"
+}
+
 review() {
   [ $# -eq 2 ] || usage
   write "Review #$1" "" \
@@ -170,5 +178,6 @@ command=$1
 shift
 case $command in
   label | comment | review) "$command" "$@" ;;
+  read-labels) read_labels "$@" ;;
   *) usage ;;
 esac
