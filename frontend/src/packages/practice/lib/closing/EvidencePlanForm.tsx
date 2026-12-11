@@ -1,7 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { PendingConfirmation } from "@/packages/shared/drafts";
-import { errorMessage } from "@/packages/shared/errorMessage";
 import type { Plan, useExample, useSendPlan } from "./useEvidencePlan";
 
 export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
@@ -85,11 +83,11 @@ function sendLabel(confirming: boolean, isDraft: boolean) {
 
 function ConfirmingStatus({
   pending,
-  sentBeforeReload,
+  running,
   doneLeftOut,
 }: {
   pending: boolean;
-  sentBeforeReload: PendingConfirmation | null;
+  running: boolean;
   doneLeftOut: string[];
 }) {
   if (doneLeftOut.length > 0)
@@ -105,12 +103,11 @@ function ConfirmingStatus({
         Confirming… this can take a minute. Keep this page open.
       </output>
     );
-  if (!sentBeforeReload) return null;
+  if (!running) return null;
   return (
     <output className="text-sm text-muted-foreground">
-      The confirmation sent at{" "}
-      {new Date(sentBeforeReload.at).toLocaleTimeString()} may still be running:
-      it can take a minute, and this page shows it once stored.
+      Your confirmation is running: it can take a minute, and this page shows
+      your Evidence Plan once it is stored.
     </output>
   );
 }
@@ -119,7 +116,7 @@ export function PlanSendBar({
   plan: { stored, isDraft, doneLeftOut },
   example,
   over,
-  sending: { send, submit, confirming, ready, sentBeforeReload },
+  sending: { send, submit, confirming, ready, running, refused },
 }: {
   plan: Plan;
   example: string;
@@ -137,7 +134,7 @@ export function PlanSendBar({
       {confirming && (
         <ConfirmingStatus
           pending={send.isPending}
-          sentBeforeReload={sentBeforeReload}
+          running={running}
           doneLeftOut={doneLeftOut}
         />
       )}
@@ -147,9 +144,9 @@ export function PlanSendBar({
           {new Date(stored.sent_at).toLocaleString()}.
         </span>
       )}
-      {send.isError && (
+      {refused && (
         <span role="alert" className="text-sm text-destructive">
-          {errorMessage(send.error)}
+          {refused}
         </span>
       )}
     </div>

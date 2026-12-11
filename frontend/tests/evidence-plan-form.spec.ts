@@ -36,24 +36,44 @@ test("a refused confirmation says why, next to the button", async ({
   await expect(close.confirm).toBeEnabled();
 });
 
-test("while a confirmation runs, the form says so and sends it once, a reload included", async ({
-  page,
-}) => {
-  let release = () => {};
-  const released = new Promise<void>((done) => {
-    release = done;
+type Confirmation = { state: "running" | "failed"; message: string | null };
+
+async function confirmationOnTheServer(page: Page) {
+  let confirmation: Confirmation | null = null;
+  await page.route("**/api/competencies/C1", async (route) => {
+    if (confirmation === null) return route.fallback();
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), confirmation },
+    });
   });
-  await page.route(CLOSE, async (route) => {
-    await released;
-    await route.fulfill({ status: 503, json: { detail: "Try later." } });
-  });
-  const sent = countCloses(page);
-  await signIn(page, 1032);
+  return (next: Confirmation | null) => {
+    confirmation = next;
+  };
+}
+
+async function readyToConfirm(page: Page, studentId: number) {
+  await signIn(page, studentId);
   await page.goto("/competencies/C1");
   const close = closing(page);
   await close.rate("C1.a", "I understand");
   await expect(close.plan).toHaveValue(/C1\.a/);
   await close.example.fill("My README, line 3.");
+  return close;
+}
+
+test("while a confirmation runs, the form sends it once and, after a reload, reads it running on the server until the plan is stored", async ({
+  page,
+}) => {
+  const setConfirmation = await confirmationOnTheServer(page);
+  await page.route(CLOSE, () => {
+    setConfirmation({ state: "running", message: null });
+  });
+  const sent = countCloses(page);
+  const close = await readyToConfirm(page, 1033);
+  await close.sendSelfAssessment.click();
+  await expect(close.section.getByTestId("sa-sent")).toContainText("Version 1");
 
   await close.confirm.dblclick();
   await expect(close.section.getByRole("status")).toContainText(
@@ -64,11 +84,64 @@ test("while a confirmation runs, the form says so and sends it once, a reload in
 
   await page.reload();
   await expect(close.section.getByRole("status")).toContainText(
-    "may still be running"
+    "Your confirmation is running"
   );
   await expect(close.confirm).toBeDisabled();
   expect(sent).toHaveLength(1);
-  release();
+
+  const stored = await page.request.post("/api/competencies/C1/close", {
+    data: {
+      text: "C1.a: my plan.",
+      example: "My README, line 3.",
+      drafted: false,
+    },
+  });
+  expect(stored.ok()).toBe(true);
+  setConfirmation(null);
+
+  await expect(close.section.getByTestId("plan-sent")).toContainText(
+    "Version 1 confirmed"
+  );
+  await expect(close.plan).toHaveValue("C1.a: my plan.");
+  await expect(close.section.getByRole("status")).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
+test("a confirmation refused because another tab's runs shows it running, with no error", async ({
+  page,
+}) => {
+  const setConfirmation = await confirmationOnTheServer(page);
+  await page.route(CLOSE, (route) => {
+    setConfirmation({ state: "running", message: null });
+    return route.fulfill({
+      status: 409,
+      json: {
+        detail: "A confirmation of this Evidence Plan is already running.",
+      },
+    });
+  });
+  const close = await readyToConfirm(page, 1031);
+
+  await close.confirm.click();
+
+  await expect(close.section.getByRole("status")).toContainText(
+    "Your confirmation is running"
+  );
+  await expect(close.section.getByRole("alert")).toHaveCount(0);
+  await expect(close.confirm).toBeDisabled();
+});
+
+test("after a reload, a confirmation that failed on the server says why and Confirm comes back", async ({
+  page,
+}) => {
+  const setConfirmation = await confirmationOnTheServer(page);
+  setConfirmation({ state: "failed", message: "GitHub did not answer." });
+  const close = await readyToConfirm(page, 1031);
+
+  await expect(close.section.getByRole("alert")).toHaveText(
+    "GitHub did not answer."
+  );
+  await expect(close.confirm).toBeEnabled();
 });
 
 test("an empty plan, every rated point at the top level, asks where each shows and cannot be confirmed", async ({

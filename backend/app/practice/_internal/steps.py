@@ -7,6 +7,7 @@ from typing import cast
 from fastapi import HTTPException, Request
 
 from app import closing
+from app.closing.confirmations import Confirmations
 from app.content import (
     Answer,
     Block,
@@ -247,6 +248,10 @@ def _step_out(
 
 def _store(request: Request) -> Store:
     return cast(Store, request.app.state.store)
+
+
+def _confirmations(request: Request) -> Confirmations:
+    return cast(Confirmations, request.app.state.confirmations)
 
 
 def _upstream(request: Request, student: Student) -> Repository | None:

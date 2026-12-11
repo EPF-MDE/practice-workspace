@@ -47,6 +47,7 @@ function useClosing({
     plan,
     example: example.example,
     evidence,
+    confirmation: page.confirmation,
   });
   return { reading, levels, sendLevels, plan, example, evidence, sending };
 }

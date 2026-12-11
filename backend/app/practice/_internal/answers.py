@@ -26,6 +26,7 @@ from .models import (
     CheckPointsIn,
     CheckPointsSent,
     CompetencyPage,
+    ConfirmationOut,
     DrawingIn,
     DrawingStored,
     MyDrawing,
@@ -44,6 +45,7 @@ from .steps import (
     _after_the_reading_day,
     _calendar,
     _competency,
+    _confirmations,
     _drawing_sent,
     _hints,
     _page,
@@ -65,6 +67,7 @@ def competency_page(
 ) -> CompetencyPage:
     course_competency = _competency(request, competency)
     page = course_competency.content.for_group(student.group)
+    confirmation = _confirmations(request).of(student.github_id, page.competency)
     record = _store(request).record(student)
     settings: Settings = request.app.state.settings
     calendar = _calendar(request)
@@ -80,6 +83,9 @@ def competency_page(
         reading_day_passed=_after_the_reading_day(request),
         self_assessment=_self_assessment(record, page.competency),
         evidence_plan=_evidence_plan(record, page.competency),
+        confirmation=ConfirmationOut(
+            state=confirmation.state, message=confirmation.message
+        ),
         evidence_plan_draft=_draft(
             page,
             record,

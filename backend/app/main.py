@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import auth, course, observability, practice
 from app.auth import FakeIdentity, GitHubIdentity, Identity
+from app.closing.confirmations import Confirmations
 from app.course import Course, load_course
 from app.evidence_panel import (
     AccessCheck,
@@ -28,6 +29,7 @@ from app.evidence_panel import (
     RepositoryReadingSource,
 )
 from app.github_app import installation_client, read_file
+from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
 from app.repository_reading import (
     DirectoryReadings,
     GitHubWorkspaceData,
@@ -51,16 +53,6 @@ BACKEND = Path(__file__).resolve().parents[1]
 STATIC_CANDIDATES = (BACKEND / "static", BACKEND.parent / "frontend" / "dist")
 REVISION_FILE = BACKEND / "REVISION"
 FAKE_REPOSITORY_READINGS = BACKEND / "tests" / "fixtures"
-STORE_UNAVAILABLE = (
-    "GitHub, where the workspace stores your work, did not answer. "
-    "Nothing was lost: what you typed is still in this browser. Wait a minute and try "
-    "again."
-)
-SEND_TOO_LARGE = (
-    "This send is too long to store: shorten your text (or remove unusual characters "
-    "pasted into it), "
-    "then send again. What you typed is still in this browser."
-)
 
 
 def _on_azure() -> bool:
@@ -238,6 +230,7 @@ def create_app(
         access_check if access_check is not None else default_access_check(settings)
     )
     app.state.clock = clock
+    app.state.confirmations = Confirmations()
     app.state.signals = observability.Signals()
 
     @app.middleware("http")
