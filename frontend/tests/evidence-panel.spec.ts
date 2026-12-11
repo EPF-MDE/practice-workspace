@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const READS_A_BRANCH = 1041;
 const READS_EMPTY = 1042;
@@ -15,8 +16,8 @@ const closingPanel = (page: Page) =>
 
 test("the Evidence panel says what the Reading Day would find, then the closing step declares an Evidence Project for every Competency", async ({
   page,
-}) => {
-  await signIn(page, DECLARES_A_PROJECT);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(DECLARES_A_PROJECT, testInfo));
   await page.goto("/competencies/C1");
   await readThePanel(page);
 
@@ -392,8 +393,8 @@ async function checkAccess(evidence: Locator) {
 
 test("an empty repository reads as a provisional reading; a GitLab project and a repository the App cannot read are said as such", async ({
   page,
-}) => {
-  await signIn(page, READS_EMPTY);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(READS_EMPTY, testInfo));
   await page.goto("/competencies/C1");
 
   await expect(

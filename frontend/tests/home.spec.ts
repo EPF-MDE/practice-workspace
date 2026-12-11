@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
 import { chooser, path, sendFields, signIn, step } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const ADA = 1001;
 const GRACE = 1002;
@@ -44,8 +45,8 @@ test("before anything is sent, the home page opens the first Competency, says wh
 
 test("the home page opens on the Competency just left, with the Transfer and the Evidence Plan sent", async ({
   page,
-}) => {
-  await signIn(page, ADA);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(ADA, testInfo));
   await page.goto("/competencies/C3");
   await sendFields(step(page, "transfer"), {
     project: "https://github.com/ada/engine",
