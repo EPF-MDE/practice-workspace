@@ -37,11 +37,13 @@ const READS_NOTHING = /reads-nothing\.spec\.ts/;
 const DRAWS_WITH_THE_MOUSE = new RegExp(DRAWING_WITH_THE_MOUSE);
 const DRAWING_TEST_TIMEOUT = 120_000;
 
-const aStudentPerRun = (): Record<string, string> => {
+type InstanceEnv = ReturnType<typeof localInstance>["env"];
+
+const aStudentPerRun = (env: InstanceEnv): Partial<InstanceEnv> => {
   if (isWorker) return {};
   const { roster, readings } = writeRosterWithAStudentPerRun(
-    resolve(demoCourse, "roster.csv"),
-    resolve(import.meta.dirname, "../backend/tests/fixtures"),
+    env.WORKSPACE_ROSTER_FILE,
+    env.WORKSPACE_REPOSITORY_READINGS_DIR,
     mkdtempSync(join(tmpdir(), "practice-workspace-roster-"))
   );
   return {
@@ -53,7 +55,7 @@ const aStudentPerRun = (): Record<string, string> => {
 const instance = (
   courseFolder: string,
   portVariable: string,
-  override: Record<string, string> = {}
+  adapt: (env: InstanceEnv) => Partial<InstanceEnv> = () => ({})
 ) => {
   const local = localInstance(
     courseFolder,
@@ -61,7 +63,7 @@ const instance = (
     "playwright"
   );
   const { baseURL, cwd, command } = local;
-  const env = { ...local.env, ...override };
+  const env = { ...local.env, ...adapt(local.env) };
   return {
     baseURL,
     webServer: {
@@ -77,7 +79,7 @@ const instance = (
 const demo = instance(
   demoCourse,
   "PRACTICE_WORKSPACE_TEST_PORT",
-  aStudentPerRun()
+  aStudentPerRun
 );
 const nothing = instance(
   readingNothing,
