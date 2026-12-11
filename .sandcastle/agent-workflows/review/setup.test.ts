@@ -15,7 +15,7 @@ import {
   commentOn,
   putGithubWriteOnPath,
 } from "../shared/fake-github-write";
-import { everyJob, stepScript } from "../shared/step-script";
+import { jobSteps, stepScript } from "../shared/step-script";
 
 const step = (name: string) => stepScript("agent-review.yml", "review", name);
 
@@ -236,9 +236,7 @@ describeWhereBashRunsTheStep("the verdict when no agent ran", () => {
 
 describe("the setup steps the verdict reads", () => {
   it("are every step before the agent slot, in order, each by its own id", () => {
-    const steps =
-      everyJob().find(({ where }) => where === "agent-review.yml, job review")
-        ?.steps ?? [];
+    const steps = jobSteps("agent-review.yml", "review");
     const verdict = steps.find(
       ({ name }) => name === "Post the verdict on the pull request"
     );
