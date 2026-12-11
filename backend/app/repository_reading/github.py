@@ -60,11 +60,24 @@ class HttpGitHub:
             body = r.json()
         except ValueError:
             body = None
-        return Response(r.status_code, body, next_page_path(r.headers.get("link")))
+        return Response(
+            r.status_code,
+            body,
+            _next_page_in_repository_of(next_page_path(r.headers.get("link")), path),
+        )
 
 
 def repository_of(path: str) -> Repository:
     return Repository("/".join(path.lstrip("/").split("/")[1:3]))
+
+
+def _next_page_in_repository_of(next_page: str | None, path: str) -> str | None:
+    if not next_page or not path.lstrip("/").startswith("repos/"):
+        return next_page
+    parts = next_page.split("/", 2)
+    if parts[0] != "repositories" or len(parts) < 3:
+        return next_page
+    return f"repos/{repository_of(path)}/{parts[2]}"
 
 
 def static_token(token: str) -> TokenFor:
