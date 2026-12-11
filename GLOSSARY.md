@@ -54,7 +54,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Transfer**: A Step where a Student plans what a Competency asks for on a project of their own. What they send there becomes the _to get there_ of the point it fills, in their Evidence Plan. _Avoid_: homework
 
-**Schema**: A drawing of a system the Instructor made, shown to the Student beside a Step's text, in the right column the **Path** keeps for what the Student looks up, not as an image within the text. _Avoid_: diagram
+**Schema**: A drawing of a system the Instructor made, shown to the Student beside a Step's text, in the right column a Path keeps for what the Student looks up, not as an image within the text. _Avoid_: diagram
 
 **Locked answer**: The Instructor's answer to a Step, withheld by the server until the Student's own answer to that Step is stored: hiding it in the browser would still send it. A Step that waits for an earlier Step's answer is withheld the same way. _Avoid_: solution, hidden answer
 
