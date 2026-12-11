@@ -1,9 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { staleBuild } from "../scripts/stale-build.ts";
 import { demoCourse, localInstance } from "./instance.ts";
 import { DRAWING_WITH_THE_MOUSE } from "./tests/helpers/draw";
+import { writeRosterWithAStudentPerRun } from "./tests/helpers/student-per-run";
 
 const isWorker = process.env.TEST_WORKER_INDEX !== undefined;
 
@@ -34,12 +37,31 @@ const READS_NOTHING = /reads-nothing\.spec\.ts/;
 const DRAWS_WITH_THE_MOUSE = new RegExp(DRAWING_WITH_THE_MOUSE);
 const DRAWING_TEST_TIMEOUT = 120_000;
 
-const instance = (courseFolder: string, portVariable: string) => {
-  const { baseURL, cwd, command, env } = localInstance(
+const aStudentPerRun = (): Record<string, string> => {
+  if (isWorker) return {};
+  const { roster, readings } = writeRosterWithAStudentPerRun(
+    resolve(demoCourse, "roster.csv"),
+    resolve(import.meta.dirname, "../backend/tests/fixtures"),
+    mkdtempSync(join(tmpdir(), "practice-workspace-roster-"))
+  );
+  return {
+    WORKSPACE_ROSTER_FILE: roster,
+    WORKSPACE_REPOSITORY_READINGS_DIR: readings,
+  };
+};
+
+const instance = (
+  courseFolder: string,
+  portVariable: string,
+  override: Record<string, string> = {}
+) => {
+  const local = localInstance(
     courseFolder,
     portFor(portVariable),
     "playwright"
   );
+  const { baseURL, cwd, command } = local;
+  const env = { ...local.env, ...override };
   return {
     baseURL,
     webServer: {
@@ -52,7 +74,11 @@ const instance = (courseFolder: string, portVariable: string) => {
   };
 };
 
-const demo = instance(demoCourse, "PRACTICE_WORKSPACE_TEST_PORT");
+const demo = instance(
+  demoCourse,
+  "PRACTICE_WORKSPACE_TEST_PORT",
+  aStudentPerRun()
+);
 const nothing = instance(
   readingNothing,
   "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT"
