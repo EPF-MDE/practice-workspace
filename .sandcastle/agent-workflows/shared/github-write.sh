@@ -29,8 +29,7 @@ http_status_in() {
 write() {
   local what=$1 gone_is_done=$2
   shift 2
-  local errors status code try=0 waited=0
-  errors=$(mktemp)
+  local errors=$scratch/errors status code try=0 waited=0
   while true; do
     try=$((try + 1))
     once "$@" 2>"$errors" >/dev/null
@@ -93,7 +92,7 @@ comment() {
     [ $# -ge 2 ] || usage
     case $1 in
       --body)
-        body_file=$(mktemp)
+        body_file=$scratch/body
         printf '%s' "$2" >"$body_file"
         ;;
       --body-file) body_file=$2 ;;
@@ -119,6 +118,8 @@ review() {
 }
 
 : "${GH_REPO:?github-write needs GH_REPO, as owner/name}"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
 [ $# -ge 2 ] || usage
 command=$1
 shift
