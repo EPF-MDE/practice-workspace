@@ -116,6 +116,12 @@ def withdraw_evidence_project(
     _refuse_after_the_reading_day(request, "your Evidence Project")
     store = _store(request)
     declared = store.record(student).declaration(c)
-    if declared is None or declared.for_every_competency:
+    if declared is None:
         raise HTTPException(409, f"No other Evidence Project is declared for {c}")
+    if declared.for_every_competency:
+        raise HTTPException(
+            409,
+            f"Your Evidence Project is declared for every Competency: "
+            f"declare another for {c} instead",
+        )
     store.withdraw_declaration(student, c)

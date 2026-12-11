@@ -85,7 +85,9 @@ def test_a_declaration_for_one_competency_leaves_the_others_on_the_one_declared_
     assert signed_in.delete(declaration("C2")).status_code == 200
 
     assert projects(signed_in) == {"C1": A, "C2": A, "C3": A}
-    assert signed_in.delete(declaration("C2")).status_code == 409
+    refused = signed_in.delete(declaration("C2"))
+    assert refused.status_code == 409
+    assert "declared for every Competency" in refused.json()["detail"]
 
 
 def test_an_evidence_plan_sent_before_with_a_declaration_still_holds_for_every_competency(  # noqa: E501
