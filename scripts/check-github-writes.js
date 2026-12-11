@@ -23,6 +23,7 @@ if (found.length > 0) {
 Call github-write instead, which retries a write through GitHub's REST API for
 eleven minutes and fails the step if GitHub never takes it (ADR-0020):
   github-write label <number> --add <label> --remove <label>
-  github-write comment <number> --body-file <file> [--attach <file>]`);
+  github-write comment <number> --body-file <file> [--attach <file>]
+  github-write review <pull request number> <review JSON file>`);
   process.exit(1);
 }
