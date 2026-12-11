@@ -33,6 +33,18 @@ function AccessView({ access }: { access: Access }) {
   );
 }
 
+function useReadsNothing() {
+  return (
+    useSuspenseQuery(courseQuery).data.read_when_none_declared === "nothing"
+  );
+}
+
+export function useDeclarable(draft: EvidenceDraft) {
+  const readsNothing = useReadsNothing();
+  const address = draft.url.trim() !== "" || !readsNothing;
+  return address && draft.what_to_read.trim() !== "";
+}
+
 type Props = {
   competency: string;
   draft: EvidenceDraft;
@@ -209,12 +221,23 @@ function WhatToReadField({ draft, over, edit }: FieldProps) {
   );
 }
 
+function addressPlaceholder(
+  readsNothing: boolean,
+  rosterProject: string | null | undefined
+) {
+  if (readsNothing) return "https://github.com/…";
+  return `https://github.com/…, or leave it empty for ${rosterProject ?? "the one the roster names"}`;
+}
+
 function DraftFields({
   draft,
   over,
-  declared,
+  panel,
   edit,
-}: FieldProps & { declared: boolean }) {
+}: FieldProps & { panel: EvidencePanel | undefined }) {
+  const readsNothing = useReadsNothing();
+  const declared = Boolean(panel?.declaration);
+  const rosterProject = declared ? null : panel?.evidence_project;
   return (
     <>
       <label className="flex flex-col gap-1 text-sm">
@@ -225,7 +248,7 @@ function DraftFields({
         <input
           name="evidence-url"
           className="rounded-md border p-2"
-          placeholder="https://github.com/…"
+          placeholder={addressPlaceholder(readsNothing, rosterProject)}
           value={draft.url}
           disabled={over}
           onChange={(event) => edit({ url: event.target.value })}
@@ -246,7 +269,7 @@ function DraftActions({
   declared: boolean;
   requests: Requests;
 }) {
-  const filled = draft.url.trim() !== "" && draft.what_to_read.trim() !== "";
+  const filled = useDeclarable(draft);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
@@ -289,8 +312,7 @@ function ProjectHead({
   withdraw: Requests["withdraw"];
 }) {
   const declared = panel?.declaration;
-  const readsNothing =
-    useSuspenseQuery(courseQuery).data.read_when_none_declared === "nothing";
+  const readsNothing = useReadsNothing();
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-xl font-semibold">Your Evidence Project</h3>
@@ -339,12 +361,7 @@ export function EvidenceProject(props: Props) {
         withdraw={withdraw}
       />
       <div className="flex flex-col gap-3">
-        <DraftFields
-          draft={draft}
-          over={over}
-          declared={Boolean(declared)}
-          edit={edit}
-        />
+        <DraftFields draft={draft} over={over} panel={data} edit={edit} />
         <DraftActions
           {...props}
           declared={Boolean(declared)}

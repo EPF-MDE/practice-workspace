@@ -7,7 +7,7 @@ from app.course import COMPETENCIES
 from app.evidence_panel import Declaration, NotAProject
 from app.roster import Student
 from app.settings import Settings
-from app.store import DeclarationPayload, StoredDeclaration
+from app.store import GITHUB, DeclarationPayload, StoredDeclaration
 
 from .models import (
     DeclarationIn,
@@ -18,11 +18,17 @@ def _changed(current: StoredDeclaration, new: DeclarationPayload) -> bool:
     return (current.url, current.what_to_read) != (new.url, new.what_to_read)
 
 
+def _project(student: Student, sent: DeclarationIn) -> evidence_panel.Project:
+    if not sent.url.strip() and student.evidence_project:
+        return evidence_panel.Project(GITHUB, student.evidence_project)
+    return evidence_panel.parse_project(sent.url)
+
+
 def _declaration_payload(
     request: Request, student: Student, sent: DeclarationIn
 ) -> DeclarationPayload:
     try:
-        project = evidence_panel.parse_project(sent.url)
+        project = _project(student, sent)
     except NotAProject as error:
         raise HTTPException(422, str(error)) from error
     if not sent.what_to_read.strip():
