@@ -46,7 +46,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Competency**: One capability a Course assesses independently. Every Course has the same three, C1, C2 and C3, in that order: the Engine's fixed set, not a setting. The Course folder gives each its title and the minutes its Path is given, in its settings, and its content in one Markdown file. _Avoid_: skill, criterion, learning outcome
 
-**Path**: The steps one Student follows through one Competency: material to read, fields to fill, systems to redraw and Checks, the Instructor's answer to a step showing only once the Student's own is stored. The Practice and the Eval follow the same kind of Path and differ only in how it ends. Every Path has a closing step, never optional: the Engine designs nothing for a Path without one, such as a home page with no closing step to link to. On a wide screen every part of a Path, its closing step included, has one width, split in two columns: the Student reads and acts on the left (a Step's text, its questions and answers, the Self-assessment's points, the Evidence Plan and Evidence Project forms, the buttons) and looks things up on the right (a Schema, code, the Repository reading, help on what to declare). A part with nothing to look up takes the whole width; on a narrow screen what is on the right comes under what it goes with. _Avoid_: journey, course, parcours
+**Path**: The steps one Student follows through one Competency: material to read, fields to fill and Competency Checks, the Instructor's answer to a step showing only once the Student's own is stored. The Practice and the Eval follow the same kind of Path and differ only in how it ends. Every Path has a closing step, never optional: the Engine designs nothing for a Path without one, such as a home page with no closing step to link to. On a wide screen every part of a Path, its closing step included, has one width, split in two columns: the Student reads and acts on the left (a Step's text, its questions and answers, the Self-assessment's points, the Evidence Plan and Evidence Project forms, the buttons) and looks things up on the right (a Schema, code, the Repository reading, help on what to declare). A part with nothing to look up takes the whole width; on a narrow screen what is on the right comes under what it goes with. _Avoid_: journey, course, parcours
 
 **Step**: One position on a Path, with what it gives the Student to read and what it asks them to send. _Avoid_: page, lesson
 
@@ -54,13 +54,17 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Transfer**: A Step where a Student plans what a Competency asks for on a project of their own. What they send there becomes the _to get there_ of the point it fills, in their Evidence Plan. _Avoid_: homework
 
-**Schema**: A drawing of a system the Instructor made, shown to the Student as an image in a Step. _Avoid_: diagram
+**Schema**: A drawing of a system the Instructor made, shown to the Student beside a Step's text, in the right column the **Path** keeps for what the Student looks up, not as an image within the text. _Avoid_: diagram
 
 **Locked answer**: The Instructor's answer to a Step, withheld by the server until the Student's own answer to that Step is stored: hiding it in the browser would still send it. A Step that waits for an earlier Step's answer is withheld the same way. _Avoid_: solution, hidden answer
 
-**Check**: A question with a few choices, set on the material a Student has just read, corrected and explained once they send it. It tells a Student whether they understood; it is not graded, and it is not their Self-assessment. _Avoid_: quiz, test, exercise
+**Competency Check**: A question with a few choices, set on the material a Student has just read, corrected and explained once they send it. It tells a Student whether they understood; it is not graded, and it is not their Self-assessment. _Avoid_: Check (a CI job is a "check", in lowercase), quiz, test, exercise
 
-**Correct option**: The option of a Check's choice field that the Instructor marks, with `correct=`. It is part of the Locked answer: once the Student has sent theirs, their options show it, and their own wrong option beside it. _Avoid_: right option, right answer
+**Correct option**: The option of a Competency Check's choice field that the Instructor marks, with `correct=`. It is part of the Locked answer: once the Student has sent theirs, their options show it, and their own wrong option beside it. _Avoid_: right option, right answer
+
+**Challenge**: An optional part of a Path, before its closing step, for a Student who finds the Path too easy. It holds a Redo and a Transfer. _Avoid_: bonus, extra
+
+**Redo**: Choice fields on another case than the material's, taken with the material closed and corrected only once every one is answered. A Student who reopens the material may still answer, but their answers then count only towards understanding the material, and their record notes that they reopened it. _Avoid_: retry, retake
 
 **Practice**: A Student's Paths through a Course's Competencies before the Eval, each ending on their Self-assessment and Evidence Plan. It is not graded. _Avoid_: review, revision, training
 
