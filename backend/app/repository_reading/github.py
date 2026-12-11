@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Annotated, Any, Protocol
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 
 from app.github_app import API, HEADERS, InstallationAuth, private_key_from_base64
 from app.roster import Repository
@@ -98,11 +99,11 @@ class HttpGitHub:
         if r.status_code not in _REFUSED:
             return None
         _warn_refused(path, r)
-        if "retry-after" in r.headers:
-            wait = _number(r.headers["retry-after"])
-        elif r.headers.get("x-ratelimit-remaining") == "0":
-            reset = _number(r.headers.get("x-ratelimit-reset"))
-            wait = None if reset is None else reset - self._now()
+        limit = _RateLimit.model_validate(dict(r.headers))
+        if "retry_after" in limit.model_fields_set:
+            wait = limit.retry_after
+        elif limit.remaining == 0:
+            wait = None if limit.reset is None else limit.reset - self._now()
         else:
             return None
         if wait is None:
@@ -123,19 +124,32 @@ def _warn_refused(path: str, r: httpx.Response) -> None:
     )
 
 
-def _number(header: str | None) -> float | None:
+def _seconds(header: object) -> float | None:
     try:
-        return float(header or "")
+        seconds = float(str(header))
     except ValueError:
         return None
+    return seconds if math.isfinite(seconds) else None
+
+
+_Seconds = Annotated[float | None, BeforeValidator(_seconds)]
+
+
+class _RateLimit(BaseModel):
+    retry_after: _Seconds = Field(None, alias="retry-after")
+    remaining: _Seconds = Field(None, alias="x-ratelimit-remaining")
+    reset: _Seconds = Field(None, alias="x-ratelimit-reset")
+
+
+class _Refusal(BaseModel):
+    message: str | None = None
 
 
 def _message(r: httpx.Response) -> str | None:
     try:
-        body = r.json()
-    except ValueError:
+        return _Refusal.model_validate_json(r.content).message
+    except ValidationError:
         return None
-    return body.get("message") if isinstance(body, dict) else None
 
 
 def repository_of(path: str) -> Repository:

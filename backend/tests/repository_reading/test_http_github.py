@@ -146,3 +146,17 @@ def test_a_refused_access_after_the_wait_is_returned_as_today() -> None:
 
     assert github.get("repos/ada/bakery/branches").status == 403
     assert waits.seconds == [1]
+
+
+def test_a_retry_after_given_as_a_date_waits_a_minute() -> None:
+    github, waits = answering(
+        httpx.Response(
+            429,
+            json=["not a refusal's body"],
+            headers={"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"},
+        ),
+        httpx.Response(200, json=[]),
+    )
+
+    assert github.get("repos/ada/bakery/branches").status == 200
+    assert waits.seconds == [60]
