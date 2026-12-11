@@ -8,7 +8,7 @@ import {
   commentOn,
   putGithubWriteOnPath,
   removeLabel,
-  SLOW_DOWN,
+  DELAYS,
 } from "./fake-github-write";
 
 type GitHub = {
@@ -82,11 +82,11 @@ describe("github-write, when GitHub fails for a while", () => {
 
   it("outlasts a nine-minute outage, trying for more than ten minutes", () => {
     const { status, sleeps } = githubWrite(ADD, {
-      fails: SLOW_DOWN.length,
+      fails: DELAYS.length,
     });
 
     expect(status).toBe(0);
-    expect(sleeps).toEqual(SLOW_DOWN);
+    expect(sleeps).toEqual(DELAYS);
     expect(sleeps.reduce((sum, each) => sum + each, 0)).toBeGreaterThan(600);
   });
 
@@ -94,7 +94,7 @@ describe("github-write, when GitHub fails for a while", () => {
     const { status, stdout, calls } = githubWrite(ADD, { fails: 1000 });
 
     expect(status).not.toBe(0);
-    expect(calls).toHaveLength(SLOW_DOWN.length + 1);
+    expect(calls).toHaveLength(DELAYS.length + 1);
     expect(stdout).toContain("::error::");
   });
 

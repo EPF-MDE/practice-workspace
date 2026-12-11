@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { putGithubWriteOnPath, SLOW_DOWN } from "./fake-github-write";
+import { putGithubWriteOnPath, DELAYS } from "./fake-github-write";
 
 type FlakyLabel = {
   stepScript: string;
@@ -115,9 +115,9 @@ export const runWithAFlakyLabel = ({
 };
 
 const sleeps = (count: number) =>
-  SLOW_DOWN.slice(0, count).map((seconds) => `sleep ${seconds}`);
+  DELAYS.slice(0, count).map((seconds) => `sleep ${seconds}`);
 
-const TRIES = SLOW_DOWN.length + 1;
+const TRIES = DELAYS.length + 1;
 
 const OUTCOMES = {
   answeredAtOnce: { status: 0, tries: 1, sleeps: [] as string[] },

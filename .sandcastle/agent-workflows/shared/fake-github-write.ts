@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 const GITHUB_WRITE = join(import.meta.dirname, "github-write.sh");
 
-export const SLOW_DOWN = [10, 20, 40, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60];
+export const DELAYS = [10, 20, 40, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60];
 
 export const addLabel = (repo: string, issue: number | string, label: string) =>
   `api --method POST repos/${repo}/issues/${issue}/labels -f labels[]=${label} --silent`;
