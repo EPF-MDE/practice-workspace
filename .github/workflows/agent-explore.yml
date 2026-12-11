@@ -601,8 +601,9 @@ jobs:
           set -eu
           # Only the issues apply did not get to. One it did is already moved on.
           for n in $(jq -r '.[]' <<< "$BATCH"); do
-            gh issue view "$n" --json labels --jq '.labels[].name' \
-              | grep -qx "agent:in-progress" || continue
+            # A failed read fails the step, rather than skip the issue.
+            labels=$(gh issue view "$n" --json labels --jq '.labels[].name')
+            grep -qx "agent:in-progress" <<< "$labels" || continue
             github-write label "$n" --add "agent:blocked"
             github-write comment "$n" --body \
               "Explore run **failed** — [logs](${RUN_URL}). Re-add \`agent:explore\` to retry. <!-- factory:status -->"
