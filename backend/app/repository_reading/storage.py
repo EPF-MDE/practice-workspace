@@ -23,7 +23,7 @@ def reading_path(student: StudentToRead) -> str:
     return f"{READINGS_DIR}/{login}/{repository}.json"
 
 
-def former_reading_path(login: str) -> str:
+def _former_reading_path(login: str) -> str:
     return f"{READINGS_DIR}/{login}.json"
 
 
@@ -49,7 +49,7 @@ class ReadingStore(Protocol):
 def _stored(
     student: StudentToRead, read: Callable[[str], bytes | None]
 ) -> RepositoryReading | None:
-    for path in (reading_path(student), former_reading_path(student.login)):
+    for path in (reading_path(student), _former_reading_path(student.login)):
         raw = read(path)
         found = None if raw is None else decode(raw)
         if found is not None and found.reads(student):

@@ -109,7 +109,7 @@ def evidence_projects(
     return found
 
 
-def label(student: StudentToRead) -> str:
+def _label(student: StudentToRead) -> str:
     return f"{student.login}, {student.evidence_project}"
 
 
@@ -133,12 +133,12 @@ def read_all(
         try:
             reading = reader.read_now(s)
         except Exception as e:
-            result.failures[label(s)] = f"{type(e).__name__}: {e}"
-            log(f"{label(s)}: FAILED {result.failures[label(s)]}")
+            result.failures[_label(s)] = f"{type(e).__name__}: {e}"
+            log(f"{_label(s)}: FAILED {result.failures[_label(s)]}")
             continue
-        result.readings[label(s)] = reading
+        result.readings[_label(s)] = reading
         log(
-            f"{label(s)}: {reading.branches_read} branches, "
+            f"{_label(s)}: {reading.branches_read} branches, "
             f"{reading.pull_requests_read} pull requests, "
             f"{sum(len(c.facts) for c in reading.competencies.values())} facts"
         )
@@ -168,7 +168,7 @@ def summary(result: BatchResult, found: EvidenceProjects) -> str:
     return (
         f"{len(result.readings)} repositories read, {len(result.failures)} failed"
         + "".join(
-            f"\n  {label(r.student)}: read {_for(found.read_for[r.student.key])}"
+            f"\n  {_label(r.student)}: read {_for(found.read_for[r.student.key])}"
             for r in result.readings.values()
             if r.student.key in found.read_for
         )
