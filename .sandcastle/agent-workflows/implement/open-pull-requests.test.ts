@@ -170,7 +170,7 @@ describeWhereBashRunsTheStep("a lookup that failed", () => {
 type Job = {
   needs?: string | string[];
   if?: string;
-  steps: { name: string }[];
+  steps: { name: string; run?: string; uses?: string }[];
 };
 
 const jobs = parse(
@@ -187,11 +187,12 @@ describe("the implement job", () => {
   });
 
   it("leaves the lookup job nothing to install and no agent slot to wait for", () => {
-    expect(jobs[JOB]?.steps.map(({ name }) => name)).toEqual([
-      "Fetch github-write",
-      "Find the open pull requests that build this ticket",
-      "Refuse the ticket",
-      "Report a failed lookup",
-    ]);
+    const steps = jobs[JOB]?.steps ?? [];
+
+    expect(steps.length).toBeGreaterThan(0);
+    for (const { uses, run = "" } of steps) {
+      expect(uses).toBeUndefined();
+      expect(run).not.toMatch(/\bnpm\b|\bnpx\b|\buv\b|install|agent-slot/);
+    }
   });
 });
