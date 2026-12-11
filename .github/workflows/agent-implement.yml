@@ -18,8 +18,17 @@ name: Agent — Implement A Ticket
 #
 #   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
 #   retry never pushes onto the branch an earlier run left behind, so nothing
-#   is there to reject the push and no run's work is lost. Two runs on one
-#   ticket means two pull requests; close the one you do not want.
+#   is there to reject the push and no run's work is lost.
+#
+#   A ticket that already has an open pull request is refused. Before any
+#   install, and so before it waits for an agent slot, the run looks for an
+#   open pull request, draft included, whose branch starts with
+#   `agent/issue-<n>-` or that closes issue n. If it finds one, it says so on
+#   the ticket, takes `agent:implement` off and ends green, with no agent: on
+#   11 December a second `agent:implement` on #196, queued behind the first
+#   run, built #210 while the first run's #203 was still open. Close the open
+#   pull request, then add `agent:implement` again, to rebuild the ticket.
+#   Closed and merged pull requests do not count.
 #
 #   The agent itself is a Sandcastle script:
 #   .sandcastle/agent-workflows/implement/implement.ts, with its prompt next
@@ -107,9 +116,90 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  implement:
+  open-pull-requests:
+    # Runs inside the concurrency group, after any wait, so it sees the pull
+    # request a run ahead of it in the queue opened. See WHAT IT DOES.
     # Every other label on every other issue stops here, for free.
     if: github.event.label.name == 'agent:implement'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # 15 for the lookup, 15 for github-write
+
+    outputs:
+      numbers: ${{ steps.find.outputs.numbers }}
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Find the open pull requests that build this ticket
+        id: find
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          # Open includes drafts. A pull request builds this ticket when the
+          # implementer's branch for it is its head, or when it closes it.
+          gh pr list --state open --limit 1000 \
+            --json number,headRefName,closingIssuesReferences > /tmp/open.json
+          numbers="$(jq -r --argjson n "$ISSUE_NUMBER" '
+            [.[] | select(
+                (.headRefName | startswith("agent/issue-\($n)-"))
+                or any(.closingIssuesReferences[]?; .number == $n))
+             | .number] | sort | map("#\(.)") | join(" ")' /tmp/open.json)"
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+          echo "Open pull requests that build #${ISSUE_NUMBER}: ${numbers:-none}"
+
+      - name: Refuse the ticket
+        if: steps.find.outputs.numbers != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          NUMBERS: ${{ steps.find.outputs.numbers }}
+        run: |
+          set -euo pipefail
+          read -ra prs <<< "$NUMBERS"
+          if [ "${#prs[@]}" -eq 1 ]; then
+            which="${prs[0]} already builds this ticket: close it"
+          else
+            which="$(printf '%s, ' "${prs[@]:0:${#prs[@]}-1}")"
+            which="${which%, } and ${prs[-1]} already build this ticket: close them"
+          fi
+          github-write label "$ISSUE_NUMBER" --remove "agent:implement" --remove "agent:blocked"
+          # Tagged, so the next run on this ticket leaves it out of the ticket.
+          github-write comment "$ISSUE_NUMBER" --body \
+            "Implementer run refused — [logs](${RUN_URL}). ${which}, then add \`agent:implement\` again to rebuild it. <!-- factory:status -->"
+
+      - name: Report a failed lookup
+        if: failure() && steps.find.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          github-write label "$ISSUE_NUMBER" --remove "agent:implement" --add "agent:blocked"
+          github-write comment "$ISSUE_NUMBER" --body \
+            "Implementer run **failure** — [logs](${RUN_URL}). It could not tell whether a pull request already builds this ticket. Re-add \`agent:implement\` to retry. <!-- factory:status -->"
+
+  implement:
+    needs: open-pull-requests
+    # Only when no open pull request builds the ticket already.
+    if: github.event.label.name == 'agent:implement' && needs.open-pull-requests.outputs.numbers == ''
     runs-on: ubuntu-latest
     timeout-minutes: 240 # 45 for the agent, 180 to wait for its slot, 15 for github-write
 
