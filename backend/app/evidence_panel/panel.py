@@ -11,6 +11,7 @@ from app.closing import Scale, plain
 from app.content import Point
 from app.repository_reading import (
     ChangedFile,
+    CompetencyReading,
     Credit,
     Fact,
     PointId,
@@ -27,6 +28,10 @@ C1_NOT_JUDGED = (
     "These are the files you changed beyond the course's code, per branch and pull "
     "request. "
     "The workspace does not judge them: at the Eval, you explain what they do and why."
+)
+NOT_READ = (
+    "The Repository reading has no rule for this point: your Evidence Plan says "
+    "where it shows, and you show it at the Eval."
 )
 UNAVAILABLE = (
     "Your Evidence Project could not be read just now. "
@@ -86,6 +91,22 @@ def empty_text(branches: int, pulls: int) -> str:
     )
 
 
+def c1_point_text(changed: int) -> str:
+    if changed == 0:
+        return (
+            "No branch or pull request changes a file beyond the course's code yet. "
+            "The Repository reading does not judge this point: your Evidence Plan "
+            "says where it shows."
+        )
+    read = _count(changed, "branch or pull request", "branches or pull requests")
+    return (
+        f"The Repository reading read {read} with files changed beyond the course's "
+        "code, listed in your Evidence panel. "
+        "It does not judge this point: at the Eval, show where this point shows in "
+        "them."
+    )
+
+
 def not_read_text(declaration: Declaration) -> str:
     if declaration.host == GITLAB:
         return not_read_on_gitlab(declaration.repository)
@@ -133,7 +154,7 @@ def received_text(credits: list[Credit]) -> str:
 
 
 class NotVisible(BaseModel):
-    point: PointId
+    point: str
     statement: str | None
     text: str
 
@@ -196,11 +217,14 @@ class CoursePoints:
         self._first = scale.levels[0].id
         self._levels = levels
 
-    def statement(self, point: PointId) -> str | None:
+    def ids(self) -> list[str]:
+        return list(self._points)
+
+    def statement(self, point: str) -> str | None:
         course_point = self._points.get(point)
         return plain(course_point.statement_html) if course_point else None
 
-    def to_get_there(self, point: PointId) -> str | None:
+    def to_get_there(self, point: str) -> str | None:
         course_point = self._points.get(point)
         if course_point is None:
             return None
@@ -288,11 +312,31 @@ def build_panel(
                 text=NOT_VISIBLE_C3 if competency == "C3" else NOT_VISIBLE,
             )
             for p in found.not_visible
-        ],
+        ]
+        + _no_entry(competency, points, found),
         not_judged=C1_NOT_JUDGED if competency == "C1" else None,
         declaration=declaration,
         help=DeclarationHelp(),
     )
+
+
+def _no_entry(
+    competency: str, points: CoursePoints, found: CompetencyReading
+) -> list[NotVisible]:
+    entries = {f.point for f in found.facts} | {
+        *found.nothing_found,
+        *found.not_visible,
+    }
+    text = (
+        c1_point_text(len(found.facts_for(PointId.CHANGED_FILES)))
+        if competency == "C1"
+        else NOT_READ
+    )
+    return [
+        NotVisible(point=p, statement=points.statement(p), text=text)
+        for p in points.ids()
+        if p not in entries
+    ]
 
 
 def undeclared_panel(competency: str) -> EvidencePanel:

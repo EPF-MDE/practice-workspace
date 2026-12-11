@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -51,6 +52,8 @@ class ChangedFile(BaseModel):
 
 
 _STORED_GROUP = "project"
+_POINT_IDS = 2
+_IDS_BEFORE_C2_SWAP = {PointId.C2_A: PointId.C2_B, PointId.C2_B: PointId.C2_A}
 _KEYS_BEFORE_RENAME = {"facts_computed_at": "read_at", "last_checked_at": "checked_at"}
 
 
@@ -136,10 +139,12 @@ class RepositoryReading:
         }
         d["facts_computed_at"] = self.facts_computed_at.isoformat()
         d["last_checked_at"] = self.last_checked_at.isoformat()
+        d["point_ids"] = _POINT_IDS
         return d
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> RepositoryReading:
+        point = _stored_point(d.get("point_ids", 1))
         return cls(
             student=_stored_student(d["student"]),
             default_branch=d["default_branch"],
@@ -152,16 +157,22 @@ class RepositoryReading:
                 k: CompetencyReading(
                     competency=c["competency"],
                     facts=[
-                        Fact(**{**f, "point": PointId(f["point"])}) for f in c["facts"]
+                        Fact(**{**f, "point": point(f["point"])}) for f in c["facts"]
                     ],
-                    nothing_found=[PointId(p) for p in c["nothing_found"]],
-                    not_visible=[PointId(p) for p in c["not_visible"]],
+                    nothing_found=[point(p) for p in c["nothing_found"]],
+                    not_visible=[point(p) for p in c["not_visible"]],
                 )
                 for k, c in d["competencies"].items()
             },
             refs=d.get("refs", {}),
             upstream_shas=d.get("upstream_shas", {}),
         )
+
+
+def _stored_point(ids: int) -> Callable[[str], PointId]:
+    if ids >= _POINT_IDS:
+        return PointId
+    return lambda p: _IDS_BEFORE_C2_SWAP.get(PointId(p), PointId(p))
 
 
 def _stored_student(d: dict[str, Any]) -> StudentToRead:
