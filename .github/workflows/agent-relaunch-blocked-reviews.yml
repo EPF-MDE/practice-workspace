@@ -52,8 +52,10 @@ name: Agent — Relaunch The Reviews A Red Main Or The Runner Stopped
 # WHAT IT NEEDS
 #   secrets.FACTORY_PAT — Pull requests: write, to read the pull requests
 #   and comment and label them. A label it puts on starts agent-review.yml,
-#   which one the GITHUB_TOKEN puts on would not. No GITHUB_TOKEN
-#   permission: it checks nothing out.
+#   which one the GITHUB_TOKEN puts on would not. Its comment and label go
+#   through github-write (ADR-0020), which tries each for 11 minutes.
+#   The GITHUB_TOKEN with Contents: read, to fetch github-write. It checks
+#   nothing out.
 
 on:
   push:
@@ -71,7 +73,9 @@ concurrency:
 jobs:
   relaunch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30 # github-write may try a write for 11 minutes
+    permissions:
+      contents: read # fetch github-write
 
     env:
       GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -81,6 +85,21 @@ jobs:
       PRS: /tmp/relaunch.json
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Find the blocked pull requests to relaunch
         run: |
           set -euo pipefail
@@ -142,7 +161,6 @@ jobs:
       - name: Relaunch each one
         run: |
           set -euo pipefail
-          with_retries() { "$@" || { sleep 5; "$@"; } || { sleep 15; "$@"; }; }
           while read -r pr <&3; do
             number="$(jq -r .number <<< "$pr")"
             {
@@ -150,11 +168,11 @@ jobs:
               echo "\`main\` moved to \`${MAIN_SHA:0:7}\`, and this pull request's last review stopped before a person was needed: $(jq -r .why <<< "$pr"). Its review starts again: \`agent:review\` is back on. This happens once per \`main\` commit."
             } > /tmp/relaunch-comment.md
             # The marker first: at most one relaunch per commit of `main`.
-            if ! with_retries gh pr comment "$number" --body-file /tmp/relaunch-comment.md < /dev/null; then
+            if ! github-write comment "$number" --body-file /tmp/relaunch-comment.md < /dev/null; then
               echo "::warning::#$number: the comment failed, so it is not relaunched."
               continue
             fi
-            with_retries gh pr edit "$number" --add-label "agent:review" < /dev/null \
+            github-write label "$number" --add "agent:review" < /dev/null \
               || echo "::warning::#$number: the label failed; re-add \`agent:review\` by hand."
             echo "#$number relaunched."
           done 3< <(jq -c '.[]' "$PRS")

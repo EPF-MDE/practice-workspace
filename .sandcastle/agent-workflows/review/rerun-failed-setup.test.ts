@@ -142,8 +142,11 @@ describeWhereBashRunsTheStep("re-running a review run", () => {
 describeWhereBashRunsTheStep("saying so on the pull request", () => {
   it("marks the comment, so a relaunch leaves the re-run alone", () => {
     const dir = mkdtempSync(join(tmpdir(), "rerun-say-"));
-    writeFileSync(join(dir, "gh"), `#!/bin/bash\ncp "$5" "${dir}/comment"\n`);
-    chmodSync(join(dir, "gh"), 0o755);
+    writeFileSync(
+      join(dir, "github-write"),
+      `#!/bin/bash\ncp "$4" "${dir}/comment"\n`
+    );
+    chmodSync(join(dir, "github-write"), 0o755);
     const say = stepScript(
       "agent-rerun-failed-setup.yml",
       "rerun",

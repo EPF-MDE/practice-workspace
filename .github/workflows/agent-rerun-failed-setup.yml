@@ -43,8 +43,10 @@ name: Agent — Re-run A Review Whose Setup Failed
 #   The GITHUB_TOKEN with `actions: write`: it reads the run and its jobs,
 #   and re-runs it.
 #   secrets.FACTORY_PAT — Pull requests: write, to read whether the pull
-#   request is open and to comment on it. agent-review.yml's dispatch needs
-#   its Actions: write.
+#   request is open and to comment on it, through github-write (ADR-0020),
+#   which tries the comment for 11 minutes. agent-review.yml's dispatch
+#   needs its Actions: write.
+#   The GITHUB_TOKEN with Contents: read, to fetch github-write.
 
 on:
   workflow_dispatch:
@@ -56,6 +58,7 @@ on:
 
 permissions:
   actions: write # read the run and its jobs, and re-run it
+  contents: read # fetch github-write
 
 concurrency:
   group: agent-rerun-failed-setup-${{ inputs.run }}
@@ -64,13 +67,28 @@ concurrency:
 jobs:
   rerun:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # up to 10 minutes waiting for the run, then github-write may try the comment for 11
 
     env:
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ inputs.run }}
 
     steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Find whether the run failed in setup, before any agent
         id: decide
         env:
@@ -138,5 +156,5 @@ jobs:
             echo "The review's setup failed at step **$FAILED** on the runner, before any agent ran. It is [re-running once, on a fresh runner]($url): the \"setup failed\" verdict above is not final."
             echo "If the re-run fails too, \`agent:blocked\` stays on for a person, who re-adds \`agent:review\` to retry."
           } > /tmp/rerun-comment.md
-          gh pr comment "$PR_NUMBER" --body-file /tmp/rerun-comment.md \
+          github-write comment "$PR_NUMBER" --body-file /tmp/rerun-comment.md \
             || echo "::warning::The comment on #$PR_NUMBER failed; the re-run started anyway."

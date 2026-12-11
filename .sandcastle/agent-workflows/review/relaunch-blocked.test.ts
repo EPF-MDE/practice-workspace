@@ -318,16 +318,14 @@ describe("relaunching one pull request", () => {
     );
     writeFileSync(join(dir, "calls"), "");
     writeFileSync(
-      join(dir, "gh"),
+      join(dir, "github-write"),
       `#!/bin/bash
-echo "gh $1 $2 $3" >> "${dir}/calls"
-[ "$1 $2" = "${failingCall ?? ""}" ] && exit 1
+echo "github-write $1 $2" >> "${dir}/calls"
+[ "$1" = "${failingCall ?? ""}" ] && exit 1
 exit 0
 `
     );
-    writeFileSync(join(dir, "sleep"), "#!/bin/bash\n");
-    chmodSync(join(dir, "gh"), 0o755);
-    chmodSync(join(dir, "sleep"), 0o755);
+    chmodSync(join(dir, "github-write"), 0o755);
     const result = spawnSync("bash", ["-c", step("Relaunch each one")], {
       encoding: "utf8",
       env: {
@@ -342,11 +340,14 @@ exit 0
   };
 
   it("leaves the marker, then puts agent:review on", () => {
-    expect(relaunch()).toEqual(["gh pr comment 1", "gh pr edit 1"]);
+    expect(relaunch()).toEqual([
+      "github-write comment 1",
+      "github-write label 1",
+    ]);
   });
 
   it("puts no label on when the marker could not go on", () => {
-    expect(relaunch("pr comment")).not.toContain("gh pr edit 1");
+    expect(relaunch("comment")).not.toContain("github-write label 1");
   });
 });
 
