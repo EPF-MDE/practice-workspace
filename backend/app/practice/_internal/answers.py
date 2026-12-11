@@ -129,7 +129,7 @@ def send_answer(
         )
     entry = _store(request).send_answer(student, competency, step_id, answer.fields)
     _log_event(
-        "answer_saved",
+        "answer_sent",
         student,
         competency=competency,
         step=step_id,

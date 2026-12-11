@@ -18,20 +18,20 @@ def info_logs(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="app")
 
 
-def test_a_saved_answer_logs_its_step_and_version_not_its_text(
+def test_a_sent_answer_logs_its_step_and_version_not_its_text(
     signed_in: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:
     signed_in.post(
         f"{PAGE}/steps/the-number-changes/answer", json={"fields": {"what-moves": "D"}}
     )
 
-    (saved,) = logged(caplog, "answer_saved")
-    assert (saved["competency"], saved["step"], saved["version"]) == (
+    (sent,) = logged(caplog, "answer_sent")
+    assert (sent["competency"], sent["step"], sent["version"]) == (
         "C1",
         "the-number-changes",
         1,
     )
-    assert "D" not in saved.values()
+    assert "D" not in sent.values()
 
 
 def test_a_self_assessment_sent_logs_its_version_and_points_rated(
