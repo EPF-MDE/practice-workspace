@@ -14,7 +14,7 @@ This decision first assumed that the Roster names a repository for every Student
 
 ## Amended: one Evidence Project per Competency
 
-The decision above held one Evidence Project per Student for every Competency. Students of a course running the Engine were told they could put each Competency's evidence in its own repository, and found during a Rehearsal (December 2026) that declaring one in C2's panel replaced C1's too. **So a Student declares, sees and changes their Evidence Project per Competency.** For a Student and a Competency C, the Evidence Project is, in this order:
+The decision above held one Evidence Project per Student for every Competency. Students of a course running the Engine were told they could put each Competency's evidence in its own repository, and found during a rehearsal of the course (December 2026) that declaring one in C2's panel replaced C1's too. **So a Student declares, sees and changes their Evidence Project per Competency.** For a Student and a Competency C, the Evidence Project is, in this order:
 
 1. the latest declaration for C, unless withdrawn for C since;
 2. else the latest declaration for every Competency: every one sent before this amendment, as a `declaration` entry whose `competency` is `null`, or as the `declaration` of an Evidence Plan entry;
@@ -26,4 +26,4 @@ The decision above held one Evidence Project per Student for every Competency. S
 - **A declaration for every Competency is withdrawn for none.** The panel shows it with the Competency it is read for, but its withdraw control is hidden and the API refuses it: withdrawing it for C would change nothing C reads. The Student declares another for C instead.
 - **Repository readings are kept per Student and repository**, in `repository-readings/<login>/<owner>/<repository>.json`, so the readings of a Student's two projects are both kept and neither invalidates the other. A reading kept before in `repository-readings/<login>.json` is still served for the repository it read.
 - **The Reading Day's batch reads each distinct project of a Student once**, names the Competencies it is read for, and lists each Competency with no Evidence Project as not declared for that Student.
-- **The Roster keeps one Evidence Project per Student.** A control declaring one project for every Competency at once was left out until Students ask for it.
+- **The Roster keeps one Evidence Project per Student.**
