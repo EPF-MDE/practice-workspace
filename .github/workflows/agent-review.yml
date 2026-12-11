@@ -210,6 +210,7 @@ jobs:
 
     steps:
       - name: Fetch github-write
+        id: github-write
         # Every write to GitHub goes through it (ADR-0020), from this run's
         # own workflow commit, so it matches the steps that call it.
         env:
@@ -553,6 +554,7 @@ jobs:
           # Read from this run itself: the jobs API has no step's conclusion
           # while the job still runs.
           SETUP: |
+            ${{ steps.github-write.outcome }} Fetch github-write
             ${{ steps.labels.outcome }} Transition labels
             ${{ steps.pending.outcome }} Mark the review pending
             ${{ steps.checkout.outcome }} Checkout the pull request
