@@ -640,7 +640,6 @@ jobs:
             echo "::warning::The review run broke after its agent committed. Saving the commits on $FALLBACK_BRANCH."
             push_to "$FALLBACK_BRANCH"
             echo "fallback=true" >> "$GITHUB_OUTPUT"
-            echo "reason=broken" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Not a force push: if someone pushed to the branch during the run,
@@ -653,7 +652,6 @@ jobs:
           echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
           push_to "$FALLBACK_BRANCH"
           echo "fallback=true" >> "$GITHUB_OUTPUT"
-          echo "reason=rejected" >> "$GITHUB_OUTPUT"
 
       - name: Open a pull request for the saved commits
         # For a rejected push, or a review run that broke after its agent
@@ -664,17 +662,17 @@ jobs:
         if: ${{ !cancelled() && steps.push.outputs.fallback == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          REASON: ${{ steps.push.outputs.reason }}
+          REVIEW: ${{ steps.review.outcome }}
         run: |
           set -euo pipefail
-          if [ "$REASON" = broken ] \
+          if [ "$REVIEW" = failure ] \
             && [ "$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)" != OPEN ]; then
             echo "The pull request is merged or closed: no draft for the saved commits."
             echo "closed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           {
-            if [ "$REASON" = broken ]; then
+            if [ "$REVIEW" = failure ]; then
               echo "The \`agent:review\` run on #${PR_NUMBER} committed on top of \`${BRANCH}\`,"
               echo "then broke before its verdict was extracted. These are its commits, saved so they are"
               echo "not lost. The run may have stopped mid-work: they are unreviewed and may be half-finished."
@@ -724,7 +722,6 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
-          REASON: ${{ steps.push.outputs.reason }}
           REVIEW: ${{ steps.review.outcome }}
           PUSH: ${{ steps.push.outcome }}
           CLOSED: ${{ steps.fallback.outputs.closed }}
@@ -797,7 +794,7 @@ jobs:
           [ -s /tmp/review-verdict.md ] || \
             echo "The review run produced no verdict. See the logs. Re-add \`agent:review\` to retry." \
               > /tmp/review-verdict.md
-          if [ "$FALLBACK" = "true" ] && [ "${REASON:-}" != "broken" ]; then
+          if [ "$FALLBACK" = "true" ] && [ "${REVIEW:-}" != "failure" ]; then
             {
               echo ""
               echo "The push of this review's fixes to \`$BRANCH\` was **rejected**: the branch moved during this run. Nothing was force-pushed."
