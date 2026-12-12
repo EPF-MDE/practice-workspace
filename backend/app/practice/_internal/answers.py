@@ -97,7 +97,7 @@ def competency_page(
     )
 
 
-def _refuse_an_incomplete_check(step: Step, answer: AnswerIn) -> None:
+def _refuse_an_incomplete_competency_check(step: Step, answer: AnswerIn) -> None:
     unanswered = [f.id for f in step.fields if not answer.fields.get(f.id, "").strip()]
     if unanswered:
         raise HTTPException(
@@ -137,7 +137,7 @@ def send_answer(
             422, f"Pick one of the options offered: {', '.join(not_an_option)}"
         )
     if step.has_correct_option:
-        _refuse_an_incomplete_check(step, answer)
+        _refuse_an_incomplete_competency_check(step, answer)
     _refuse_after_the_close(request, "answers")
     record = _store(request).record(student)
     waits_for = _waits_for(step, page, record)
