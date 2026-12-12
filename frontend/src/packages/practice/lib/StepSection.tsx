@@ -4,7 +4,6 @@ import { useState } from "react";
 import { type CompetencyPage, PracticeService, type StepOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { isMarked } from "./ChoiceField";
 import { ClosingStep } from "./closing/ClosingStep";
 import { type DraftScope, drafts, readSteps } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
@@ -51,7 +50,7 @@ function useAnswer({ studentId, competency, step }: Props) {
     drafts.set(scope, step.id, next);
   };
   const blocks = fieldBlocks(step);
-  const keepsFirstAnswer = blocks.some((block) => isMarked(step, block));
+  const keepsFirstAnswer = step.has_competency_check && !!step.sent;
   const changed =
     !step.sent ||
     blocks.some(
