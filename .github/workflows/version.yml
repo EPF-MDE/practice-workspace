@@ -200,7 +200,8 @@ jobs:
           name: artefact
           path: build/${{ env.ARTEFACT }}.tar.gz
           if-no-files-found: error
-          retention-days: 7
+          # As long as GitHub allows "Re-run failed jobs", which downloads it again.
+          retention-days: 30
 
   health:
     name: start and health
