@@ -26,7 +26,7 @@ For each Student, start one subagent with the `feedback-letter:letter-drafter` a
 
 - the Student's numeric GitHub id, the name the Course's rules address the letter to, and the Evidence Project the Roster names for them, if any;
 - the send date and the Course's time zone;
-- the grid's points for each Competency, each with its Band and its `proof`;
+- each Competency's points, in the grid's order, each with its Band, as step 1.4 settles it, and its `proof` from the Course folder;
 - the Competencies the Band rule does not apply to, from step 1.6;
 - the Scale, in order, with its top level named;
 - each Competency's Competency Checks: each field, its Correct option and its `point=`;
