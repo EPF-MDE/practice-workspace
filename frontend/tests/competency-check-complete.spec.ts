@@ -29,7 +29,6 @@ test("a Competency Check can be sent only once every field is answered, and the 
   await choose(section, "Which error would you watch next week?", "Z");
   await expect(missing).toContainText("Why that order?");
   await expect(missing).not.toContainText("Which error");
-  await section.screenshot({ path: "/tmp/evidence/after.png" });
   await expect(send).toBeDisabled();
 
   await section.locator('[name="why"]').fill("Harm to each reader first.");
