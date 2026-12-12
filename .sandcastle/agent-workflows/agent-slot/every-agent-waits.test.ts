@@ -2,7 +2,6 @@ import { type SpawnSyncReturns, spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   rmSync,
   symlinkSync,
@@ -70,34 +69,45 @@ describe("every agent job waits for an agent slot", () => {
 describe("the wait, in a tree a rebase left with conflict markers in slots.ts (#213)", () => {
   let tree = "";
   let result: SpawnSyncReturns<string>;
+  let fromOwnTree: SpawnSyncReturns<string>;
 
   beforeAll(() => {
     tree = mkdtempSync(join(tmpdir(), "agent-slot-conflict-"));
     symlinkSync(join(ROOT, "node_modules"), join(tree, "node_modules"));
-    const own = join(tree, ".sandcastle/agent-workflows/agent-slot");
-    mkdirSync(own, { recursive: true });
-    cpSync(
-      join(ROOT, ".sandcastle/agent-workflows"),
-      join(tree, MAIN, ".sandcastle/agent-workflows"),
-      { recursive: true }
-    );
-    for (const rootFile of ["package.json", "tsconfig.json"]) {
-      cpSync(join(ROOT, rootFile), join(tree, MAIN, rootFile));
+    for (const copy of [tree, join(tree, MAIN)]) {
+      for (const path of [
+        ".sandcastle/agent-workflows",
+        "package.json",
+        "tsconfig.json",
+      ]) {
+        cpSync(join(ROOT, path), join(copy, path), { recursive: true });
+      }
     }
     writeFileSync(
-      join(own, "slots.ts"),
+      join(tree, ".sandcastle/agent-workflows/agent-slot/slots.ts"),
       "<<<<<<< HEAD\nexport const SLOT_STEP = 1;\n=======\nexport const SLOT_STEP = 2;\n>>>>>>> theirs\n"
     );
+    result = run(WAIT);
+    fromOwnTree = run(
+      "npx tsx .sandcastle/agent-workflows/agent-slot/wait.ts\n"
+    );
+  });
+
+  const run = (script: string): SpawnSyncReturns<string> => {
     const { GH_REPO: _, ...env } = process.env;
-    result = spawnSync("bash", ["-e", "-c", WAIT], {
+    return spawnSync("bash", ["-e", "-c", script], {
       cwd: tree,
       encoding: "utf8",
       env,
     });
-  });
+  };
 
   afterAll(() => {
     rmSync(tree, { recursive: true, force: true });
+  });
+
+  it("dies on the conflict markers when run from the job's own tree", () => {
+    expect(fromOwnTree.stderr).toContain('Unexpected "<<"');
   });
 
   it("loads main's code, not the conflict markers", () => {
