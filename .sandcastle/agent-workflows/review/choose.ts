@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import { required } from "../shared/common";
-import { CHOICE_FILE, chooseReview, type Git } from "./delta";
+import { CHOICE_FILE, type Choice, chooseReview, type Git } from "./delta";
 
 const TIMELINE = "/tmp/review-timeline.json";
 
@@ -13,23 +13,24 @@ const git: Git = (...args) => {
   return { status: status ?? 128, stdout };
 };
 
-const check = (): boolean => {
-  if (process.env.DOCS_ONLY === "true") {
-    console.error("Docs only: the check workflow runs npm run check.");
-    return true;
-  }
-  return spawnSync("npm", ["run", "check"], { stdio: "inherit" }).status === 0;
-};
+const check = (): boolean =>
+  spawnSync("npm", ["run", "check"], { stdio: "inherit" }).status === 0;
 
-const choice = chooseReview({
-  timeline: fs.existsSync(TIMELINE)
-    ? JSON.parse(fs.readFileSync(TIMELINE, "utf8"))
-    : undefined,
-  head: required("HEAD_SHA"),
-  base: `origin/${required("BASE_REF")}`,
-  git,
-  check,
-});
+const choice: Choice =
+  process.env.DOCS_ONLY === "true"
+    ? {
+        kind: "full",
+        why: "this pull request only changes docs, so this run, which installs no browser, cannot run `npm run check` on it",
+      }
+    : chooseReview({
+        timeline: fs.existsSync(TIMELINE)
+          ? JSON.parse(fs.readFileSync(TIMELINE, "utf8"))
+          : undefined,
+        head: required("HEAD_SHA"),
+        base: `origin/${required("BASE_REF")}`,
+        git,
+        check,
+      });
 fs.writeFileSync(CHOICE_FILE, JSON.stringify(choice, null, 2));
 console.error(
   choice.kind === "delta"

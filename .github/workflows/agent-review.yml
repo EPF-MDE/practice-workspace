@@ -102,7 +102,8 @@ name: Agent — Review A Pull Request
 #       of a commit it could not pair, never the plain diff, which after a
 #       rebase holds what came from the base,
 #     - and `npm run check` passes on the new head, run in that step, only
-#       when the rest allows a delta (docs only: skipped, as in `Run check`).
+#       when the rest allows a delta. A docs-only pull request gets the full
+#       review: that run installs no browser, so it cannot run the check.
 #       `Run check` after the review still runs: the review may push fixes.
 #   Otherwise, and whenever any of it cannot be read, the full review runs,
 #   as before. The agent is told the delta and its narrower question: is the
