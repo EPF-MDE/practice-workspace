@@ -37,7 +37,7 @@ Each subagent reads only its own Student's issues in the Store, drafts the lette
 
 ## 3. Approve each letter in the chat
 
-Show the Instructor one letter at a time, in full, each under the Student's id. Before showing it, read it against [letter-v1.md](./letter-v1.md)'s "Never in the letter": a letter that names a Band, a Locked answer or an Eval question goes back to its subagent, or you fix it, before the Instructor sees it.
+Show the Instructor one letter at a time, in full, each under the Student's id. Before showing it, read it against [letter-v1.md](./letter-v1.md)'s "Never in the letter": a letter that holds anything it lists goes back to its subagent, or you fix it, before the Instructor sees it.
 
 For each letter, the Instructor answers one of:
 
