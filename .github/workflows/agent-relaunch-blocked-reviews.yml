@@ -105,6 +105,7 @@ jobs:
           set -euo pipefail
           me="$(gh api user --jq .login)"
           list="$(mktemp)"
+          # shellcheck disable=SC2016 # $owner and $name are the GraphQL query's variables, not the shell's.
           gh api graphql -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -f query='
             query($owner: String!, $name: String!) {
               repository(owner: $owner, name: $name) {

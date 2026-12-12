@@ -77,6 +77,7 @@ jobs:
           # GitHub computes `mergeable` lazily: a pull request nobody has
           # looked at lately reads UNKNOWN at first.
           for _ in 1 2 3 4 5; do
+            # shellcheck disable=SC2016 # $owner and $name are the GraphQL query's variables, not the shell's.
             gh api graphql -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -f query='
               query($owner: String!, $name: String!) {
                 repository(owner: $owner, name: $name) {

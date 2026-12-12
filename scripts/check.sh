@@ -17,6 +17,8 @@ repository() {
   node scripts/check-workflow-triggers.js .github/workflows/*.yml
   step "Repository: GitHub writes (every label, comment and review through github-write)"
   node scripts/check-github-writes.js .github/workflows/*.yml
+  step "Repository: workflows (actionlint, pinned in scripts/actionlint.js, so GitHub can load each)"
+  node scripts/actionlint.js .github/workflows/*.yml
   step "Repository: caches (every agent workflow reads a key warm-caches.yml writes)"
   node scripts/check-cache-keys.js .github/workflows/*.yml
   step "Repository: ADRs (numbers unique and contiguous, every ADR-NNNN cited exists)"
