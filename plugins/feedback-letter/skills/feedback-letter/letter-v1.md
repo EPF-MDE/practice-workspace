@@ -43,7 +43,7 @@ Then apply [band-rule.md](./band-rule.md), the one Band rule, to the levels coun
 
 At the top of each section, one or two lines: the Band, the points that give it, that it comes from the Student's Self-assessment as this letter corrects it, and that **the Eval will confirm or move it**.
 
-- **Solid, to be justified**, the rule's exception: the line says that Solid's criteria are there but the Basic point is not; that without a justification the Band is Needs Work; that they can correct their level until the Reading Day; and that if it still holds then, the Eval will ask them for the justification.
+- **Solid, to be justified**, the rule's exception: the line says that Solid's conditions are met but the Basic point's is not; that without a justification the Band is Needs Work; that they can correct their level until the Reading Day; and that if it still holds then, the Eval will ask them for the justification.
 - **Resit/Not Evaluable**: when the Student sent something for the Competency but no point is above the lowest level, the Provisional Band is **Resit**.
 - **A Competency with nothing sent**, no Self-assessment and no Evidence Plan: the section keeps its one or two lines and no entry per point. They say that nothing is sent yet, that as it stands the Competency is **Not Evaluable**, and that the closing step of its Path is where to start.
 - **A Competency the rule does not apply to**, its points' Bands incomplete: the section names no Provisional Band and keeps its entries. The Instructor was told before drafting.
