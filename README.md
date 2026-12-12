@@ -61,7 +61,7 @@ Each [release](https://github.com/EPF-MDE/practice-workspace/releases) attaches 
 
 ```mermaid
 flowchart LR
-    tag["Version tag"] --> check["npm run check"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
+    tag["Version tag"] --> check["Release notes,<br/>commit on main"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
 ```
 
 | In the artefact | What it is                                                      |
