@@ -7,6 +7,7 @@ import { z } from "zod/v4";
 import { claudeAgent, required, writeJson } from "../shared/common";
 import { extractionPrompt } from "../shared/extraction-prompt";
 import { runWithExtraction } from "../shared/run-with-extraction";
+import { CHOICE_FILE, readChoice, whichReviewRan } from "./delta";
 import { diffLines } from "./diff-lines";
 import { addLeftFindings } from "./left-findings";
 import { reviewSchema } from "./review-schema";
@@ -19,6 +20,11 @@ const FIX_IS_DONE_WHEN =
     ? "This pull request only changes docs, so this run installed no browser: do not run `npm run check`, whose browser tests cannot start here. The `check` workflow runs it on the pull request. A fix is done when the hook accepts its commit."
     : "A fix is done when `npm run check` passes and the hook accepts its commit.";
 const VERDICT = "/tmp/review-verdict.md";
+const choice = readChoice(CHOICE_FILE);
+const SCOPE =
+  choice.kind === "delta"
+    ? `This is a **delta review**. The last review of this pull request passed on \`${choice.reviewed}\`, and the pull request changed only a little since: ${choice.rebased ? "it was rebased onto its base, perhaps with conflicts resolved, perhaps with commits added" : "commits were added on top of it"}. Read what changed with \`${choice.command}\`${choice.rebased ? " (a commit marked `<` or `>` there has no patch of its own: read it with `git show`)" : ""}. That delta is what both axes review, and their question is narrower: is this conflict resolution or fix faithful to both sides, the pull request's and its base's, and does it break a standard? Tell both axes so. The diff against the fixed point is context, for what the delta touches: leave no finding on a line the delta did not change, unless the delta breaks it. \`npm run check\` already passed on this head.`
+    : "This is a **full review**: read the whole pull request.";
 
 const git = (...args: string[]): string =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -44,6 +50,7 @@ const result = await runWithExtraction({
     BRANCH: required("BRANCH"),
     BASE_REF,
     FIX_IS_DONE_WHEN,
+    SCOPE,
   },
   output: sandcastle.Output.object({ tag: "comments", schema: reviewSchema }),
   extractionPrompt: extractionPrompt("comments", reviewSchema),
@@ -65,9 +72,10 @@ for (const { path: file, line } of dropped) {
 const written = fs.existsSync(VERDICT)
   ? fs.readFileSync(VERDICT, "utf8")
   : undefined;
-const verdict =
+const verdict = `${whichReviewRan(choice, `origin/${BASE_REF}`)}\n\n${
   written ??
-  "The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n";
+  "The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n"
+}`;
 fs.writeFileSync(VERDICT, addLeftFindings(verdict, posted, dropped));
 writeJson(
   "review-status.json",
