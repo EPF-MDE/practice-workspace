@@ -25,6 +25,8 @@ repository() {
   git ls-files -z | xargs -0 node scripts/check-adr-numbers.js
   step "Repository: Markdown (no hard-wrapped paragraph or list item)"
   git ls-files -z '*.md' | xargs -0 node scripts/check-markdown-wraps.js
+  step "Repository: changesets (the Version workflow can parse each, until its action bundles @changesets/parse 1.1.0)"
+  git ls-files -z '.changeset/*.md' | xargs -0 node scripts/check-changesets.js
   step "Repository: names (none the glossary retired)"
   git ls-files -z | xargs -0 node scripts/check-retired-names.js
   step "Repository: Store (no stored format in a test outside its contract suite)"
