@@ -139,11 +139,11 @@ name: Agent — Review A Pull Request
 #   The review does not run again on that commit: it read the pull request's
 #   diff, which the queue does not change. After a delta review, the queue's
 #   `check` on that commit is what catches a delta that breaks the rest of
-#   the pull request mechanically; an `--admin` merge skips it. So on `merge_group` the job
-#   `queue-only-agent-review` below only answers the queue, setting
-#   `agent-review` to success on the merge group's commit. Without it the
-#   queue waits for a status nobody sends, and drops the pull request at
-#   its timeout.
+#   the pull request mechanically; an `--admin` merge skips it. So on
+#   `merge_group` the job `queue-only-agent-review` below only answers the
+#   queue, setting `agent-review` to success on the merge group's commit.
+#   Without it the queue waits for a status nobody sends, and drops the pull
+#   request at its timeout.
 #
 # EVERY WRITE TO GITHUB GOES THROUGH github-write (ADR-0020)
 #   Each label, comment and review goes through
