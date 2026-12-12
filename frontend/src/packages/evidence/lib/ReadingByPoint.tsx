@@ -19,7 +19,7 @@ import {
 } from "./PointLines";
 
 const NOT_LOOKED_FOR =
-  "The Repository reading does not look for this point: your Evidence Plan says where it shows.";
+  "The Repository reading does not look for this point: your Evidence Plan can say where it shows.";
 
 function BeyondThePointsLine({
   reading,
