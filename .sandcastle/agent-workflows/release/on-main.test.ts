@@ -26,7 +26,7 @@ const aRepository = () => {
   return { dir, older, tip, outside };
 };
 
-const tag = (dir: string, commit: string) => {
+const releaseFrom = (dir: string, commit: string) => {
   git(dir, "checkout", "-q", "--detach", commit);
   return spawnSync("bash", ["-eo", "pipefail", "-c", onMain], {
     cwd: dir,
@@ -38,17 +38,17 @@ const tag = (dir: string, commit: string) => {
 describe("a release's tagged commit", () => {
   it("is accepted at the tip of main", () => {
     const { dir, tip } = aRepository();
-    expect(tag(dir, tip).status).toBe(0);
+    expect(releaseFrom(dir, tip).status).toBe(0);
   });
 
   it("is accepted at an older commit of main", () => {
     const { dir, older } = aRepository();
-    expect(tag(dir, older).status).toBe(0);
+    expect(releaseFrom(dir, older).status).toBe(0);
   });
 
   it("is refused outside main, saying how to release it", () => {
     const { dir, outside } = aRepository();
-    const result = tag(dir, outside);
+    const result = releaseFrom(dir, outside);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
       `The commit of v9.9.9, ${outside}, is not on main. Delete the tag, merge the commit through a pull request, then tag the commit on main.`
@@ -58,7 +58,7 @@ describe("a release's tagged commit", () => {
   it("is refused when the checkout has no origin/main", () => {
     const { dir, tip } = aRepository();
     git(dir, "update-ref", "-d", "refs/remotes/origin/main");
-    const result = tag(dir, tip);
+    const result = releaseFrom(dir, tip);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("No origin/main");
   });
