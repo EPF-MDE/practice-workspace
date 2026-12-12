@@ -5,6 +5,12 @@ export { expect } from "@playwright/test";
 export const test = base.extend({
   page: async ({ page }, runTest) => {
     await runTest(page);
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const context = page.context();
+    await Promise.all([
+      context.unrouteAll({ behavior: "ignoreErrors" }),
+      ...context
+        .pages()
+        .map((each) => each.unrouteAll({ behavior: "ignoreErrors" })),
+    ]);
   },
 });
