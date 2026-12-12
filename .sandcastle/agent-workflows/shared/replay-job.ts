@@ -3,9 +3,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { jobSteps } from "./step-script";
 
-export type StepResult = { outcome: string; outputs: Record<string, string> };
+type StepResult = { outcome: string; outputs: Record<string, string> };
 
-export type JobContext = {
+type JobContext = {
   steps: Record<string, StepResult>;
   github: Record<string, unknown>;
   failed: boolean;
@@ -39,12 +39,10 @@ const translate = (expression: string): string =>
     .map((part, index) =>
       index % 2 === 1
         ? part
-        : part
-            .replace(
-              PATH,
-              (_all, root, path) => `at(${JSON.stringify([root, path])})`
-            )
-            .replace(STATUS_CHECK, (_all, check) => `${check}()`)
+        : part.replace(
+            PATH,
+            (_all, root, path) => `at(${JSON.stringify([root, path])})`
+          )
     )
     .join("");
 
@@ -67,10 +65,7 @@ const evaluate = (expression: string, context: JobContext): unknown =>
 const unwrap = (condition: string) =>
   condition.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1");
 
-export const runsStep = (
-  condition: string | undefined,
-  context: JobContext
-) => {
+const runsStep = (condition: string | undefined, context: JobContext) => {
   const expression = unwrap(condition ?? "success()");
   const full = STATUS_CHECK.test(expression)
     ? expression
@@ -78,7 +73,7 @@ export const runsStep = (
   return Boolean(evaluate(full, context));
 };
 
-export const interpolate = (value: unknown, context: JobContext): string =>
+const interpolate = (value: unknown, context: JobContext): string =>
   String(value).replace(/\$\{\{([\s\S]*?)\}\}/g, (_all, expression) =>
     String(evaluate(expression, context))
   );
@@ -94,7 +89,7 @@ const readOutputs = (file: string) =>
       ])
   );
 
-export type Replay = {
+type Replay = {
   file: string;
   job: string;
   from: string;

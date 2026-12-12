@@ -11,8 +11,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { describeWhereBashRunsTheStep } from "../shared/bash-version";
-import { BODY_FILE, commentOn } from "../shared/fake-github-write";
-import { putGithubWriteOnPath } from "../shared/fake-github-write";
+import {
+  BODY_FILE,
+  commentOn,
+  putGithubWriteOnPath,
+} from "../shared/fake-github-write";
 import { replayJob } from "../shared/replay-job";
 
 const BRANCH = "feature";
