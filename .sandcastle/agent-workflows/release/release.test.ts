@@ -17,14 +17,14 @@ const RELEASE_NOTES = join(
   "../../../scripts/release-notes.js"
 );
 
-const theTagIsTheVersion = stepScript(
-  "release.yml",
+const theNotesExist = stepScript(
+  "version.yml",
   "check",
-  "The tag is package.json's version, with its notes in CHANGELOG.md"
+  "The version has its notes in CHANGELOG.md"
 );
 
 const createTheRelease = stepScript(
-  "release.yml",
+  "version.yml",
   "release",
   "Create the GitHub Release with the artefact"
 );
@@ -72,27 +72,20 @@ const run = (script: string, dir: string, tag: string) =>
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
-      GITHUB_REF_NAME: tag,
+      TAG: tag,
       ARTEFACT: `practice-workspace-${tag}`,
     },
   });
 
 const check = (tag: string, version: string, changelog?: string) =>
-  run(theTagIsTheVersion, aCheckout(version, changelog), tag);
+  run(theNotesExist, aCheckout(version, changelog), tag);
 
-describe("release.yml's first job", () => {
-  it("accepts a tag that is v + package.json's version, with its section", () => {
+describe("version.yml's check before the build", () => {
+  it("accepts a version with its section", () => {
     const { status, stderr } = check("v0.2.1", "0.2.1", CHANGELOG);
 
     expect(stderr).toBe("");
     expect(status).toBe(0);
-  });
-
-  it("refuses a tag that is another version than package.json's", () => {
-    const { status, stderr } = check("v0.2.0", "0.2.1", CHANGELOG);
-
-    expect(status).not.toBe(0);
-    expect(stderr).toContain("v0.2.1");
   });
 
   it("refuses a version CHANGELOG.md has no section for", () => {
@@ -112,14 +105,14 @@ describe("release.yml's first job", () => {
     expect(status).not.toBe(0);
   });
 
-  it("refuses a tag when there is no CHANGELOG.md", () => {
+  it("refuses a version when there is no CHANGELOG.md", () => {
     const { status } = check("v0.2.1", "0.2.1");
 
     expect(status).not.toBe(0);
   });
 });
 
-describe("release.yml's release job", () => {
+describe("version.yml's release job", () => {
   const release = (tag: string) => {
     const dir = aCheckout(tag.slice(1), CHANGELOG);
     writeExecutable(
