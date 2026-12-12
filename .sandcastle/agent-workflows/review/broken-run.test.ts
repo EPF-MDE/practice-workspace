@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -17,6 +16,7 @@ import {
   putGithubWriteOnPath,
 } from "../shared/fake-github-write";
 import { replayJob } from "../shared/replay-job";
+import { git, writeExecutable } from "../shared/test-shell";
 
 const BRANCH = "feature";
 const RUN_ID = "555";
@@ -31,18 +31,6 @@ type Run = {
   mergedDuringCheck?: boolean;
   agentVerdict?: string;
   status?: { state: string; description: string };
-};
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync(
-    "git",
-    ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args],
-    { cwd, encoding: "utf8" }
-  ).trim();
-
-const writeExecutable = (path: string, content: string) => {
-  writeFileSync(path, content);
-  chmodSync(path, 0o755);
 };
 
 const aPullRequestOnARemote = (

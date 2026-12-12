@@ -1,11 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,20 +10,9 @@ import {
   putGithubWriteOnPath,
 } from "../shared/fake-github-write";
 import { jobSteps, stepScript } from "../shared/step-script";
+import { git, writeExecutable } from "../shared/test-shell";
 
 const step = (name: string) => stepScript("agent-review.yml", "review", name);
-
-const writeExecutable = (path: string, content: string) => {
-  writeFileSync(path, content);
-  chmodSync(path, 0o755);
-};
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync(
-    "git",
-    ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args],
-    { cwd, encoding: "utf8" }
-  ).trim();
 
 const docsOnly = (changed: string[]): string => {
   const dir = mkdtempSync(join(tmpdir(), "review-scope-"));
