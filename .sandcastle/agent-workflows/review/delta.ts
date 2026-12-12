@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod/v4";
 
-export const DELTA_CAP = 150;
+const DELTA_CAP = 150;
 export const CHOICE_FILE = "/tmp/review-choice.json";
 
-export const choiceSchema = z.discriminatedUnion("kind", [
+const choiceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("full"), why: z.string() }),
   z.object({
     kind: z.literal("delta"),
