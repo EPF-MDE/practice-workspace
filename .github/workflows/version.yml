@@ -31,9 +31,11 @@
 #   the README.
 #
 # CONCURRENCY
-#   One `version` group for every job, never cancelled: a build is never
-#   replaced by the next push, and holds the Version PR back only the two
-#   minutes a release takes.
+#   The `version` group holds the `version` job alone, never cancelled: two
+#   runs never push to `changeset-release/main` or tag at once. The jobs
+#   after it are in no group: the next push neither waits for a build nor
+#   replaces one, and a "Re-run failed jobs" starts at once, where, waiting
+#   as the group's pending run, the next push to `main` would cancel it.
 #
 # WHY FACTORY_PAT
 #   What GITHUB_TOKEN pushes starts no workflow: not Check on the Version
@@ -70,10 +72,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: version
-  cancel-in-progress: false
-
 env:
   HUSKY: "0"
   PYTHON: "3.13"
@@ -83,6 +81,9 @@ jobs:
     name: version
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: version
+      cancel-in-progress: false
     outputs:
       published: ${{ steps.changesets.outputs.published }}
       version: ${{ steps.released.outputs.version }}
