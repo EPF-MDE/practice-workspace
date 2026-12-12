@@ -22,6 +22,20 @@ function keptPlan(scope: DraftScope) {
   return kept?.trim() ? kept : null;
 }
 
+function emptiness(
+  text: string,
+  rated: Levels["rated"],
+  topLevel: Levels["topLevel"]
+) {
+  const levels = Object.entries(rated);
+  const done = levels
+    .filter(([, v]) => v.level === topLevel.id)
+    .map(([point]) => point);
+  const blank = text.trim() === "";
+  const allDone = blank && levels.length > 0 && done.length === levels.length;
+  return { allDone, doneLeftOut: blank && !allDone ? done : [] };
+}
+
 export function usePlan(
   scope: DraftScope,
   page: CompetencyPage,
@@ -51,17 +65,13 @@ export function usePlan(
     closingDrafts.setPlan(scope, text);
   };
   const text = own ?? ownStored ?? draftText;
-  const doneLeftOut =
-    text.trim() === ""
-      ? Object.entries(rated)
-          .filter(([, v]) => v.level === topLevel.id)
-          .map(([point]) => point)
-      : [];
+  const { allDone, doneLeftOut } = emptiness(text, rated, topLevel);
   return {
     text,
     isDraft: own === null && ownStored === null,
     own,
     draftText,
+    allDone,
     doneLeftOut,
     topLevel,
     stored,

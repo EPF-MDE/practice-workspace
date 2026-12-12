@@ -2,24 +2,39 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Plan, useExample, useSendPlan } from "./useEvidencePlan";
 
+function PlanNotice({ plan }: { plan: Plan }) {
+  if (plan.allDone)
+    return (
+      <p className="text-sm" data-testid="plan-all-done">
+        Well done: every point you rated is at the top level, “
+        {plan.topLevel.label}”. Your Evidence Plan is empty because its draft
+        only lists the points still to work on, so there is nothing left to
+        plan. Confirm it as it is, or write a plan of your own.
+      </p>
+    );
+  if (plan.doneLeftOut.length > 0)
+    return (
+      <p className="text-sm" data-testid="plan-empty">
+        Your Evidence Plan is empty. Its draft never lists the points at the top
+        level, “{plan.topLevel.label}”, and the Repository reading does not look
+        for them. For each of them, write here where it shows in your
+        repository: {plan.doneLeftOut.join(", ")}.
+      </p>
+    );
+  return (
+    <p className="text-sm text-muted-foreground">
+      {plan.isDraft
+        ? "It drafts itself as you rate. Rewrite, move, remove or add lines as you like: once you edit it, your text wins."
+        : "Your own text. Removing a line leaves your levels as they are."}
+    </p>
+  );
+}
+
 export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
   return (
     <>
       <h3 className="text-xl font-semibold">Your Evidence Plan</h3>
-      {plan.doneLeftOut.length > 0 ? (
-        <p className="text-sm" data-testid="plan-empty">
-          Your Evidence Plan is empty. Its draft never lists the points at the
-          top level, “{plan.topLevel.label}”, and the Repository reading does
-          not look for them. For each of them, write here where it shows in your
-          repository: {plan.doneLeftOut.join(", ")}.
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {plan.isDraft
-            ? "It drafts itself as you rate. Rewrite, move, remove or add lines as you like: once you edit it, your text wins."
-            : "Your own text. Removing a line leaves your levels as they are."}
-        </p>
-      )}
+      <PlanNotice plan={plan} />
       <textarea
         aria-label="Your Evidence Plan"
         rows={14}
@@ -90,18 +105,18 @@ function ConfirmingStatus({
   running: boolean;
   doneLeftOut: string[];
 }) {
+  if (pending)
+    return (
+      <output className="text-sm text-muted-foreground">
+        Confirming… this can take a minute. Keep this page open.
+      </output>
+    );
   if (doneLeftOut.length > 0)
     return (
       <span className="text-sm text-muted-foreground">
         Write in your Evidence Plan where your points at the top level show,
         then confirm it.
       </span>
-    );
-  if (pending)
-    return (
-      <output className="text-sm text-muted-foreground">
-        Confirming… this can take a minute. Keep this page open.
-      </output>
     );
   if (!running) return null;
   return (

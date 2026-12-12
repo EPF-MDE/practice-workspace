@@ -82,7 +82,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Band**: How far a point of a Competency reaches: Basic, Solid or Outstanding, set on each point in the Course folder. It is the point's, not the Student's: a Self-assessment rates a point on the Scale, never its Band. _Avoid_: tier, difficulty
 
-**Evidence Plan**: For one Student and each Competency, for each point of their Self-assessment not yet done, the evidence they will put in their Evidence Project before the Reading Day, and what to do to get there. The Practice workspace drafts it from their Self-assessment and the Student amends it until the Reading Day. _Avoid_: Practice Plan, roadmap
+**Evidence Plan**: For one Student and each Competency, for each point of their Self-assessment not yet done, the evidence they will put in their Evidence Project before the Reading Day, and what to do to get there. The Practice workspace drafts it from their Self-assessment and the Student amends it until the Reading Day. When every point they rated is at the top level, it is empty, and they can confirm it so. _Avoid_: Practice Plan, roadmap
 
 **Confirmation**: A Student's Send that confirms their Evidence Plan for one Competency, at its closing step, with the example they will show at the Eval. While one runs, the Instance knows it, in its memory and never in the Store: the page shows it running after a reload, and a second one for the same Student and Competency is refused until it ends. Once it ends, the page shows the confirmed Evidence Plan or, if it failed, why. _Avoid_: submission, validation
 

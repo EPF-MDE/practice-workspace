@@ -309,6 +309,31 @@ def test_the_closing_step_stores_the_panel_and_the_declaration_in_its_one_send(
     assert (plan["confirmed"], plan["version"]) == (True, 1)
 
 
+def test_an_empty_plan_is_confirmed_when_every_rated_point_is_at_the_top_level(
+    counted: Counted,
+) -> None:
+    client, _ = counted
+    client.post(
+        f"{C1}/self-assessment",
+        json={
+            "levels": {
+                "C1.b": {"level": "done", "link": "https://github.com/ada/bakery"}
+            }
+        },
+    )
+
+    closed = client.post(
+        f"{C1}/close",
+        json={"text": "", "example": "My README.", "declaration": BAKERY},
+    )
+
+    assert closed.status_code == 200
+    page = client.get(C1).json()
+    plan = page["evidence_plan"]
+    assert (plan["text"], plan["confirmed"]) == ("", True)
+    assert page["evidence_project"] == "https://github.com/ada/bakery"
+
+
 def test_closing_without_a_declaration_still_stores_the_panel(counted: Counted) -> None:
     client, writes = counted
     shown = client.get(f"{C1}/evidence-panel").json()
