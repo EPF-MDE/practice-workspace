@@ -1,7 +1,7 @@
 {
   "name": "practice-workspace",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The Practice workspace: one public engine, one instance per course",
   "license": "MIT",
   "type": "module",
