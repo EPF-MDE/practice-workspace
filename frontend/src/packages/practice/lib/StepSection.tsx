@@ -84,17 +84,7 @@ function StepHeading({ step }: { step: StepOut }) {
   );
 }
 
-function KeptAnswer({ step }: { step: StepOut }) {
-  return (
-    <p className="text-sm text-muted-foreground" data-testid="sent">
-      Version {step.sent?.version} sent{" "}
-      {new Date(step.sent?.sent_at ?? "").toLocaleString()}. A Competency Check
-      keeps your first answer.
-    </p>
-  );
-}
-
-function SentVersion({ step }: { step: StepOut }) {
+function SentVersion({ step, kept }: { step: StepOut; kept?: boolean }) {
   if (!step.sent)
     return (
       <span className="text-sm text-muted-foreground">
@@ -105,6 +95,7 @@ function SentVersion({ step }: { step: StepOut }) {
     <span className="text-sm text-muted-foreground" data-testid="sent">
       Version {step.sent.version} sent{" "}
       {new Date(step.sent.sent_at).toLocaleString()}.
+      {kept && " A Competency Check keeps your first answer."}
     </span>
   );
 }
@@ -118,7 +109,7 @@ function AnswerSendBar({
   closed: boolean;
   answer: ReturnType<typeof useAnswer>;
 }) {
-  if (keepsFirstAnswer) return <KeptAnswer step={step} />;
+  if (keepsFirstAnswer) return <SentVersion step={step} kept />;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
