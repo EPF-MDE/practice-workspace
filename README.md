@@ -61,18 +61,14 @@ Each [release](https://github.com/EPF-MDE/practice-workspace/releases) attaches 
 
 ```mermaid
 flowchart LR
-    prs["Pull requests,<br/>each with a changeset"] --> versionpr["Version PR:<br/>version and CHANGELOG.md"] --> merge["A person merges it"] --> tag["Version tag"] --> check["Tag is the version,<br/>notes, commit on main"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
+    prs["Pull requests,<br/>each with a changeset"] --> versionpr["Version PR:<br/>version and CHANGELOG.md"] --> merge["A person merges it"] --> tag["Version tag"] --> check["Notes in CHANGELOG.md"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
 ```
 
-To release, merge the Version PR, "Version Packages" on `changeset-release/main`, which `version.yml` keeps up to date after every merge on `main`: `gh pr merge <number>`, best with the merge queue empty, since each merge on `main` regenerates it. Once it merges, `version.yml` pushes the tag `v<version>`, and the tag starts `release.yml`.
+To release, merge the Version PR, "Version Packages" on `changeset-release/main`, which `version.yml` keeps up to date after every merge on `main`: `gh pr merge <number>`, best with the merge queue empty, since each merge on `main` regenerates it. Once it merges, the same `version.yml` run pushes the tag `v<version>`, builds the artefact, starts it on the Demo course and publishes the Release, in about two minutes.
 
-If no tag appears after it merges, another changeset reached `main` first, or a newer run replaced the waiting one, and the action prepared the next version instead; or it only warned that it could not create the tag. Re-run the Version workflow's run for the merge commit, or push the tag by hand on that commit:
+If no tag appears after it merges, another changeset reached `main` first, or a newer run replaced the waiting one, and the action prepared the next version instead; or it only warned that it could not create the tag. Re-run the Version workflow's run for the merge commit.
 
-```sh
-git fetch origin && git checkout <merge commit>
-version="v$(node -p 'require("./package.json").version')"
-git tag "$version" && git push origin "$version"
-```
+If the tag is there but the Release is not, the build, the health check or the release failed after the tag. Fix the cause outside the repository if there is one (a runner, a download), then open that Version run and choose **Re-run failed jobs**: it builds the same tag again, for the same version, and leaves the tag where it is. **Re-run all jobs** builds nothing, since the tag exists. GitHub allows a rerun for 30 days. If the `version` job itself failed after pushing the tag, so no build job ran, delete the tag and choose **Re-run all jobs**: the action tags the same commit again and builds it. Past the 30 days, or when the tagged commit itself cannot build, the tag never gets a Release: delete it, merge a fix with a changeset, and release the next version.
 
 | In the artefact | What it is                                                      |
 | --------------- | --------------------------------------------------------------- |

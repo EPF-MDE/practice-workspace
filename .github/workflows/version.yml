@@ -1,24 +1,50 @@
-# Keeps the Version PR open, and tags the release when it merges (ADR-0021).
+# Keeps the Version PR open and, when it merges, tags the version, builds it
+# and publishes its GitHub Release (ADR-0021, ADR-0017).
 #
 # WHAT IT DOES
-#   On every push to `main`, changesets/action:
+#   On every push to `main`, changesets/action, in the `version` job:
 #   - while `.changeset/` holds changesets, runs `npm run version` and pushes
 #     its output to `changeset-release/main`, the Version PR's branch, which
 #     it opens or updates: the version in package.json and its lock file,
 #     the new section of CHANGELOG.md, the changesets deleted;
 #   - once the Version PR has merged and no changeset is left, runs
-#     `npx changeset git-tag` and pushes the tag `v<version>`, which starts
-#     release.yml. No GitHub Release here (`create-github-releases: false`):
-#     release.yml publishes it only once the artefact is built and started
-#     (ADR-0017).
+#     `npx changeset git-tag` and pushes the tag `v<version>`. Its output
+#     `published` is "true" only when that made a new tag, so a push that
+#     releases nothing runs none of the jobs after `version`.
+#   Then, only for a new tag: `check` (the version has its section in
+#   CHANGELOG.md), `build` (the tarball, with no Course folder), `health`
+#   (the tarball started on the Demo course answers /api/health with the
+#   version) and `release` (the GitHub Release, with the tarball and the
+#   section as its notes). No Release from the action
+#   (`create-github-releases: false`): it would come before the build.
+#
+# WHY THE TAG COMES BEFORE THE BUILD
+#   The tag pins the commit the Version PR merged. Pushed only after the
+#   health check, a failed build would leave no tag, and the next push to
+#   `main` would release a later commit under the same version, which its
+#   CHANGELOG section does not describe.
+#
+# IF THE BUILD, THE HEALTH CHECK OR THE RELEASE FAILS
+#   "Re-run failed jobs" on this run: it reuses the `version` job's outputs,
+#   so it builds the same tag again. Re-running all jobs builds nothing,
+#   since the tag exists. GitHub allows a rerun for 30 days; past that, see
+#   the README.
+#
+# CONCURRENCY
+#   The `version` group holds the `version` job alone, never cancelled: two
+#   runs never push to `changeset-release/main` or tag at once. The jobs
+#   after it are in no group: the next push neither waits for a build nor
+#   replaces one, and a "Re-run failed jobs" starts at once, where, waiting
+#   as the group's pending run, the next push to `main` would cancel it.
 #
 # WHY FACTORY_PAT
-#   What GITHUB_TOKEN pushes starts no workflow: neither Check on the
-#   Version PR nor release.yml on the tag. FACTORY_PAT is the factory's
-#   token already (Contents, Pull requests, Issues and Commit statuses:
-#   write), so there is no new secret. It goes to the steps that need it
-#   only, and never as GITHUB_TOKEN beside the action's input, which the
-#   action refuses.
+#   What GITHUB_TOKEN pushes starts no workflow: not Check on the Version
+#   PR. FACTORY_PAT is the factory's token already (Contents, Pull
+#   requests, Issues and Commit statuses: write), so there is no new
+#   secret. It goes to the `version` job's steps that need it only, and
+#   never as GITHUB_TOKEN beside the action's input, which the action
+#   refuses. The build jobs read only; `release` alone gets
+#   `contents: write`, with the workflow's own token.
 #
 # THE AGENT-REVIEW STATUS
 #   The `main` ruleset requires `agent-review`. The Version PR's commit
@@ -36,7 +62,7 @@
 #   A push carrying another changeset, or a newer run replacing the waiting
 #   one, makes the action prepare the next version instead of tagging, and
 #   the action only warns when it cannot create a tag. Re-run this
-#   workflow's run for the merge commit, or push the tag by hand on it.
+#   workflow's run for the merge commit.
 name: Version
 
 on:
@@ -46,18 +72,21 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: version
-  cancel-in-progress: false
-
 env:
   HUSKY: "0"
+  PYTHON: "3.13"
 
 jobs:
   version:
     name: version
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: version
+      cancel-in-progress: false
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
+      version: ${{ steps.released.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -75,6 +104,14 @@ jobs:
           version-script: npm run version
           publish-script: npx changeset git-tag
           create-github-releases: false
+      - name: The version this run tagged
+        id: released
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          PUBLISHED: ${{ steps.changesets.outputs.published-packages }}
+        run: |
+          version=$(node -p 'JSON.parse(process.env.PUBLISHED)[0].version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Set agent-review on the Version PR's generated commit
         if: steps.changesets.outputs.pr-number != ''
         env:
@@ -96,3 +133,149 @@ jobs:
             -f description="Generated by changeset version from main: no review needed" \
             -f target_url="$RUN_URL" --silent
           echo "agent-review: success on $head."
+
+  check:
+    name: check
+    needs: version
+    if: needs.version.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # Cone mode: scripts/, and the root's files, CHANGELOG.md among them.
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - name: The version has its notes in CHANGELOG.md
+        run: node scripts/release-notes.js "${TAG#v}" > /dev/null
+
+  build:
+    name: build
+    needs: [version, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+      ARTEFACT: practice-workspace-v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: false
+      - name: Build the front end
+        run: |
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix frontend run build
+      - name: Assemble the artefact, with no Course folder
+        run: |
+          out="build/$ARTEFACT"
+          mkdir -p "$out"
+          (cd backend && uv export --frozen --no-dev --no-emit-project --quiet \
+            -o ../build/requirements.txt)
+          uv pip install --target "$out/vendor" --python-version "$PYTHON" \
+            --python-platform x86_64-manylinux_2_28 --only-binary :all: \
+            --require-hashes -r build/requirements.txt
+          cp -R backend/app "$out/app"
+          find "$out/app" -name __pycache__ -prune -exec rm -rf {} +
+          cp -R frontend/dist "$out/static"
+          cp LICENSE "$out/LICENSE"
+          echo "$TAG $GITHUB_SHA" > "$out/REVISION"
+          tar -czf "build/$ARTEFACT.tar.gz" -C build "$ARTEFACT"
+      - name: The artefact holds no Course folder
+        run: |
+          found=$(tar -tzf "build/$ARTEFACT.tar.gz" |
+            grep -E '(^|/)(course\.toml|roster\.csv|demo-course/)' || true)
+          [ -z "$found" ] || { echo "Course files in the artefact:" >&2; echo "$found" >&2; exit 1; }
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artefact
+          path: build/${{ env.ARTEFACT }}.tar.gz
+          if-no-files-found: error
+          # As long as GitHub allows "Re-run failed jobs", which downloads it again.
+          retention-days: 30
+
+  health:
+    name: start and health
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+      ARTEFACT: practice-workspace-v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: demo-course
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: artefact
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: false
+      - name: Start the artefact on the Demo course and ask /api/health
+        env:
+          WORKSPACE_COURSE_FOLDER: ${{ github.workspace }}/demo-course
+          WORKSPACE_ROSTER_FILE: ${{ github.workspace }}/demo-course/roster.csv
+          WORKSPACE_STORE: memory
+          WORKSPACE_SIGN_IN: fake
+          WORKSPACE_SESSION_SECRET: release-health-check
+        run: |
+          uv python install "$PYTHON"
+          python=$(uv python find "$PYTHON")
+          mkdir run
+          tar -xzf "$ARTEFACT.tar.gz" -C run
+          cd "run/$ARTEFACT"
+          PYTHONPATH=vendor "$python" -m uvicorn app.main:app --port 8000 \
+            > ../server.log 2>&1 &
+          server=$!
+          for _ in $(seq 60); do
+            health=$(curl -fsS http://localhost:8000/api/health 2>/dev/null) && break
+            sleep 1
+          done
+          kill "$server" || true
+          echo "/api/health: ${health:-no answer}"
+          case "$health" in
+            *'"status":"ok"'*"\"revision\":\"$TAG "*) ;;
+            *) cat ../server.log; exit 1 ;;
+          esac
+
+  release:
+    name: release
+    needs: [version, health]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+      ARTEFACT: practice-workspace-v${{ needs.version.outputs.version }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # Cone mode: scripts/, and the root's files, CHANGELOG.md among them.
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: artefact
+      - name: Create the GitHub Release with the artefact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes=$(mktemp)
+          node scripts/release-notes.js "${TAG#v}" > "$notes"
+          gh release create "$TAG" "$ARTEFACT.tar.gz" \
+            --verify-tag --title "$TAG" \
+            --notes-file "$notes"
