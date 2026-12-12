@@ -15,7 +15,7 @@ Do this once, before any letter.
 1. **The Course's rules.** Find, in the Instructor's repository, the decision or document that sets the Course's rules for its Feedback Letter: the wording of an entry, its edge cases, and where a letter is published. If you cannot find it, ask the Instructor where it is. Those rules win over this skill on anything they settle; this skill wins on what a version 1 letter never names.
 2. **The send date.** Ask the Instructor for it unless they gave it. Every letter reads each Store as it stood at the end of that day, in the Course's time zone (its Calendar, in the Course folder's settings), and leaves out any Send dated after it.
 3. **The grid.** Read the repository's `publisher.json` and follow its `grid` to moodle-publisher's Grid Source. From it, take each Competency's points, in the Course's order: each point's id and statement. The grid may hold each point's Band too: keep it out of every letter.
-4. **The Course folder.** Its settings give the Scale, whose last level is the top level, and the Calendar. Each Competency's Markdown file gives its Competency Checks: their choice fields, the Correct option of each, marked `correct=`, and the point each checks, marked `point=`.
+4. **The Course folder.** Its settings give the Scale, whose last level is the top level, and the Calendar. Each Competency's Markdown file gives its Competency Checks: their choice fields, the Correct option of each, marked `correct=`, and the point each checks, marked `point=`; and its drawings' check points, each with the point it shows, marked `point=` too.
 5. **The Store.** The Instance's settings name its repository (`WORKSPACE_REPOSITORY`), its label (`WORKSPACE_STORE_LABEL`) and its Store App (`WORKSPACE_STORE_APP_SLUG`). Ask the Instructor for whichever you cannot find. Read it with `gh`, as [reading-the-store.md](./reading-the-store.md) says.
 6. **The Students.** The Instructor names them, or says "every Student": then take the Roster, keyed by numeric GitHub id. Confirm the list with the Instructor before drafting.
 
@@ -28,11 +28,12 @@ For each Student, start one subagent with the `feedback-letter:letter-drafter` a
 - the grid's points for each Competency, without their Bands;
 - the Scale, with its top level named;
 - each Competency's Competency Checks: each field, its Correct option and its `point=`;
+- each Competency's drawings' check points: each drawing, each check point's id and its `point=`;
 - the Store's repository, label and Store App login;
 - the Course's rules for the letter, quoted or by path;
 - the path of [letter-v1.md](./letter-v1.md), the template it follows.
 
-Each subagent reads only its own Student's issue in the Store, drafts the letter and returns it. It publishes nothing.
+Each subagent reads only its own Student's issues in the Store, drafts the letter and returns it. It publishes nothing.
 
 ## 3. Approve each letter in the chat
 
