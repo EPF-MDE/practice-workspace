@@ -22,10 +22,12 @@ gh api --paginate "repos/$REPOSITORY/issues/$NUMBER/comments" \
 A comment is a Send only when its author is the Store App, `<slug>[bot]` of type `Bot`, and its body holds a block fenced as ` ```json practice `. Leave out every other comment, and every Send created after the end of the send date in the Course's time zone. The block is one line of JSON:
 
 ```json
-{"kind": "<kind>", "competency": "C1", "step": "<step id>", "version": 1, "payload": {}}
+{"kind": "<kind>", "competency": "C1", "version": 1, "payload": {}}
 ```
 
-A Student's current state of one kind, for one Competency (and one Step, where the kind has one), is its latest Send by date.
+An `answer` or a `question` adds `"step": "<step id>"`; a `drawing` or a `check-points` adds `"drawing": "<drawing id>"`. A payload leaves out every field at its default: a missing `confirmed` or `drafted` is false, a missing `example` or `declaration` is none, a missing `missed_check_points` is empty.
+
+A Student's current state of one kind, for one Competency (and one Step or drawing, where the kind has one), is its latest Send by date.
 
 ## What a version 1 letter reads
 
