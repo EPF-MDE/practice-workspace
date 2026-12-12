@@ -1,19 +1,11 @@
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { checkOn } from "./repository-with.js";
 
 const script = join(import.meta.dirname, "check-changesets.js");
 
-const checkChangeset = (content) => {
-  const file = join(
-    mkdtempSync(join(tmpdir(), "check-changesets-")),
-    "a-change.md"
-  );
-  writeFileSync(file, content);
-  return spawnSync("node", [script, file], { encoding: "utf8" });
-};
+const checkChangeset = (content) =>
+  checkOn("node", script, { ".changeset/a-change.md": content });
 
 describe("check-changesets", () => {
   it("refuses the `_:` metadata the Version workflow takes for a package", () => {
@@ -51,7 +43,7 @@ A change (#244).
   });
 
   it("passes when no changeset is left, as on the Version PR", () => {
-    const result = spawnSync("node", [script], { encoding: "utf8" });
+    const result = checkOn("node", script, {});
 
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
