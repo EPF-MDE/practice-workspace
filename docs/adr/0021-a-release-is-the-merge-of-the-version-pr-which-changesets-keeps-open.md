@@ -15,7 +15,7 @@ ADR-0017 had each tag's notes written in `docs/releases/<tag>.md` before the tag
 - **A person merges it**, with `gh pr merge <n>`: nothing arms auto-merge, and its body has no Door line. Merging it publishes a version, a one-way door.
 - **If no tag appears after the merge**, the action prepared the next version instead (another changeset arrived, or a newer run replaced the waiting one), or only warned that it could not create the tag. Re-run the Version run of the merge commit. No custom code handles it. Pushing the tag by hand no longer releases anything, since no workflow starts on a tag.
 
-This supersedes, in ADR-0017, the notes in `docs/releases/<tag>.md` written before the tag, the `vX.Y` tags, which Changesets never makes, and "The only token is the workflow's own".
+This supersedes, in ADR-0017, the notes in `docs/releases/<tag>.md` written before the tag, the `vX.Y` tags, which Changesets never makes, "The only token is the workflow's own", and `release.yml`, the workflow a tag started, with its checks that the tag was `package.json`'s version on a commit of `main`.
 
 ## Considered options
 
