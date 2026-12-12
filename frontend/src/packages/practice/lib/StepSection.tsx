@@ -4,6 +4,7 @@ import { useState } from "react";
 import { type CompetencyPage, PracticeService, type StepOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isMarked } from "./ChoiceField";
 import { ClosingStep } from "./closing/ClosingStep";
 import { type DraftScope, drafts, readSteps } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
@@ -49,19 +50,19 @@ function useAnswer({ studentId, competency, step }: Props) {
     drafts.set(scope, step.id, next);
   };
   const blocks = fieldBlocks(step);
-  const kept = !!step.sent && blocks.some((block) => !!block.correct);
+  const keepsFirstAnswer = blocks.some((block) => isMarked(step, block));
   const changed =
     !step.sent ||
     blocks.some(
       ({ id }) => (fields[id] ?? "") !== (step.sent?.fields[id] ?? "")
     );
   return {
-    fields: kept ? (step.sent?.fields ?? fields) : fields,
+    fields: keepsFirstAnswer ? (step.sent?.fields ?? fields) : fields,
     update,
     send,
     hasFields: blocks.length > 0,
     changed,
-    kept,
+    keepsFirstAnswer,
   };
 }
 
@@ -111,13 +112,13 @@ function SentVersion({ step }: { step: StepOut }) {
 function AnswerSendBar({
   step,
   closed,
-  answer: { send, changed, kept },
+  answer: { send, changed, keepsFirstAnswer },
 }: {
   step: StepOut;
   closed: boolean;
   answer: ReturnType<typeof useAnswer>;
 }) {
-  if (kept) return <KeptAnswer step={step} />;
+  if (keepsFirstAnswer) return <KeptAnswer step={step} />;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
@@ -193,7 +194,7 @@ function StepBlocks({
       licenseKey={licenseKey}
       fields={answer.fields}
       update={answer.update}
-      readOnly={answer.kept}
+      readOnly={answer.keepsFirstAnswer}
     />
   ));
 }
