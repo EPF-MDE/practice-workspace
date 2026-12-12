@@ -549,6 +549,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check out main's agent slot wait
+        id: slot-checkout
+        # The wait runs main's code, not the tree this job works on (#228).
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          path: .main-agent-slot
+          sparse-checkout: .sandcastle/agent-workflows
+          persist-credentials: false
+
       - name: Wait for an agent slot
         id: slot
         # At most AGENT_SLOTS agent runs talk to Claude at once, across the agent
@@ -560,7 +570,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           AGENT_SLOTS: ${{ vars.AGENT_SLOTS }}
-        run: npx tsx .sandcastle/agent-workflows/agent-slot/wait.ts
+        run: |
+          trap 'rm -rf .main-agent-slot' EXIT
+          npx tsx .main-agent-slot/.sandcastle/agent-workflows/agent-slot/wait.ts
 
       - name: Review the pull request
         env:
@@ -688,6 +700,7 @@ jobs:
             ${{ steps.browser-cache.outcome }} Cache agent-browser's Chrome
             ${{ steps.browser.outcome }} Install agent-browser
             ${{ steps.branch.outcome }} Open the branch
+            ${{ steps.slot-checkout.outcome }} Check out main's agent slot wait
         run: |
           set -euo pipefail
           if [ "$SLOT" = "failure" ]; then
