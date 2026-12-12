@@ -25,7 +25,7 @@ The Course's rules for its letter win over this template on the wording of an en
 ```
 
 - **One section per Competency**, C1, C2 then C3, each under its title.
-- **One entry per point of the Student's Evidence Plan** for that Competency, in the grid's order. A point the Evidence Plan does not hold, because the Student rated it at the top level, gets no entry; the section may say in one line that those points are done, with the links they gave.
+- **One entry per point of the Student's Evidence Plan** for that Competency, in the grid's order. A point the Evidence Plan does not hold gets no entry. One the Student rated at the top level is done: the section may say so in one line, with the links they gave. One they have not rated yet is not done: the section says in one line which, and that their Self-assessment is where to rate them.
 - **A Competency with nothing sent**: no Self-assessment and no Evidence Plan. Its section says, in one or two lines, that nothing is sent yet and that the closing step of its Path is where to start. No entry per point.
 
 ## An entry
