@@ -90,7 +90,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Scale**: The levels a Self-assessment rates each point on, in order, each with an id and a label, listed in the Course folder's settings. Its last is the **top level**, the one that says a point is done: a point rated at it needs a link to the work, and the Evidence Plan leaves it out. A content's _to get there_ is written for a level below the top. _Avoid_: grade, rubric
 
-**Band**: How far a point of a Competency reaches, or how far a Student reaches in a Competency. A point has one of three, set in the Course folder: Basic, Solid or Outstanding. A Student has one per Competency, of five: Resit/Not Evaluable, Needs Work, Basic, Solid or Outstanding. It follows from the levels of the Scale their points are at, by one rule, the same for every Course; Not Evaluable is for a Student absent on the day of the assessment, or who handed in nothing at all. A Self-assessment rates a point on the Scale, never on a Band. Only the point's Band is built yet, not the Student's. _Avoid_: tier, difficulty
+**Band**: How far a point of a Competency, or a Student in it, reaches. A point has one of three, set in the Course folder: Basic, Solid or Outstanding. A Student has one per Competency, of five: Resit/Not Evaluable, Needs Work, then the same three. It follows from their points' levels on the Scale, by one rule, the same for every Course; Not Evaluable is for a Student absent from the Eval with no point proven, or who handed in nothing at all. A Self-assessment rates no point on a Band. Only the point's Band is built yet, not the Student's. _Avoid_: tier, difficulty
 
 **Banding Anchor**: What the Instructor compares a Student's evidence and answers with on one point, kept with that point in the Course folder, in the part of the point only the Instructor reads, which an Instance drops when it loads the folder: a model answer for each level of the Scale except the lowest, the near-misses, which show what is not enough, and the follow-up question to ask. It is the Instructor's only: no Student is ever served it, and no Feedback Letter quotes it. It is not built yet: nothing reads one.
 
@@ -112,7 +112,11 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 ### What the Instructor sends
 
-**Evidence reading**: The whole chain from a Student's evidence to their Feedback Letter. The evidence is their Evidence Project or, when that repository cannot be shown, a folder of videos, text and screenshots. The Repository reading is one case of it, and the only part that reads evidence yet: reading such a folder, and a Feedback Letter written from what was read, are not built yet.
+**Evidence reading**: The chain from a Student's evidence to what the Eval and their Feedback Letter read: the facts found, a Reading Day level for each point and a Provisional Band for each Competency. The evidence is their Evidence Project or, when it cannot be shown, a folder of videos, text and screenshots. Only the Repository reading, one case of it, is built yet.
+
+**Reading Day level**: The level of the Scale the Evidence reading proposes, and the Instructor approves, for one point of a Student, with its reason, marked proven, or declared and not verified. It can be lower than the Student's own rating: the top level needs a valid proof of their own work. It is not built yet.
+
+**Provisional Band**: A Student's Band on a Competency before the Eval confirms or moves it, proposed and approved like a Reading Day level. It follows, by the Band's one rule, from their Reading Day levels or, before the Reading Day, their Self-assessment as their Feedback Letter corrects it. It is not built yet.
 
 **Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, names each Competency's Provisional Band, from their Self-assessment as the letter corrects it, and gives hints on their Evidence Plan; it names no Banding Anchor, Locked answer or Eval question. Later versions are not built yet. The Engine's `feedback-letter` plugin, not an Instance, drafts it from the Student's Store in the Instructor's Course repository and publishes it where the Course's rules say, once the Instructor approves. _Avoid_: report, feedback, review
 
