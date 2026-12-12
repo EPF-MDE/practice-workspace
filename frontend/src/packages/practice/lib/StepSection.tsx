@@ -111,10 +111,12 @@ function SentVersion({ step, kept }: { step: StepOut; kept?: boolean }) {
 
 function Unanswered({
   unanswered: { labels, noneAnswered },
+  closed,
 }: {
   unanswered: ReturnType<typeof useAnswer>["unanswered"];
+  closed: boolean;
 }) {
-  if (labels.length === 0) return null;
+  if (closed || labels.length === 0) return null;
   return (
     <span className="text-sm text-muted-foreground" data-testid="unanswered">
       A Competency Check is sent once: answer every field before you send it.
@@ -157,7 +159,7 @@ function AnswerSendBar({
         )}
       </Button>
       <SentVersion step={step} />
-      <Unanswered unanswered={unanswered} />
+      <Unanswered unanswered={unanswered} closed={closed} />
       {send.isError && (
         <span role="alert" className="text-sm text-destructive">
           {errorMessage(send.error)}

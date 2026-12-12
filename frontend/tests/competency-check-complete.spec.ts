@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
+import type { CompetencyPage } from "../src/client";
 import { choose, openCompetency, signIn, step } from "./helpers/path";
+import { rewriteResponse } from "./helpers/rewrite";
 import { studentForThisRun } from "./helpers/student-per-run";
 
 const JOAN = 1043;
+const ANNIE = 1061;
 
 test("a Competency Check can be sent only once every field is answered, and the page names what is missing", async ({
   page,
@@ -50,5 +53,25 @@ test("a Step without a Competency Check is sent with one of its fields answered"
     .locator('[name="sentence"]')
     .fill("A reader's answer is at most 5 seconds away");
   await expect(send).toBeEnabled();
+  await expect(section.getByTestId("unanswered")).toHaveCount(0);
+});
+
+test("once the workspace has closed, a Competency Check left unsent says nothing of its missing fields", async ({
+  page,
+}) => {
+  await rewriteResponse<CompetencyPage>(
+    page,
+    "**/api/competencies/C3",
+    (competency) => {
+      competency.closed = true;
+    }
+  );
+  await signIn(page, ANNIE);
+  await openCompetency(page, "C3");
+  const section = step(page, "rank-the-errors");
+
+  await expect(
+    section.getByRole("button", { name: "Send my answer" })
+  ).toBeDisabled();
   await expect(section.getByTestId("unanswered")).toHaveCount(0);
 });
