@@ -45,6 +45,17 @@ def signed_in(make_client: MakeClient, settings: Settings) -> TestClient:
     return client
 
 
+def signed_in_on(
+    c2: str, make_client: MakeClient, test_settings: Settings, tmp_path: Path
+) -> TestClient:
+    write_course_folder(tmp_path, with_every_competency(C2=c2))
+    client = make_client(
+        settings=test_settings.model_copy(update={"course_folder": str(tmp_path)})
+    )
+    sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
+    return client
+
+
 def test_the_page_serves_a_choice_field_with_its_options(signed_in: TestClient) -> None:
     (step,) = signed_in.get(PAGE).json()["steps"]
     red = next(b for b in step["blocks"] if b["type"] == "field" and b["id"] == "red")
@@ -107,11 +118,7 @@ def test_a_step_with_no_correct_option_can_still_be_sent_again(
     make_client: MakeClient, test_settings: Settings, tmp_path: Path
 ) -> None:
     unmarked = CONTENT.replace(' correct="test"', "")
-    write_course_folder(tmp_path, with_every_competency(C2=unmarked))
-    client = make_client(
-        settings=test_settings.model_copy(update={"course_folder": str(tmp_path)})
-    )
-    sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
+    client = signed_in_on(unmarked, make_client, test_settings, tmp_path)
 
     client.post(ANSWER, json={"fields": {"red": "none", "why": "a"}})
     again = client.post(ANSWER, json={"fields": {"red": "test", "why": "b"}})
@@ -155,11 +162,7 @@ def test_a_step_with_no_correct_option_is_sent_with_one_field_answered(
     make_client: MakeClient, test_settings: Settings, tmp_path: Path
 ) -> None:
     unmarked = CONTENT.replace(' correct="test"', "")
-    write_course_folder(tmp_path, with_every_competency(C2=unmarked))
-    client = make_client(
-        settings=test_settings.model_copy(update={"course_folder": str(tmp_path)})
-    )
-    sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
+    client = signed_in_on(unmarked, make_client, test_settings, tmp_path)
 
     sent = client.post(ANSWER, json={"fields": {"red": "", "why": "a"}})
 
@@ -172,11 +175,7 @@ def test_the_page_says_which_steps_hold_a_competency_check_before_the_send(
     make_client: MakeClient, test_settings: Settings, tmp_path: Path
 ) -> None:
     unmarked = CONTENT.replace(' correct="test"', "").replace("{#predict", "{#plain")
-    write_course_folder(tmp_path, with_every_competency(C2=CONTENT + unmarked))
-    client = make_client(
-        settings=test_settings.model_copy(update={"course_folder": str(tmp_path)})
-    )
-    sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
+    client = signed_in_on(CONTENT + unmarked, make_client, test_settings, tmp_path)
 
     steps = {s["id"]: s for s in client.get(PAGE).json()["steps"]}
 
