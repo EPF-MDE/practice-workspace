@@ -106,7 +106,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Evidence reading**: The whole chain from a Student's evidence to their Feedback Letter. The evidence is their Evidence Project or, when that repository cannot be shown, a folder of videos, text and screenshots. The Repository reading is one case of it, and the only part that reads evidence yet: reading such a folder, and a Feedback Letter written from what was read, are not built yet.
 
-**Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, replies to each point of their Evidence Plan with hints, and names no Band, nothing the Instructor reads evidence against to set one, no Locked answer and no Eval question; later versions, after the Reading Day and after the Eval, are not built yet. An Instance does not send it: the Engine's `feedback-letter` plugin drafts it from the Student's Store, in the Instructor's own Course repository, and publishes it where the Course's rules say once the Instructor approves it. _Avoid_: report, feedback, review
+**Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, replies to each point of their Evidence Plan with hints, and names no Band, no Banding Anchor, no Locked answer and no Eval question; later versions, after the Reading Day and after the Eval, are not built yet. An Instance does not send it: the Engine's `feedback-letter` plugin drafts it from the Student's Store, in the Instructor's own Course repository, and publishes it where the Course's rules say once the Instructor approves it. _Avoid_: report, feedback, review
 
 ### Time
 
