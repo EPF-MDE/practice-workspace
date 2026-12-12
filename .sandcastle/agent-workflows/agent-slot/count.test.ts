@@ -62,7 +62,13 @@ describe("counting the agent slots", () => {
     expect(await countSlots(get, 1)).toEqual({
       taken: 1,
       waiting: [
-        { job: 10, run: 1, runner: "runner-1", since: "2026-12-09T14:42:55Z" },
+        {
+          job: 10,
+          run: 1,
+          runner: "runner-1",
+          firstInLine: false,
+          since: "2026-12-09T14:42:55Z",
+        },
       ],
     });
   });
