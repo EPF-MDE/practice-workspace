@@ -7,9 +7,8 @@ The Store keeps each Student's record as issues of the Instance's repository, an
 Every Store issue carries the Store's label, and its body holds the marker `<!-- practice-student-id: <id> -->`, with the Student's numeric GitHub id. A Student may have more than one issue: read every issue whose body holds their marker, and merge their comments by date.
 
 ```sh
-gh issue list --repo "$REPOSITORY" --label "$LABEL" --state all --limit 1000 \
-  --json number,body \
-  --jq ".[] | select(.body | contains(\"<!-- practice-student-id: $ID -->\")) | .number"
+gh api --paginate "repos/$REPOSITORY/issues?labels=$LABEL&state=all&per_page=100" \
+  --jq ".[] | select((.body // \"\") | contains(\"<!-- practice-student-id: $ID -->\")) | .number"
 ```
 
 ## Read the Sends
