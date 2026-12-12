@@ -46,7 +46,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Competency**: One capability a Course assesses independently. Every Course has the same three, C1, C2 and C3, in that order: the Engine's fixed set, not a setting. The Course folder gives each its title and the minutes its Path is given, in its settings, and its content in one Markdown file. _Avoid_: skill, criterion, learning outcome
 
-**Point**: One statement of what a Student can say or show for a Competency. The Course folder describes it once, for every reader: its id, its Band, its statement, its proof and its _to get there_ for each level of the Scale below the top. The Feedback Letter still takes its points from the Course's grid; where the two disagree, the Course folder's points win.
+**Point**: One statement of what a Student can say or show for a Competency. The Course folder describes it once, for every reader: its id, its Band, its statement, its proof and its _to get there_ for each level of the Scale below the top. The Feedback Letter still takes its points from the grid in the Instructor's own Course repository; where the two disagree, the Course folder's points win.
 
 **Proof**: What proves a point, in one text of the Course folder that also says which forms give that proof, such as a pull request or a video that shows it, whatever the evidence comes in. A fact the Repository reading finds is only a lead towards a Band: it counts once compared with the point's proof.
 
