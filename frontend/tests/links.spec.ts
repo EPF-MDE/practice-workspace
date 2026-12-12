@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { FILE, openStepWith } from "./helpers/material";
 
 test("a link that leaves the workspace opens a new tab, from a Step's text, a code block's source or the Instructor's answer", async ({

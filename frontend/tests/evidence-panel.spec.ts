@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
 import { studentForThisRun } from "./helpers/student-per-run";

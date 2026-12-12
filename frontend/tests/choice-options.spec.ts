@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { openStepWith } from "./helpers/material";
 
 const IMPORT = "`import a`, then `import b`";

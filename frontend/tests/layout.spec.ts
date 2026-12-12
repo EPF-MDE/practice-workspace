@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { FILE, openStepWith, QUESTION, SCHEMA } from "./helpers/material";
 import { path } from "./helpers/path";
 

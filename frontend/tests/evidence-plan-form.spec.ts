@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { closing } from "./helpers/closing";
 import { LINK, signIn } from "./helpers/path";
 import { studentForThisRun } from "./helpers/student-per-run";

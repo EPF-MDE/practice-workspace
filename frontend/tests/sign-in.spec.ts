@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 
 const ADA = { id: 1001, name: "Ada Lovelace", group: "Willow" };
 const GRACE = { id: 1002, name: "Grace Hopper", group: "Cedar" };

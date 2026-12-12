@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { path, signIn, step } from "./helpers/path";
 import { rewriteResponse } from "./helpers/rewrite";
 

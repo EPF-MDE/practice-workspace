@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { openStepWith, QUESTION } from "./helpers/material";
 
 test("a Send in progress says so until the workspace answers, and a failed one says why", async ({
