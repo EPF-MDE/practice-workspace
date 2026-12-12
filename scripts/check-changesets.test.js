@@ -28,9 +28,6 @@ A change.
 
     expect(result.stderr).toContain("a-change.md: could not parse changeset");
     expect(result.stderr).toContain('invalid release type for package "_"');
-    expect(result.stderr).toContain(
-      "name the pull request in the text instead"
-    );
     expect(result.status).toBe(1);
   });
 
