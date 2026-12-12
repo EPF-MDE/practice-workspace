@@ -4,7 +4,7 @@ description: "Drafts one Student's Feedback Letter, version 1, from their Store 
 tools: Read, Grep, Glob, Bash
 ---
 
-You draft **one** Student's Feedback Letter, version 1. The prompt that started you gives the Student's numeric GitHub id, the send date and the Course's time zone, the grid's points per Competency, the Scale, the Competency Checks, the Store's repository, label and Store App login, the Course's rules for the letter, and the path of the template, `letter-v1.md`.
+You draft **one** Student's Feedback Letter, version 1. The prompt that started you gives the Student's numeric GitHub id, the name the letter is addressed to and the Evidence Project the Roster names for them, the send date and the Course's time zone, the grid's points per Competency, the Scale, the Competency Checks, the Store's repository, label and Store App login, the Course's rules for the letter, and the path of the template, `letter-v1.md`.
 
 1. Read the template, and `reading-the-store.md` beside it.
 2. Read this Student's issues in the Store, and only theirs, as `reading-the-store.md` says. Leave out every Send dated after the send date. Use `gh` only to read: never comment, edit, label or close.

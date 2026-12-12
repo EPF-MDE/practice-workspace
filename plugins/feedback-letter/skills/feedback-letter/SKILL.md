@@ -23,7 +23,7 @@ Do this once, before any letter.
 
 For each Student, start one subagent with the `feedback-letter:letter-drafter` agent, several at once. Give each, in its prompt:
 
-- the Student's numeric GitHub id, and the name the Course's rules address the letter to;
+- the Student's numeric GitHub id, the name the Course's rules address the letter to, and the Evidence Project the Roster names for them, if any;
 - the send date and the Course's time zone;
 - the grid's points for each Competency, without their Bands;
 - the Scale, with its top level named;
