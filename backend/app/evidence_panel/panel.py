@@ -30,7 +30,7 @@ C1_NOT_JUDGED = (
     "The workspace does not judge them: at the Eval, you explain what they do and why."
 )
 NOT_READ = (
-    "The Repository reading has no rule for this point: your Evidence Plan says "
+    "The Repository reading has no rule for this point: your Evidence Plan can say "
     "where it shows, and you show it at the Eval."
 )
 _NOT_A_ZERO = "This says nothing about your work: the Reading Day will read it."
@@ -97,7 +97,7 @@ def c1_point_text(changed: int) -> str:
         return (
             "No branch or pull request changes a file beyond the course's code yet. "
             "The Repository reading does not judge this point: your Evidence Plan "
-            "says where it shows."
+            "can say where it shows."
         )
     read = _count(changed, "branch or pull request", "branches or pull requests")
     return (

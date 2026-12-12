@@ -1,8 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { closing } from "./helpers/closing";
 import { LINK, signIn } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const CLOSE = "**/api/competencies/C1/close";
+const CONFIRMS_AN_EMPTY_PLAN = 1081;
 
 function countCloses(page: Page) {
   const sent: string[] = [];
@@ -144,25 +146,52 @@ test("after a reload, a confirmation that failed on the server says why and Conf
   await expect(close.confirm).toBeEnabled();
 });
 
-test("an empty plan, every rated point at the top level, asks where each shows and cannot be confirmed", async ({
+test("an empty plan, every rated point at the top level, says why it is empty and is confirmed", async ({
+  page,
+}, testInfo) => {
+  await signIn(page, studentForThisRun(CONFIRMS_AN_EMPTY_PLAN, testInfo));
+  await page.goto("/competencies/C1");
+  const close = closing(page);
+  await close.rate("C1.d", "I have done it");
+  await close.link("C1.d", LINK);
+
+  await expect(close.plan).toHaveValue("");
+  await expect(close.section.getByTestId("plan-all-done")).toContainText(
+    "I have done it"
+  );
+  await expect(close.section.getByTestId("plan-empty")).toHaveCount(0);
+  await expect(close.confirm).toBeDisabled();
+  await close.example.fill("My README, line 3.");
+  await expect(close.confirm).toBeEnabled();
+
+  await close.sendSelfAssessment.click();
+  await expect(close.section.getByTestId("sa-sent")).toContainText("Version 1");
+  await close.confirm.click();
+
+  await expect(close.section.getByTestId("plan-sent")).toContainText(
+    "Version 1 confirmed"
+  );
+  await expect(close.plan).toHaveValue("");
+});
+
+test("an emptied plan, with a rated point below the top level, asks where each point at the top level shows and cannot be confirmed", async ({
   page,
 }) => {
   await signIn(page, 1031);
   await page.goto("/competencies/C1");
   const close = closing(page);
+  await close.rate("C1.a", "I understand");
   await close.rate("C1.d", "I have done it");
   await close.link("C1.d", LINK);
+  await expect(close.plan).toHaveValue(/C1\.a/);
   await close.example.fill("My README, line 3.");
 
-  await expect(close.plan).toHaveValue("");
-  const ask = close.section.getByTestId("plan-empty");
-  await expect(ask).toContainText("I have done it");
-  await expect(ask).toContainText("C1.d");
-  await expect(close.confirm).toBeDisabled();
+  await close.plan.fill("");
 
-  await close.plan.fill(`C1.d: ${LINK}`);
-  await expect(ask).toHaveCount(0);
-  await expect(close.confirm).toBeEnabled();
+  const ask = close.section.getByTestId("plan-empty");
+  await expect(ask).toContainText("C1.d");
+  await expect(close.section.getByTestId("plan-all-done")).toHaveCount(0);
+  await expect(close.confirm).toBeDisabled();
 });
 
 test("a blank plan kept in the browser does not hide the draft after a reload", async ({
