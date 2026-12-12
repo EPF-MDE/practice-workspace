@@ -21,9 +21,7 @@ if (refused.length > 0) {
 "practice-workspace": patch, or nothing for an empty changeset. No "_:" metadata:
 name the pull request in the text instead, such as "A change (#244)."
 
-\`changeset status\` accepts more than changesets/action does, so this check reads
-them with the action's version of the parser. Once the action in version.yml
-bundles @changesets/parse 1.1.0 or later, remove this check and the
-changesets-action-parse dependency.`);
+ADR-0021 says why this check reads them with the action's parser, and when to
+remove it.`);
   process.exit(1);
 }
