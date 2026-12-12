@@ -24,9 +24,9 @@ test("a Competency Check can be sent only once every field is answered, and the 
   await section.locator('[name="ranking"]').fill("Z, then X, then Y");
   await section.locator('[name="why"]').fill("   ");
   await expect(send).toBeDisabled();
-  await expect(missing).toContainText("Still to answer:");
-  await expect(missing).toContainText("Why that order?");
-  await expect(missing).toContainText("Which error would you watch next week?");
+  await expect(missing).toContainText(
+    "Still to answer: “Why that order?”, “Which error would you watch next week?”"
+  );
   await expect(missing).not.toContainText("Your ranking");
 
   await choose(section, "Which error would you watch next week?", "Z");

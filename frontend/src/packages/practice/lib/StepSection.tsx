@@ -120,7 +120,8 @@ function Unanswered({
   return (
     <span className="text-sm text-muted-foreground" data-testid="unanswered">
       A Competency Check is sent once: answer every field before you send it.
-      {!noneAnswered && ` Still to answer: ${labels.join("; ")}`}
+      {!noneAnswered &&
+        ` Still to answer: ${labels.map((label) => `“${label}”`).join(", ")}`}
     </span>
   );
 }
