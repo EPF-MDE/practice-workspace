@@ -66,6 +66,26 @@ describe("every agent job waits for an agent slot", () => {
   );
 });
 
+describe("no workflow runs the slot wait from its own tree", () => {
+  const runs = everyJob().flatMap(({ where, steps }) =>
+    steps.flatMap(({ name, run }) =>
+      run === undefined ? [] : [{ where: `${where}, step ${name}`, run }]
+    )
+  );
+
+  it("finds every wait", () => {
+    expect(
+      runs.filter(({ run }) => run === WAIT).length
+    ).toBeGreaterThanOrEqual(6);
+  });
+
+  it.each(runs)("$where runs no agent-slot code but main's", ({ run }) => {
+    expect(
+      run.replaceAll(`${MAIN}/.sandcastle/agent-workflows/agent-slot/`, "")
+    ).not.toContain("agent-workflows/agent-slot/");
+  });
+});
+
 describe("the wait, in a tree a rebase left with conflict markers in slots.ts (#213)", () => {
   let tree = "";
   let result: SpawnSyncReturns<string>;
