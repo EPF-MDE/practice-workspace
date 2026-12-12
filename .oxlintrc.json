@@ -104,6 +104,23 @@
       "rules": {
         "no-console": "off"
       }
+    },
+    {
+      "files": ["frontend/tests/**/*.spec.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@playwright/test",
+                "importNames": ["test"],
+                "message": "Take test from ./helpers/test, whose page fixture drops the routes still in flight when the test ends."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
