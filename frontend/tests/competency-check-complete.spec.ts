@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import type { CompetencyPage } from "../src/client";
 import { choose, openCompetency, signIn, step } from "./helpers/path";
 import { rewriteResponse } from "./helpers/rewrite";
