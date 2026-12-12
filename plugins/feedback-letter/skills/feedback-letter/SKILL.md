@@ -31,7 +31,7 @@ For each Student, start one subagent with the `feedback-letter:letter-drafter` a
 - each Competency's drawings' check points: each drawing, each check point's id and its `point=`;
 - the Store's repository, label and Store App login;
 - the Course's rules for the letter, quoted or by path;
-- the path of [letter-v1.md](./letter-v1.md), the template it follows.
+- the path of [letter-v1.md](./letter-v1.md), the shape and entries it follows.
 
 Each subagent reads only its own Student's issues in the Store, drafts the letter and returns it. It publishes nothing.
 

@@ -48,6 +48,6 @@ plugins/feedback-letter/
 ├── agents/letter-drafter.md          # drafts one Student's letter, publishes nothing
 └── skills/feedback-letter/
     ├── SKILL.md                      # gathers, starts the drafters, asks approval, publishes
-    ├── letter-v1.md                  # version 1's template, and what never goes in a letter
+    ├── letter-v1.md                  # version 1's shape and entries, and what never goes in a letter
     └── reading-the-store.md          # how to read a Student's Sends with gh
 ```
