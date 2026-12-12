@@ -8,6 +8,7 @@ Read CODING_STANDARDS.md.
 - Behaviour goes in a Deep Module (a subpackage of backend/app, or a folder under frontend/src/packages), behind an entry point a test can call, never inline in a route.
 - Ship tests with the behaviour a change adds or changes, written as `CODING_STANDARDS.md` says: through the HTTP API, through a front-end package's entry points, and a stored format only in the Store's contract suite. A change that is only text (a prompt, a doc, an ADR, a comment) ships with no test. End with none failing.
 - The review workflow checks you against the ticket's "Done when". Reread it before you stop.
+- Add the pull request's changeset, as `CLAUDE.md`'s "Changesets" section says: empty when a Course would notice nothing.
 - `npm run check` must pass too.
 - Commit with `git commit` on the current branch. When the pre-commit hook rejects a commit, fix the work and commit again. The hook stays as it is: no `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh`, `scripts/check-steps.sh` or `core.hooksPath`.
 - Finish with at least one commit and a clean working tree; without one, the ticket is parked for a person. The workflow pushes and opens the pull request.

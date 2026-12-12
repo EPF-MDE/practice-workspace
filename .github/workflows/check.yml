@@ -9,6 +9,11 @@
 # broke `main` together (#109); the queue merges only a commit this check
 # passed on. The jobs keep their names, so the same three required checks
 # answer both events.
+#
+# On a pull request, `repository` also asks Changesets for the pull
+# request's changeset (ADR-0021), which an empty one answers. Not in the
+# queue, which checks what reviewed pull requests already hold, and not on
+# the Version PR, whose commit deletes the changesets.
 name: Check
 
 on:
@@ -35,6 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # `changeset status --since=origin/main`
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
@@ -42,6 +49,16 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run check -- repository
+      - name: The pull request has a changeset
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$EVENT" != pull_request ] || [ "$HEAD_REF" = changeset-release/main ]; then
+            echo "Not a pull request, or the Version PR: no changeset asked for."
+            exit 0
+          fi
+          npx changeset status --since=origin/main
 
   backend:
     name: backend

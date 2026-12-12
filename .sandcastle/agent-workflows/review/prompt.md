@@ -13,6 +13,8 @@ A split that `scripts/check-file-tokens.js` forced is in scope for any ticket: t
 
 The human reviewer gets **decisions** only: product behaviour the ticket leaves open, or a trade-off between two documented rules. Everything else you fix on `{{BRANCH}}`, however large: deepening a module, taking the Store or the clock as a parameter, writing the tests a module lacks, extracting a shared component, splitting a function off a lint exemption list. {{FIX_IS_DONE_WHEN}} Commit each fix on its own. The workflow pushes your commits. Leave `.github/` untouched, unless the ticket explicitly asks for a change there.
 
+A changeset that is missing, or untrue to the diff, against `CLAUDE.md`'s "Changesets" section (its bump, its `**For a Course:**` paragraph, or an empty one for a change a Course would notice) is a finding you fix: write it or rewrite it.
+
 An ADR the change adds that fails the test in CODING_STANDARDS.md's "A decision lives in an ADR, not a comment" (hard to reverse, surprising without context, the result of a real trade-off) is a fix, not a finding: delete it, or fold it into the ADR on the same subject, and say its why in the verdict, for the pull request.
 
 Every finding you leave becomes an inline comment on the first line it concerns, one comment per finding. You will be asked for them as structured output. Its body says what decision it needs.

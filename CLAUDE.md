@@ -26,6 +26,23 @@ The pre-commit hook runs the fast part of `check` in a few seconds, without the 
 
 Never bypass the hook, and never edit it: `.husky/`, `scripts/pre-commit.sh`, `scripts/check-steps.sh` and `core.hooksPath` are the factory's brakes. Only the Instructor changes them. Leave `.github/` untouched too, unless the ticket explicitly asks for a change there: the Instructor's review before merge is then the guard.
 
+## Changesets
+
+Every pull request adds one changeset, `.changeset/<name>.md`, and Check fails one that has none (ADR-0021). Write it by hand, since `changeset add` is interactive:
+
+```text
+---
+"practice-workspace": patch
+---
+
+What changes, for a Course's maintainer.
+```
+
+- `patch`, unless the ticket says the release is a new minor version.
+- One that adds or changes a setting, a content directive, an environment variable, stored data or an API has a paragraph starting `**For a Course:**` that says what changed and what to do.
+- Nothing a Course or its Students would notice (the factory, tests, internal docs): an empty one, from `npx changeset add --empty`.
+- Never edit `CHANGELOG.md` or the version in `package.json` by hand: the Version PR writes them.
+
 ## Issue tracker
 
 Issues and specs are GitHub issues on EPF-MDE/practice-workspace, through the `gh` CLI. They are public: write them without any course's Students or answers.
