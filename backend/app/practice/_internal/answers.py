@@ -126,6 +126,13 @@ def send_answer(
         raise HTTPException(
             422, f"Pick one of the options offered: {', '.join(not_an_option)}"
         )
+    unanswered = [f.id for f in step.fields if not answer.fields.get(f.id, "").strip()]
+    if step.has_correct_option and unanswered:
+        raise HTTPException(
+            422,
+            "Answer every field of a Competency Check before sending it: "
+            f"{', '.join(unanswered)}",
+        )
     _refuse_after_the_close(request, "answers")
     record = _store(request).record(student)
     waits_for = _waits_for(step, page, record)

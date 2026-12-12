@@ -105,6 +105,7 @@ class StepOut(BaseModel):
     kind: str
     fills: str | None
     optional: bool
+    has_competency_check: bool
     blocks: list[
         HtmlBlock
         | FieldBlock

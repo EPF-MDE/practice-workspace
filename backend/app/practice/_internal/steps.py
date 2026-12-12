@@ -228,6 +228,7 @@ def _step_out(
         kind=step.kind,
         fills=step.fills,
         optional=step.optional,
+        has_competency_check=step.has_correct_option,
         blocks=[
             _block(b, unlocked, hints, step.after or "")
             for b in (step.waiting if waits_for else step.blocks)

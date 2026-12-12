@@ -1107,6 +1107,10 @@ export type StepOut = {
      */
     optional: boolean;
     /**
+     * Has Competency Check
+     */
+    has_competency_check: boolean;
+    /**
      * Blocks
      */
     blocks: Array<HtmlBlock | FieldBlock | AnswerBlock | PointBlock | ExampleDrawingBlock | CanvasBlock | ReferenceDrawingBlock | WaitingBlock>;

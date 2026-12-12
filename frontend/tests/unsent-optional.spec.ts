@@ -23,6 +23,9 @@ test("two optional Steps left unsent do not grey the closing Step, which is the 
 
   const predict = step(page, "predict-the-pipeline");
   await choose(predict, "Change 1: which job fails?", "lint");
+  await choose(predict, "Change 1: can its pull request merge?", "no");
+  await choose(predict, "Change 2: which job fails?", "test");
+  await choose(predict, "Change 2: can its pull request merge?", "no");
   await send(predict);
 
   for (const id of OPTIONAL)

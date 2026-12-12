@@ -8,6 +8,7 @@ import { isMarked } from "./ChoiceField";
 import { ClosingStep } from "./closing/ClosingStep";
 import { type DraftScope, drafts, readSteps } from "@/packages/shared/drafts";
 import { errorMessage } from "@/packages/shared/errorMessage";
+import { plainText } from "@/packages/shared/Html";
 import { FigureColumn } from "./material/Material";
 import { useStepMaterial } from "./material/useStepMaterial";
 import { fieldBlocks, isKind } from "./progress";
@@ -56,6 +57,10 @@ function useAnswer({ studentId, competency, step }: Props) {
     blocks.some(
       ({ id }) => (fields[id] ?? "") !== (step.sent?.fields[id] ?? "")
     );
+  const unanswered =
+    step.has_competency_check && !step.sent
+      ? blocks.filter(({ id }) => !(fields[id] ?? "").trim())
+      : [];
   return {
     fields: keepsFirstAnswer ? (step.sent?.fields ?? fields) : fields,
     update,
@@ -63,6 +68,10 @@ function useAnswer({ studentId, competency, step }: Props) {
     hasFields: blocks.length > 0,
     changed,
     keepsFirstAnswer,
+    unanswered: {
+      labels: unanswered.map((block) => plainText(block.label_html)),
+      noneAnswered: unanswered.length === blocks.length,
+    },
   };
 }
 
@@ -100,10 +109,24 @@ function SentVersion({ step, kept }: { step: StepOut; kept?: boolean }) {
   );
 }
 
+function Unanswered({
+  unanswered: { labels, noneAnswered },
+}: {
+  unanswered: ReturnType<typeof useAnswer>["unanswered"];
+}) {
+  if (labels.length === 0) return null;
+  return (
+    <span className="text-sm text-muted-foreground" data-testid="unanswered">
+      A Competency Check is sent once: answer every field before you send it.
+      {!noneAnswered && ` Still to answer: ${labels.join("; ")}`}
+    </span>
+  );
+}
+
 function AnswerSendBar({
   step,
   closed,
-  answer: { send, changed, keepsFirstAnswer },
+  answer: { send, changed, keepsFirstAnswer, unanswered },
 }: {
   step: StepOut;
   closed: boolean;
@@ -114,7 +137,9 @@ function AnswerSendBar({
     <div className="flex flex-wrap items-center gap-3">
       <Button
         className="relative"
-        disabled={closed || send.isPending || !changed}
+        disabled={
+          closed || send.isPending || !changed || unanswered.labels.length > 0
+        }
         onClick={() => send.mutate()}
       >
         <span className={cn(send.isPending && "invisible")}>
@@ -132,6 +157,7 @@ function AnswerSendBar({
         )}
       </Button>
       <SentVersion step={step} />
+      <Unanswered unanswered={unanswered} />
       {send.isError && (
         <span role="alert" className="text-sm text-destructive">
           {errorMessage(send.error)}
