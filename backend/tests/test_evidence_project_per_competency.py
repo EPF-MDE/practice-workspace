@@ -8,7 +8,7 @@ from courses_under_test import READS_NOTHING_FIXTURE, CourseFolder, OnTheRoster
 from fastapi.testclient import TestClient
 
 from app.evidence_panel import FakeAccessCheck, OfflineRepositoryReading
-from app.roster import Repository, Student
+from app.roster import Repository
 from app.store import DeclarationPayload, EvidencePlanPayload, InMemoryStore
 
 COMPETENCIES = ("C1", "C2", "C3")
@@ -32,12 +32,6 @@ def declared_before(repository: str) -> DeclarationPayload:
         repository_path=Repository(repository),
         host="github",
         access_when_declared="readable",
-    )
-
-
-def on_the_roster(course: CourseFolder, student: OnTheRoster) -> Student:
-    return next(
-        s for s in course.roster(course.roster_csv) if s.github_id == student.github_id
     )
 
 
@@ -73,7 +67,7 @@ def test_a_declaration_for_one_competency_leaves_the_others_on_the_one_declared_
     course: CourseFolder,
     student: OnTheRoster,
 ) -> None:
-    ada = on_the_roster(course, student)
+    ada = course.on_the_roster(student)
     store.send_declaration(ada, FOR_EVERY_COMPETENCY, declared_before(A))
 
     declare(signed_in, "C2", B)
@@ -96,7 +90,7 @@ def test_an_evidence_plan_sent_before_with_a_declaration_still_holds_for_every_c
     course: CourseFolder,
     student: OnTheRoster,
 ) -> None:
-    ada = on_the_roster(course, student)
+    ada = course.on_the_roster(student)
     store.send_evidence_plan(
         ada,
         "C1",

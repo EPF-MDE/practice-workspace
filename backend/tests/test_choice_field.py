@@ -6,7 +6,6 @@ from course_folders import with_every_competency, write_course_folder
 from courses_under_test import TWO_GROUP_FIXTURE, CourseFolder
 from fastapi.testclient import TestClient
 
-from app.roster import Student
 from app.settings import Settings
 
 CONTENT = """## Predict the red {#predict minutes=10}
@@ -185,17 +184,14 @@ def test_the_page_says_which_steps_hold_a_competency_check_before_the_send(
     assert red["correct"] is None
 
 
-def on_the_roster() -> Student:
-    course = TWO_GROUP_FIXTURE
-    github_id = course.student.github_id
-    return next(s for s in course.roster(course.roster_csv) if s.github_id == github_id)
-
-
 def test_an_incomplete_answer_stored_before_the_rule_stays_sent_and_locked(
     make_client: MakeClient, settings: Settings, counted_store: CountedStore
 ) -> None:
     counted_store.store.send_answer(
-        on_the_roster(), "C2", "predict", {"red": "none", "why": ""}
+        TWO_GROUP_FIXTURE.on_the_roster(TWO_GROUP_FIXTURE.student),
+        "C2",
+        "predict",
+        {"red": "none", "why": ""},
     )
     client = make_client(settings=settings, store=counted_store.store)
     sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
