@@ -8,16 +8,16 @@ Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspa
 
 `reading=` on a `::: point` block names one reading the Engine provides, with its parameters on the same line, such as `reading=job-present job=architecture`. Every parameter of a reading is mandatory.
 
-| Reading              | Looks for                                                              |
-| -------------------- | ---------------------------------------------------------------------- |
-| `job-present`        | a workflow on the default branch with the named job                    |
-| `red-then-green`     | a pull request with a failed run, then a green one                     |
-| `merge-rule`         | a ruleset or branch protection on the default branch                   |
-| `deploy-after-tests` | the last runs, and what the deploy job needs                           |
-| `environments`       | the deployments to the named environments                              |
-| `error-identity`     | the Student's lines that send errors to the named tool with their user |
-| `fix-in-production`  | a merged fix that is in the last production deployment                 |
-| `declared-link`      | nothing more than the link check below                                 |
+| Reading              | Looks for                                                                |
+| -------------------- | ------------------------------------------------------------------------ |
+| `job-present`        | a workflow on the default branch with the named job                      |
+| `red-then-green`     | a pull request with a failed run, then a green one                       |
+| `merge-rule`         | a ruleset or branch protection on the default branch                     |
+| `deploy-after-tests` | the last runs, and what the deploy job needs                             |
+| `environments`       | the deployments to the named environments                                |
+| `error-identity`     | the Student's lines that send errors to the named tool with who met them |
+| `fix-in-production`  | a merged fix that is in the last production deployment                   |
+| `declared-link`      | nothing more than the link check below                                   |
 
 - **There is no `reading=none`.** A point with no check of its own carries `declared-link`. This amends [#154's decision](https://github.com/EPF-MDE/practice-workspace/issues/154#issuecomment-7655398260), which had `none` for a point whose proof no program can see.
 - **The link check runs on every point the Student declares at the top level, whatever its reading**: whether the link exists, is on the Evidence Project, is the Student's own work and dates from before the Reading Day. It does not judge the content. A link the Engine cannot read shows "not verified", never "invalid".
@@ -25,7 +25,7 @@ Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspa
 
 ## In `course.toml`
 
-- **Per Group, beside `upstream`: the prefix of the course branches and the ordered list of the Fallback Branches.** The list is ordered because the reading relies on that order: ADR-0009 stands, and only its values move. Both are optional: without them the reading compares with the upstream's default branch only, and a fork stays readable.
+- **Per Group, beside `upstream`: the prefix of the course branches and the ordered list of the Fallback Branches.** The list is ordered because the reading relies on that order: ADR-0009 stands, and only its values move. Both are optional: without them the reading compares with the upstream's default branch only, and an Evidence Project built on the upstream stays readable.
 - **Per Competency: whether the files the Student changed are shown**, as information tied to no point.
 
 ## What follows
