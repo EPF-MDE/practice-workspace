@@ -48,11 +48,21 @@ function useAnswer({ studentId, competency, step }: Props) {
     setFields(next);
     drafts.set(scope, step.id, next);
   };
-  const fieldIds = fieldBlocks(step).map((block) => block.id);
+  const blocks = fieldBlocks(step);
+  const kept = !!step.sent && blocks.some((block) => !!block.correct);
   const changed =
     !step.sent ||
-    fieldIds.some((id) => (fields[id] ?? "") !== (step.sent?.fields[id] ?? ""));
-  return { fields, update, send, hasFields: fieldIds.length > 0, changed };
+    blocks.some(
+      ({ id }) => (fields[id] ?? "") !== (step.sent?.fields[id] ?? "")
+    );
+  return {
+    fields: kept ? (step.sent?.fields ?? fields) : fields,
+    update,
+    send,
+    hasFields: blocks.length > 0,
+    changed,
+    kept,
+  };
 }
 
 function StepHeading({ step }: { step: StepOut }) {
@@ -73,15 +83,41 @@ function StepHeading({ step }: { step: StepOut }) {
   );
 }
 
+function KeptAnswer({ step }: { step: StepOut }) {
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="sent">
+      Version {step.sent?.version} sent{" "}
+      {new Date(step.sent?.sent_at ?? "").toLocaleString()}. A Competency Check
+      keeps your first answer.
+    </p>
+  );
+}
+
+function SentVersion({ step }: { step: StepOut }) {
+  if (!step.sent)
+    return (
+      <span className="text-sm text-muted-foreground">
+        What you type stays in this browser until you send it.
+      </span>
+    );
+  return (
+    <span className="text-sm text-muted-foreground" data-testid="sent">
+      Version {step.sent.version} sent{" "}
+      {new Date(step.sent.sent_at).toLocaleString()}.
+    </span>
+  );
+}
+
 function AnswerSendBar({
   step,
   closed,
-  answer: { send, changed },
+  answer: { send, changed, kept },
 }: {
   step: StepOut;
   closed: boolean;
   answer: ReturnType<typeof useAnswer>;
 }) {
+  if (kept) return <KeptAnswer step={step} />;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
@@ -103,17 +139,7 @@ function AnswerSendBar({
           </span>
         )}
       </Button>
-      {step.sent && (
-        <span className="text-sm text-muted-foreground" data-testid="sent">
-          Version {step.sent.version} sent{" "}
-          {new Date(step.sent.sent_at).toLocaleString()}.
-        </span>
-      )}
-      {!step.sent && (
-        <span className="text-sm text-muted-foreground">
-          What you type stays in this browser until you send it.
-        </span>
-      )}
+      <SentVersion step={step} />
       {send.isError && (
         <span role="alert" className="text-sm text-destructive">
           {errorMessage(send.error)}
@@ -167,6 +193,7 @@ function StepBlocks({
       licenseKey={licenseKey}
       fields={answer.fields}
       update={answer.update}
+      readOnly={answer.kept}
     />
   ));
 }

@@ -14,7 +14,7 @@ from app.content import (
 )
 from app.roster import Student
 from app.settings import Settings
-from app.store import DrawingPayload
+from app.store import AnswerPayload, DrawingPayload
 
 from .events import _log_event
 from .models import (
@@ -127,11 +127,17 @@ def send_answer(
             422, f"Pick one of the options offered: {', '.join(not_an_option)}"
         )
     _refuse_after_the_close(request, "answers")
-    waits_for = _waits_for(step, page, _store(request).record(student))
+    record = _store(request).record(student)
+    waits_for = _waits_for(step, page, record)
     if waits_for:
         raise HTTPException(
             409,
             f"Send your answer to “{waits_for.title}” first: this step starts from it.",
+        )
+    if step.has_correct_option and record.latest(AnswerPayload, competency, step_id):
+        raise HTTPException(
+            409,
+            "You sent this Competency Check already: it keeps your first answer.",
         )
     entry = _store(request).send_answer(student, competency, step_id, answer.fields)
     _log_event(

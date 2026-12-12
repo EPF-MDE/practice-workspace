@@ -13,6 +13,7 @@ import type { Piece } from "./material/pieces";
 type Fields = {
   fields: Record<string, string>;
   update: (id: string, value: string) => void;
+  readOnly: boolean;
 };
 
 function FieldInput({
@@ -20,6 +21,7 @@ function FieldInput({
   block,
   fields,
   update,
+  readOnly,
 }: Fields & { step: StepOut; block: FieldBlock }) {
   if (block.kind === "choice")
     return (
@@ -27,6 +29,7 @@ function FieldInput({
         step={step}
         block={block}
         value={fields[block.id]}
+        disabled={readOnly}
         onPick={(option) => update(block.id, option)}
       />
     );
@@ -35,6 +38,7 @@ function FieldInput({
     "aria-label": plainText(block.label_html),
     className: "rounded-md border p-2",
     value: fields[block.id] ?? "",
+    readOnly,
   };
   return block.kind === "text" ? (
     <textarea
@@ -126,6 +130,7 @@ export function StepBlock(props: StepBlockProps) {
             block={block}
             fields={props.fields}
             update={props.update}
+            readOnly={props.readOnly}
           />
         </div>
       );

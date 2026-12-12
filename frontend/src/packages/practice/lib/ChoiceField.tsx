@@ -70,11 +70,13 @@ export function ChoiceField({
   step,
   block,
   value,
+  disabled,
   onPick,
 }: {
   step: StepOut;
   block: FieldBlock;
   value: string | undefined;
+  disabled: boolean;
   onPick: (option: string) => void;
 }) {
   const marked = isMarked(step, block);
@@ -103,6 +105,7 @@ export function ChoiceField({
               name={`${step.id}-${block.id}`}
               value={option}
               checked={value === option}
+              disabled={disabled}
               onChange={() => onPick(option)}
             />
             <OptionText option={option} />
