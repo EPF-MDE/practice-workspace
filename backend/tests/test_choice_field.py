@@ -1,14 +1,12 @@
 from pathlib import Path
 
 import pytest
-from conftest import MakeClient, sign_in, store_on
+from conftest import CountedStore, MakeClient, sign_in
 from course_folders import with_every_competency, write_course_folder
 from courses_under_test import TWO_GROUP_FIXTURE, CourseFolder
-from fake_github import FakeGitHub
 from fastapi.testclient import TestClient
 
 from app.settings import Settings
-from app.store import InMemoryStore
 
 CONTENT = """## Predict the red {#predict minutes=10}
 
@@ -81,18 +79,12 @@ def test_the_correct_option_is_withheld_until_the_answer_is_sent(
     assert red()["correct"] == "test"
 
 
-@pytest.mark.parametrize("on", ["memory", "github"])
 def test_a_competency_check_is_sent_once_and_keeps_its_first_answer(
-    make_client: MakeClient, settings: Settings, on: str
+    make_client: MakeClient, settings: Settings, counted_store: CountedStore
 ) -> None:
-    memory, github = InMemoryStore(), FakeGitHub()
-    client = make_client(
-        settings=settings, store=memory if on == "memory" else store_on(github)
-    )
+    client = make_client(settings=settings, store=counted_store.store)
     sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
-
-    def writes() -> int:
-        return memory.writes if on == "memory" else github.write_requests
+    writes = counted_store.writes
 
     assert client.post(ANSWER, json={"fields": {"red": "none", "why": "a"}}).is_success
     after_the_first = writes()
