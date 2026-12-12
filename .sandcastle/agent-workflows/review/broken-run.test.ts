@@ -25,6 +25,7 @@ type Run = {
   commits: number;
   state?: "OPEN" | "MERGED" | "CLOSED";
   movedDuringTheRun?: boolean;
+  mergedDuringCheck?: boolean;
   agentVerdict?: string;
   status?: { state: string; description: string };
 };
@@ -77,7 +78,7 @@ const aPullRequestOnARemote = (
   return { origin, headSha, agentHead: git(checkout, "rev-parse", "HEAD") };
 };
 
-const fakeGitHub = (dir: string, state: string) => {
+const fakeGitHub = (dir: string, state: string, mergedDuringCheck = false) => {
   writeFileSync(join(dir, "calls"), "");
   writeFileSync(join(dir, "comments"), "");
   writeExecutable(
@@ -85,7 +86,8 @@ const fakeGitHub = (dir: string, state: string) => {
     `#!/bin/bash
 echo "$*" >> "${dir}/calls"
 case "$*" in
-  "pr view 7 --json state --jq .state") echo ${state} ;;
+  "pr view 7 --json state --jq .state")
+    if [ -f "${dir}/merged" ]; then echo MERGED; else echo ${state}; fi ;;
   "pr view 7 --json title --jq .title") echo "A change" ;;
   "pr create "*) echo "${DRAFT_URL}" ;;
   "${commentOn("owner/repo", 7)}"*) cat ${BODY_FILE} >> "${dir}/comments" ;;
@@ -97,7 +99,12 @@ case "$*" in
 esac
 `
   );
-  writeExecutable(join(dir, "npm"), "#!/bin/bash\nexit 0\n");
+  writeExecutable(
+    join(dir, "npm"),
+    mergedDuringCheck
+      ? `#!/bin/bash\ntouch "${dir}/merged"\n`
+      : "#!/bin/bash\nexit 0\n"
+  );
   putGithubWriteOnPath(dir);
 };
 
@@ -146,7 +153,7 @@ const afterTheAgent = (review: Run["review"]) => ({
 const replay = (run: Run) => {
   const dir = mkdtempSync(join(tmpdir(), "review-broken-"));
   const { origin, headSha, agentHead } = aPullRequestOnARemote(dir, run);
-  fakeGitHub(dir, run.state ?? "OPEN");
+  fakeGitHub(dir, run.state ?? "OPEN", run.mergedDuringCheck);
   theRunsFiles(dir, run);
   replayJob({
     file: "agent-review.yml",
@@ -170,11 +177,17 @@ const replay = (run: Run) => {
     drafts: calls.filter((call) => call.startsWith("pr create ")),
     status: calls.find((call) => call.includes("/statuses/")),
     labelled: calls.some((call) => call.includes("labels[]=agent:blocked")),
+    markedReady: calls.includes("pr ready 7"),
     autoMerge: calls.some((call) => call.startsWith("pr merge")),
   };
 };
 
 const PASS = "## Standards: PASS\n\n## Spec: PASS\n";
+
+const failing = {
+  state: "failure",
+  description: "The review left 1 finding.",
+};
 
 describeWhereBashRunsTheStep(
   "a review run that broke after its agent committed",
@@ -236,11 +249,6 @@ describeWhereBashRunsTheStep(
 );
 
 describeWhereBashRunsTheStep("a review run whose agent finished", () => {
-  const failing = {
-    state: "failure",
-    description: "The review left 1 finding.",
-  };
-
   it("pushes its fixes to the branch under review", () => {
     const run = replay({
       review: "success",
@@ -272,3 +280,37 @@ describeWhereBashRunsTheStep("a review run whose agent finished", () => {
     expect(run.status).toContain(`statuses/${run.headSha} -f state=failure`);
   });
 });
+
+describeWhereBashRunsTheStep(
+  "a pull request merged during a review that finished",
+  () => {
+    it("opens the draft for a push rejected on a pull request merged during the run, as before", () => {
+      const run = replay({
+        review: "success",
+        commits: 1,
+        movedDuringTheRun: true,
+        state: "MERGED",
+        agentVerdict: PASS,
+        status: failing,
+      });
+
+      expect(run.fallback).toBe(run.agentHead);
+      expect(run.drafts).toHaveLength(1);
+    });
+
+    it("neither marks ready nor blocks a pull request merged while check ran", () => {
+      const run = replay({
+        review: "success",
+        commits: 1,
+        mergedDuringCheck: true,
+        agentVerdict: PASS,
+        status: { state: "success", description: "Both axes pass." },
+      });
+
+      expect(run.branch).toBe(run.agentHead);
+      expect(run.markedReady).toBe(false);
+      expect(run.labelled).toBe(false);
+      expect(run.autoMerge).toBe(false);
+    });
+  }
+);

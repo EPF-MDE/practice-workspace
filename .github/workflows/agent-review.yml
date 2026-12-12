@@ -162,9 +162,10 @@ name: Agent — Review A Pull Request
 # A CLOSED PULL REQUEST ENDS QUIETLY (#174)
 #   A person may merge or close the pull request while its review runs.
 #   Then the run neither marks it ready nor labels it `agent:blocked`, opens
-#   no draft PR for fixes it could not push, and reads no door: there is
-#   nothing left to merge. Its verdict comment still names the branch those
-#   fixes went to, as no person looks at the PR's own branch any more. If
+#   no draft PR for the commits of a run that broke, and reads no door:
+#   there is nothing left to merge. Its verdict comment still names the
+#   branch those commits went to, as no person looks at the PR's own branch
+#   any more. If
 #   GitHub does not say whether it is open, the run ends as if it were, as
 #   before.
 #
@@ -654,34 +655,24 @@ jobs:
           echo "fallback=true" >> "$GITHUB_OUTPUT"
           echo "reason=rejected" >> "$GITHUB_OUTPUT"
 
-      - name: Find whether the pull request is still open
-        # A person may have merged or closed it during the run. Then no draft
-        # pull request is opened for the saved commits, it is not marked
-        # ready, not labelled blocked, and its door is not read.
-        id: open
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: |
-          state="$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)"
-          echo "The pull request is $state."
-          if [ "$state" = OPEN ]; then
-            echo "closed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "closed=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Open a pull request for the saved commits
         # For a rejected push, or a review run that broke after its agent
-        # committed. Not once the pull request is merged or closed: the
-        # verdict names the branch instead.
+        # committed. A broken run opens none once the pull request is merged
+        # or closed: the verdict names the branch instead, and says so with
+        # `closed`.
         id: fallback
-        if: ${{ !cancelled() && steps.push.outputs.fallback == 'true' && steps.open.outputs.closed != 'true' }}
+        if: ${{ !cancelled() && steps.push.outputs.fallback == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           REASON: ${{ steps.push.outputs.reason }}
         run: |
           set -euo pipefail
+          if [ "$REASON" = broken ] \
+            && [ "$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)" != OPEN ]; then
+            echo "The pull request is merged or closed: no draft for the saved commits."
+            echo "closed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           {
             if [ "$REASON" = broken ]; then
               echo "The \`agent:review\` run on #${PR_NUMBER} committed on top of \`${BRANCH}\`,"
@@ -736,7 +727,7 @@ jobs:
           REASON: ${{ steps.push.outputs.reason }}
           REVIEW: ${{ steps.review.outcome }}
           PUSH: ${{ steps.push.outcome }}
-          CLOSED: ${{ steps.open.outputs.closed }}
+          CLOSED: ${{ steps.fallback.outputs.closed }}
           SLOT: ${{ steps.slot.outcome }}
           JOB: ${{ job.status }}
           # Each step before the slot, in order: its outcome, then its name.
@@ -874,6 +865,23 @@ jobs:
             echo "Docs only: the check workflow runs npm run check."
           else
             npm run check
+          fi
+
+      - name: Find whether the pull request is still open
+        # A person may have merged or closed it during the run. Then it is
+        # not marked ready, not labelled blocked, and its door is not read.
+        # Read after check, so the minutes check takes are covered too.
+        id: open
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          state="$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)"
+          echo "The pull request is $state."
+          if [ "$state" = OPEN ]; then
+            echo "closed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "closed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Mark the pull request ready
