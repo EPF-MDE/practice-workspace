@@ -132,6 +132,24 @@ name: Agent — Review A Pull Request
 #   pre-commit hook runs the back end's types and boundaries through uv on
 #   each of the review's commits.
 #
+# ONE REQUEST, ONE REVIEW (#194)
+#   `agent:review` may go on twice for one head, a few seconds apart: the
+#   second run waits in the concurrency group, then would run the agent
+#   again on a head just reviewed. So a first job, `request`, reads the
+#   `agent-review` status on the pull request's current head, and the
+#   `review` job does not run when that status is
+#     - pending, from another review run still in progress, or
+#     - a verdict set after this run was created, which is when its label
+#       went on: any status but "The review run broke before its verdict."
+#       (setup failed, no agent slot, the agent broke) and "The review
+#       produced no verdict.", which are retries.
+#   A label added after the last verdict still runs, and so does a re-run
+#   of this run: that is how a person asks for a fresh review. A skipped run only takes `agent:review` off,
+#   says in a notice which run answered, and posts nothing; `agent:in-progress`,
+#   `agent:blocked` and the status stay the answering run's. If GitHub does
+#   not answer, the review runs. Not cancelling the run in progress: a
+#   cancelled review loses its commits.
+#
 # A CLOSED PULL REQUEST ENDS QUIETLY (#174)
 #   A person may merge or close the pull request while its review runs.
 #   Then the run neither marks it ready nor labels it `agent:blocked`, and
@@ -154,8 +172,9 @@ name: Agent — Review A Pull Request
 #     it out of the agent's environment is tidiness, not a wall: the agent shares the machine with
 #     the steps that push and post. The real defence is who can reach the
 #     agent — same-repo PRs only, and a label only a collaborator can apply.
-#   secrets.GITHUB_TOKEN — supplied by Actions, used only for the checkout and
-#     to count the agent runs.
+#   secrets.GITHUB_TOKEN — supplied by Actions, used only for the checkout,
+#     to count the agent runs, and to read when this run began and whether
+#     another review run is still in progress.
 #   The `agent:review` label. A fresh clone of this repository does not have
 #     it, and no workflow can create the label that starts it. Create it once:
 #       gh label create "agent:review" --color 5319E7 \
@@ -175,13 +194,14 @@ on:
   merge_group:
     types: [checks_requested]
 
-# A ceiling on the GITHUB_TOKEN, which only checks the code out and counts
-# the agent runs. Reading the PR and the ticket, pushing the fixes, posting the
+# A ceiling on the GITHUB_TOKEN, which only checks the code out, counts the
+# agent runs and reads when a run began. Reading the PR and the ticket,
+# pushing the fixes, posting the
 # verdict and the inline comments, and marking the PR ready all go through
 # FACTORY_PAT.
 permissions:
   contents: read # the checkout
-  actions: read # the agent slot: the runs' jobs
+  actions: read # the agent slot and whether a request is answered: the runs and their jobs
 
 # One review per PR, never cancelled: a cancelled review would lose the
 # commits it made. A fresh `agent:review` waits for the one running. Only
@@ -193,8 +213,97 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  review:
+  request:
+    # Whether this `agent:review` is already answered, before the review
+    # job takes the labels, the status or a runner's installs. See the header.
     if: github.event.label.name == 'agent:review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # github-write may try a write for 11 minutes
+    outputs:
+      answered: ${{ steps.answered.outputs.answered }}
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Find whether the request is already answered
+        id: answered
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          # Only to read this run's and another review run's state.
+          ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          answered_by() {
+            local head requested status url run run_status at
+            head="$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)" || return 1
+            requested="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .created_at)" || return 1
+            status="$(gh api "repos/$GH_REPO/commits/$head/status" \
+              --jq '[.statuses[] | select(.context == "agent-review")][0] // {}')" || return 1
+            url="$(jq -r '.target_url // ""' <<< "$status")"
+            run="${url##*/runs/}"
+            run="${run%%[!0-9]*}"
+            # This run's own status, from an earlier attempt, answers nothing:
+            # a person who re-runs it asks for the review again.
+            [ "$run" = "$RUN_ID" ] && return 0
+            case "$(jq -r '.state // ""' <<< "$status")" in
+              "") ;;
+              pending)
+                if [ -n "$run" ]; then
+                  run_status="$(GH_TOKEN="$ACTIONS_TOKEN" gh api "repos/$GH_REPO/actions/runs/$run" --jq .status)" || return 1
+                  [ "$run_status" = completed ] || echo "review run $url, still in progress on ${head:0:7}"
+                fi
+                ;;
+              *)
+                at="$(jq -r .created_at <<< "$status")"
+                case "$(jq -r '.description // ""' <<< "$status")" in
+                  "The review run broke before its verdict." | "The review produced no verdict.") ;;
+                  *) [[ "$at" > "$requested" ]] \
+                    && echo "verdict of $url, on ${head:0:7} at $at, after this request at $requested" ;;
+                esac
+                ;;
+            esac
+            return 0
+          }
+          if ! by="$(answered_by)"; then
+            echo "::warning::Could not read whether this request is already answered, so the review runs."
+            by=""
+          fi
+          if [ -n "$by" ]; then
+            echo "::notice::This agent:review is already answered, by the $by. No review runs."
+            echo "answered=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "answered=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Take off the answered request
+        # Only the trigger: `agent:in-progress`, `agent:blocked` and the
+        # `agent-review` status belong to the run that answered.
+        if: steps.answered.outputs.answered == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: github-write label "$PR_NUMBER" --remove "agent:review"
+
+  review:
+    needs: request
+    # Also when `request` itself failed: a request nobody could read is
+    # not answered, so the review runs, as the header says.
+    if: ${{ !cancelled() && github.event.label.name == 'agent:review' && needs.request.outputs.answered != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240 # 45 for the agent, 180 to wait for its slot, 15 for github-write
 
