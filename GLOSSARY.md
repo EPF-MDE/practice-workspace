@@ -52,7 +52,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Competency**: One capability a Course assesses independently. Every Course has the same three, C1, C2 and C3, in that order: the Engine's fixed set, not a setting. The Course folder gives each its title and the minutes its Path is given, in its settings, and its content in one Markdown file. _Avoid_: skill, criterion, learning outcome
 
-**Point**: One statement of what a Student can say or show for a Competency. The Course folder describes it once, for every reader: its id, its Band, its statement, its proof and its _to get there_ for each level of the Scale below the top. The Feedback Letter still takes its points from the grid in the Instructor's own Course repository; where the two disagree, the Course folder's points win, though nothing compares them yet.
+**Point**: One statement of what a Student can say or show for a Competency. The Course folder describes it once, for every reader: its id, its Band, its statement, its proof and its _to get there_ for each level of the Scale below the top. The Feedback Letter still takes its points from the grid in the Instructor's own Course repository; where the two disagree, the Course folder's points win.
 
 **Proof**: What proves a point, in one text of the Course folder that also says which forms give that proof, such as a pull request or a video that shows it, whatever the evidence comes in. A fact the Repository reading finds is only a lead towards a Band: it counts once compared with the point's proof. Naming the forms, and comparing a fact with a proof, are not built yet: today a proof is one optional sentence of its point, which the closing step quotes.
 
@@ -114,7 +114,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Evidence reading**: The whole chain from a Student's evidence to their Feedback Letter. The evidence is their Evidence Project or, when that repository cannot be shown, a folder of videos, text and screenshots. The Repository reading is one case of it, and the only part that reads evidence yet: reading such a folder, and a Feedback Letter written from what was read, are not built yet.
 
-**Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, replies to each point of their Evidence Plan with hints, and names no Band, no Banding Anchor, no Locked answer and no Eval question; later versions, after the Reading Day and after the Eval, are not built yet. An Instance does not send it: the Engine's `feedback-letter` plugin drafts it from the Student's Store, in the Instructor's own Course repository, and publishes it where the Course's rules say once the Instructor approves it. _Avoid_: report, feedback, review
+**Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, names each Competency's Provisional Band, from their Self-assessment as the letter corrects it, and gives hints on their Evidence Plan; it names no Banding Anchor, Locked answer or Eval question. Later versions are not built yet. The Engine's `feedback-letter` plugin, not an Instance, drafts it from the Student's Store in the Instructor's Course repository and publishes it where the Course's rules say, once the Instructor approves. _Avoid_: report, feedback, review
 
 ### Time
 
