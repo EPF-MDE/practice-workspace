@@ -95,7 +95,19 @@ async function check(page: Page, student: Student) {
   await expect(answer).toContainText("The Instructor's answer");
   await expect(answer.getByRole("table")).toContainText(student.explained);
   await expectMarked(predict, student);
+  await expectKept(predict);
   await expectFinished(page, "predict-the-pipeline");
+}
+
+async function expectKept(predict: Locator) {
+  await expect(
+    predict.getByRole("button", { name: /^Send my (answer|new version)$/ })
+  ).toHaveCount(0);
+  await expect(predict.getByTestId("sent")).toContainText(
+    "keeps your first answer"
+  );
+  for (const radio of await predict.getByRole("radio").all())
+    await expect(radio).toBeDisabled();
 }
 
 function option(predict: Locator, label: string, value: string) {

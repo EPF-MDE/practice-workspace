@@ -144,19 +144,25 @@ class Counted(NamedTuple):
     writes: Callable[[], int]
 
 
-@pytest.fixture(params=["memory", "github"])
-def counted(
-    request: pytest.FixtureRequest, make_client: MakeClient, student: OnTheRoster
-) -> Counted:
+class CountedStore(NamedTuple):
     store: Store
     writes: Callable[[], int]
+
+
+@pytest.fixture(params=["memory", "github"])
+def counted_store(request: pytest.FixtureRequest) -> CountedStore:
     if request.param == "memory":
         memory = InMemoryStore()
-        store, writes = memory, lambda: memory.writes
-    else:
-        github = FakeGitHub()
-        store = store_on(github)
-        writes = lambda: github.write_requests  # noqa: E731
+        return CountedStore(memory, lambda: memory.writes)
+    github = FakeGitHub()
+    return CountedStore(store_on(github), lambda: github.write_requests)
+
+
+@pytest.fixture
+def counted(
+    counted_store: CountedStore, make_client: MakeClient, student: OnTheRoster
+) -> Counted:
+    store, writes = counted_store
     client = make_client(
         store=store,
         repository_reading=OfflineRepositoryReading(),

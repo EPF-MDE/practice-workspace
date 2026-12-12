@@ -129,6 +129,10 @@ class Step:
         return [b for b in self.blocks if isinstance(b, Field)]
 
     @property
+    def has_correct_option(self) -> bool:
+        return any(f.correct is not None for f in self.fields)
+
+    @property
     def reference(self) -> ReferenceDrawing | None:
         return next((b for b in self.blocks if isinstance(b, ReferenceDrawing)), None)
 
