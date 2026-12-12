@@ -8,7 +8,7 @@ import pytest
 
 from app.course import Course, load_course
 from app.repository_reading import StudentToRead
-from app.roster import Repository, Roster, parse_roster
+from app.roster import Repository, Roster, Student, parse_roster
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -62,6 +62,11 @@ class CourseFolder:
     def roster(self, csv_text: str) -> Roster:
         return parse_roster(
             csv_text, self.course.groups, self.course.roster_names_evidence_projects
+        )
+
+    def on_the_roster(self, student: OnTheRoster) -> Student:
+        return next(
+            s for s in self.roster(self.roster_csv) if s.github_id == student.github_id
         )
 
     @cached_property
