@@ -51,6 +51,10 @@ flowchart LR
 uv run python -m app verify <course folder>
 ```
 
+## The Instructor's plugins
+
+This repository is also a Claude Code plugin marketplace, [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json), for what an Instructor runs from their own Course repository, pinned to a tag of this one. It holds one plugin: [`feedback-letter`](./plugins/feedback-letter/), which drafts each Student's Feedback Letter from their Store and publishes it once the Instructor approves it.
+
 ## Run a release
 
 Each [release](https://github.com/EPF-MDE/practice-workspace/releases) attaches one artefact, `practice-workspace-<version>.tar.gz`, built and started on the Demo course before it is published. Its notes, written in [`docs/releases/`](./docs/releases/) before the tag, have a "For a Course" section listing the settings and content directives added or changed, to decide whether to move a pin.

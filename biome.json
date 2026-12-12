@@ -11,6 +11,8 @@
       "**",
       "!.claude/skills",
       "!.agents",
+      "!plugins/*/skills",
+      "!plugins/*/agents",
       "!frontend/src/client",
       "!frontend/src/routeTree.gen.ts",
       "!demo-course",

@@ -1,0 +1,7 @@
+{
+  "name": "feedback-letter",
+  "description": "Drafts each Student's Feedback Letter from their Store, one letter per Student, for the Instructor to approve before it is published.",
+  "author": { "name": "EPF-MDE" },
+  "repository": "https://github.com/EPF-MDE/practice-workspace",
+  "license": "MIT"
+}

@@ -94,6 +94,10 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Credit**: Whose work a fact of the Evidence panel shows: the Student's own, or the code of a Course's branch that their Evidence Project is built on, named by that branch. A point whose facts are all credited to a Course's branch is **received from the course**: neither found nor nothing found yet, it counts as found once a fact credited to the Student supports it.
 
+### What the Instructor sends
+
+**Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, replies to each point of their Evidence Plan with hints, and names no Band, no Locked answer and no Eval question; later versions, after the Reading Day and after the Eval, are not built yet. The Engine does not send it: the `feedback-letter` plugin drafts it from the Student's Store, in the Instructor's own Course repository, and publishes it where the Course's rules say once the Instructor approves it. _Avoid_: report, feedback, review
+
 ### Time
 
 **Calendar**: A Course's Close and Reading Day, and the time zone it shows them in, set in the Course folder's settings. Each Course keeps its own.
