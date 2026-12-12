@@ -95,6 +95,9 @@ name: Agent — Review A Pull Request
 #   final status. The delta review runs only when
 #     - that status is success (a passing review, or `agent:accept`),
 #     - its commit is in the checkout, or can be fetched,
+#     - no merge commit came after it: a branch is brought up to date by
+#       rebasing it onto its base, never by merging the base into it, so a
+#       merge gets no delta reading of its own,
 #     - the delta is at most 150 changed lines: `git diff <old>..<new>` when
 #       the old head is in the new head's history (commits were added), else
 #       `git range-diff <old base>..<old> <new base>..<new>` (a rebase),

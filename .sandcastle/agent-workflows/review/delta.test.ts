@@ -259,6 +259,20 @@ const fullReviewCases: [string, (r: ReturnType<typeof repo>) => Arranged][] = [
     }),
   ],
   [
+    "a merge of the base came after the passed head",
+    (r) => {
+      r.run("checkout", "--quiet", "main");
+      r.write("h.txt", ["from main"]);
+      r.commit("main moves on");
+      r.run("checkout", "--quiet", "pr");
+      r.run("merge", "--quiet", "--no-edit", "main");
+      return {
+        history: timeline(pushed({ oid: r.reviewed, state: "SUCCESS" })),
+        newHead: r.run("rev-parse", "HEAD"),
+      };
+    },
+  ],
+  [
     "the passed head cannot be fetched",
     (r) => ({
       history: timeline(pushed({ oid: "f".repeat(40), state: "SUCCESS" })),

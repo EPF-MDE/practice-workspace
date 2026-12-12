@@ -129,7 +129,7 @@ const diffSince = ({ sha, head, git }: Range): Delta | string => {
 };
 
 const deltaSince = (range: Range): Delta | string => {
-  const { sha, head, git } = range;
+  const { sha, head, base, git } = range;
   if (
     git("cat-file", "-e", `${sha}^{commit}`).status !== 0 &&
     git("fetch", "--quiet", "origin", sha).status !== 0
@@ -139,6 +139,17 @@ const deltaSince = (range: Range): Delta | string => {
   const ancestor = git("merge-base", "--is-ancestor", sha, head).status;
   if (ancestor > 1) {
     return `git could not say whether \`${short(sha)}\` is in this head's history`;
+  }
+  const merges = git(
+    "rev-list",
+    "--merges",
+    "--count",
+    head,
+    `^${sha}`,
+    `^${base}`
+  );
+  if (merges.status !== 0 || merges.stdout.trim() !== "0") {
+    return `a merge commit came after \`${short(sha)}\`: a branch is rebased onto its base, not merged with it`;
   }
   return ancestor === 0 ? diffSince(range) : rangeDiffSince(range);
 };
