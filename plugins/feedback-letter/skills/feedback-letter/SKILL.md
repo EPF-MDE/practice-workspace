@@ -1,0 +1,54 @@
+---
+name: feedback-letter
+description: "Draft and publish each Student's Feedback Letter, version 1: the hints sent before the Reading Day, with no Band. Use when the Instructor asks for the Feedback Letters, or for one Student's."
+disable-model-invocation: true
+---
+
+The Instructor has asked for **Feedback Letters**, version 1: for each Student, one letter that replies to what they sent for each Competency, with hints to act on before the Reading Day. You run from the Instructor's own Course repository. The Course's material, its Students and its rules live there; this plugin holds none of them.
+
+Version 1 names **no Band**, nothing the Instructor reads evidence against to set one, no Locked answer and no Eval question. Versions 2 and 3, which do, are not built yet: if the Instructor asks for one, say so and stop.
+
+## 1. Gather what every letter shares
+
+Do this once, before any letter.
+
+1. **The Course's rules.** Find, in the Instructor's repository, the decision or document that sets the Course's rules for its Feedback Letter: the wording of an entry, its edge cases, and where a letter is published. If you cannot find it, ask the Instructor where it is. Those rules win over this skill on anything they settle; this skill wins on what a version 1 letter never names.
+2. **The send date.** Ask the Instructor for it unless they gave it. Every letter reads each Store as it stood at the end of that day, in the Course's time zone (its Calendar, in the Course folder's settings), and leaves out any Send dated after it.
+3. **The grid.** Read the repository's `publisher.json` and follow its `grid` to moodle-publisher's Grid Source. From it, take each Competency's points, in the Course's order: each point's id and statement. The grid may hold each point's Band too: keep it out of every letter.
+4. **The Course folder.** Its settings give the Scale, whose last level is the top level, and the Calendar. Each Competency's Markdown file gives its Competency Checks: their choice fields, the Correct option of each, marked `correct=`, and the point each checks, marked `point=`; and its drawings' check points, each with the point it shows, marked `point=` too.
+5. **The Store.** The Instance's settings name its repository (`WORKSPACE_REPOSITORY`), its label (`WORKSPACE_STORE_LABEL`) and its Store App (`WORKSPACE_STORE_APP_SLUG`). Ask the Instructor for whichever you cannot find. Read it with `gh`, as [reading-the-store.md](./reading-the-store.md) says.
+6. **The Students.** The Instructor names them, or says "every Student": then take the Roster, keyed by numeric GitHub id. Confirm the list with the Instructor before drafting.
+
+## 2. Draft one letter per Student, in subagents
+
+For each Student, start one subagent with the `feedback-letter:letter-drafter` agent, several at once. Give each, in its prompt:
+
+- the Student's numeric GitHub id, the name the Course's rules address the letter to, and the Evidence Project the Roster names for them, if any;
+- the send date and the Course's time zone;
+- the grid's points for each Competency, without their Bands;
+- the Scale, with its top level named;
+- each Competency's Competency Checks: each field, its Correct option and its `point=`;
+- each Competency's drawings' check points: each drawing, each check point's id and its `point=`;
+- the Store's repository, label and Store App login;
+- the Course's rules for the letter, quoted or by path;
+- the path of [letter-v1.md](./letter-v1.md), the shape and entries it follows.
+
+Each subagent reads only its own Student's issues in the Store, drafts the letter and returns it. It publishes nothing.
+
+## 3. Approve each letter in the chat
+
+Show the Instructor one letter at a time, in full, each under the Student's id. Before showing it, read it against [letter-v1.md](./letter-v1.md)'s "Never in the letter": a letter that holds anything it lists goes back to its subagent, or you fix it, before the Instructor sees it.
+
+For each letter, the Instructor answers one of:
+
+- **approve**: publish it as it stands;
+- **edit**: they say what to change; change it, show it again and wait for their answer;
+- **skip**: publish nothing for this Student and move on.
+
+Never publish a letter the Instructor has not approved in this chat. Never batch the approvals: one answer is for one letter.
+
+## 4. Publish each approved letter
+
+Publish it where the Course's rules say, as soon as it is approved, before showing the next. Note what you published and where.
+
+At the end, list for the Instructor each Student with what happened to their letter: published, with its link; skipped; or failed, with why. Sending the letters' links to the Students is the Instructor's.

@@ -1,0 +1,14 @@
+{
+  "name": "practice-workspace",
+  "owner": { "name": "EPF-MDE" },
+  "metadata": {
+    "description": "The Practice workspace's tools for an Instructor, run from their own Course repository."
+  },
+  "plugins": [
+    {
+      "name": "feedback-letter",
+      "source": "./plugins/feedback-letter",
+      "description": "Drafts each Student's Feedback Letter from their Store, one letter per Student, for the Instructor to approve before it is published."
+    }
+  ]
+}
