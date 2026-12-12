@@ -189,6 +189,27 @@ describe("a delta over the cap", () => {
     expect(choice.kind).toBe("full");
     expect(checked).toBe(false);
   });
+
+  it("counts such a commit in a pull request of ten commits or more", () => {
+    const r = repo();
+    for (let i = 0; i < 9; i++) {
+      r.write(`small${i}.txt`, [`small ${i}`]);
+      r.commit(`small commit ${i}`);
+    }
+    const reviewed = r.run("rev-parse", "HEAD");
+    rebaseWithConflict(r);
+    r.write("i.txt", many(200, "added after the rebase"));
+    const grown = r.commit("a large commit");
+
+    const { choice } = choose(r.git, {
+      history: timeline(
+        forcePushed({ oid: reviewed, state: "SUCCESS" }, { oid: grown })
+      ),
+      newHead: grown,
+    });
+
+    expect(choice.kind).toBe("full");
+  });
 });
 
 const fullReviewCases: [string, (r: ReturnType<typeof repo>) => Arranged][] = [

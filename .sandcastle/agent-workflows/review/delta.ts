@@ -78,7 +78,8 @@ const changedLines = (diff: string): number =>
     .filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line))
     .length;
 
-const UNMATCHED = /^(?:\d+:\s+([0-9a-f]+) < -:|-:\s+-+ > \d+:\s+([0-9a-f]+))/;
+const UNMATCHED =
+  /^\s*(?:\d+:\s+([0-9a-f]+)\s+<\s+-:|-:\s+-+\s+>\s+\d+:\s+([0-9a-f]+))/;
 
 const rangeDiffLines = (rangeDiff: string, git: Git): number =>
   rangeDiff.split("\n").reduce((total, line) => {
