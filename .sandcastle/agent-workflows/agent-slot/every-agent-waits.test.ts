@@ -1,14 +1,16 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { type SpawnSyncReturns, spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { everyJob } from "../shared/step-script";
 import { SLOT_STEP } from "./slots";
 
@@ -66,29 +68,36 @@ describe("every agent job waits for an agent slot", () => {
 });
 
 describe("the wait, in a tree a rebase left with conflict markers in slots.ts (#213)", () => {
-  const tree = mkdtempSync(join(tmpdir(), "agent-slot-conflict-"));
-  symlinkSync(join(ROOT, "node_modules"), join(tree, "node_modules"));
-  const own = join(tree, ".sandcastle/agent-workflows/agent-slot");
-  mkdirSync(own, { recursive: true });
-  cpSync(
-    join(ROOT, ".sandcastle/agent-workflows"),
-    join(tree, MAIN, ".sandcastle/agent-workflows"),
-    {
-      recursive: true,
+  let tree = "";
+  let result: SpawnSyncReturns<string>;
+
+  beforeAll(() => {
+    tree = mkdtempSync(join(tmpdir(), "agent-slot-conflict-"));
+    symlinkSync(join(ROOT, "node_modules"), join(tree, "node_modules"));
+    const own = join(tree, ".sandcastle/agent-workflows/agent-slot");
+    mkdirSync(own, { recursive: true });
+    cpSync(
+      join(ROOT, ".sandcastle/agent-workflows"),
+      join(tree, MAIN, ".sandcastle/agent-workflows"),
+      { recursive: true }
+    );
+    for (const rootFile of ["package.json", "tsconfig.json"]) {
+      cpSync(join(ROOT, rootFile), join(tree, MAIN, rootFile));
     }
-  );
-  for (const rootFile of ["package.json", "tsconfig.json"]) {
-    cpSync(join(ROOT, rootFile), join(tree, MAIN, rootFile));
-  }
-  writeFileSync(
-    join(own, "slots.ts"),
-    "<<<<<<< HEAD\nexport const SLOT_STEP = 1;\n=======\nexport const SLOT_STEP = 2;\n>>>>>>> theirs\n"
-  );
-  const { GH_REPO: _, ...env } = process.env;
-  const result = spawnSync("bash", ["-e", "-c", WAIT], {
-    cwd: tree,
-    encoding: "utf8",
-    env,
+    writeFileSync(
+      join(own, "slots.ts"),
+      "<<<<<<< HEAD\nexport const SLOT_STEP = 1;\n=======\nexport const SLOT_STEP = 2;\n>>>>>>> theirs\n"
+    );
+    const { GH_REPO: _, ...env } = process.env;
+    result = spawnSync("bash", ["-e", "-c", WAIT], {
+      cwd: tree,
+      encoding: "utf8",
+      env,
+    });
+  });
+
+  afterAll(() => {
+    rmSync(tree, { recursive: true, force: true });
   });
 
   it("loads main's code, not the conflict markers", () => {
@@ -97,8 +106,6 @@ describe("the wait, in a tree a rebase left with conflict markers in slots.ts (#
   });
 
   it("leaves no copy of main's code in the tree for the agent", () => {
-    expect(
-      execFileSync("ls", ["-A", tree], { encoding: "utf8" })
-    ).not.toContain(MAIN);
+    expect(existsSync(join(tree, MAIN))).toBe(false);
   });
 });
