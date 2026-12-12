@@ -372,6 +372,18 @@ jobs:
             "$plugin/.claude-plugin/plugin.json"
           jq -e '.hooks | keys == ["SessionEnd"]' "$plugin/hooks/hooks.json"
 
+      - name: Check out main's agent slot wait
+        # The wait runs main's code, not the tree this job works on (#228).
+        if: >-
+          steps.script.outputs.outcome == 'conflicts' ||
+          steps.check.outcome == 'failure'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          path: .main-agent-slot
+          sparse-checkout: .sandcastle/agent-workflows
+          persist-credentials: false
+
       - name: Wait for an agent slot
         # At most AGENT_SLOTS agent runs talk to Claude at once, across the agent
         # workflows: the repository variable, or the default in
@@ -385,7 +397,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           AGENT_SLOTS: ${{ vars.AGENT_SLOTS }}
-        run: npx tsx .sandcastle/agent-workflows/agent-slot/wait.ts
+        run: |
+          trap 'rm -rf .main-agent-slot' EXIT
+          npx tsx .main-agent-slot/.sandcastle/agent-workflows/agent-slot/wait.ts
 
       - name: Resolve with an agent
         id: agent
