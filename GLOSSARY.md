@@ -24,6 +24,8 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Door**: What a pull request's body says merging it would be, on its `**Door:**` line: two-way when it can be walked back, one-way when it cannot. A two-way Door goes into the merge queue once its review passes, without a person; `scripts/door.jq` and the review overrule a two-way claim the diff belies (ADR-0019). _Avoid_: risk level
 
+**Delta review**: A review that reads only what changed on a pull request since the last head whose review passed: the `git range-diff` after a rebase, else the `git diff` of the commits added on top. A branch is rebased onto its base, never merged with it: a merge commit since that head means the full review. It runs only when that delta is at most 150 changed lines and `npm run check` passes on the new head; otherwise the full review reads the whole pull request again. Its question is whether the conflict resolution or the fix is faithful to both sides, and whether it breaks a standard. _Avoid_: incremental review, partial review
+
 **Agent slot**: One of the places, two unless the repository variable `AGENT_SLOTS` says otherwise, the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 
 ### People

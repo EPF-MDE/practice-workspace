@@ -14,7 +14,9 @@ name: Agent — Review A Pull Request
 #   transcript, no scratch files, no "as we discussed". It starts from a cold
 #   checkout and three primary sources it fetches itself:
 #
-#     1. the diff              — what actually changed
+#     1. the diff              — what actually changed, or only what
+#                                changed since the last passing review
+#                                (see "A SMALL CHANGE TO A PASSED HEAD")
 #     2. CODING_STANDARDS.md   — the rules, at the repo root, and
 #        GLOSSARY.md           — the engine's words
 #     3. the originating issue — what was asked for, read from the ticket the
@@ -31,7 +33,9 @@ name: Agent — Review A Pull Request
 #   itself into a shortcut will argue a reviewer that shares its context into
 #   the same shortcut. A reviewer that has never seen the argument cannot be.
 #   If you find yourself wanting to pass context from the build run into this
-#   one — that is the instinct to resist.
+#   one — that is the instinct to resist. The one thing it reads from an
+#   earlier review is a fact on GitHub, not a transcript: which head it
+#   passed, from the `agent-review` status.
 #
 #   The agent itself is a Sandcastle script:
 #   .sandcastle/agent-workflows/review/review.ts, with its prompt next to it
@@ -73,6 +77,49 @@ name: Agent — Review A Pull Request
 #   for a person, the status says so in a description of its own, and a
 #   person with write access who accepts them turns it green with the
 #   `agent:accept` label, without another review run (agent-accept.yml).
+#   A delta review sets it the same way: success on a delta review is a pass
+#   for the whole pull request, which is its risk (see below).
+#
+# A SMALL CHANGE TO A PASSED HEAD GETS A DELTA REVIEW (#220)
+#   Any push or rebase leaves the new head with no `agent-review` status, and
+#   reading the whole pull request again, after a rebase agent resolved a
+#   conflict or after a one-line fix, re-reads a diff already passed.
+#   agent-rebase.yml and agent-update-open-prs.yml already copy a passing
+#   status onto a rebase that leaves the diff unchanged; this covers a delta
+#   that is small but not empty.
+#   `Find the last reviewed head` reads the pull request's history, its
+#   pushed commits and force-pushes (the heads a force-push replaced), each
+#   with its `agent-review` status, in one GraphQL query. `Choose the delta
+#   or the full review` (.sandcastle/agent-workflows/review/choose.ts, the
+#   choice in review/delta.ts) takes the most recent earlier head with a
+#   final status. The delta review runs only when
+#     - that status is success (a passing review, or `agent:accept`),
+#     - its commit is in the checkout, or can be fetched,
+#     - no merge commit came after it: a branch is brought up to date by
+#       rebasing it onto its base, never by merging the base into it, so a
+#       merge gets no delta reading of its own,
+#     - the delta is at most 150 changed lines: `git diff <old>..<new>` when
+#       the old head is in the new head's history (commits were added), else
+#       `git range-diff <old base>..<old> <new base>..<new>` (a rebase),
+#       counting only the range-diff's own `+`/`-` lines and the whole patch
+#       of a commit it could not pair, never the plain diff, which after a
+#       rebase holds what came from the base,
+#     - and `npm run check` passes on the new head, run in that step, only
+#       when the rest allows a delta. A docs-only pull request gets the full
+#       review: that run installs no browser, so it cannot run the check.
+#       `Run check` after the review still runs: the review may push fixes.
+#   Otherwise, and whenever any of it cannot be read, the full review runs,
+#   as before. The agent is told the delta and its narrower question: is the
+#   conflict resolution or the fix faithful to both sides, and does it break
+#   a standard? It keeps every other duty: threads, answers, fixes, status,
+#   verdict. Inline comments still go on any line of the full diff against
+#   the base. The verdict's first line says which review ran, and against
+#   which reviewed head.
+#   THE RISK: a delta review does not read the rest of the pull request, so
+#   it misses how the delta interacts with it. `npm run check` on the pull
+#   request, and again on `main` plus the pull request in the merge queue,
+#   covers the mechanical part. That holds only for a pull request merged
+#   through the queue (`gh pr merge <n>`), not with `--admin`.
 #
 # HOW A PULL REQUEST MERGES: THROUGH THE MERGE QUEUE (#110)
 #   `gh pr merge <n> --auto`. The workflow runs it itself, in the step that
@@ -90,11 +137,13 @@ name: Agent — Review A Pull Request
 #   those ahead of it, on a merge group commit of its own, and merges that
 #   commit only if every required check passes on it there too.
 #   The review does not run again on that commit: it read the pull request's
-#   diff, which the queue does not change. So on `merge_group` the job
-#   `queue-only-agent-review` below only answers the queue, setting
-#   `agent-review` to success on the merge group's commit. Without it the
-#   queue waits for a status nobody sends, and drops the pull request at
-#   its timeout.
+#   diff, which the queue does not change. After a delta review, the queue's
+#   `check` on that commit is what catches a delta that breaks the rest of
+#   the pull request mechanically; an `--admin` merge skips it. So on
+#   `merge_group` the job `queue-only-agent-review` below only answers the
+#   queue, setting `agent-review` to success on the merge group's commit.
+#   Without it the queue waits for a status nobody sends, and drops the pull
+#   request at its timeout.
 #
 # EVERY WRITE TO GITHUB GOES THROUGH github-write (ADR-0020)
 #   Each label, comment and review goes through
@@ -562,6 +611,53 @@ jobs:
             exit 1
           fi
 
+      - name: Find the last reviewed head
+        id: reviewed
+        # The pull request's last 100 pushed commits and force-pushes, each
+        # head with its `agent-review` status, in one query. The next step
+        # picks the most recent head with a final status. If GitHub does not
+        # answer, there is no history, and the full review runs.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -uo pipefail
+          rm -f /tmp/review-timeline.json
+          # shellcheck disable=SC2016 # $owner, $name and $number are GraphQL's.
+          if ! gh api graphql \
+            -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -F number="$PR_NUMBER" \
+            -f query='
+              fragment head on Commit { oid status { context(name: "agent-review") { state } } }
+              query($owner: String!, $name: String!, $number: Int!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequest(number: $number) {
+                    timelineItems(last: 100, itemTypes: [PULL_REQUEST_COMMIT, HEAD_REF_FORCE_PUSHED_EVENT]) {
+                      nodes {
+                        ... on PullRequestCommit { commit { ...head } }
+                        ... on HeadRefForcePushedEvent { beforeCommit { ...head } afterCommit { ...head } }
+                      }
+                    }
+                  }
+                }
+              }' > /tmp/review-timeline.next.json; then
+            echo "::warning::Could not read the pull request's history, so the full review runs."
+            exit 0
+          fi
+          mv /tmp/review-timeline.next.json /tmp/review-timeline.json
+
+      - name: Choose the delta or the full review
+        id: delta
+        # See the header, "A SMALL CHANGE TO A PASSED HEAD GETS A DELTA
+        # REVIEW". Runs `npm run check` on this head only when a delta review
+        # is otherwise possible. Runs the PR's code, so no secret in its env.
+        # Never fails the run: in doubt, the full review runs.
+        env:
+          DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
+        run: |
+          npx tsx .sandcastle/agent-workflows/review/choose.ts || {
+            echo "::warning::Could not choose between a delta and a full review, so the full review runs."
+            rm -f /tmp/review-choice.json
+          }
+
       - name: Check out main's agent slot wait
         id: slot-checkout
         # The wait runs main's code, not the tree this job works on (#228).
@@ -746,6 +842,8 @@ jobs:
             ${{ steps.browser-cache.outcome }} Cache agent-browser's Chrome
             ${{ steps.browser.outcome }} Install agent-browser
             ${{ steps.branch.outcome }} Open the branch
+            ${{ steps.reviewed.outcome }} Find the last reviewed head
+            ${{ steps.delta.outcome }} Choose the delta or the full review
             ${{ steps.slot-checkout.outcome }} Check out main's agent slot wait
         run: |
           set -euo pipefail
