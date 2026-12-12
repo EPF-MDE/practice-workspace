@@ -57,11 +57,21 @@ This repository is also a Claude Code plugin marketplace, [`.claude-plugin/marke
 
 ## Run a release
 
-Each [release](https://github.com/EPF-MDE/practice-workspace/releases) attaches one artefact, `practice-workspace-<version>.tar.gz`, built and started on the Demo course before it is published. Its notes, written in [`docs/releases/`](./docs/releases/) before the tag, have a "For a Course" section listing the settings and content directives added or changed, to decide whether to move a pin.
+Each [release](https://github.com/EPF-MDE/practice-workspace/releases) attaches one artefact, `practice-workspace-<version>.tar.gz`, built and started on the Demo course before it is published. Releases are made with [Changesets](https://github.com/changesets/changesets) ([ADR-0021](./docs/adr/0021-a-release-is-the-merge-of-the-version-pr-which-changesets-keeps-open.md)): each pull request adds a changeset, and its notes are the version's section of [`CHANGELOG.md`](./CHANGELOG.md), which the Release repeats. An entry a Course must act on has a paragraph starting **For a Course:**, to decide whether to move a pin. The notes of v0.2.0 and earlier are in [`docs/releases/`](./docs/releases/).
 
 ```mermaid
 flowchart LR
-    tag["Version tag"] --> check["Release notes,<br/>commit on main"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
+    prs["Pull requests,<br/>each with a changeset"] --> versionpr["Version PR:<br/>version and CHANGELOG.md"] --> merge["A person merges it"] --> tag["Version tag"] --> check["Tag is the version,<br/>notes, commit on main"] --> build["Build the artefact"] --> health["Start it on the Demo course,<br/>ask /api/health"] --> release["GitHub Release"]
+```
+
+To release, merge the Version PR, "Version Packages" on `changeset-release/main`, which `version.yml` keeps up to date after every merge on `main`: `gh pr merge <number>`, best with the merge queue empty, since each merge on `main` regenerates it. Once it merges, `version.yml` pushes the tag `v<version>`, and the tag starts `release.yml`.
+
+If no tag appears after it merges, another changeset reached `main` first, or a newer run replaced the waiting one, and the action prepared the next version instead; or it only warned that it could not create the tag. Re-run the Version workflow's run for the merge commit, or push the tag by hand on that commit:
+
+```sh
+git fetch origin && git checkout <merge commit>
+version="v$(node -p 'require("./package.json").version')"
+git tag "$version" && git push origin "$version"
 ```
 
 | In the artefact | What it is                                                      |
@@ -74,8 +84,8 @@ flowchart LR
 It holds no Course folder. To run it, a Course needs Python 3.13, its Course folder and its Instance settings, and nothing else:
 
 ```sh
-tar -xzf practice-workspace-v0.1.tar.gz
-cd practice-workspace-v0.1
+tar -xzf practice-workspace-v0.2.1.tar.gz
+cd practice-workspace-v0.2.1
 export WORKSPACE_COURSE_FOLDER=/path/to/course-folder   # and every other Instance setting
 PYTHONPATH=vendor python3.13 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```

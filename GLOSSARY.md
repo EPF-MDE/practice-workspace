@@ -28,6 +28,10 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Agent slot**: One of the places, two unless the repository variable `AGENT_SLOTS` says otherwise, the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 
+**Changeset**: A file in `.changeset/` that a pull request adds, saying in one entry what it changes for a Course's maintainer and how far it bumps the version, `patch` unless its ticket says otherwise; empty when a Course would notice nothing. The next release's notes are made of them (ADR-0021). _Avoid_: release note file
+
+**Version PR**: The pull request, on the branch `changeset-release/main`, that `version.yml` keeps open while changesets wait on `main`: it bumps the version in `package.json` and adds their entries to `CHANGELOG.md`. A person merging it is the decision to release, and the tag it brings starts the release (ADR-0021). _Avoid_: release PR
+
 ### People
 
 **Student**: Someone on a Course's Roster, who follows the Paths. _Avoid_: user, learner

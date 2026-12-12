@@ -9,6 +9,7 @@ const IGNORED = [
   /^frontend\/src\/client\//,
   /^frontend\/src\/routeTree\.gen\.ts$/,
   /^\.github\/workflows\/[^/]+\.yml$/,
+  /^CHANGELOG\.md$/,
 ];
 
 const isRegularFile = (file) => lstatSync(file).isFile();

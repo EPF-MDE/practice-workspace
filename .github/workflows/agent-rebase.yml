@@ -74,6 +74,10 @@ name: Agent — Rebase The Pull Requests That Conflict
 #
 # Never a fork's pull request: the survey leaves forks out, and so does
 # agent-answer-labels.yml.
+#
+# Never the Version PR, on `changeset-release/main` (ADR-0021): version.yml
+# regenerates that branch after every merge on `main`, so a rebase would be
+# overwritten, and a commit it does not generate cannot carry its status.
 
 on:
   # A merge, the queue's included: every squash-merge can leave the other
@@ -138,10 +142,11 @@ jobs:
               exit 1
             fi
             requested=$(mktemp)
-            gh pr view "$REQUESTED_PR" --json state,isCrossRepository,labels > "$requested"
+            gh pr view "$REQUESTED_PR" --json state,isCrossRepository,labels,headRefName > "$requested"
             if [ "$(jq -r '.state' "$requested")" != "OPEN" ] \
-              || [ "$(jq -r '.isCrossRepository' "$requested")" = "true" ]; then
-              echo "::notice::#$REQUESTED_PR is closed or from a fork: nothing to rebase."
+              || [ "$(jq -r '.isCrossRepository' "$requested")" = "true" ] \
+              || [ "$(jq -r '.headRefName' "$requested")" = changeset-release/main ]; then
+              echo "::notice::#$REQUESTED_PR is closed, from a fork or the Version PR: nothing to rebase."
               echo "prs=[]" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -159,12 +164,13 @@ jobs:
           list=$(mktemp)
           for _ in 1 2 3 4 5; do
             gh pr list --state open --limit 100 \
-              --json number,mergeable,isCrossRepository,labels > "$list"
+              --json number,mergeable,isCrossRepository,labels,headRefName > "$list"
             jq -e 'any(.[]; .mergeable == "UNKNOWN")' "$list" > /dev/null || break
             sleep "${SETTLE_SECONDS:-20}"
           done
           prs=$(jq -c '[.[]
             | select(.isCrossRepository | not)
+            | select(.headRefName != "changeset-release/main")
             | [.labels[].name] as $labels
             | select($labels | index("agent:in-progress") | not)
             | select(($labels | index("agent:rebase"))

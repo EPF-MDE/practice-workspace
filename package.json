@@ -1,6 +1,7 @@
 {
   "name": "practice-workspace",
   "private": true,
+  "version": "0.2.0",
   "description": "The Practice workspace: one public engine, one instance per course",
   "license": "MIT",
   "type": "module",
@@ -10,7 +11,8 @@
     "format": "biome format --write . && cd backend && uv run --frozen ruff format .",
     "prepare": "husky",
     "setup": "sh scripts/setup.sh",
-    "screenshots": "node scripts/screenshots.js"
+    "screenshots": "node scripts/screenshots.js",
+    "version": "changeset version && npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
   },
   "lint-staged": {
     "*": [
@@ -27,6 +29,8 @@
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.14.0",
     "@biomejs/biome": "^2.6.8",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@oxlint/plugins": "^1.85.0",
     "@types/node": "^22",
     "agent-browser": "^0.45.0",

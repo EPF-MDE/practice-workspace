@@ -1,10 +1,11 @@
 # Publishes the Engine as a GitHub Release on a version tag (ADR-0017).
+# version.yml pushes the tag when the Version PR merges (ADR-0021); the
+# notes are the version's section of CHANGELOG.md, which Changesets wrote.
 name: Release
 
 on:
   push:
     tags:
-      - "v[0-9]+.[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
@@ -28,12 +29,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: The release notes exist
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - name: The tag is package.json's version, with its notes in CHANGELOG.md
         run: |
-          notes="docs/releases/$GITHUB_REF_NAME.md"
-          test -s "$notes" || { echo "No release notes at $notes" >&2; exit 1; }
-          grep -q '^## For a Course$' "$notes" ||
-            { echo "$notes has no \"For a Course\" section" >&2; exit 1; }
+          version=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not v$version, the version in package.json." >&2
+            exit 1
+          fi
+          node scripts/release-notes.js "$version" > /dev/null
       - name: The tagged commit is on main
         run: |
           git rev-parse --verify --quiet origin/main > /dev/null ||
@@ -151,7 +157,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: docs/releases
+          # Cone mode: scripts/, and the root's files, CHANGELOG.md among them.
+          sparse-checkout: scripts
       - uses: actions/download-artifact@v8.0.2
         with:
           name: artefact
@@ -159,6 +166,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          notes=$(mktemp)
+          node scripts/release-notes.js "${GITHUB_REF_NAME#v}" > "$notes"
           gh release create "$GITHUB_REF_NAME" "$ARTEFACT.tar.gz" \
             --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+            --notes-file "$notes"

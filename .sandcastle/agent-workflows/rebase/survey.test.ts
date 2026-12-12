@@ -17,6 +17,7 @@ type PullRequest = {
   mergeable?: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
   fork?: boolean;
   labels?: string[];
+  branch?: string;
 };
 
 const listed = ({
@@ -24,11 +25,13 @@ const listed = ({
   mergeable = "CONFLICTING",
   fork = false,
   labels = [],
+  branch = `agent/issue-${number}`,
 }: PullRequest) => ({
   number,
   mergeable,
   isCrossRepository: fork,
   labels: labels.map((name) => ({ name })),
+  headRefName: branch,
 });
 
 type Viewed = PullRequest & { state?: "OPEN" | "CLOSED" | "MERGED" };
@@ -214,4 +217,29 @@ describe("the rebase survey, asked for a pull request", () => {
       expect(numbers).toEqual([]);
     }
   );
+});
+
+describe("the rebase survey and the Version PR, which version.yml regenerates", () => {
+  it("leaves it out of the pull requests it lists, even labelled agent:rebase", () => {
+    const { numbers } = survey([
+      {
+        number: 1,
+        branch: "changeset-release/main",
+        labels: ["agent:rebase"],
+      },
+      { number: 2 },
+    ]);
+
+    expect(numbers).toEqual([2]);
+  });
+
+  it("takes nothing, and fails nothing, when asked for it", () => {
+    const { status, numbers } = surveyAsked("7", {
+      number: 7,
+      branch: "changeset-release/main",
+    });
+
+    expect(status).toBe(0);
+    expect(numbers).toEqual([]);
+  });
 });
