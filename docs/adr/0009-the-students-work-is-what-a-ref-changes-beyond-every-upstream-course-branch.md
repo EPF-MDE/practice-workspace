@@ -4,3 +4,4 @@ A Student's Evidence Project usually starts from their Group's upstream reposito
 
 - **A repository that shares the upstream's history is never read on its own**: one of its refs that cannot be compared with any upstream branch is unreadable. Only a repository GitHub does not link to the upstream is read on its own, where every file it holds is the Student's.
 - **The Fallback Branches are built one on the next**, a parent merged forward into its child, and the reading relies on that order to find the last one the default branch contains.
+- **Which branches are the course branches is the Course folder's**, by ADR-0022, not built yet: per Group, a prefix and the ordered list of the Fallback Branches move from the Repository reading's code to `course.toml`. The rule above stands; only its values move.
