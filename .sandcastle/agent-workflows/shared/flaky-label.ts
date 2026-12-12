@@ -1,15 +1,10 @@
 import { expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { putGithubWriteOnPath, DELAYS } from "./fake-github-write";
+import { writeExecutable } from "./test-shell";
 
 type FlakyLabel = {
   stepScript: string;
@@ -18,11 +13,6 @@ type FlakyLabel = {
   env?: Record<string, string>;
   ghPrintsByStartOfArguments?: Record<string, string>;
   filesUnderTmp?: Record<string, string>;
-};
-
-const writeExecutable = (path: string, content: string) => {
-  writeFileSync(path, content);
-  chmodSync(path, 0o755);
 };
 
 const fakeGhFailingTransiently = (
