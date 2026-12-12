@@ -46,6 +46,15 @@ name: Agent — Review A Pull Request
 #   `<pr branch>-<run id>`, opened as a draft PR against the same base. The
 #   original PR gets the `agent:blocked` label, because a person has to pick
 #   which to keep.
+#   If the agent's step breaks after it committed (on 11 December, #187 and
+#   #188 lost their fixes to an idle timeout), the commits exist only on the
+#   runner, so the push still runs, but sends them to `<pr branch>-<run id>`,
+#   never to the branch under review: the agent may have died mid-work. An
+#   open PR gets the draft PR as above. The verdict comment leads with the
+#   broken run and where its commits are, and any verdict the agent wrote
+#   goes under it, collapsed, as never extracted: it is not a review. The
+#   run stays red: `agent-review` fails on the head it read, `agent:blocked`
+#   goes on, no auto-merge.
 #
 # HOW IT ENDS: THE PR GOES READY
 #   The implementer opens every PR as a draft, and the draft means "nobody
@@ -152,9 +161,12 @@ name: Agent — Review A Pull Request
 #
 # A CLOSED PULL REQUEST ENDS QUIETLY (#174)
 #   A person may merge or close the pull request while its review runs.
-#   Then the run neither marks it ready nor labels it `agent:blocked`, and
-#   reads no door: there is nothing left to merge. If GitHub does not say
-#   whether it is open, the run ends as if it were, as before.
+#   Then the run neither marks it ready nor labels it `agent:blocked`, opens
+#   no draft PR for fixes it could not push, and reads no door: there is
+#   nothing left to merge. Its verdict comment still names the branch those
+#   fixes went to, as no person looks at the PR's own branch any more. If
+#   GitHub does not say whether it is open, the run ends as if it were, as
+#   before.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
@@ -575,6 +587,7 @@ jobs:
           npx tsx .main-agent-slot/.sandcastle/agent-workflows/agent-slot/wait.ts
 
       - name: Review the pull request
+        id: review
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The agent's session goes to PostHog when it ends (#508), grouped
@@ -596,8 +609,13 @@ jobs:
 
       - name: Push the review's fixes
         id: push
+        # Also when the review step broke: its commits exist only on this
+        # runner, so they go to a branch of their own, never to the one under
+        # review, as they may be half-finished (#232).
+        if: success() || steps.review.outcome == 'failure'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          REVIEW: ${{ steps.review.outcome }}
         run: |
           set -euo pipefail
           if [ -n "$(git status --porcelain)" ]; then
@@ -617,6 +635,13 @@ jobs:
               -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
               push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$1"
           }
+          if [ "$REVIEW" = failure ]; then
+            echo "::warning::The review run broke after its agent committed. Saving the commits on $FALLBACK_BRANCH."
+            push_to "$FALLBACK_BRANCH"
+            echo "fallback=true" >> "$GITHUB_OUTPUT"
+            echo "reason=broken" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Not a force push: if someone pushed to the branch during the run,
           # this is rejected.
           if push_to "$BRANCH"; then
@@ -627,18 +652,47 @@ jobs:
           echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
           push_to "$FALLBACK_BRANCH"
           echo "fallback=true" >> "$GITHUB_OUTPUT"
+          echo "reason=rejected" >> "$GITHUB_OUTPUT"
 
-      - name: Open a pull request for the rejected push
-        id: fallback
-        if: steps.push.outputs.fallback == 'true'
+      - name: Find whether the pull request is still open
+        # A person may have merged or closed it during the run. Then no draft
+        # pull request is opened for the saved commits, it is not marked
+        # ready, not labelled blocked, and its door is not read.
+        id: open
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
+          state="$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)"
+          echo "The pull request is $state."
+          if [ "$state" = OPEN ]; then
+            echo "closed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "closed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open a pull request for the saved commits
+        # For a rejected push, or a review run that broke after its agent
+        # committed. Not once the pull request is merged or closed: the
+        # verdict names the branch instead.
+        id: fallback
+        if: ${{ !cancelled() && steps.push.outputs.fallback == 'true' && steps.open.outputs.closed != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          REASON: ${{ steps.push.outputs.reason }}
+        run: |
           set -euo pipefail
           {
-            echo "The \`agent:review\` run on #${PR_NUMBER} committed fixes on top of \`${BRANCH}\`,"
-            echo "but \`${BRANCH}\` moved during the run and the push was rejected. These are those fixes,"
-            echo "so they are not lost. Keep this PR or #${PR_NUMBER}, and close the other."
+            if [ "$REASON" = broken ]; then
+              echo "The \`agent:review\` run on #${PR_NUMBER} committed on top of \`${BRANCH}\`,"
+              echo "then broke before its verdict was extracted. These are its commits, saved so they are"
+              echo "not lost. The run may have stopped mid-work: they are unreviewed and may be half-finished."
+              echo "\`${BRANCH}\` was not touched. Keep this PR or #${PR_NUMBER}, and close the other."
+            else
+              echo "The \`agent:review\` run on #${PR_NUMBER} committed fixes on top of \`${BRANCH}\`,"
+              echo "but \`${BRANCH}\` moved during the run and the push was rejected. These are those fixes,"
+              echo "so they are not lost. Keep this PR or #${PR_NUMBER}, and close the other."
+            fi
             echo ""
             echo "Built unattended by [this run](${RUN_URL})."
           } > /tmp/review-fallback.md
@@ -679,6 +733,10 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           FALLBACK_URL: ${{ steps.fallback.outputs.url }}
+          REASON: ${{ steps.push.outputs.reason }}
+          REVIEW: ${{ steps.review.outcome }}
+          PUSH: ${{ steps.push.outcome }}
+          CLOSED: ${{ steps.open.outputs.closed }}
           SLOT: ${{ steps.slot.outcome }}
           JOB: ${{ job.status }}
           # Each step before the slot, in order: its outcome, then its name.
@@ -712,27 +770,63 @@ jobs:
             image="${ImageOS:-unknown} ${ImageVersion:-unknown}"
             echo "The review never started: setup failed at step **${failed:-unknown, see the logs}** on runner image $image (infra), no agent ran. Re-add \`agent:review\` to retry." \
               > /tmp/review-verdict.md
+          elif [ "${REVIEW:-}" = "failure" ]; then
+            # The agent broke: whatever verdict it wrote was never extracted,
+            # so it is not this review's verdict. Where its commits are leads.
+            agent_verdict=""
+            [ ! -s /tmp/review-verdict.md ] || agent_verdict="$(cat /tmp/review-verdict.md)"
+            {
+              if [ "$FALLBACK" = "true" ]; then
+                echo "This review run **broke** after its agent committed, before its verdict was extracted: it is not a review."
+                printf '%s' "Nothing was pushed to \`$BRANCH\`. The agent's commits are saved on [\`$FALLBACK_BRANCH\`](https://github.com/$GH_REPO/tree/$FALLBACK_BRANCH)"
+                if [ -n "$FALLBACK_URL" ]; then
+                  echo ", opened as ${FALLBACK_URL}."
+                elif [ "$CLOSED" = "true" ]; then
+                  echo ". This pull request was merged or closed during the run, so no pull request was opened for them."
+                else
+                  echo "."
+                fi
+                echo "The run may have stopped mid-work: they are unreviewed and may be half-finished. Re-add \`agent:review\` to retry."
+              elif [ "$PUSH" = "success" ]; then
+                echo "This review run **broke** before its verdict was extracted, and its agent made no commits: nothing was pushed. Re-add \`agent:review\` to retry."
+              else
+                echo "This review run **broke** before its verdict was extracted, and its agent's commits could not be saved: see the logs. Re-add \`agent:review\` to retry."
+              fi
+              if [ -n "$agent_verdict" ]; then
+                echo ""
+                echo "<details><summary>The verdict the agent wrote before the run broke: never extracted, not this review's verdict</summary>"
+                echo ""
+                echo "$agent_verdict"
+                echo ""
+                echo "</details>"
+              fi
+            } > /tmp/review-verdict.next.md
+            mv /tmp/review-verdict.next.md /tmp/review-verdict.md
           fi
           [ -s /tmp/review-verdict.md ] || \
             echo "The review run produced no verdict. See the logs. Re-add \`agent:review\` to retry." \
               > /tmp/review-verdict.md
-          if [ "$FALLBACK" = "true" ]; then
+          if [ "$FALLBACK" = "true" ] && [ "${REASON:-}" != "broken" ]; then
             {
               echo ""
               echo "The push of this review's fixes to \`$BRANCH\` was **rejected**: the branch moved during this run. Nothing was force-pushed."
               echo "The fixes are on \`$FALLBACK_BRANCH\`${FALLBACK_URL:+, opened as ${FALLBACK_URL}}. Labelled \`agent:blocked\`: keep one of the two PRs."
             } >> /tmp/review-verdict.md
           fi
-          {
-            echo ""
-            echo "---"
-            echo ""
-            echo "Reviewed by the review workflow — [logs](${RUN_URL}). This run"
-            echo "saw the diff, the standards, the ticket and the earlier review"
-            echo "threads, and nothing else. If both axes pass and it left"
-            echo "findings for a person, resolve their threads, then add"
-            echo "\`agent:accept\` to accept them."
-          } >> /tmp/review-verdict.md
+          if [ "${REVIEW:-}" = "failure" ]; then
+            printf '\n---\n\nThe review workflow — [logs](%s).\n' "$RUN_URL" >> /tmp/review-verdict.md
+          else
+            {
+              echo ""
+              echo "---"
+              echo ""
+              echo "Reviewed by the review workflow — [logs](${RUN_URL}). This run"
+              echo "saw the diff, the standards, the ticket and the earlier review"
+              echo "threads, and nothing else. If both axes pass and it left"
+              echo "findings for a person, resolve their threads, then add"
+              echo "\`agent:accept\` to accept them."
+            } >> /tmp/review-verdict.md
+          fi
           # Stores the agent's screenshots on the agent-evidence branch and
           # swaps each /tmp/evidence path in the body for its URL (ADR-0020).
           # nullglob: none means no --attach.
@@ -782,22 +876,6 @@ jobs:
             npm run check
           fi
 
-      - name: Find whether the pull request is still open
-        # A person may have merged or closed it during the run. Then it is
-        # not marked ready, not labelled blocked, and its door is not read.
-        id: open
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: |
-          state="$(gh pr view "$PR_NUMBER" --json state --jq .state || echo OPEN)"
-          echo "The pull request is $state."
-          if [ "$state" = OPEN ]; then
-            echo "closed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "closed=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Mark the pull request ready
         # No `always()` here. If the agent broke, nobody has read the PR, so
         # it stays a draft. And it goes ready only when a real verdict was
@@ -839,13 +917,15 @@ jobs:
 
       - name: Publish the verdict as the agent-review status
         # On the head the review leaves: its own last commit if the push
-        # went through, else the head it read. Success needs a passing
-        # verdict with no finding left (review.ts) and a passing check.
+        # to the branch went through, else the head it read, which a run
+        # that broke never moves. Success needs a passing verdict with no
+        # finding left (review.ts) and a passing check.
         # On success, the same step reads the door and, for a two-way one,
         # enables auto-merge on that head.
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          REVIEW: ${{ steps.review.outcome }}
           PUSH: ${{ steps.push.outcome }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           CHECK: ${{ steps.check.outcome }}
@@ -854,11 +934,14 @@ jobs:
         run: |
           set -euo pipefail
           sha="$HEAD_SHA"
-          if [ "$PUSH" = "success" ] && [ "$FALLBACK" != "true" ]; then
+          if [ "${REVIEW:-}" != "failure" ] && [ "$PUSH" = "success" ] && [ "$FALLBACK" != "true" ]; then
             sha="$(git rev-parse HEAD)"
           fi
           status="$RUNNER_TEMP/review-status.json"
-          if [ "$FALLBACK" = "true" ]; then
+          if [ "${REVIEW:-}" = "failure" ]; then
+            state=failure
+            description="The review run broke before its verdict."
+          elif [ "$FALLBACK" = "true" ]; then
             state=failure
             description="The fixes went to another branch: keep one of the two pull requests."
           elif [ ! -s "$status" ]; then
