@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPOSITORY_ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     store_app_client_secret: str = ""
     store_app_private_key_base64: str = ""
     store_app_installation_id: str = ""
+
+    proposer: Literal["auto", "fake", "off"] = "auto"
+    proposer_minimum_interval_seconds: float = Field(default=35.0, gt=0)
+    proposer_token_budget_per_call: int = Field(default=60_000, gt=0)
+    proposal_borderline_below: float = Field(default=0.3, ge=0, le=1)
+    proposal_long_defocus_seconds: int = Field(default=120, ge=0)
 
     tldraw_license_key: str = ""
 

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.course import Course, Eval
 from app.group_session import GroupSession, GroupSessions, student_in_open_session
+from app.proposals import Proposals
 from app.roster import Student
 from app.store import EvalAnswerPayload, Store
 
@@ -128,7 +129,7 @@ def send_eval_answer(
         ):
             raise HTTPException(409, NOT_THE_CURRENT_QUESTION)
         now = _now(request)
-        store.send_eval_answer(
+        sent = store.send_eval_answer(
             student,
             current.question.competency,
             EvalAnswerPayload(
@@ -141,6 +142,8 @@ def send_eval_answer(
                 sent_at=now,
             ),
         )
+    proposals: Proposals = request.app.state.proposals
+    proposals.queue(student, sent)
     return _screen(request, student)
 
 

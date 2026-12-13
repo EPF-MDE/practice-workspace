@@ -9,6 +9,7 @@ from courses_under_test import DEMO_COURSE
 from fastapi.testclient import TestClient
 
 from app.posting import QUESTION_SETS, post
+from app.proposals import Proposals
 from app.settings import Settings
 from app.store import Store
 
@@ -73,12 +74,17 @@ class Eval:
 
 
 def start_eval(
-    make_client: MakeClient, settings: Settings, store: Store, clock: Clock
+    make_client: MakeClient,
+    settings: Settings,
+    store: Store,
+    clock: Clock,
+    proposals: Proposals | None = None,
 ) -> Eval:
     instructor = make_client(
         settings=settings.model_copy(update={"instructor_github_id": INSTRUCTOR}),
         store=store,
         clock=clock,
+        proposals=proposals,
     )
     sign_in(instructor, INSTRUCTOR)
     return Eval(instructor, clock)

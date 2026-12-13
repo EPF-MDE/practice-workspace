@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -10,9 +13,21 @@ PER_PAGE = 100
 
 
 class GitHubApi:
-    def __init__(self, http: httpx.Client, repository: str):
+    def __init__(
+        self,
+        http: httpx.Client,
+        repository: str,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ):
         self._http = http
         self.repository = repository
+        self._clock = clock
+        self._written_at: list[datetime] = []
+        self._written_lock = threading.Lock()
+
+    def writes_since(self, instant: datetime) -> int:
+        with self._written_lock:
+            return sum(1 for at in self._written_at if at > instant)
 
     def call(
         self,
@@ -38,6 +53,9 @@ class GitHubApi:
     def _request(
         self, method: str, url: str, handled: frozenset[int], **kwargs: Any
     ) -> httpx.Response:
+        if method != "GET":
+            with self._written_lock:
+                self._written_at.append(self._clock())
         try:
             response = self._http.request(method, url, **kwargs)
         except httpx.HTTPError as error:
