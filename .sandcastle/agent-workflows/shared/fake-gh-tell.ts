@@ -13,7 +13,7 @@ import { stepScript } from "./step-script";
 import { writeExecutable } from "./test-shell";
 
 export const AT = "@";
-export const ZERO_WIDTH_JOINER = "‍";
+const ZERO_WIDTH_JOINER = "\u200d";
 export const ACTIONS_TOKEN = "the-jobs-github-token";
 
 export type Author = { login: string; type: "User" | "Bot" };
@@ -21,7 +21,7 @@ export type Author = { login: string; type: "User" | "Bot" };
 export const aPerson: Author = { login: "pr-author", type: "User" };
 export const aBot: Author = { login: "renovate[bot]", type: "Bot" };
 
-export type Told = { pr: string; token: string; body: string };
+type Told = { pr: string; token: string; body: string };
 
 type Tell = {
   workflow: string;
