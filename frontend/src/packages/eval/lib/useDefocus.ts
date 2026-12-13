@@ -62,6 +62,7 @@ function listenForAway(
       });
   };
   const onVisibility = () => (awayFromTheEval() ? leave() : comeBack());
+  if (awayFromTheEval()) leave();
   window.addEventListener("blur", leave);
   window.addEventListener("focus", comeBack);
   document.addEventListener("visibilitychange", onVisibility);
@@ -93,7 +94,7 @@ export function useDefocus(shown: string | null) {
   const { defocus, elsewhere, mountedRef, show, refuse } = useShownOrRefused();
   const awaySince = useRef<number | null>(null);
   const beat = useCallback(() => {
-    if (awaySince.current !== null) return;
+    if (awaySince.current !== null && !countFromTheLastHeartbeat) return;
     const counting = countFromTheLastHeartbeat;
     countFromTheLastHeartbeat = false;
     EvalService.heartbeat({
