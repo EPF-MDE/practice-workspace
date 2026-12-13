@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.store import EvalQuestionPayload, QuestionType, Verdict
+from app.store import EvalQuestionPayload, QuestionType
 
 from .facts import DRAWN, NEEDS_WORK, Facts
 from .wording import leaked, names_a_project, sentences
 
-VERDICT_TYPES = (QuestionType.JUSTIFICATION, QuestionType.CHANGED_CONSTRAINT)
 WITH_A_SECTION = (*DRAWN, QuestionType.JUSTIFICATION)
 
 
@@ -92,9 +91,10 @@ class Slot:
 
 
 def _missing_field(q: EvalQuestionPayload, facts: Facts) -> str | None:
-    keys = [v.value for v in Verdict] if q.type in VERDICT_TYPES else facts.level_ids
     missing = [
-        f"an expectation at {k}" for k in keys if not q.expectation.get(k, "").strip()
+        f"an expectation at {k}"
+        for k in facts.expectation_keys(q.type)
+        if not q.expectation.get(k, "").strip()
     ]
     without_a_link = q.type == QuestionType.SHOW and q.point in facts.without_a_link
     if not without_a_link:
@@ -114,15 +114,15 @@ def _section(q: EvalQuestionPayload, facts: Facts) -> str | None:
     return f"it cites the section {q.section}, which {q.competency} does not hold"
 
 
-def _wordings(q: EvalQuestionPayload) -> list[str]:
+def wordings(q: EvalQuestionPayload) -> list[str]:
     return [w for w in (q.wording, q.follow_up, q.follow_up_fallback) if w]
 
 
 def _leak(q: EvalQuestionPayload, facts: Facts) -> str | None:
-    if leaked(_wordings(q), facts.anchor_sentences):
+    if leaked(wordings(q), facts.anchor_sentences):
         return "its wording holds a sentence of the Banding Anchors"
     own = [s for text in q.expectation.values() for s in sentences(text, facts.names)]
-    if leaked(_wordings(q), own):
+    if leaked(wordings(q), own):
         return "its wording holds a sentence of its expectation"
     return None
 
@@ -130,5 +130,5 @@ def _leak(q: EvalQuestionPayload, facts: Facts) -> str | None:
 def _project(q: EvalQuestionPayload, facts: Facts) -> str | None:
     if q.type == QuestionType.COURSE_MATERIAL:
         return None
-    named = names_a_project(_wordings(q), facts.other_projects)
+    named = names_a_project(wordings(q), facts.other_projects)
     return None if named is None else f"it is on {named}, another Group's project"

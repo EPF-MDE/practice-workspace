@@ -18,7 +18,7 @@ from app.evidence_reading import (
     Verification,
 )
 from app.roster import Student
-from app.store import QuestionType
+from app.store import QuestionType, Verdict
 
 from .band import BASIC, at_the_edge
 from .wording import sentences
@@ -134,6 +134,11 @@ class Facts:
         if isinstance(self.record, NothingToRead):
             return None
         return self.record.competency(competency).point(point).reading_day_level
+
+    def expectation_keys(self, of_type: QuestionType) -> tuple[str, ...]:
+        if of_type.takes_a_verdict:
+            return tuple(v.value for v in Verdict)
+        return self.level_ids
 
     def type_for(self, competency: str, point: str) -> QuestionType:
         level = self.level(competency, point)

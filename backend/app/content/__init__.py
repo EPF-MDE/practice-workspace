@@ -9,6 +9,7 @@ from typing import Any
 from ._internal.anchors import banding_anchors
 from ._internal.images import IMAGES_URL, Image, read_images
 from ._internal.model import (
+    BANDS,
     Answer,
     Block,
     Canvas,
@@ -27,6 +28,7 @@ from ._internal.parse import parse_competency
 from ._internal.render import CompetencyContent
 
 __all__ = [
+    "BANDS",
     "IMAGES_URL",
     "Answer",
     "Block",

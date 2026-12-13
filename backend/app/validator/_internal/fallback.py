@@ -3,7 +3,7 @@ from __future__ import annotations
 from app.store import EvalQuestionPayload, QuestionType, Verdict
 
 from .facts import NEEDS_WORK, Facts
-from .slots import VERDICT_TYPES, Given, Slot
+from .slots import Given, Slot, wordings
 from .wording import leaked, plain, sentences
 
 _VERDICT_EXPECTATION = {
@@ -115,21 +115,13 @@ def _follow_ups(slot: Slot, proof: str, link: str | None) -> tuple[str | None, s
 def _expectation(
     slot: Slot, given: Given | None, question: EvalQuestionPayload, facts: Facts
 ) -> dict[str, str]:
-    if slot.type in VERDICT_TYPES:
-        keys = [v.value for v in Verdict]
-    else:
-        keys = list(facts.level_ids)
+    keys = facts.expectation_keys(slot.type)
     if isinstance(given, EvalQuestionPayload):
         kept = {k: given.expectation.get(k, "").strip() for k in keys}
         own = [s for text in kept.values() for s in sentences(text, facts.names)]
-        wordings = [
-            question.wording,
-            question.follow_up or "",
-            question.follow_up_fallback or "",
-        ]
-        if all(kept.values()) and not leaked(wordings, own):
+        if all(kept.values()) and not leaked(wordings(question), own):
             return kept
-    if slot.type in VERDICT_TYPES:
+    if slot.type.takes_a_verdict:
         return {v.value: text for v, text in _VERDICT_EXPECTATION[slot.type].items()}
     return {
         level.id: (

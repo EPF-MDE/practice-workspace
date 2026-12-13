@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from app.content import BANDS
 from app.store import ProvisionalBand
 
-BASIC, SOLID, OUTSTANDING = "Basic", "Solid", "Outstanding"
+BASIC, SOLID, OUTSTANDING = BANDS
 
 
 def band_by_the_rule(
