@@ -153,6 +153,54 @@ def test_the_break_comes_after_the_course_folders_competency_once_paused(
     assert after["question"]["seconds_spent"] == 0
 
 
+def test_a_student_still_on_the_competency_before_the_break_when_paused_takes_it_then(
+    make_client: MakeClient,
+    test_settings: Settings,
+    store: InMemoryStore,
+    tmp_path: Path,
+) -> None:
+    clock = Clock()
+    post_set(store, tmp_path / "sets", ADA_LOGIN, fixture_set(ADA_LOGIN))
+    eval_ = start_eval(make_client, test_settings, store, clock)
+    eval_.change("Willow", "open")
+    ada = eval_.student(ADA)
+
+    on_c2 = answer_until(ada, "C2")
+    clock.advance(60)
+    eval_.change("Willow", "pause")
+    clock.advance(600)
+    eval_.change("Willow", "resume")
+    clock.advance(60)
+    after_c2 = answer_until(ada, "C3")
+
+    assert on_c2["question"]["competency"] == "C2"
+    assert after_c2["screen"] == "question"
+    assert after_c2["question"]["competency"] == "C3"
+
+
+def test_a_pause_before_the_competency_ahead_of_the_break_is_not_the_break(
+    make_client: MakeClient,
+    test_settings: Settings,
+    store: InMemoryStore,
+    tmp_path: Path,
+) -> None:
+    clock = Clock()
+    post_set(store, tmp_path / "sets", ADA_LOGIN, fixture_set(ADA_LOGIN))
+    eval_ = start_eval(make_client, test_settings, store, clock)
+    eval_.change("Willow", "open")
+    ada = eval_.student(ADA)
+
+    screen(ada)
+    clock.advance(60)
+    eval_.change("Willow", "pause")
+    clock.advance(60)
+    eval_.change("Willow", "resume")
+    clock.advance(60)
+    reached = answer_until(ada, "C3")
+
+    assert reached == {"screen": "break-next", "question": None}
+
+
 class RefusingStore(InMemoryStore):
     def send_eval_answer(
         self, student: Student, competency: str, answer: EvalAnswerPayload

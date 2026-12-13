@@ -80,8 +80,11 @@ def _waits_for_the_break(
         return False
     if any(_after_the_break(competency, break_after) for competency in reached):
         return False
-    last_sent = max((a.payload.sent_at for a in answers), default=None)
-    return not any(last_sent is None or p.started >= last_sent for p in pauses)
+    entered = min(
+        (a.payload.shown_at for a in answers if a.competency == break_after),
+        default=None,
+    )
+    return not any(entered is None or p.started >= entered for p in pauses)
 
 
 def seconds_spent(
