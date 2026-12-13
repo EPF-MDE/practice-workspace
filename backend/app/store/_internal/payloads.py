@@ -163,6 +163,14 @@ class EvalAnswerPayload(AboutAnEvalAnswer):
     shown_at: datetime
     sent_at: datetime
 
+    @model_validator(mode="after")
+    def _an_answer_or_i_dont_know(self) -> EvalAnswerPayload:
+        if self.dont_know and (self.text or self.link is not None):
+            raise ValueError('"I don\'t know" holds no text and no link')
+        if not self.dont_know and not self.text.strip():
+            raise ValueError('an answer holds a text, or says "I don\'t know"')
+        return self
+
 
 class Verdict(StrEnum):
     YES = "yes"

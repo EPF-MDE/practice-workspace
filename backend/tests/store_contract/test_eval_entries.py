@@ -7,6 +7,7 @@ from fake_github import FakeGitHub
 
 from app.store import (
     MAX_SEND_CHARS,
+    EvalAnswerPayload,
     EvalQuestionPayload,
     Kind,
     ProposalPayload,
@@ -18,7 +19,15 @@ from app.store import (
     Verdict,
 )
 
-from .conftest import ADA_OF_WILLOW, GRACE_OF_CEDAR, SENDS, github_store, question_set
+from .conftest import (
+    ADA_OF_WILLOW,
+    ANSWERED,
+    GRACE_OF_CEDAR,
+    SENDS,
+    SHOWN,
+    github_store,
+    question_set,
+)
 
 EVAL_KINDS = [Kind.QUESTION_SET, Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE]
 
@@ -105,6 +114,47 @@ def test_a_proposal_holds_a_quote_or_says_it_was_dropped_but_not_both() -> None:
     with pytest.raises(ValueError, match="a quote or says it was dropped"):
         ProposalPayload.model_validate(about | {"quote": "q", "quote_dropped": True})
     assert ProposalPayload.model_validate(about | {"quote": "q"}).quote == "q"
+
+
+_SHOWN_AND_SENT = {
+    "question_set_version": 1,
+    "question": 1,
+    "shown_at": SHOWN,
+    "sent_at": ANSWERED,
+}
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"dont_know": True, "text": "A queue"},
+        {"dont_know": True, "link": "https://github.com/ada/bakery/pull/3"},
+        {"dont_know": False},
+        {"dont_know": False, "text": "  \n", "link": "https://github.com/a/b"},
+    ],
+)
+def test_an_eval_answer_is_a_text_or_i_dont_know_never_both_nor_neither(
+    answer: dict[str, object],
+) -> None:
+    with pytest.raises(ValueError):
+        EvalAnswerPayload.model_validate(_SHOWN_AND_SENT | answer)
+
+
+def test_i_dont_know_reads_back_as_an_empty_answer_with_its_defocus(
+    store: Store,
+) -> None:
+    store.send_question_set(ADA_OF_WILLOW, question_set())
+    sent = EvalAnswerPayload.model_validate(
+        _SHOWN_AND_SENT
+        | {"dont_know": True, "defocus": [{"seconds": 40, "reason": "a call"}]}
+    )
+
+    store.send_eval_answer(ADA_OF_WILLOW, "C1", sent)
+
+    read = store.record(ADA_OF_WILLOW).latest(EvalAnswerPayload, "C1")
+    assert read is not None
+    assert read.payload == sent
+    assert (read.payload.text, read.payload.link) == ("", None)
 
 
 def test_the_eval_entries_are_the_same_after_a_restart(github: FakeGitHub) -> None:
