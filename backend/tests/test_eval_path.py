@@ -8,8 +8,8 @@ from eval_path_helpers import (
     GRACE,
     IDA_WITHOUT_A_SET,
     Clock,
-    Eval,
     answer,
+    answer_to_the_choice,
     fixture_set,
     post_sets,
     screen,
@@ -45,17 +45,7 @@ def test_a_student_answers_one_question_at_a_time_to_the_end_screen(
         if q["type"] != "changed-constraint"
     ]
 
-    shown = []
-    current = screen(ada)
-    while current["screen"] in ("question", "break-next"):
-        if current["screen"] == "break-next":
-            eval_.change("Willow", "pause")
-            eval_.change("Willow", "resume")
-            current = screen(ada)
-        shown.append(current["question"])
-        sent = answer(ada, current["question"]["number"])
-        assert sent.status_code == 200
-        current = sent.json()
+    shown, current = answer_to_the_choice(eval_, ada)
 
     assert current == {"screen": "changed-constraint-or-finish", "question": None}
     assert screen(ada) == current
@@ -67,17 +57,6 @@ def test_a_student_answers_one_question_at_a_time_to_the_end_screen(
     ]
     assert {q["budget_minutes"] for q in shown} == {50}
     assert shown[0]["competency_title"] == DEMO_COURSE.course.competencies["C1"].title
-
-
-def to_the_choice(eval_: Eval, student: TestClient) -> dict[str, Any]:
-    current = screen(student)
-    while current["screen"] in ("question", "break-next"):
-        if current["screen"] == "break-next":
-            eval_.change("Willow", "pause")
-            eval_.change("Willow", "resume")
-            current = screen(student)
-        current = answer(student, current["question"]["number"]).json()
-    return current
 
 
 def choose(student: TestClient, choice: str) -> Any:
@@ -99,7 +78,7 @@ def test_after_the_last_competency_the_changed_constraint_is_taken_to_the_end(
     ada = eval_.student(ADA)
     early = choose(ada, "changed-constraint").status_code
 
-    choice = to_the_choice(eval_, ada)
+    _, choice = answer_to_the_choice(eval_, ada)
     before = writes()
     taken = choose(ada, "changed-constraint")
     after_choosing = writes()
@@ -128,7 +107,7 @@ def test_finishing_after_the_last_competency_leads_to_the_end_screen_with_no_wri
     eval_ = start_eval(make_client, test_settings, store, Clock())
     eval_.change("Willow", "open")
     ada = eval_.student(ADA)
-    to_the_choice(eval_, ada)
+    answer_to_the_choice(eval_, ada)
     before = store.writes
 
     finished = choose(ada, "finish")

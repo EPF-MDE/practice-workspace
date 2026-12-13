@@ -9,6 +9,7 @@ from eval_path_helpers import (
     Clock,
     Eval,
     answer,
+    answer_to_the_choice,
     fixture_set,
     post_sets,
     screen,
@@ -139,21 +140,8 @@ def test_no_question_but_a_show_question_brings_a_follow_up(
 ) -> None:
     eval_ = on_question_2(make_client, test_settings, store, Clock())
     ada = eval_.student(ADA)
-    asked = []
-    shown = screen(ada)
-    while shown["screen"] in ("question", "break-next"):
-        if shown["screen"] == "break-next":
-            eval_.change("Willow", "pause")
-            eval_.change("Willow", "resume")
-            shown = screen(ada)
-        question = shown["question"]
-        asked.append((question["number"], question["asked"]))
-        shown = answer(
-            ada,
-            question["number"],
-            link=ANOTHER_LINK,
-            follow_up=question["asked"] == "follow-up",
-        ).json()
+    shown, _ = answer_to_the_choice(eval_, ada, link=ANOTHER_LINK)
+    asked = [(q["number"], q["asked"]) for q in shown]
 
     shows = [q["number"] for q in fixture_set(ADA_LOGIN)["questions"]]
     shows = [n for n in shows if the_question(n)["type"] == "show"]
