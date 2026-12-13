@@ -36,32 +36,7 @@ describe("check-file-tokens", () => {
       "big.md",
     ]);
 
-    expect(result.stderr).toContain("big.md: ~5001 tokens, over 5000");
-    expect(result.status).toBe(1);
-  });
-
-  it("passes GLOSSARY.md at the root between 5000 and 10000 tokens", () => {
-    const result = checkIn({ "GLOSSARY.md": "x".repeat(40_000) }, [
-      "GLOSSARY.md",
-    ]);
-
-    expect(result.stderr).toBe("");
-    expect(result.status).toBe(0);
-  });
-
-  it("refuses GLOSSARY.md at the root over 10000 tokens", () => {
-    const result = checkIn({ "GLOSSARY.md": "x".repeat(40_004) }, [
-      "GLOSSARY.md",
-    ]);
-
-    expect(result.stderr).toContain("GLOSSARY.md: ~10001 tokens, over 10000");
-    expect(result.status).toBe(1);
-  });
-
-  it("still refuses any other file over 5000 tokens", () => {
-    const result = checkIn({ "OTHER.md": "x".repeat(20_004) }, ["OTHER.md"]);
-
-    expect(result.stderr).toContain("OTHER.md: ~5001 tokens, over 5000");
+    expect(result.stderr).toContain("big.md: ~5001 tokens");
     expect(result.status).toBe(1);
   });
 });

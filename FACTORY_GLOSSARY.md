@@ -1,6 +1,6 @@
 # Software Factory
 
-The language of the agent runs that build the Engine. The Engine's own language is in [GLOSSARY.md](./GLOSSARY.md), with the same rules: use these words, and none on an _Avoid_ list.
+The language of the agent runs that build the Engine. The Engine's own language is in [GLOSSARY.md](./GLOSSARY.md), and [GLOSSARY-MAP.md](./GLOSSARY-MAP.md) lists every glossary, with the same rules: use these words, and none on an _Avoid_ list.
 
 ## Language
 

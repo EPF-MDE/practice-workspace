@@ -15,13 +15,15 @@ const RETIRED = [
 ];
 
 const ALLOWED = new Set([
-  "GLOSSARY.md",
   "scripts/check-retired-names.js",
   "scripts/check-retired-names.test.js",
 ]);
 
+const GLOSSARY = /^([A-Z]+_)?GLOSSARY\.md$/;
+
 const retiredIn = (file) => {
-  if (ALLOWED.has(file) || !statSync(file).isFile()) return [];
+  if (ALLOWED.has(file) || GLOSSARY.test(file) || !statSync(file).isFile())
+    return [];
   const text = readFileSync(file, "utf8");
   if (text.includes("\0")) return [];
   return text
@@ -41,7 +43,7 @@ if (found.length > 0) {
     console.error(`  ${line}`);
   }
   console.error(`
-Use the glossary's name instead. Only GLOSSARY.md names a retired one, on its
-Avoid list.`);
+Use the glossary's name instead. Only a glossary, such as GLOSSARY.md, names a
+retired one, on its Avoid list.`);
   process.exit(1);
 }

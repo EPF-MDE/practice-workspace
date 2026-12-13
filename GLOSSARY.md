@@ -1,6 +1,6 @@
 # Practice workspace
 
-The engine a course runs so that each Student practises its Competencies on their own, one Path at a time, and then sits its Eval on the same kind of Path. This glossary holds the engine's language only. A course's own words stay in that course's glossary, which points here. The Software Factory's words, which build the engine, are in [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md).
+The engine a course runs so that each Student practises its Competencies on their own, one Path at a time, and then sits its Eval on the same kind of Path. This glossary holds the engine's language only. A course's own words stay in that course's glossary, which points here. The Eval's own words are in [EVAL_GLOSSARY.md](./EVAL_GLOSSARY.md), and the Software Factory's, which build the engine, in [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md): [GLOSSARY-MAP.md](./GLOSSARY-MAP.md) says which to open.
 
 ## Language
 
@@ -70,20 +70,6 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. _Avoid_: exam, oral, test
 
-**Common question**: A Competency's first question, the same word for word for every Student of a Group, given by the Course folder.
-
-**Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student.
-
-**Group session**: The time one Group takes the Eval in, which the Instructor opens, pauses, resumes and closes: _not open_, then _open_ and _paused_ in turn, then _closed_. The Course folder gives when it opens, in the Course's time. The Instance holds it in its memory, never in the Store, and every Student request of the Eval is refused unless their Group's is open. _Avoid_: exam session, sitting
-
-**Question type**: What an Eval question asks for, one of six: _show_, _apply to the Evidence Project_, _on the course material_, _common_ (a Common question), _justification_ and _changed constraint_ (the Changed constraint). The Course folder maps only the first three, one to each level of the Scale. A _justification_ question comes last in a Competency whose Provisional Band is "Solid, to be justified", and asks the Student to justify the Basic point: with the justification the Band is Solid, without it Needs Work. Its Proposal says "yes" or "not yet".
-
-**Question set**: One Student's generated questions for the Eval, for every Competency, kept as one Store entry. Each question holds its point, type, wording, the course-material section it cites, its expectation per level of the Scale and its follow-up, written ahead. A newer set supersedes the older one as a whole, never mixed with it, and is made only before the Group's Eval. Nothing generates or serves one yet. _Avoid_: exam paper, quiz
-
-**Eval answer**: A Student's answer to one question of their Question set or its follow-up, kept as one Store entry: its text, an optional link or "I don't know", its Defocus, when the question was shown and the answer sent, and the version of the Question set it answers. It is never reopened. Only the Store's entry is built yet. _Avoid_: submission
-
-**Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. It never lowers a Band by itself.
-
 ### What a Student sends
 
 **Send**: One thing a Student stores: an answer, a drawing, a Self-assessment, an Evidence Plan, a declaration or a question. A Send never rewrites an earlier one. _Avoid_: save, submission
@@ -121,10 +107,6 @@ A Check's choice field may also name the point of the Competency it checks, with
 **Provisional Band**: A Student's Band on a Competency before the Eval confirms or moves it, proposed and validated like a Reading Day level. It follows, by the Band's one rule, from their Reading Day levels or, before the Reading Day, their Self-assessment as their Feedback Letter corrects it. Besides the Band's five, it can be "Solid, to be justified": Solid's line holds but the Basic point is at the lowest level, so a _justification_ question decides between Solid and Needs Work. Only a fake is built.
 
 **Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, names each Competency's Provisional Band, from their Self-assessment as the letter corrects it, and gives hints on their Evidence Plan; it names no Banding Anchor, Locked answer or Eval question. Later versions are not built yet. The Engine's `feedback-letter` plugin, not an Instance, drafts it from the Student's Store in the Instructor's Course repository and publishes it where the Course's rules say, once the Instructor approves. _Avoid_: report, feedback, review
-
-**Proposal**: AI's reading of one Eval answer, for the Instructor only, kept as a Store entry marked as AI's: the point, a level of the Scale or, for a _justification_ question and the Changed constraint, a verdict, "yes" or "not yet", a verbatim quote or that it was dropped, the flags _borderline_ and _strong after Defocus_, whether the link was read, and the Student's refreshed summary. Never a Band. Only the Store's entry is built yet. _Avoid_: grade, mark, score
-
-**Desk note**: What the Instructor asked a Student at the desk during the Eval and what settled it, kept as a Store entry tied to the Eval answer it is about, so that the Feedback Letter can cite it. Only the Store's entry is built yet.
 
 ### Time
 

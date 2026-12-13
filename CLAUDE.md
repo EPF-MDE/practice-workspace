@@ -4,8 +4,7 @@ The public engine a course runs so that each Student practises its Competencies,
 
 ## Read first
 
-- [GLOSSARY.md](./GLOSSARY.md): the engine's language. Use its words, and none on an _Avoid_ list, in code, tests, API and screen text.
-- [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md): the Software Factory's language, on the same terms.
+- [GLOSSARY-MAP.md](./GLOSSARY-MAP.md): which glossary holds which words: the engine's, the Eval's, the Software Factory's. Use their words, and none on an _Avoid_ list, in code, tests, API and screen text.
 - [docs/adr/](./docs/adr/): the decisions, starting with [ADR-0001](./docs/adr/0001-one-public-engine-and-one-instance-per-course.md), why the engine exists.
 - [CODING_STANDARDS.md](./CODING_STANDARDS.md): the judgement rules the review checks. Every rule a machine can check is in `npm run check` instead.
 
@@ -23,7 +22,7 @@ A change that touches the screen: run `npm run screenshots`. It starts the Demo 
 
 Once per clone and once per worktree: `npm run setup`. It installs the root and front-end `node_modules` and the back end's venv, and the pre-commit hook.
 
-The pre-commit hook runs the fast part of `check` in a few seconds, without the tests. It refuses any file over 5000 tokens (`GLOSSARY.md`: 10,000), including one you only touched, so editing a large file means splitting it in the same change. Never skip it with `--no-verify`.
+The pre-commit hook runs the fast part of `check` in a few seconds, without the tests. It refuses any file over 5000 tokens, including one you only touched, so editing a large file means splitting it in the same change. Never skip it with `--no-verify`.
 
 Never bypass the hook, and never edit it: `.husky/`, `scripts/pre-commit.sh`, `scripts/check-steps.sh` and `core.hooksPath` are the factory's brakes. Only the Instructor changes them. Leave `.github/` untouched too, unless the ticket explicitly asks for a change there: the Instructor's review before merge is then the guard.
 
