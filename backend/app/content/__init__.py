@@ -24,7 +24,7 @@ from ._internal.model import (
     Step,
     Waiting,
 )
-from ._internal.parse import parse_competency
+from ._internal.parse import COMPETENCY_FILES, parse_competency
 from ._internal.render import CompetencyContent
 
 __all__ = [
@@ -79,7 +79,7 @@ def load_content(
 
     held = read_images(directory)
     loading = ContentLoading({}, set(), {}, [])
-    for path in sorted(directory.glob("c[0-9].md")):
+    for path in sorted(directory.glob(COMPETENCY_FILES)):
         try:
             competency = parse_competency(
                 path.read_text(encoding="utf-8"),

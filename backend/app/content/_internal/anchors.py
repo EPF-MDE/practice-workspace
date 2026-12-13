@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from pathlib import Path
 
-from .parse import _COMMENT, _FRONT_MATTER, _whole_tree
+from .parse import COMPETENCY_FILES, front_matter_and_body, whole_tree
 from .tree import _Node, _walk
 
 POINT, INSTRUCTOR = "point", "instructor"
@@ -11,11 +11,9 @@ POINT, INSTRUCTOR = "point", "instructor"
 
 def banding_anchors(directory: str | Path) -> dict[str, str]:
     anchors: dict[str, str] = {}
-    for path in sorted(Path(directory).glob("c[0-9].md")):
-        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-        front = _FRONT_MATTER.match(text)
-        body = _COMMENT.sub("", text[front.end() :] if front else text)
-        nodes = _whole_tree(body.split("\n"), path.name, frozenset(), [])
+    for path in sorted(Path(directory).glob(COMPETENCY_FILES)):
+        _, body = front_matter_and_body(path.read_text(encoding="utf-8"))
+        nodes = whole_tree(body.split("\n"), path.name, frozenset(), [])
         for point in (d for d in _walk(nodes) if d.name == POINT):
             written = "\n".join(
                 _text(d.children)
