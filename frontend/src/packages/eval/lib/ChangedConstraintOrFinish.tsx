@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { type Choice, EvalService, type EvalScreenOut } from "@/client";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/packages/shared/errorMessage";
+import { ErrorAlert } from "./ErrorAlert";
 
 export function ChangedConstraintOrFinish({
   onChosen,
@@ -44,11 +44,7 @@ export function ChangedConstraintOrFinish({
           Finish
         </Button>
       </div>
-      {choosing.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(choosing.error)}
-        </p>
-      )}
+      <ErrorAlert error={choosing.error} />
     </section>
   );
 }
