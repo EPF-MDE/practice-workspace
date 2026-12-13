@@ -5,8 +5,9 @@ The Evidence reading hands the Eval and the Feedback Letter one record per Stude
 - **A path of its own, so no writer of readings touches it.** The batch and the refresh write only under `repository-readings/`. Nothing but a first record writes under `frozen-readings/`.
 - **Read at its commit, as a drawing is (ADR-0007).** Even if the copy's path were written again, by a first record that failed after its copy and was sent again, the entry still reads what it was written with. The memory Store keeps the copy in memory and names no commit.
 - **The copy is the reading, encoded as the Engine stores readings.** It holds the commit of each branch and pull request it read (`refs`), so what the levels were drawn from can be read again on GitHub.
-- **The Store writes the copy and the entry under the Student's lock, the copy first.** A copy with no entry is harmless: nothing points to it, and the next attempt writes it again. The Store checks only that a first record has something to freeze; the command checks, before writing anything for the Student, that each repository they declared has a stored reading, last checked on or after the Reading Day.
+- **The Store writes the copy and the entry under the Student's lock, the copy first.** A copy with no entry is harmless: nothing points to it, and the next attempt writes it again. The Store checks only that a first record has something to freeze; the command checks, before writing anything for the Student, that each repository they declared has a stored reading, last checked on or after the Reading Day, or a copied reading that the record names (ADR-0024).
 - **A proposed record never supersedes a validated one.** The Store refuses it, so no later run of the Evidence reading can undo the Instructor's validation.
+- **A record that says there was nothing to read freezes nothing.** A Student who gave nothing readable still has a record, so that their Feedback Letter can say so. The command refuses one for a Student with a stored reading, a copied reading, or an earlier record that rests on any. Once something can be read, the next record counts as the first and freezes it.
 
 ## Considered options
 

@@ -28,7 +28,9 @@ Store's App with that App's key, from the Instructor's machine (ADR-0002).
     # writes nothing and says what it would write
     uv run python -m app.posting question-sets FOLDER --dry-run
     # one Evidence reading's record per Student, FOLDER/<login>.json; a Student's
-    # first record freezes the readings of workspace-data it rests on
+    # first record freezes the readings of workspace-data it rests on; the file
+    # lists by path the copied readings it rests on, in "copied_readings", or is
+    # {"standing": "...", "nothing_to_read": true} for a Student with no reading
     uv run python -m app.posting records FOLDER
     # the copied readings of each Student, FOLDER/<login>.json, {"readings": [...]},
     # one per link; each is a new file of workspace-data and changes no earlier one
