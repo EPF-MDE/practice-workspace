@@ -93,6 +93,18 @@ def test_without_the_setting_nobody_is_the_instructor(client: TestClient) -> Non
     assert change(client, "Willow", "open") == 403
 
 
+def test_the_instructor_is_checked_on_every_request(
+    instructor: TestClient, make_client: MakeClient
+) -> None:
+    restarted_without_the_setting = make_client()
+    restarted_without_the_setting.cookies = instructor.cookies
+
+    assert (
+        restarted_without_the_setting.get("/api/instructor/groups").status_code == 403
+    )
+    assert change(restarted_without_the_setting, "Willow", "open") == 403
+
+
 def test_every_instructor_endpoint_refuses_a_student_and_a_visitor(
     instructor: TestClient, make_signed_in: SignedIn
 ) -> None:
