@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EvalRouteImport } from './routes/eval'
+import { Route as InstructorRouteImport } from './routes/instructor'
 import { Route as NotOnTheListRouteImport } from './routes/not-on-the-list'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as CompetenciesCompetencyRouteImport } from './routes/competencies.$competency'
@@ -17,6 +19,16 @@ import { Route as CompetenciesCompetencyRouteImport } from './routes/competencie
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EvalRoute = EvalRouteImport.update({
+  id: '/eval',
+  path: '/eval',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstructorRoute = InstructorRouteImport.update({
+  id: '/instructor',
+  path: '/instructor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotOnTheListRoute = NotOnTheListRouteImport.update({
@@ -37,12 +49,16 @@ const CompetenciesCompetencyRoute = CompetenciesCompetencyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/eval': typeof EvalRoute
+  '/instructor': typeof InstructorRoute
   '/not-on-the-list': typeof NotOnTheListRoute
   '/sign-in': typeof SignInRoute
   '/competencies/$competency': typeof CompetenciesCompetencyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/eval': typeof EvalRoute
+  '/instructor': typeof InstructorRoute
   '/not-on-the-list': typeof NotOnTheListRoute
   '/sign-in': typeof SignInRoute
   '/competencies/$competency': typeof CompetenciesCompetencyRoute
@@ -50,18 +66,34 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/eval': typeof EvalRoute
+  '/instructor': typeof InstructorRoute
   '/not-on-the-list': typeof NotOnTheListRoute
   '/sign-in': typeof SignInRoute
   '/competencies/$competency': typeof CompetenciesCompetencyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/not-on-the-list' | '/sign-in' | '/competencies/$competency'
+  fullPaths:
+    | '/'
+    | '/eval'
+    | '/instructor'
+    | '/not-on-the-list'
+    | '/sign-in'
+    | '/competencies/$competency'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/not-on-the-list' | '/sign-in' | '/competencies/$competency'
+  to:
+    | '/'
+    | '/eval'
+    | '/instructor'
+    | '/not-on-the-list'
+    | '/sign-in'
+    | '/competencies/$competency'
   id:
     | '__root__'
     | '/'
+    | '/eval'
+    | '/instructor'
     | '/not-on-the-list'
     | '/sign-in'
     | '/competencies/$competency'
@@ -69,6 +101,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EvalRoute: typeof EvalRoute
+  InstructorRoute: typeof InstructorRoute
   NotOnTheListRoute: typeof NotOnTheListRoute
   SignInRoute: typeof SignInRoute
   CompetenciesCompetencyRoute: typeof CompetenciesCompetencyRoute
@@ -81,6 +115,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/eval': {
+      id: '/eval'
+      path: '/eval'
+      fullPath: '/eval'
+      preLoaderRoute: typeof EvalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/instructor': {
+      id: '/instructor'
+      path: '/instructor'
+      fullPath: '/instructor'
+      preLoaderRoute: typeof InstructorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/not-on-the-list': {
@@ -109,6 +157,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EvalRoute: EvalRoute,
+  InstructorRoute: InstructorRoute,
   NotOnTheListRoute: NotOnTheListRoute,
   SignInRoute: SignInRoute,
   CompetenciesCompetencyRoute: CompetenciesCompetencyRoute,

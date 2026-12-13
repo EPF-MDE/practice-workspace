@@ -97,7 +97,7 @@ npm run setup
 npm run demo
 ```
 
-Then open <http://localhost:8000/auth/login?github_id=1001> to sign in as a fictional Student. Any id in [`demo-course/roster.csv`](./demo-course/roster.csv) works. Sign-in is faked, and nothing is kept once the server stops.
+Then open <http://localhost:8000/auth/login?github_id=1001> to sign in as a fictional Student. Any id in [`demo-course/roster.csv`](./demo-course/roster.csv) works, and <http://localhost:8000/auth/login?github_id=9001> signs in as the Instructor, who opens each Group's session of the Eval; a Student follows theirs at <http://localhost:8000/eval>. Sign-in is faked, and nothing is kept once the server stops.
 
 ## Screenshots
 

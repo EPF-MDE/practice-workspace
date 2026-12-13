@@ -12,7 +12,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Instance**: One course's running Practice workspace: a released version of the Engine, that course's Course folder, and its own apps, secrets and Store. _Avoid_: deployment, tenant
 
-**Instance settings**: What an Instance is given in its environment rather than in its Course folder: its secrets, its GitHub Apps, its Store's repository, PostHog, its public URL and its tldraw licence key. They hold none of the Course's material.
+**Instance settings**: What an Instance is given in its environment rather than in its Course folder: its secrets, its GitHub Apps, its Store's repository, PostHog, its public URL, its tldraw licence key and the Instructor's numeric GitHub id. They hold none of the Course's material.
 
 **Course**: A taught course that runs an Instance. Its material and what it says of its Students stay in its own repository, never here. _Avoid_: class, module
 
@@ -24,7 +24,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Student**: Someone on a Course's Roster, who follows the Paths. _Avoid_: user, learner
 
-**Instructor**: The person who writes a Course's material and reads what its Students send. _Avoid_: teacher, admin
+**Instructor**: The person who writes a Course's material and reads what its Students send. They sign in with GitHub like a Student, recognised by the numeric GitHub id in the Instance settings, checked on every request; they need not be on the Roster. _Avoid_: teacher, admin
 
 **Roster**: The list of a Course's Students, keyed by their numeric GitHub id, naming each Student's Group and, unless the Course folder's settings read nothing when a Student declares none, their Evidence Project. Sign-in is checked against it. _Avoid_: class list, whitelist
 
@@ -73,6 +73,8 @@ A Check's choice field may also name the point of the Competency it checks, with
 **Common question**: A Competency's first question, the same word for word for every Student of a Group, given by the Course folder.
 
 **Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student.
+
+**Group session**: The time one Group takes the Eval in, which the Instructor opens, pauses, resumes and closes: _not open_, then _open_ and _paused_ in turn, then _closed_. The Course folder gives when it opens, in the Course's time. The Instance holds it in its memory, never in the Store, and every Student request of the Eval is refused unless their Group's is open. _Avoid_: exam session, sitting
 
 **Question type**: What an Eval question on a point asks for: _show_, _apply to the Evidence Project_ or _on the course material_. The Course folder gives one for each level of the Scale.
 

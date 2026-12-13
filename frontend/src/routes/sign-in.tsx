@@ -3,8 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SessionService } from "@/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { sendInstructorToGroupSessions } from "@/session";
 
 export const Route = createFileRoute("/sign-in")({
+  beforeLoad: ({ context }) =>
+    sendInstructorToGroupSessions(context.queryClient),
   component: SignIn,
 });
 

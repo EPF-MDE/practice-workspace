@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
+import { SignOut } from "@/components/SignOut";
 import { courseQuery } from "@/course";
 import { Home } from "@/packages/practice/Home";
-import { dropWaitingRequests, requireStudent } from "@/session";
+import { requireStudent } from "@/session";
 
 export const Route = createFileRoute("/")({
   beforeLoad: async ({ context }) => ({
@@ -27,15 +27,7 @@ function HomePage() {
             <strong data-testid="group">{student.group}</strong>.
           </p>
         </div>
-        <form
-          method="post"
-          action="/auth/logout"
-          onSubmit={dropWaitingRequests}
-        >
-          <Button variant="outline" size="sm" type="submit">
-            Sign out
-          </Button>
-        </form>
+        <SignOut />
       </header>
 
       <Home studentId={student.github_id} competencies={course.competencies} />
