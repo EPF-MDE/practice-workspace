@@ -15,6 +15,7 @@ from app.store import (
     GitHubStore,
     Kind,
     NotInTheQuestionSet,
+    NotWhatItsQuestionAsks,
     ProposalPayload,
     QuestionPayload,
     QuestionSetPayload,
@@ -215,6 +216,63 @@ def test_an_eval_entry_whose_competency_is_not_its_questions_is_refused(
             competency,
             DeskNotePayload.model_validate(about | {"asked": "a", "settled_by": "s"}),
         )
+
+    assert [e.kind for e in store.record(ADA_OF_WILLOW).entries] == [Kind.QUESTION_SET]
+
+
+def _with_a_justification(questions: QuestionSetPayload) -> QuestionSetPayload:
+    justify = EvalQuestionPayload(
+        number=3,
+        competency="C1",
+        point="C1.b",
+        type=QuestionType.JUSTIFICATION,
+        wording="Why is the retry yours?",
+        expectation={},
+    )
+    return QuestionSetPayload(questions=[*questions.questions, justify])
+
+
+def _proposal(question: int, point: str, said: dict[str, str]) -> ProposalPayload:
+    return ProposalPayload.model_validate(
+        {"by": "AI", "question_set_version": 1, "question": question}
+        | {"point": point, "quote": "q", "summary": "s"}
+        | said
+    )
+
+
+def test_a_proposal_gives_a_verdict_on_a_justification_and_a_level_elsewhere(
+    store: Store,
+) -> None:
+    store.send_question_set(ADA_OF_WILLOW, _with_a_justification(question_set()))
+
+    store.send_proposal(
+        ADA_OF_WILLOW, "C1", _proposal(3, "C1.b", {"verdict": "not-yet"})
+    )
+    store.send_proposal(ADA_OF_WILLOW, "C1", _proposal(2, "C1.a", {"level": "done"}))
+
+    verdicts = [
+        (e.payload.question, e.payload.verdict, e.payload.level)
+        for e in store.record(ADA_OF_WILLOW).history(ProposalPayload, "C1")
+    ]
+    assert verdicts == [(3, Verdict.NOT_YET, None), (2, None, "done")]
+
+
+@pytest.mark.parametrize(
+    ("question", "point", "said"),
+    [
+        (3, "C1.b", {"level": "done"}),
+        (2, "C1.a", {"verdict": "yes"}),
+        (2, "C1.b", {"level": "done"}),
+    ],
+    ids=["level-on-a-justification", "verdict-on-a-show", "another-point"],
+)
+def test_a_proposal_unlike_its_question_is_refused(
+    store: Store, question: int, point: str, said: dict[str, str]
+) -> None:
+    store.send_question_set(ADA_OF_WILLOW, _with_a_justification(question_set()))
+
+    with pytest.raises(NotWhatItsQuestionAsks):
+        store.send_proposal(ADA_OF_WILLOW, "C1", _proposal(question, point, said))
 
     assert [e.kind for e in store.record(ADA_OF_WILLOW).entries] == [Kind.QUESTION_SET]
 

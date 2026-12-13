@@ -26,7 +26,6 @@ from app.store import (
     QuestionType,
     SelfAssessmentPayload,
     Store,
-    Verdict,
 )
 
 ADA_OF_WILLOW = Student(
@@ -183,7 +182,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
             question_set_version=1,
             question=2,
             point="C1.a",
-            verdict=Verdict.NOT_YET,
+            level="done",
             quote_dropped=True,
             borderline=True,
             link_read=True,

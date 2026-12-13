@@ -99,7 +99,7 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
         "question_set_version": 1,
         "question": 2,
         "point": "C1.a",
-        "verdict": "not-yet",
+        "level": "done",
         "quote_dropped": True,
         "borderline": True,
         "link_read": True,
