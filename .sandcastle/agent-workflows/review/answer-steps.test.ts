@@ -15,7 +15,7 @@ import {
   putGithubWriteOnPath,
   removeLabel,
 } from "../shared/fake-github-write";
-import { replayJob } from "../shared/replay-job";
+import { expandFor, holdsFor, replayJob } from "../shared/replay-job";
 import { writeExecutable } from "../shared/test-shell";
 import { answer, appliedBy, type Comment, finding, SHA } from "./fake-threads";
 
@@ -170,23 +170,33 @@ describe("agent-answer.yml's runs", () => {
     concurrency: { group: string; "cancel-in-progress": boolean };
     jobs: { ask: { if: string } };
   };
+  const onComment = ({
+    pr = 7,
+    replyTo = 1 as number | null,
+    state = "open",
+    from = "o/r",
+  } = {}) => ({
+    repository: "o/r",
+    event: {
+      comment: { id: 9, in_reply_to_id: replyTo },
+      pull_request: { number: pr, state, head: { repo: { full_name: from } } },
+    },
+  });
+  const runs = (github: Record<string, unknown>) =>
+    holdsFor(workflow.jobs.ask.if, github);
+  const group = (github: Record<string, unknown>) =>
+    expandFor(workflow.concurrency.group, github);
 
   it("run one at a time per pull request, never cancelled, so answers sent at once ask once", () => {
-    expect(workflow.concurrency.group).toContain(
-      "github.event.pull_request.number"
-    );
+    expect(group(onComment())).toBe(group(onComment({ replyTo: 2 })));
+    expect(group(onComment())).not.toBe(group(onComment({ pr: 8 })));
     expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
   });
 
   it("start only on a reply, on an open pull request of this repository", () => {
-    expect(workflow.jobs.ask.if).toContain(
-      "github.event.comment.in_reply_to_id"
-    );
-    expect(workflow.jobs.ask.if).toContain(
-      "github.event.pull_request.state == 'open'"
-    );
-    expect(workflow.jobs.ask.if).toContain(
-      "github.event.pull_request.head.repo.full_name == github.repository"
-    );
+    expect(runs(onComment())).toBe(true);
+    expect(runs(onComment({ replyTo: null }))).toBe(false);
+    expect(runs(onComment({ state: "closed" }))).toBe(false);
+    expect(runs(onComment({ from: "fork/r" }))).toBe(false);
   });
 });

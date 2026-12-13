@@ -83,6 +83,17 @@ const interpolate = (value: unknown, context: JobContext): string =>
     String(evaluate(expression, context))
   );
 
+export const holdsFor = (
+  condition: string,
+  github: Record<string, unknown>
+): boolean =>
+  Boolean(evaluate(unwrap(condition), { steps: {}, github, failed: false }));
+
+export const expandFor = (
+  value: string,
+  github: Record<string, unknown>
+): string => interpolate(value, { steps: {}, github, failed: false });
+
 const readOutputs = (file: string) =>
   Object.fromEntries(
     readFileSync(file, "utf8")
