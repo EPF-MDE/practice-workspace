@@ -12,7 +12,7 @@ from .reader import RepositoryReader
 from .reading import RepositoryReading, StudentToRead, not_read_on_gitlab
 
 Upstreams = Mapping[str, Repository | None]
-OTHER_LINK = "not a repository: the Repository reading does not read this link"
+ANOTHER_LINK = "not a repository: the Repository reading does not read this link"
 SKIPPED = "skipped: already read since the Reading Day"
 REFUSED = "refused: their Evidence reading's record exists in the Store"
 NOT_ON_THE_ROSTER = "refused: not a login of the Roster"
@@ -24,7 +24,7 @@ class EvidenceProjects:
     to_read: list[StudentToRead] = field(default_factory=list)
     read_for: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     gitlab: dict[tuple[str, Repository], list[str]] = field(default_factory=dict)
-    other_links: dict[tuple[str, str], list[str]] = field(default_factory=dict)
+    another_links: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     not_declared: dict[str, list[str]] = field(default_factory=dict)
 
     def add(
@@ -47,8 +47,10 @@ class EvidenceProjects:
     ) -> None:
         self.gitlab.setdefault((student.github_login, project), []).append(competency)
 
-    def add_other_link(self, student: Student, competency: str, link: str) -> None:
-        self.other_links.setdefault((student.github_login, link), []).append(competency)
+    def add_another_link(self, student: Student, competency: str, link: str) -> None:
+        self.another_links.setdefault((student.github_login, link), []).append(
+            competency
+        )
 
 
 def evidence_projects(
@@ -63,7 +65,7 @@ def evidence_projects(
             if declared is None:
                 found.add(student, competency, student.evidence_project, upstream)
             elif declared.repository_path is None:
-                found.add_other_link(student, competency, declared.url)
+                found.add_another_link(student, competency, declared.url)
             elif declared.host == GITLAB:
                 found.add_gitlab(student, competency, declared.repository_path)
             else:
@@ -141,8 +143,8 @@ def summary(
             for (login, project), cs in found.gitlab.items()
         )
         + "".join(
-            f"\n  {login}, {link} {_for(cs)}: {OTHER_LINK}"
-            for (login, link), cs in found.other_links.items()
+            f"\n  {login}, {link} {_for(cs)}: {ANOTHER_LINK}"
+            for (login, link), cs in found.another_links.items()
         )
         + "".join(
             f"\n  {login} {_for(cs)}: {NOT_DECLARED}"

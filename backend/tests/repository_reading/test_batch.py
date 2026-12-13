@@ -118,7 +118,7 @@ def test_another_link_is_named_among_those_not_read_and_never_as_not_declared() 
 
     found = evidence_projects([radia], store, UPSTREAMS)
 
-    assert found.other_links == {
+    assert found.another_links == {
         ("radia-willow", "https://drive.example/folder"): ["C2"]
     }
     assert found.not_declared == {}
