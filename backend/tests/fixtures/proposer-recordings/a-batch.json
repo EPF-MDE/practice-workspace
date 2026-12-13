@@ -1,0 +1,37 @@
+{
+  "about": "Fictional answers and fictional responses, in the AI provider's chat completions format. No key.",
+  "exchanges": [
+    {
+      "request_holds": [
+        "I name it. Names the evidence and where it shows.",
+        "My README works out how many loans Lendly keeps at once.",
+        "I am not sure why the number changes.",
+        "Skywatch doubles its readers. Names the evidence and where it shows."
+      ],
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "chatcmpl-fictional-1",
+          "object": "chat.completion",
+          "created": 4080000001,
+          "model": "fictional-model",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"proposals\": [{\"answer\": \"A1\", \"level\": \"done\", \"verdict\": null, \"quote\": \"Names the evidence and where it shows.\", \"certainty\": 0.9, \"link_read\": false}, {\"answer\": \"A2\", \"level\": \"redo\", \"verdict\": null, \"quote\": \"My README works out how many loans Lendly keeps at once.\", \"certainty\": 0.7, \"link_read\": false}, {\"answer\": \"A3\", \"level\": \"not-yet\", \"verdict\": null, \"quote\": \"I am not sure why the number changes.\", \"certainty\": 0.8, \"link_read\": false}, {\"answer\": \"A4\", \"level\": \"done\", \"verdict\": null, \"quote\": \"Names the evidence and where it shows.\", \"certainty\": 0.85, \"link_read\": false}], \"summaries\": [{\"student\": \"S1\", \"summary\": \"Names the evidence for the loans and where it shows.\\nNot sure yet why the number changes.\"}, {\"student\": \"S2\", \"summary\": \"Names the evidence for Skywatch's doubled readers.\"}]}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 1800,
+            "completion_tokens": 240,
+            "total_tokens": 2040
+          }
+        }
+      }
+    }
+  ]
+}

@@ -38,7 +38,7 @@ from app.evidence_panel import (
 )
 from app.evidence_reading import EvidenceReading, NoEvidenceReading, RecordFiles
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
-from app.proposals import FakeProposer, Proposals, Proposer
+from app.proposals import Proposals, proposer_for
 from app.repository_reading import (
     DirectoryReadings,
     GitHubWorkspaceData,
@@ -146,14 +146,6 @@ def with_fake_question_sets(
     return store
 
 
-def default_proposer(settings: Settings, course: Course) -> Proposer | None:
-    if settings.proposer == "fake" or (
-        settings.proposer == "auto" and settings.sign_in == "fake"
-    ):
-        return FakeProposer([level.id for level in course.scale.levels])
-    return None
-
-
 def default_proposals(
     settings: Settings,
     course: Course,
@@ -164,7 +156,7 @@ def default_proposals(
     return Proposals(
         store,
         lambda: list(roster.current()),
-        default_proposer(settings, course),
+        proposer_for(settings, [level.id for level in course.scale.levels]),
         course.scale,
         settings,
         clock,

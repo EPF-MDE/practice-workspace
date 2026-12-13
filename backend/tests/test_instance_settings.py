@@ -48,3 +48,24 @@ def test_the_roster_without_a_roster_file_or_a_repository_refuses_to_start(
 ) -> None:
     with pytest.raises(ConfigurationError, match=r"WORKSPACE_REPOSITORY\b"):
         start(roster_file="")
+
+
+AI_PROVIDER = {
+    "ai_provider_url": "https://ai-provider.invalid/v1",
+    "ai_provider_model": "fictional-model",
+    "ai_provider_key": "fictional-key",
+}
+
+
+@pytest.mark.parametrize("missing", sorted(AI_PROVIDER))
+def test_the_ai_provider_with_a_setting_missing_refuses_to_start_naming_it(
+    start: Start, missing: str
+) -> None:
+    named = {name: value for name, value in AI_PROVIDER.items() if name != missing}
+
+    with pytest.raises(ConfigurationError, match=rf"WORKSPACE_{missing.upper()}$"):
+        start(**named)
+
+
+def test_the_ai_provider_with_its_address_model_and_key_starts(start: Start) -> None:
+    start(sign_in="github", repository_reading="fake", **AI_PROVIDER)

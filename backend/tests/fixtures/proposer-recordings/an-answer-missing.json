@@ -1,0 +1,65 @@
+{
+  "about": "Fictional answers and fictional responses, in the AI provider's chat completions format. No key.",
+  "exchanges": [
+    {
+      "request_holds": [
+        "I name it. Names the evidence and where it shows.",
+        "My README works out how many loans Lendly keeps at once.",
+        "I am not sure why the number changes."
+      ],
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "chatcmpl-fictional-2",
+          "object": "chat.completion",
+          "created": 4080000002,
+          "model": "fictional-model",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"proposals\": [{\"answer\": \"A1\", \"level\": \"done\", \"verdict\": null, \"quote\": \"Names the evidence and where it shows.\", \"certainty\": 0.9, \"link_read\": false}, {\"answer\": \"A3\", \"level\": \"not-yet\", \"verdict\": null, \"quote\": \"I am not sure why the number changes.\", \"certainty\": 0.8, \"link_read\": false}], \"summaries\": [{\"student\": \"S1\", \"summary\": \"Names the evidence for the loans and where it shows.\\nNot sure yet why the number changes.\"}]}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 1800,
+            "completion_tokens": 240,
+            "total_tokens": 2040
+          }
+        }
+      }
+    },
+    {
+      "request_holds": [
+        "My README works out how many loans Lendly keeps at once."
+      ],
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "chatcmpl-fictional-3",
+          "object": "chat.completion",
+          "created": 4080000003,
+          "model": "fictional-model",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"proposals\": [{\"answer\": \"A1\", \"level\": \"redo\", \"verdict\": null, \"quote\": \"My README works out how many loans Lendly keeps at once.\", \"certainty\": 0.7, \"link_read\": false}], \"summaries\": [{\"student\": \"S1\", \"summary\": \"Names the evidence for the loans and where it shows.\\nNot sure yet why the number changes.\"}]}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 1800,
+            "completion_tokens": 240,
+            "total_tokens": 2040
+          }
+        }
+      }
+    }
+  ]
+}

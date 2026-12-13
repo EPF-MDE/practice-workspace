@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import CountedStore, MakeClient, c1_levels, sign_in
+from conftest import BEFORE_THE_CLOSE, CountedStore, MakeClient, c1_levels, sign_in
 from courses_under_test import DEMO_COURSE, CourseFolder
 from eval_path_helpers import (
     ADA,
@@ -15,6 +15,7 @@ from eval_path_helpers import (
     screen,
     start_eval,
 )
+from proposal_helpers import Recording, proposals_on, proposer_settings, run
 
 from app.settings import Settings
 from app.store import InMemoryStore
@@ -45,8 +46,10 @@ def on_question_2(
     return eval_
 
 
-def self_assessed(make_client: MakeClient, store: InMemoryStore, link: str) -> None:
-    practising = make_client(store=store)
+def self_assessed(
+    make_client: MakeClient, store: InMemoryStore, link: str, clock: Clock | None = None
+) -> None:
+    practising = make_client(store=store, clock=clock)
     sign_in(practising, ADA)
     sent = practising.post(
         "/api/competencies/C1/self-assessment", json=c1_levels(a=("done", link))
@@ -203,3 +206,39 @@ def test_after_a_restart_an_unanswered_follow_up_is_asked(
     assert resumed["asked"] == "follow-up"
     assert resumed["wording"] == the_question(SHOW)["follow_up_fallback"]
     assert resumed["link"] == ANOTHER_LINK
+
+
+@pytest.mark.parametrize(
+    ("sent_link", "self_assessment_link"),
+    [
+        (None, ANOTHER_LINK),
+        (None, WRITTEN_FROM),
+        (ANOTHER_LINK, WRITTEN_FROM),
+        (WRITTEN_FROM, ANOTHER_LINK),
+    ],
+)
+def test_the_proposer_is_given_the_follow_up_wording_the_student_was_shown(
+    make_client: MakeClient,
+    test_settings: Settings,
+    sent_link: str | None,
+    self_assessment_link: str,
+) -> None:
+    clock = Clock(BEFORE_THE_CLOSE)
+    store = InMemoryStore(clock=clock)
+    post_sets(store)
+    proposer = Recording(clock)
+    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    eval_ = start_eval(make_client, test_settings, store, clock, proposals)
+    eval_.change("Willow", "open")
+    self_assessed(make_client, store, self_assessment_link, clock)
+    ada = eval_.student(ADA)
+    answer(ada, 1)
+    link = {} if sent_link is None else {"link": sent_link}
+
+    shown = answer(ada, SHOW, **link).json()["question"]
+    answer(ada, SHOW, follow_up=True, text="Line 12 of the README.")
+    run(proposals, clock, 60)
+
+    [given] = [i for c in proposer.calls for i in c.batch if i.key.follow_up]
+    assert shown["asked"] == "follow-up"
+    assert given.asked == shown["wording"]

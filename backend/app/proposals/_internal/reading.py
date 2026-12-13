@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from app.closing import Scale
+from app.follow_up import follow_up
 from app.roster import Student
 from app.store import (
     Entry,
@@ -71,7 +72,7 @@ def to_wait(record: Record, entry: Entry[EvalAnswerPayload]) -> Waiting | None:
         ToPropose(
             key=key_of(record.student, answer),
             question=question,
-            asked=_asked(question, answer, first),
+            asked=_asked(record, question, answer, first),
             answer=answer.text,
             dont_know=answer.dont_know,
             link=answer.link,
@@ -98,19 +99,17 @@ def _first_answer(
 
 
 def _asked(
+    record: Record,
     question: EvalQuestionPayload,
     answer: EvalAnswerPayload,
     first: EvalAnswerPayload | None,
 ) -> str:
     if not answer.follow_up:
         return question.wording
-    another_link = (
-        first is not None
-        and first.link is not None
-        and first.link != question.follow_up_link
-    )
-    written = None if another_link else question.follow_up
-    return written or question.follow_up_fallback or question.wording
+    shown = None if first is None else follow_up(question, first, record)
+    if shown is not None:
+        return shown.wording
+    return question.follow_up_fallback or question.follow_up or question.wording
 
 
 def proposal(
