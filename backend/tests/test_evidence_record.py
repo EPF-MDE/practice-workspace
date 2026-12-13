@@ -190,6 +190,17 @@ def test_solid_with_the_basic_point_at_the_lowest_level_is_to_be_justified(
     assert c1.point("C1.a").reading_day_level == scale[0]
 
 
+def test_a_point_or_competency_the_record_lacks_is_a_key_error(
+    evidence_reading: EvidenceReading,
+) -> None:
+    record = record_of(evidence_reading, "grace-cedar")
+
+    with pytest.raises(KeyError):
+        record.competency("C9")
+    with pytest.raises(KeyError):
+        record.competency("C1").point("C1.z")
+
+
 def test_a_student_with_nothing_to_read_is_told_apart_from_one_with_no_record(
     evidence_reading: EvidenceReading,
 ) -> None:

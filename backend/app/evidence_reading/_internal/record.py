@@ -56,7 +56,10 @@ class CompetencyRecord(_Record):
     provisional_band: ProvisionalBand
 
     def point(self, point: str) -> PointRecord:
-        return next(p for p in self.points if p.point == point)
+        found = next((p for p in self.points if p.point == point), None)
+        if found is None:
+            raise KeyError(f"{self.competency} has no point {point}")
+        return found
 
 
 class EvidenceRecord(_Record):
@@ -65,7 +68,10 @@ class EvidenceRecord(_Record):
     competencies: list[CompetencyRecord]
 
     def competency(self, competency: str) -> CompetencyRecord:
-        return next(c for c in self.competencies if c.competency == competency)
+        found = next((c for c in self.competencies if c.competency == competency), None)
+        if found is None:
+            raise KeyError(f"{self.login}'s record has no Competency {competency}")
+        return found
 
 
 class NothingToRead(_Record):
