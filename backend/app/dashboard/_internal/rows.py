@@ -126,7 +126,7 @@ def row(
             seconds_spent=progress.seconds_spent,
             budget_minutes=minutes[current.question.competency],
         ),
-        defocus_seconds=progress.defocus_seconds
+        defocus_seconds=progress.current_defocus_seconds
         + sum(d.seconds for a in answers for d in a.payload.defocus),
         record=None if evidence is None else evidence.payload.standing,
         points=[
