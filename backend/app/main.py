@@ -16,7 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import auth, course, observability, practice
+from app import auth, course, group_session, observability, practice
 from app.auth import FakeIdentity, GitHubIdentity, Identity
 from app.closing.confirmations import Confirmations
 from app.course import Course, load_course
@@ -231,6 +231,7 @@ def create_app(
     )
     app.state.clock = clock
     app.state.confirmations = Confirmations()
+    app.state.group_sessions = group_session.GroupSessions()
     app.state.signals = observability.Signals()
 
     @app.middleware("http")
@@ -283,6 +284,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(course.router)
     app.include_router(practice.router)
+    app.include_router(group_session.router)
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, Any]:

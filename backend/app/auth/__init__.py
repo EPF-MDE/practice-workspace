@@ -31,6 +31,9 @@ NOTICE = (
     "and questions) is stored on GitHub, in the United States, in a private "
     "repository only the Instructor reads, and it is deleted after the verdict."
 )
+ONLY_THE_INSTRUCTOR = "Only the Instructor may do this."
+INSTRUCTOR_LOGIN = "the Instructor"
+INSTRUCTOR_HOME = "/instructor"
 REFUSAL = (
     "You are not on the Course's list. Ask the Instructor to add you, and give "
     "them your GitHub login: {login}."
@@ -190,17 +193,32 @@ def add_session(
     )
 
 
+def _is_instructor(request: Request, github_id: int | None) -> bool:
+    instructor: int | None = request.app.state.settings.instructor_github_id
+    return instructor is not None and github_id == instructor
+
+
 def current_student(request: Request) -> Student:
     github_id = request.session.get(SESSION_ID)
     student = (
         _roster(request).current().find(github_id) if github_id is not None else None
     )
     if student is None:
-        request.session.pop(SESSION_ID, None)
+        if not _is_instructor(request, github_id):
+            request.session.pop(SESSION_ID, None)
         raise HTTPException(401, "Not signed in")
     _sign_session_again(request, student)
     request.state.login = student.github_login
     return student
+
+
+def current_instructor(request: Request) -> None:
+    github_id = request.session.get(SESSION_ID)
+    if github_id is None:
+        raise HTTPException(401, "Not signed in")
+    if not _is_instructor(request, github_id):
+        raise HTTPException(403, ONLY_THE_INSTRUCTOR)
+    request.state.login = INSTRUCTOR_LOGIN
 
 
 def _sign_session_again(request: Request, student: Student) -> None:
@@ -264,6 +282,11 @@ def callback(request: Request, code: str = "", state: str = "") -> RedirectRespo
         )
     user = _identity(request).identify(code, _callback_url(request))
     request.session.pop(SESSION_ID, None)
+    if _is_instructor(request, user.github_id):
+        request.session.pop(SESSION_REFUSED, None)
+        request.session[SESSION_ID] = user.github_id
+        logger.info("Signed in: the Instructor, GitHub user %s", user.login)
+        return RedirectResponse(INSTRUCTOR_HOME, status_code=303)
     student = _roster(request).current().find(user.github_id)
     if student is None:
         request.session[SESSION_REFUSED] = user.login

@@ -85,6 +85,11 @@ export type CanvasBlock = {
 };
 
 /**
+ * Change
+ */
+export type Change = 'open' | 'pause' | 'resume' | 'close';
+
+/**
  * ChangedFile
  */
 export type ChangedFile = {
@@ -420,6 +425,16 @@ export type DrawingStored = {
 };
 
 /**
+ * EvalQuestionOut
+ */
+export type EvalQuestionOut = {
+    /**
+     * Question
+     */
+    question: string | null;
+};
+
+/**
  * EvidencePanel
  */
 export type EvidencePanel = {
@@ -632,6 +647,31 @@ export type FoundPoint = {
      * Facts
      */
     facts: Array<PanelFact>;
+};
+
+/**
+ * GroupSessionOut
+ */
+export type GroupSessionOut = {
+    /**
+     * Group
+     */
+    group: string;
+    state: SessionState;
+    /**
+     * Opens At
+     */
+    opens_at: string;
+};
+
+/**
+ * GroupSessionsOut
+ */
+export type GroupSessionsOut = {
+    /**
+     * Groups
+     */
+    groups: Array<GroupSessionOut>;
 };
 
 /**
@@ -1063,6 +1103,11 @@ export type SentVersion = {
      */
     sent_at: string;
 };
+
+/**
+ * SessionState
+ */
+export type SessionState = 'not-open' | 'open' | 'paused' | 'closed';
 
 /**
  * SignInPage
@@ -1765,6 +1810,85 @@ export type practiceDeclareEvidenceProjectResponses = {
 };
 
 export type practiceDeclareEvidenceProjectResponse = practiceDeclareEvidenceProjectResponses[keyof practiceDeclareEvidenceProjectResponses];
+
+export type evalStudentSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/session';
+};
+
+export type evalStudentSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: GroupSessionOut;
+};
+
+export type evalStudentSessionResponse = evalStudentSessionResponses[keyof evalStudentSessionResponses];
+
+export type evalCurrentQuestionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/question';
+};
+
+export type evalCurrentQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalQuestionOut;
+};
+
+export type evalCurrentQuestionResponse = evalCurrentQuestionResponses[keyof evalCurrentQuestionResponses];
+
+export type instructorGroupSessionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/instructor/groups';
+};
+
+export type instructorGroupSessionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GroupSessionsOut;
+};
+
+export type instructorGroupSessionsResponse = instructorGroupSessionsResponses[keyof instructorGroupSessionsResponses];
+
+export type instructorChangeGroupSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Group
+         */
+        group: string;
+        change: Change;
+    };
+    query?: never;
+    url: '/api/instructor/groups/{group}/{change}';
+};
+
+export type instructorChangeGroupSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorChangeGroupSessionError = instructorChangeGroupSessionErrors[keyof instructorChangeGroupSessionErrors];
+
+export type instructorChangeGroupSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: GroupSessionOut;
+};
+
+export type instructorChangeGroupSessionResponse = instructorChangeGroupSessionResponses[keyof instructorChangeGroupSessionResponses];
 
 export type healthHealthData = {
     body?: never;

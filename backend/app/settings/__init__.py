@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPOSITORY_ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
@@ -24,6 +25,7 @@ class Settings(BaseSettings):
     sign_in: Literal["github", "fake"] = "github"
     session_secret: str = ""
     public_url: str = "http://localhost:8000"
+    instructor_github_id: int | None = None
 
     repository: str = ""
     store: Literal["memory", "github"] = "memory"
@@ -54,6 +56,11 @@ class Settings(BaseSettings):
     posthog_host: str = ""
     posthog_environment: str = ""
     error_check_key: str = ""
+
+    @field_validator("instructor_github_id", mode="before")
+    @classmethod
+    def _unset_when_empty(cls, value: object) -> object:
+        return None if value == "" else value
 
     def require(self, needed_by: str, *names: str) -> None:
         prefix = self.model_config.get("env_prefix", "")

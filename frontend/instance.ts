@@ -4,6 +4,8 @@ const backend = resolve(import.meta.dirname, "../backend");
 
 export const demoCourse = resolve(import.meta.dirname, "../demo-course");
 
+export const INSTRUCTOR_GITHUB_ID = "9001";
+
 export function localInstance(
   courseFolder: string,
   port: string,
@@ -28,6 +30,7 @@ export function localInstance(
       WORKSPACE_COURSE_FOLDER: courseFolder,
       WORKSPACE_ROSTER_FILE: resolve(courseFolder, "roster.csv"),
       WORKSPACE_SIGN_IN: "fake",
+      WORKSPACE_INSTRUCTOR_GITHUB_ID: INSTRUCTOR_GITHUB_ID,
       WORKSPACE_STORE: "memory",
       WORKSPACE_REPOSITORY_READING: "fake",
       WORKSPACE_REPOSITORY_READINGS_DIR: resolve(backend, "tests/fixtures"),
