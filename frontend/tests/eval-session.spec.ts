@@ -42,14 +42,14 @@ test("the Instructor opens a Group, and its Student's page follows without a rel
   await line.getByRole("button", { name: "Open" }).click();
 
   await expect(line.getByTestId("group-session-state")).toHaveText("Open");
-  await expect(session).toHaveText("Your Group's session is open.");
+  await expect(session).toHaveAttribute("data-state", "open");
 
   await line.getByRole("button", { name: "Pause" }).click();
-  await expect(session).toContainText("paused");
+  await expect(session).toHaveAttribute("data-state", "paused");
   await line.getByRole("button", { name: "Resume" }).click();
-  await expect(session).toHaveText("Your Group's session is open.");
+  await expect(session).toHaveAttribute("data-state", "open");
   await line.getByRole("button", { name: "Close" }).click();
-  await expect(session).toHaveText("Your Group's session is closed.");
+  await expect(session).toHaveAttribute("data-state", "closed");
 });
 
 test("a Student cannot open the Group sessions", async ({ browser }) => {
