@@ -4,7 +4,6 @@ from ._internal.proposer import (
     Proposed,
     ProposedAnswer,
     Proposer,
-    ProposerFailed,
     ToPropose,
 )
 from ._internal.scheduler import Proposals
@@ -16,6 +15,5 @@ __all__ = [
     "Proposed",
     "ProposedAnswer",
     "Proposer",
-    "ProposerFailed",
     "ToPropose",
 ]

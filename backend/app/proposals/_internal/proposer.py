@@ -60,9 +60,5 @@ class Proposed:
     summaries: Mapping[int, str]
 
 
-class ProposerFailed(RuntimeError):
-    pass
-
-
 class Proposer(Protocol):
     def propose(self, batch: Sequence[ToPropose]) -> Proposed: ...

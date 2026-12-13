@@ -11,7 +11,6 @@ from app.proposals import (
     Proposals,
     Proposed,
     Proposer,
-    ProposerFailed,
     ToPropose,
 )
 from app.roster import Student
@@ -55,7 +54,7 @@ class Recording:
         self.calls.append(Call(self.clock(), list(batch)))
         if self.failing:
             self.failing -= 1
-            raise ProposerFailed("the provider answered 503")
+            raise RuntimeError("the provider answered 503")
         proposed = FakeProposer(LEVELS).propose(batch)
         answers = [a for a in proposed.answers if a.key not in self.dropping]
         self.dropping = set()
