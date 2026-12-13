@@ -178,7 +178,7 @@ const UNANSWERED: [string, Head][] = [
     {
       status: verdict(
         AFTER,
-        reviewStatus(undefined, []).description,
+        reviewStatus(undefined, [], { open: 0, unapplied: 0 }).description,
         "failure"
       ),
     },

@@ -13,7 +13,12 @@ import { issuesToOpen, openedIssues, openedIssuesMarkdown } from "./issues";
 import { addLeftFindings } from "./left-findings";
 import { blocks, reviewSchema } from "./review-schema";
 import { reviewStatus } from "./status";
-import { repliesToAnswers, reviewThreads, threadsMarkdown } from "./threads";
+import {
+  repliesToAnswers,
+  reviewThreads,
+  threadsMarkdown,
+  waitingThreads,
+} from "./threads";
 
 const BASE_REF = required("BASE_REF");
 const FIX_IS_DONE_WHEN =
@@ -87,7 +92,18 @@ const verdict = `${whichReviewRan(choice, `origin/${BASE_REF}`)}\n\n${
   "The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n"
 }`;
 fs.writeFileSync(VERDICT, addLeftFindings(verdict, posted, dropped));
-writeJson("review-status.json", reviewStatus(written, found));
+
+const runCommits = git("rev-list", `${start}..HEAD`)
+  .split("\n")
+  .filter(Boolean);
+const { replies, refused } = repliesToAnswers(applied, threads, runCommits);
+for (const reason of refused) console.error(`No reply: ${reason}`);
+writeJson("review-replies.json", replies);
+
+writeJson(
+  "review-status.json",
+  reviewStatus(written, found, waitingThreads(threads, replies))
+);
 
 const ticket = fs.readFileSync("/tmp/review-ticket.txt", "utf8").trim();
 writeJson(
@@ -102,13 +118,6 @@ writeJson(
     }
   )
 );
-
-const runCommits = git("rev-list", `${start}..HEAD`)
-  .split("\n")
-  .filter(Boolean);
-const { replies, refused } = repliesToAnswers(applied, threads, runCommits);
-for (const reason of refused) console.error(`No reply: ${reason}`);
-writeJson("review-replies.json", replies);
 
 writeJson("review-left.json", [
   ...posted.map((comment) => ({ ...comment, inline: true })),

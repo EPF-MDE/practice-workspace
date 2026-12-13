@@ -89,8 +89,9 @@ name: Agent — Review A Pull Request
 #
 # AND IT SETS THE `agent-review` STATUS (#89)
 #   On the head it leaves: pending while it runs, success when the verdict
-#   can be read, no finding left blocks, the fixes reached the branch and
-#   check passes after them, failure otherwise. An axis that requests
+#   can be read, no finding left blocks, no thread of an earlier review
+#   waits for an answer or for its answer to be applied, the fixes reached
+#   the branch and check passes after them, failure otherwise. An axis that requests
 #   changes with no blocking finding left does not fail it: the review fixed
 #   what it had asked for (#318). With `agent-review` a required check, a
 #   head no review has read never merges: a new push has no `agent-review`

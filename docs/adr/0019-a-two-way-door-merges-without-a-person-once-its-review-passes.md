@@ -16,7 +16,7 @@ On 13 December 2026 `agent-accept.yml` and its `agent:accept` label went. `agent
 
 ## Since #327
 
-On 13 December 2026 a finding stopped blocking by default: too many pull requests waited for a person over findings that could wait. The review gives each finding it leaves a kind, and only three keep `agent-review` from success: a stored format, security, and what a Student sees. Any other becomes an issue, with no label, linked from the verdict, and a two-way door may merge with it open. A verdict that requests changes passes too when no finding it left blocks. The code decides from the kind, not the agent from its own judgement of what is serious. A wrong Door line is always given a kind that blocks, so a one-way door still never merges without a person.
+On 13 December 2026 a finding stopped blocking by default: too many pull requests waited for a person over findings that could wait. The review gives each finding it leaves a kind, and only three keep `agent-review` from success: a stored format, security, and what a Student sees. Any other becomes an issue, with no label, linked from the verdict, and a two-way door may merge with it open. A verdict that requests changes passes too when no finding it left blocks. A finding an earlier review left on a thread keeps blocking until a person answers it and a review applies the answer. The code decides from the kind, not the agent from its own judgement of what is serious. A wrong Door line is always given a kind that blocks, so a one-way door still never merges without a person.
 
 ## Considered options
 

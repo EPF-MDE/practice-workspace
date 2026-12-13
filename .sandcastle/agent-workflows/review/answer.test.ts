@@ -12,7 +12,9 @@ import {
   answerAsksForReview,
   answerReviewDidNotRead,
   canAnswer,
+  repliesToAnswers,
   reviewThreads,
+  waitingThreads,
 } from "./threads";
 
 describe("canAnswer", () => {
@@ -82,9 +84,18 @@ describe("an answer that asks for no change", () => {
     const comments = [...answered, appliedBy(answered, { thread: 1, id: 3 })];
 
     expect(reviewThreads(comments, people)[0]?.state).toBe("applied");
+    const threads = reviewThreads(answered, people);
+    const { replies } = repliesToAnswers(
+      [{ thread: 1, commit: null, summary: "Kept as it is." }],
+      threads,
+      []
+    );
     expect(
-      reviewStatus("## Standards: PASS\nFine.\n\n## Spec: PASS\nMet.\n", [])
-        .state
+      reviewStatus(
+        "## Standards: PASS\nFine.\n\n## Spec: PASS\nMet.\n",
+        [],
+        waitingThreads(threads, replies)
+      ).state
     ).toBe("success");
   });
 });

@@ -183,6 +183,21 @@ export const repliesToAnswers = (
   return { replies, refused };
 };
 
+export type Waiting = { open: number; unapplied: number };
+
+export const waitingThreads = (
+  threads: Thread[],
+  replies: Reply[]
+): Waiting => {
+  const replied = new Set(replies.map(({ thread }) => thread));
+  return {
+    open: threads.filter(({ state }) => state === "open").length,
+    unapplied: threads.filter(
+      ({ id, state }) => state === "answered" && !replied.has(id)
+    ).length,
+  };
+};
+
 export type Ask = { ask: boolean; why: string };
 
 const asked = (threads: Thread[]): Ask => {

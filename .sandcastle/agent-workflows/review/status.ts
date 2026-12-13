@@ -1,4 +1,5 @@
 import { blocks, type FindingKind } from "./review-schema";
+import type { Waiting } from "./threads";
 
 export type ReviewStatus = {
   state: "success" | "failure";
@@ -15,7 +16,8 @@ const findings = (count: number): string =>
 
 export const reviewStatus = (
   verdict: string | undefined,
-  left: { kind: FindingKind }[]
+  left: { kind: FindingKind }[],
+  waiting: Waiting
 ): ReviewStatus => {
   if (verdict === undefined) {
     return { state: "failure", description: "The review produced no verdict." };
@@ -28,7 +30,19 @@ export const reviewStatus = (
         "The verdict cannot be read: an axis says neither PASS nor CHANGES REQUESTED.",
     };
   }
+  if (waiting.open > 0) {
+    return {
+      state: "failure",
+      description: `An earlier review left ${findings(waiting.open)} with no answer: answer every open thread, and the last answer starts the next review.`,
+    };
+  }
   const blocking = left.filter(blocks).length;
+  if (blocking === 0 && waiting.unapplied > 0) {
+    return {
+      state: "failure",
+      description: `The review did not apply the answer on ${waiting.unapplied} thread${waiting.unapplied === 1 ? "" : "s"}: answer again there, and the next review starts.`,
+    };
+  }
   if (blocking === 0) {
     return {
       state: "success",

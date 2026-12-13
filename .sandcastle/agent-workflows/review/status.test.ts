@@ -1,6 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { FindingKind } from "./review-schema";
-import { reviewStatus } from "./status";
+import { reviewStatus as statusAfter } from "./status";
+import {
+  waitingThreads,
+  type Reply,
+  type Thread,
+  type ThreadState,
+} from "./threads";
+
+const reviewStatus = (
+  written: string | undefined,
+  found: { kind: FindingKind }[],
+  waiting = waitingThreads([], [])
+) => statusAfter(written, found, waiting);
+
+const thread = (id: number, state: ThreadState): Thread => ({
+  id,
+  path: "src/stop.ts",
+  line: 12,
+  outdated: false,
+  finding: "Who may read it?",
+  answers: [],
+  state,
+});
+
+const replyOn = (id: number): Reply => ({ thread: id, body: "Applied." });
 
 const left = (...kinds: FindingKind[]) => kinds.map((kind) => ({ kind }));
 
@@ -113,5 +137,61 @@ describe("a verdict the status cannot read", () => {
     expect(reviewStatus(verdict("PASS", "MOSTLY FINE"), []).state).toBe(
       "failure"
     );
+  });
+});
+
+describe("the threads of earlier reviews", () => {
+  const passing = verdict("PASS", "PASS");
+
+  it("fail the status while one is open, with no new finding", () => {
+    const { state, description } = reviewStatus(
+      passing,
+      [],
+      waitingThreads([thread(1, "applied"), thread(2, "open")], [])
+    );
+
+    expect(state).toBe("failure");
+    expect(description).toContain("answer every open thread");
+  });
+
+  it.each([[[]], [left("other")]])(
+    "fail the status while an answer was not applied, whatever the new finding's kind",
+    (found) => {
+      const { state, description } = reviewStatus(
+        passing,
+        found,
+        waitingThreads(
+          [thread(1, "answered"), thread(2, "answered")],
+          [replyOn(1)]
+        )
+      );
+
+      expect(state).toBe("failure");
+      expect(description).toContain("answer again");
+    }
+  );
+
+  it("let the status pass once every answer is applied", () => {
+    expect(
+      reviewStatus(
+        passing,
+        [],
+        waitingThreads(
+          [thread(1, "answered"), thread(2, "answered"), thread(3, "applied")],
+          [replyOn(1), replyOn(2)]
+        )
+      ).state
+    ).toBe("success");
+  });
+
+  it("are asked for in at most the 140 characters GitHub keeps", () => {
+    for (const state of ["open", "answered"] as const) {
+      const threads = Array.from({ length: 99 }, (_, id) => thread(id, state));
+
+      expect(
+        reviewStatus(passing, [], waitingThreads(threads, [])).description
+          .length
+      ).toBeLessThanOrEqual(140);
+    }
   });
 });
