@@ -5,12 +5,12 @@ from threading import Lock
 
 from app.roster import Student
 
-from .path import Choice, Current
+from .path import Asked, Choice, Current
 
 
 class EvalPaths:
     def __init__(self) -> None:
-        self._shown_at: dict[tuple[int, int, int, bool], datetime] = {}
+        self._shown_at: dict[tuple[int, int, int, Asked], datetime] = {}
         self._choices: dict[tuple[int, int], Choice] = {}
         self._sending: dict[int, Lock] = {}
         self._lock = Lock()
@@ -20,7 +20,7 @@ class EvalPaths:
             student.github_id,
             current.version,
             current.question.number,
-            current.follow_up is not None,
+            current.asked,
         )
         with self._lock:
             return self._shown_at.setdefault(key, now)

@@ -107,7 +107,7 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
             total=current.total,
             asked=current.asked,
             wording=current.wording,
-            link=None if current.follow_up is None else current.follow_up.link,
+            link=current.link,
             competency=competency,
             competency_title=_course(request).competencies[competency].title,
             budget_minutes=_eval(request).minutes[competency],
@@ -140,7 +140,7 @@ def send_eval_answer(
             found.screen != Screen.QUESTION
             or current is None
             or current.number != answer.number
-            or (current.follow_up is not None) != answer.follow_up
+            or (current.asked == Asked.FOLLOW_UP) != answer.follow_up
         ):
             raise HTTPException(409, NOT_THE_CURRENT_QUESTION)
         now = _now(request)
@@ -150,7 +150,7 @@ def send_eval_answer(
             EvalAnswerPayload(
                 question_set_version=current.version,
                 question=current.question.number,
-                follow_up=current.follow_up is not None,
+                follow_up=current.asked == Asked.FOLLOW_UP,
                 text=answer.text,
                 link=link,
                 dont_know=answer.dont_know,

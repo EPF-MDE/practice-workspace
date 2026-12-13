@@ -64,6 +64,10 @@ class Current:
             self.question.wording if self.follow_up is None else self.follow_up.wording
         )
 
+    @property
+    def link(self) -> str | None:
+        return None if self.follow_up is None else self.follow_up.link
+
 
 @dataclass(frozen=True)
 class Place:
