@@ -1,5 +1,4 @@
 import base64
-import json
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
@@ -17,12 +16,12 @@ from app.repository_reading import (
     GitHubWorkspaceData,
     HttpGitHub,
     RepositoryReader,
+    StudentToRead,
     WorkspaceDataReadings,
     repository_tokens,
 )
 from app.repository_reading.github import TokenFor
 from app.repository_reading.read_repositories import Connections, app_tokens
-from app.repository_reading.storage import READINGS_DIR
 from app.roster import Repository, Student
 from app.settings import Settings
 from app.store import EvidenceRecordPayload, GitHubStore, ReadingToFreeze, Standing
@@ -194,12 +193,17 @@ class RosterOnGitHub:
         )
 
     def stored_heads(self) -> dict[str, str]:
+        readings = WorkspaceDataReadings(self._data())
+        stored = {
+            student.github_login: readings.load(
+                StudentToRead.for_student(student, repository_of(student), None)
+            )
+            for student in ROSTER
+        }
         return {
-            path.removeprefix(f"{READINGS_DIR}/").split("/")[0]: json.loads(data)[
-                "refs"
-            ]["branches"]["main"]
-            for path, data in self.course_repository.files().items()
-            if path.startswith(READINGS_DIR)
+            login: reading.refs["branches"]["main"]
+            for login, reading in stored.items()
+            if reading is not None
         }
 
     def asked_for(self, student: Student) -> bool:
