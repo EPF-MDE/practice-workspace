@@ -120,4 +120,4 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 ### Where it is kept
 
-**Store**: Where every Send is kept, with every version, as dated entries: a Student's current state is the latest entry of each kind. It speaks the domain, never its backend, and checks no rule: its callers decide what may be sent, and when; an Instance sets which repository, label and data branch hold it. _Avoid_: database, persistence, storage
+**Store**: Where every Send is kept, with every version, as dated entries: a Student's current state is the latest entry of each kind. It speaks the domain, never its backend, and checks no rule of the Course: its callers decide what may be sent, and when. It refuses only what would contradict what it already holds: an entry on an Eval question its question set does not hold, or a proposed Evidence reading record over a validated one; an Instance sets which repository, label and data branch hold it. _Avoid_: database, persistence, storage
