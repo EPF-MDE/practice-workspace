@@ -132,7 +132,7 @@ def explain(
 
 def _on_the_roster(request: Request, github_id: int) -> Student:
     roster: RosterSource = request.app.state.roster
-    found = next((s for s in roster.current() if s.github_id == github_id), None)
+    found = roster.current().find(github_id)
     if found is None:
         raise HTTPException(404, NOT_ON_THE_ROSTER)
     return found
