@@ -27,7 +27,7 @@ Every finding you leave becomes an inline comment on the first line it concerns,
 
 /tmp/review-threads.md lists this pull request's earlier review threads: each finding an earlier review left, and the answers a person gave on its thread. Each thread is in one state:
 
-- **answered**: a person answered, and no review has applied it yet. Apply the answer on `{{BRANCH}}` as a commit of its own, as you would a fix, unless it asks for no change. The answer is the decision: do not argue it or ask it again. If you cannot apply it, leave a finding that says why.
+- **answered**: a person answered, and no review has applied it yet. Apply the answer on `{{BRANCH}}` as a commit of its own, as you would a fix, unless it asks for no change. An answer such as "keep it as it is" asks for none: change nothing, list it as applied with no commit, and do not leave its finding again, so this review can pass. The answer is the decision: do not argue it or ask it again. If you cannot apply it, leave a finding that says why.
 - **applied**: an earlier review already applied the answer. Leave it settled.
 - **open**: nobody answered yet. Do not leave the same finding again, unless the diff changed what it is about: then leave a new finding that says what changed.
 

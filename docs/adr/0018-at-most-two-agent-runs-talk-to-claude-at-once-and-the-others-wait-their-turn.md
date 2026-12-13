@@ -10,6 +10,10 @@ The factory's agent runs all draw on one Claude 5-hour limit. On 26 November, `a
 - **It counts with the `GITHUB_TOKEN`**, given `actions: read`, not with `FACTORY_PAT`: the wait's own code is `main`'s, but `tsx` and its dependencies come from the `node_modules` installed from the job's checkout, which on a pull request is code an agent wrote. It reads the in-progress runs of the `agent-*` workflows, then the jobs of each and of its own run. The Actions API lists no jobs across runs, so that is one call per run, and the `GITHUB_TOKEN` has 1,000 calls an hour for the whole repository: the first job in line checks every minute, the one behind it every two, and so on.
 - **The wait gives up after 180 minutes**, with an error that says no agent slot came free; the job's failure path then marks it blocked as for any other failure. Each agent job's timeout is its old one plus those 180 minutes.
 
+## Since #293
+
+On 13 December 2026 the `agent:rebase` label went: a person asks for one rebase with `gh workflow run agent-rebase.yml -f pr=<n>`. The `agent:queued` label, which `agent-implement-spec.yml` set and nothing read, went too. Neither changes the wait.
+
 ## Considered options
 
 - **One `concurrency:` group for every agent run.** Rejected: GitHub keeps at most one pending run per group, and a newer one cancels it, so the third label of a burst silently cancels the second.

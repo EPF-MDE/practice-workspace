@@ -10,6 +10,10 @@ The merge queue (#110) takes a pull request once `check` and `agent-review` pass
 - **The agent never enables it** (ADR-0013): the workflow does, in a step that runs no agent and takes no agent slot (ADR-0018).
 - **A `pull_request` run uses the pull request's own copy of `agent-review.yml`.** A pull request that edits that workflow could drop the check in its own run. The rule then keeps nothing out; who can reach the review, same-repository pull requests and a label only a collaborator applies, does (ADR-0014).
 
+## Since #293
+
+On 13 December 2026 `agent-accept.yml` and its `agent:accept` label went. `agent-review.yml` is now the only workflow that posts `agent-review` = success on a pull request, and so the only one that reads the door: a pull request turns green only through a review. A person who would have accepted the findings answers them on their threads instead, "keep it as it is" included, and the last answer starts the review (`agent-answer.yml`).
+
 ## Considered options
 
 - **The `needs-a-human` label for a one-way door.** It already means "an issue waits for a person's answer" in `agent-explore.yml` and `agent-rebase.yml`; a pull request that waits for a merge is another thing, and a label of its own can be filtered.

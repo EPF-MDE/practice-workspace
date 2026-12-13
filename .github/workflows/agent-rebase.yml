@@ -5,16 +5,21 @@ name: Agent — Rebase The Pull Requests That Conflict
 #
 # WHAT TRIGGERS IT
 #   Every merge onto `main`, and every night, for each pull request GitHub
-#   says conflicts with its base, and each one labelled `agent:rebase`,
-#   conflicting or not.
-#   One pull request, at once: the `agent:rebase` label, or `agent:review` on
-#   a pull request that conflicts. GitHub runs no `pull_request` workflow on
-#   one that conflicts, so agent-answer-labels.yml answers both labels and
-#   starts this one the way a person can:
+#   says conflicts with its base.
+#   One pull request, at once, conflicting or not, blocked or not: a person
+#   runs
 #     gh workflow run agent-rebase.yml -f pr=<number>
-#   The label also retries a blocked pull request.
+#   It is also how a person retries a blocked pull request. `agent:review`
+#   on a pull request that conflicts starts it the same way: GitHub runs no
+#   `pull_request` workflow on one that conflicts, so
+#   agent-answer-labels.yml answers that label.
+#   No label asks for a rebase any more (#293).
+#   It served on 3 pull requests out of 53, and the conflicting ones are
+#   rebased without it after each merge and every night.
 #   A pull request labelled `agent:in-progress` is left to the agent working
 #   on it, whatever asked: this run never takes a branch another one holds.
+#   A request for it is refused, not kept: its comment gives the command to
+#   run again once the agent is done.
 #
 # ONE RUNNER PER PULL REQUEST, A SCRIPT FIRST
 #   A script rebases the branch. When it goes through and `npm run check`
@@ -41,10 +46,11 @@ name: Agent — Rebase The Pull Requests That Conflict
 #   cannot go in the queue. What the queue adds is a pull request that
 #   rebases cleanly and fails `check` on top of `main`, as #94 and #95 did
 #   (#109). The queue drops it and `main` stays green; GitHub does not call
-#   it conflicting, so the survey skips it. Label it `agent:rebase`: when
+#   it conflicting, so the survey skips it. Run
+#   `gh workflow run agent-rebase.yml -f pr=<number>` on it: when
 #   `npm run check` fails after the script's rebase, an agent resolves it.
-#   Take a pull request out of the queue before labelling it: the queue
-#   tested the head it had, not the one a rebase pushes.
+#   Take a pull request out of the queue before asking: the queue tested
+#   the head it had, not the one a rebase pushes.
 #
 # WHEN IT CANNOT
 #   Superseded by the base, or a conflict the agent cannot settle: the pull
@@ -83,10 +89,6 @@ name: Agent — Rebase The Pull Requests That Conflict
 #     Commit statuses: write, to carry the `agent-review` status over.
 #   The GITHUB_TOKEN, with Pull requests: write in the `tell` job only, to
 #     post the comment that tells a person.
-#   The `agent:rebase` label. No workflow can create the label that starts
-#     it, so create it once:
-#       gh label create "agent:rebase" --color 0E8A16 \
-#         --description "Ask the rebase workflow to put this pull request on top of its base"
 #
 # Never a fork's pull request: the survey leaves forks out, and so does
 # agent-answer-labels.yml.
@@ -168,7 +170,7 @@ jobs:
             fi
             if jq -e '[.labels[].name] | index("agent:in-progress")' "$requested" > /dev/null; then
               github-write comment "$REQUESTED_PR" --body \
-                "Not rebased now: an agent is working on this pull request. If it is labelled \`agent:rebase\`, the label stays and tonight's run takes it. Or, once the agent is done: \`gh workflow run agent-rebase.yml -f pr=$REQUESTED_PR\`."
+                "Not rebased: an agent is working on this pull request, and this request is not kept. Once the agent is done, ask again: \`gh workflow run agent-rebase.yml -f pr=$REQUESTED_PR\`."
               echo "prs=[]" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -189,8 +191,7 @@ jobs:
             | select(.headRefName != "changeset-release/main")
             | [.labels[].name] as $labels
             | select($labels | index("agent:in-progress") | not)
-            | select(($labels | index("agent:rebase"))
-                or (.mergeable == "CONFLICTING" and ($labels | index("agent:blocked") | not)))
+            | select(.mergeable == "CONFLICTING" and ($labels | index("agent:blocked") | not))
             | .number]' "$list")
           echo "To rebase: $prs"
           echo "prs=$prs" >> "$GITHUB_OUTPUT"
@@ -275,7 +276,7 @@ jobs:
           fi
           github-write label "$PR_NUMBER" --add "agent:in-progress"
           echo "taken=true" >> "$GITHUB_OUTPUT"
-          github-write label "$PR_NUMBER" --remove "agent:rebase" --remove "agent:blocked"
+          github-write label "$PR_NUMBER" --remove "agent:blocked"
           jq -r '"branch=\(.headRefName)\nhead_sha=\(.headRefOid)\nbase_ref=\(.baseRefName)"' \
             /tmp/pr.json >> "$GITHUB_OUTPUT"
           jq -r '"review_waiting=\([.labels[].name] | index("agent:review") != null)"' \
@@ -496,7 +497,7 @@ jobs:
           fi
           echo "::warning::$BRANCH moved during this run. Nothing was pushed."
           github-write comment "$PR_NUMBER" --body \
-            "Not rebased: \`$BRANCH\` moved during [this run](${RUN_URL}), and nothing is pushed over someone's work. Add \`agent:rebase\` to try again on the new head."
+            "Not rebased: \`$BRANCH\` moved during [this run](${RUN_URL}), and nothing is pushed over someone's work. To try again on the new head: \`gh workflow run agent-rebase.yml -f pr=$PR_NUMBER\`."
 
       - name: Decide whether the review stands
         id: decide
@@ -576,7 +577,7 @@ jobs:
             echo ""
             cat /tmp/rebase-blocked.md
             echo ""
-            echo "Once it is resolved, remove \`agent:blocked\` from #${PR_NUMBER}, or add \`agent:rebase\` to have the workflow try again."
+            echo "Once it is resolved, remove \`agent:blocked\` from #${PR_NUMBER}, or have the workflow try again: \`gh workflow run agent-rebase.yml -f pr=${PR_NUMBER}\`."
             echo ""
             echo "$MARKER"
           } > /tmp/issue.md
@@ -592,8 +593,8 @@ jobs:
           github-write label "$PR_NUMBER" --add "agent:blocked"
           mkdir -p /tmp/stops
           # shellcheck disable=SC2016 # The backticks are Markdown.
-          printf '**It is blocked:** it could not be rebased onto `%s` unattended, and a person has to decide, in %s. [The run'"'"'s logs](%s).\n\nOnce it is resolved, remove `agent:blocked`, or add `agent:rebase` to have the workflow try again.\n' \
-            "$BASE_REF" "$where" "$RUN_URL" > /tmp/stops/1-blocked.md
+          printf '**It is blocked:** it could not be rebased onto `%s` unattended, and a person has to decide, in %s. [The run'"'"'s logs](%s).\n\nOnce it is resolved, remove `agent:blocked`, or have the workflow try again:\n\n```sh\ngh workflow run agent-rebase.yml -f pr=%s\n```\n' \
+            "$BASE_REF" "$where" "$RUN_URL" "$PR_NUMBER" > /tmp/stops/1-blocked.md
           waiting=""
           if gh pr view "$PR_NUMBER" --json labels \
             | jq -e '[.labels[].name] | index("agent:review")' > /dev/null; then
@@ -610,11 +611,11 @@ jobs:
           failed=0
           mkdir -p /tmp/stops
           # shellcheck disable=SC2016 # The backticks are Markdown.
-          printf '**It is blocked:** the rebase run failed, and nothing was pushed. [The run'"'"'s logs](%s).\n\nAdd `agent:rebase` to retry.\n' \
-            "$RUN_URL" > /tmp/stops/2-failed.md
+          printf '**It is blocked:** the rebase run failed, and nothing was pushed. [The run'"'"'s logs](%s).\n\nTo retry:\n\n```sh\ngh workflow run agent-rebase.yml -f pr=%s\n```\n' \
+            "$RUN_URL" "$PR_NUMBER" > /tmp/stops/2-failed.md
           github-write label "$PR_NUMBER" --add "agent:blocked" || failed=1
           github-write comment "$PR_NUMBER" --body \
-            "Rebase run **failed** — [logs](${RUN_URL}). Nothing was pushed. Add \`agent:rebase\` to retry." || failed=1
+            "Rebase run **failed** — [logs](${RUN_URL}). Nothing was pushed. To retry: \`gh workflow run agent-rebase.yml -f pr=$PR_NUMBER\`." || failed=1
           exit "$failed"
 
       - name: Always remove in-progress

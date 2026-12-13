@@ -101,7 +101,7 @@ jobs:
             | select(.headRefName | startswith("agent/"))
             | select(.isInMergeQueue | not)
             | select([.labels.nodes[].name]
-                | any(. == "agent:in-progress" or . == "agent:review" or . == "agent:rebase")
+                | any(. == "agent:in-progress" or . == "agent:review")
                 | not)
             | .headRefOid as $head
             | {number, branch: .headRefName, head: $head,
@@ -225,8 +225,8 @@ jobs:
               "conflicts "*)
                 summary="not rebased: it conflicts with \`main\`, which agent-rebase.yml handles." ;;
               "stopped "*)
-                summary="not rebased: its rebase stopped on a conflict GitHub does not see, so agent-rebase.yml does not take it: needs \`agent:rebase\`."
-                body="Not brought onto \`main\`: rebasing it commit by commit stopped on a conflict, though GitHub does not call it conflicting, so agent-rebase.yml does not take it on its own. Its next review runs the factory from its branch, not $fix. Add \`agent:rebase\` once an agent slot is free. [Logs](${RUN_URL})." ;;
+                summary="not rebased: its rebase stopped on a conflict GitHub does not see, so agent-rebase.yml does not take it on its own: needs \`gh workflow run agent-rebase.yml -f pr=$number\`."
+                body="Not brought onto \`main\`: rebasing it commit by commit stopped on a conflict, though GitHub does not call it conflicting, so agent-rebase.yml does not take it on its own. Its next review runs the factory from its branch, not $fix. Once an agent slot is free, run \`gh workflow run agent-rebase.yml -f pr=$number\`. [Logs](${RUN_URL})." ;;
               "reviewed "*)
                 summary="not rebased: its review passed; the merge queue tests it on \`main\`." ;;
               "up-to-date "*)

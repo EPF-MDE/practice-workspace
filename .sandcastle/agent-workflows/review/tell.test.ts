@@ -171,7 +171,6 @@ describe("the review tells the person a pull request waits for", () => {
     expect(body).toContain("  > Which of the two stops comes first?");
     expect(body).toContain(`[its thread](${threadOf(aFinding)})`);
     expect(body).toContain("`agent:review`");
-    expect(body).toContain("`agent:accept`");
     expect(body).toMatch(
       /Outside the diff\*\*, at `src\/stop.ts:12`, in the verdict/
     );

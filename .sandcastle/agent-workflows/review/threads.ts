@@ -3,6 +3,11 @@ import type { reviewSchema } from "./review-schema";
 
 export const APPLIED_MARKER = "<!-- agent-review: applied -->";
 
+const answerMarker = (answer: number): string =>
+  `<!-- agent-review: answer ${answer} -->`;
+
+const ANSWER_MARKER = /<!-- agent-review: answer (\d+) -->/;
+
 const reviewCommentSchema = z.object({
   id: z.number(),
   in_reply_to_id: z.number().nullish(),
@@ -18,7 +23,7 @@ type GitHubComment = z.infer<typeof reviewCommentSchema>;
 
 export type ThreadState = "open" | "answered" | "applied";
 
-export type Answer = { by: string; at: string; body: string };
+export type Answer = { id: number; by: string; at: string; body: string };
 
 export type Thread = {
   id: number;
@@ -42,7 +47,7 @@ const isAppliedReply =
   (comment: GitHubComment): boolean =>
     byReviewer(people)(comment) && comment.body.includes(APPLIED_MARKER);
 
-const canAnswer =
+export const canAnswer =
   (people: People) =>
   (comment: GitHubComment): boolean => {
     const { user } = comment;
@@ -54,17 +59,27 @@ const canAnswer =
     );
   };
 
-const stateOf = (answers: GitHubComment[], applied: GitHubComment[]) => {
-  const lastAnswer = answers.at(-1);
-  if (!lastAnswer) return "open";
-  const lastApplied = applied.at(-1);
-  return lastApplied && lastApplied.id > lastAnswer.id ? "applied" : "answered";
+const coveredBy = (reply: GitHubComment): number => {
+  const named = ANSWER_MARKER.exec(reply.body)?.[1];
+  return named === undefined ? reply.id - 1 : Number(named);
 };
 
+const stateOf = (
+  answers: GitHubComment[],
+  applied: GitHubComment[]
+): ThreadState => {
+  const lastAnswer = answers.at(-1);
+  if (!lastAnswer) return "open";
+  return applied.some((reply) => coveredBy(reply) >= lastAnswer.id)
+    ? "applied"
+    : "answered";
+};
+
+const parseComments = (comments: unknown): GitHubComment[] =>
+  [...z.array(reviewCommentSchema).parse(comments)].sort((a, b) => a.id - b.id);
+
 export const reviewThreads = (comments: unknown, people: People): Thread[] => {
-  const all = [...z.array(reviewCommentSchema).parse(comments)].sort(
-    (a, b) => a.id - b.id
-  );
+  const all = parseComments(comments);
   const repliesTo = (root: GitHubComment) =>
     all.filter(({ in_reply_to_id }) => in_reply_to_id === root.id);
 
@@ -82,7 +97,8 @@ export const reviewThreads = (comments: unknown, people: People): Thread[] => {
         line: root.line ?? root.original_line ?? null,
         outdated: root.line == null,
         finding: root.body,
-        answers: answers.map(({ user, created_at, body }) => ({
+        answers: answers.map(({ id, user, created_at, body }) => ({
+          id,
           by: user?.login ?? "",
           at: created_at,
           body,
@@ -136,8 +152,13 @@ export const repliesToAnswers = (
   const replies: Reply[] = [];
   const refused: string[] = [];
 
+  const lastAnswer = new Map(
+    threads.map(({ id, answers }) => [id, answers.at(-1)?.id])
+  );
+
   for (const { thread, commit, summary } of applied) {
-    if (!answered.has(thread)) {
+    const answer = lastAnswer.get(thread);
+    if (!answered.has(thread) || answer === undefined) {
       refused.push(`Thread ${thread} has no answer left to apply.`);
       continue;
     }
@@ -153,8 +174,63 @@ export const repliesToAnswers = (
     const head = full
       ? `Applied in ${full}: ${summary}`
       : `Read, and nothing to change: ${summary}`;
-    replies.push({ thread, body: `${head}\n\n${APPLIED_MARKER}` });
+    replies.push({
+      thread,
+      body: `${head}\n\n${APPLIED_MARKER}\n${answerMarker(answer)}`,
+    });
   }
 
   return { replies, refused };
+};
+
+export type Ask = { ask: boolean; why: string };
+
+const asked = (threads: Thread[]): Ask => {
+  const open = threads.filter(({ state }) => state === "open").length;
+  const answered = threads.filter(({ state }) => state === "answered").length;
+  if (open > 0) {
+    return { ask: false, why: `${open} finding's thread still open` };
+  }
+  if (answered === 0) return { ask: false, why: "no answer left to apply" };
+  return {
+    ask: true,
+    why: `no finding's thread open, and ${answered} answered`,
+  };
+};
+
+export const answerAsksForReview = (
+  comments: unknown,
+  people: People,
+  commentId: number
+): Ask => {
+  const comment = parseComments(comments).find(({ id }) => id === commentId);
+  if (comment === undefined) {
+    return { ask: false, why: `comment ${commentId} is not on a thread` };
+  }
+  if (!canAnswer(people)(comment)) {
+    return { ask: false, why: `comment ${commentId} is not an answer` };
+  }
+  const threads = reviewThreads(comments, people);
+  if (!threads.some(({ id }) => id === comment.in_reply_to_id)) {
+    return { ask: false, why: `comment ${commentId} answers no finding` };
+  }
+  return asked(threads);
+};
+
+export const answerReviewDidNotRead = (
+  comments: unknown,
+  people: People,
+  read: unknown
+): Ask => {
+  const readIds = new Set(parseComments(read).map(({ id }) => id));
+  const unread = reviewThreads(comments, people).filter(
+    ({ state, answers }) =>
+      state === "answered" && answers.some(({ id }) => !readIds.has(id))
+  );
+  return unread.length === 0
+    ? { ask: false, why: "the review read every answer" }
+    : {
+        ask: true,
+        why: `thread ${unread.map(({ id }) => id).join(", ")} answered while the review ran`,
+      };
 };

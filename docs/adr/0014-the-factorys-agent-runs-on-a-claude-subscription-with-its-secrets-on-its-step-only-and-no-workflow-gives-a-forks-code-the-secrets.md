@@ -17,6 +17,12 @@ GitHub runs no `pull_request` workflow on a pull request that conflicts with its
 - **Waiting for the nightly rebase, or a scheduled survey of the labels,** were the alternatives. Both left a label unanswered for hours.
 - **The repository keeps an Actions policy that allows `pull_request_target`.** Since 2 December 2026 GitHub blocks the event on a public repository unless an Actions event policy allows it ([GitHub's docs](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)), and every run, on any label, then ends `startup_failure` before a job's `if:` is read (#146). Allowing it is safe here for the reason the rules above exist: no code of the pull request runs on this trigger. Moving `agent-accept.yml` to `pull_request` was the alternative; it would not help `agent-answer-labels.yml`, whose reason to exist is the conflicting pull request.
 
+## Since #293, one workflow runs on `pull_request_target`
+
+On 13 December 2026 `agent-accept.yml` and its `agent:accept` label went, and `agent-answer-labels.yml` stopped answering `agent:rebase`, which went too: it answers `agent:review` alone. The rules above are unchanged, and `agent-answer-labels.yml` still keeps them. The Actions policy that allows `pull_request_target` stays, for it.
+
+`agent-answer.yml`, which adds `agent:review` once a person's answer leaves no finding's thread open, runs on `pull_request_review_comment`, not `pull_request_target`. Like `pull_request`, that event gives a fork's pull request no secret, and the workflow skips a fork's anyway; anyone may comment, so it reads only the comment's id from the event, never its body in an expression. `scripts/check-workflow-triggers.js` restricts neither event, and was not loosened.
+
 ## Considered options
 
 - **Bill the API with `ANTHROPIC_API_KEY`.** Possible at any time: pass `ANTHROPIC_API_KEY` in `claudeAgent` and in the workflow's env in place of `CLAUDE_CODE_OAUTH_TOKEN`.

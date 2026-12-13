@@ -286,7 +286,11 @@ describe("repliesToAnswers", () => {
     expect(replies).toEqual([
       {
         thread: 1,
-        body: `Applied in ${sha}: Kept the refusal and tested it.\n\n${APPLIED_MARKER}`,
+        body: expect.stringMatching(
+          new RegExp(
+            `^Applied in ${sha}: Kept the refusal and tested it\\.\n\n${APPLIED_MARKER}`
+          )
+        ),
       },
     ]);
   });
@@ -298,8 +302,10 @@ describe("repliesToAnswers", () => {
       []
     );
 
-    expect(replies[0]?.body).toBe(
-      `Read, and nothing to change: The code already refuses it.\n\n${APPLIED_MARKER}`
+    expect(replies[0]?.body).toMatch(
+      new RegExp(
+        `^Read, and nothing to change: The code already refuses it\\.\n\n${APPLIED_MARKER}`
+      )
     );
   });
 });

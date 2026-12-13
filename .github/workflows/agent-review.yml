@@ -6,8 +6,10 @@ name: Agent — Review A Pull Request
 # WHAT TRIGGERS IT
 #   Someone puts the `agent:review` label on a pull request. The
 #   implementer does this itself for every pull request it opens, and so does
-#   agent-implement-spec.yml. Add it by hand to review again, or when that
-#   hand-off failed.
+#   agent-implement-spec.yml. agent-answer.yml adds it once a person has
+#   answered the findings an earlier review left, and no finding's thread is
+#   open (#293). Add it by hand to review again, or when that hand-off
+#   failed.
 #
 # THE POINT OF THIS FILE: IT IS MEMORY-LESS
 #   This workflow shares nothing with the implementer run. No session, no
@@ -81,9 +83,12 @@ name: Agent — Review A Pull Request
 #   head no review has read never merges: a new push has no `agent-review`
 #   status yet.
 #   When both axes pass and the only cause of the failure is findings left
-#   for a person, the status says so in a description of its own, and a
-#   person with write access who accepts them turns it green with the
-#   `agent:accept` label, without another review run (agent-accept.yml).
+#   for a person, the status says so in a description of its own. A person
+#   answers each on its thread, and the last answer starts the next review
+#   (agent-answer.yml), which applies them. An answer that keeps the code as
+#   it is changes nothing: that review replies on its thread and does not
+#   leave the finding again, so it can turn green. Nothing else turns it
+#   green: the label that accepted findings without a review went (#293).
 #   A delta review sets it the same way: success on a delta review is a pass
 #   for the whole pull request, which is its risk (see below).
 #
@@ -100,7 +105,7 @@ name: Agent — Review A Pull Request
 #   or the full review` (.sandcastle/agent-workflows/review/choose.ts, the
 #   choice in review/delta.ts) takes the most recent earlier head with a
 #   final status. The delta review runs only when
-#     - that status is success (a passing review, or `agent:accept`),
+#     - that status is success (a passing review),
 #     - its commit is in the checkout, or can be fetched,
 #     - no merge commit came after it: a branch is brought up to date by
 #       rebasing it onto its base, never by merging the base into it, so a
@@ -134,8 +139,7 @@ name: Agent — Review A Pull Request
 #   request is a two-way door: its body's one `**Door:**` line reads
 #   `two-way`, and its diff touches none of the paths the base branch's
 #   `scripts/door.jq` keeps for a person (.github/, the factory's brakes,
-#   the rule itself). agent-accept.yml does the same when `agent:accept`
-#   turns the status green. Any other pull request keeps auto-merge off,
+#   the rule itself). Any other pull request keeps auto-merge off,
 #   gets the `merge:by-hand` label and a comment saying why, and a person
 #   runs the command once they have read it (ADR-0019).
 #   GitHub puts it in the queue once `check` and `agent-review` pass on its
@@ -214,6 +218,21 @@ name: Agent — Review A Pull Request
 #   `agent:blocked` and the status stay the answering run's. If GitHub does
 #   not answer, the review runs. Not cancelling the run in progress: a
 #   cancelled review loses its commits.
+#
+# AN ANSWER SENT DURING THE REVIEW (#293)
+#   The review reads the threads once, before its agent starts. An answer
+#   sent after that adds `agent:review` through agent-answer.yml, and that
+#   request is skipped: a review is running on the head (see "ONE REQUEST,
+#   ONE REVIEW"). So, once the verdict's status is set, the review job reads
+#   the threads again, and when an `answered` thread holds an answer that
+#   was not among the comments it read, it takes `agent:review` off and puts
+#   it back on, which starts a run created after the verdict. Which answers
+#   it read is known exactly from the comments it fetched, rather than from
+#   a time on the runner's clock. Its "applied" reply names the answer it
+#   applied, so an answer that replaced it during the run leaves the thread
+#   `answered`, not `applied` (seen on #285): it ends applied by the next
+#   review. A run that broke before its agent, or a closed pull request,
+#   asks for nothing: a person retries.
 #
 # A CLOSED PULL REQUEST ENDS QUIETLY (#174)
 #   A person may merge or close the pull request while its review runs.
@@ -1056,9 +1075,9 @@ jobs:
               echo ""
               echo "Reviewed by the review workflow — [logs](${RUN_URL}). This run"
               echo "saw the diff, the standards, the ticket and the earlier review"
-              echo "threads, and nothing else. If both axes pass and it left"
-              echo "findings for a person, resolve their threads, then add"
-              echo "\`agent:accept\` to accept them."
+              echo "threads, and nothing else. If it left findings for a person,"
+              echo "answer each on its thread: once none is left unanswered, the"
+              echo "last answer starts the next review, which applies them."
             } >> /tmp/review-verdict.md
           fi
           # Stores the agent's screenshots on the agent-evidence branch and
@@ -1106,8 +1125,9 @@ jobs:
                 | "[its thread](\($url // $files))" end;
             length as $count
             | "**The review left \($count) finding\(if $count == 1 then "" else "s" end) for you.**"
-              + " Answer each on its thread, then add `agent:review`: the next review applies your answer."
-              + " If both axes pass, you may instead resolve the threads and add `agent:accept`, to accept them as they are.\n\n"
+              + " Answer each on its thread: a reply is enough. Once none is left unanswered, your last answer starts the next review, which applies them."
+              + " To keep the code as it is, say so: the review changes nothing for that answer."
+              + " If no review starts, as on a pull request that conflicts with its base, add `agent:review`.\n\n"
               + (map(. as $finding | "- **\(.title)**, at `\(.path):\(.line)`, \(where($finding)):\n\n\(.body | quoted)")
                  | join("\n\n"))
           ' "$left" > /tmp/stops/1-findings.md
@@ -1313,6 +1333,48 @@ jobs:
             "${sha:0:7}" "$reason" "$PR_NUMBER" > /tmp/stops/2-merge-by-hand.md
           github-write comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${sha:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
           echo "Auto-merge stays off: $reason."
+
+      - name: Read the threads again
+        # See the header, "AN ANSWER SENT DURING THE REVIEW". After the
+        # verdict's status, so the review it may ask for is not taken as
+        # answered by this one.
+        id: reread
+        if: ${{ !cancelled() && (steps.review.outcome == 'success' || steps.review.outcome == 'failure') && steps.open.outputs.closed != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -uo pipefail
+          if gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/comments?per_page=100" \
+            | jq -s 'add // []' > "$RUNNER_TEMP/review-thread-comments-now.json"; then
+            echo "read=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Could not read the threads again: an answer sent during this review waits for a person to add agent:review."
+          fi
+
+      - name: Find an answer the review did not read
+        # Runs the pull request's code, so no secret in its env.
+        id: unread
+        if: ${{ !cancelled() && steps.reread.outputs.read == 'true' }}
+        env:
+          THREAD_COMMENTS: ${{ runner.temp }}/review-thread-comments-now.json
+          READ_COMMENTS: /tmp/review-thread-comments.json
+          REVIEWER_FILE: /tmp/review-reviewer.txt
+          WRITERS_FILE: /tmp/review-writers.json
+        run: |
+          npx tsx .sandcastle/agent-workflows/review/ask.ts \
+            || echo "::warning::Could not read whether an answer came during this review: it waits for a person to add agent:review."
+
+      - name: Ask for the next review
+        # Off, then on: an `agent:review` added during this run is still on,
+        # and its run, created before this verdict, would take itself as
+        # answered. Putting it on again starts a run created after it.
+        if: ${{ !cancelled() && steps.unread.outputs.ask == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          github-write label "$PR_NUMBER" --remove "agent:review"
+          github-write label "$PR_NUMBER" --add "agent:review"
 
       - name: Always remove in-progress
         if: always()

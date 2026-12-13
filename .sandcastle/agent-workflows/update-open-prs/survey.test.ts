@@ -122,7 +122,7 @@ describe("finding the factory's open pull requests", () => {
     ).toEqual([3]);
   });
 
-  it.each(["agent:in-progress", "agent:review", "agent:rebase"])(
+  it.each(["agent:in-progress", "agent:review"])(
     "leaves one labelled %s to whoever holds it",
     (label) => {
       expect(

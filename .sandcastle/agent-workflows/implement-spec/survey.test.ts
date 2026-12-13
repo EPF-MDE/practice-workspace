@@ -89,7 +89,7 @@ const survey = (queue: Ticket[], openPullRequests: number[] = []) => {
 const open = (
   number: number,
   blockedBy: number[] = [],
-  labels = ["agent:queued"]
+  labels: string[] = []
 ): Ticket => ({
   number,
   state: "OPEN",
