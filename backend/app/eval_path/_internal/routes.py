@@ -53,6 +53,7 @@ class QuestionOut(BaseModel):
     competency_title: str
     budget_minutes: int
     seconds_spent: int
+    question_set_version: int
     draft: DraftOut | None = None
 
 
@@ -146,6 +147,7 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
             seconds_spent=seconds_spent(
                 competency, found.answers, shown_at, now, session.pauses
             ),
+            question_set_version=current.version,
             draft=None if draft is None else DraftOut(text=draft.text, link=draft.link),
         ),
     )

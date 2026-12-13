@@ -1198,6 +1198,10 @@ export type QuestionOut = {
      * Seconds Spent
      */
     seconds_spent: number;
+    /**
+     * Question Set Version
+     */
+    question_set_version: number;
     draft?: DraftOut | null;
 };
 

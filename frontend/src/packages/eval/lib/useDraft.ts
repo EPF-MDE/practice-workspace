@@ -12,13 +12,14 @@ function same(a: EvalDraft, b: EvalDraft | null | undefined) {
 
 export type DraftOf = {
   studentId: number;
+  version: number;
   number: number;
   asked: Asked;
   kept: DraftOut | null | undefined;
 };
 
-export function useDraft({ studentId, number, asked, kept }: DraftOf) {
-  const question = questionKey({ number, asked });
+export function useDraft({ studentId, version, number, asked, kept }: DraftOf) {
+  const question = `${version}:${questionKey({ number, asked })}`;
   const [draft, setDraft] = useState<EvalDraft>(
     () => evalDrafts.get(studentId, question) ?? kept ?? EMPTY
   );

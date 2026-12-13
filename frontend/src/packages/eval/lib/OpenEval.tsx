@@ -113,6 +113,7 @@ function Question({
         key={questionKey(question)}
         question={{
           studentId,
+          version: question.question_set_version,
           number: question.number,
           asked: question.asked,
           kept: question.draft,

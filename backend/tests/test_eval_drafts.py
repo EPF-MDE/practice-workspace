@@ -84,3 +84,14 @@ def test_a_draft_is_gone_once_its_answer_is_stored(eval_: Eval) -> None:
     assert sent.json()["question"]["draft"] is None
     assert late.status_code == 409
     assert screen(ada)["question"]["draft"] is None
+
+
+def test_the_question_names_the_question_set_its_draft_belongs_to(
+    make_client: MakeClient, test_settings: Settings, store: InMemoryStore
+) -> None:
+    post_sets(store)
+    post_sets(store)
+    eval_ = start_eval(make_client, test_settings, store, Clock())
+    eval_.change("Willow", "open")
+
+    assert screen(eval_.student(ADA))["question"]["question_set_version"] == 2
