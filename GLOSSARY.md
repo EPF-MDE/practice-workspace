@@ -1,6 +1,6 @@
 # Practice workspace
 
-The engine a course runs so that each Student practises its Competencies on their own, one Path at a time, and then sits its Eval on the same kind of Path. This glossary holds the engine's language only. A course's own words stay in that course's glossary, which points here.
+The engine a course runs so that each Student practises its Competencies on their own, one Path at a time, and then sits its Eval on the same kind of Path. This glossary holds the engine's language only. A course's own words stay in that course's glossary, which points here. The Software Factory's words, which build the engine, are in [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md).
 
 ## Language
 
@@ -16,21 +16,9 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Course**: A taught course that runs an Instance. Its material and what it says of its Students stay in its own repository, never here. _Avoid_: class, module
 
-**Course folder**: Everything a Course gives the Engine: its settings, its content (one Markdown file per Competency), its drawings and its images, under `images/`, which a Step shows. The Engine reads it at start and refuses to start on one that is incomplete or inconsistent. _Avoid_: course config, content directory
+**Course folder**: Everything a Course gives the Engine: its settings, its content (one Markdown file per Competency), its drawings and its images, under `images/`, which a Step shows. It may also describe its Eval, in `eval.toml`. The Engine reads it at start and refuses to start on one that is incomplete or inconsistent. _Avoid_: course config, content directory
 
 **Demo course**: The fictional Course folder shipped with the Engine, for its own tests and its README. No real Course, Student or answer is in it.
-
-**Software Factory**: The agent runs that work on the Engine's own issues and pull requests: GitHub Actions workflows that a label starts, each running an agent script in `.sandcastle/`. It implements and reviews; a pull request that is a two-way Door merges once its review passes, and a person merges every other one. _Avoid_: bot, pipeline
-
-**Door**: What a pull request's body says merging it would be, on its `**Door:**` line: two-way when it can be walked back, one-way when it cannot. A two-way Door goes into the merge queue once its review passes, without a person; `scripts/door.jq` and the review overrule a two-way claim the diff belies (ADR-0019). _Avoid_: risk level
-
-**Delta review**: A review that reads only what changed on a pull request since the last head whose review passed: the `git range-diff` after a rebase, else the `git diff` of the commits added on top. A branch is rebased onto its base, never merged with it: a merge commit since that head means the full review. It runs only when that delta is at most 150 changed lines and `npm run check` passes on the new head; otherwise the full review reads the whole pull request again. Its question is whether the conflict resolution or the fix is faithful to both sides, and whether it breaks a standard. _Avoid_: incremental review, partial review
-
-**Agent slot**: One of the places, two unless the repository variable `AGENT_SLOTS` says otherwise, the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
-
-**Changeset**: A file in `.changeset/` that a pull request adds, saying in one entry what it changes for a Course's maintainer and how far it bumps the version, `patch` unless its ticket says otherwise; empty when a Course would notice nothing. The next release's notes are made of them (ADR-0021). _Avoid_: release note file
-
-**Version PR**: The pull request, on the branch `changeset-release/main`, that `version.yml` keeps open while changesets wait on `main`: it bumps the version in `package.json` and adds their entries to `CHANGELOG.md`. A person merging it is the decision to release, and the tag it brings starts the release (ADR-0021). _Avoid_: release PR
 
 ### People
 
@@ -81,6 +69,12 @@ A Check's choice field may also name the point of the Competency it checks, with
 **Practice**: A Student's Paths through a Course's Competencies before the Eval, each ending on their Self-assessment and Evidence Plan. It is not graded. _Avoid_: review, revision, training
 
 **Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. _Avoid_: exam, oral, test
+
+**Common question**: A Competency's first question, the same word for word for every Student of a Group, given by the Course folder.
+
+**Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student.
+
+**Question type**: What an Eval question on a point asks for: _show_, _apply to the Evidence Project_ or _on the course material_. The Course folder gives one for each level of the Scale.
 
 ### What a Student sends
 

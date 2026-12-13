@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import tomllib
 from collections import Counter
 from datetime import datetime
 from enum import StrEnum
@@ -12,13 +11,12 @@ from pydantic import (
     ConfigDict,
     Field,
     PositiveInt,
-    ValidationError,
     field_validator,
     model_validator,
 )
-from pydantic_core import ErrorDetails
 
 from .competencies import competency_problems
+from .toml_file import read_toml
 
 SETTINGS_FILE = "course.toml"
 BLOCK_ID = r"^[A-Za-z][\w-]*$"
@@ -118,14 +116,9 @@ def read_settings(folder: Path) -> tuple[CourseSettings | None, list[str]]:
     path = folder / SETTINGS_FILE
     if not path.is_file():
         return None, [f"{SETTINGS_FILE}: missing from the Course folder {folder}"]
-    try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as error:
-        return None, [f"{SETTINGS_FILE}: not valid TOML ({error})"]
-    try:
-        settings = CourseSettings.model_validate(raw)
-    except ValidationError as error:
-        return None, [_problem(e) for e in error.errors()]
+    settings, problems = read_toml(path, CourseSettings, "setting of a Course")
+    if settings is None:
+        return None, problems
     problems = _duplicates(settings) + competency_problems(
         set(settings.competencies),
         lambda c: f"{SETTINGS_FILE}: no [competencies.{c}], so {c} has no title",
@@ -144,14 +137,3 @@ def _duplicates(settings: CourseSettings) -> list[str]:
             if count > 1
         ]
     return problems
-
-
-def _problem(error: ErrorDetails) -> str:
-    where = ".".join(str(part) for part in error["loc"]) or "(root)"
-    kind = error["type"]
-    if kind == "missing":
-        return f"{SETTINGS_FILE}: '{where}' is missing"
-    if kind == "extra_forbidden":
-        return f"{SETTINGS_FILE}: '{where}' is no setting of a Course"
-    message = error["ctx"]["error"] if kind == "value_error" else error["msg"]
-    return f"{SETTINGS_FILE}: '{where}': {message}"

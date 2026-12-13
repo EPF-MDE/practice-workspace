@@ -145,3 +145,7 @@ class Page:
 
     def step(self, step_id: str) -> Step | None:
         return next((s for s in self.steps if s.id == step_id), None)
+
+    @property
+    def points(self) -> list[Point]:
+        return [b for step in self.steps for b in step.blocks if isinstance(b, Point)]

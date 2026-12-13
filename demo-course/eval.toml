@@ -1,0 +1,68 @@
+# The Demo course's Eval. Like the rest of the Demo course, every question in it is invented.
+# Optional as a whole: a Course folder without eval.toml has no Eval, and starts as before.
+
+date = 2099-04-20
+break_after = "C2"
+rules = """
+Before the first question, read these rules.
+
+- Every resource is allowed: your notes, the course material, the web, and AI.
+- Leaving the window is a Defocus. Declare it when you come back, with a reason: a Defocus never lowers a Band by itself.
+- Pasting into an answer is blocked. Paste links into the link field.
+- Nobody sees a second screen or a phone: they are your business.
+- An answer sent cannot be reopened.
+- AI reads each answer you send and proposes a reading of it to the Instructor, who alone decides your Band. The AI provider may not keep what it reads, nor train on it.
+"""
+
+# The minutes each Competency's Path is given at the Eval: shown, and never locking.
+[minutes]
+C1 = 50
+C2 = 50
+C3 = 50
+
+# The question type for a point at each level of the Scale.
+[question_types]
+done = "show"
+redo = "apply-to-the-evidence-project"
+understand = "on-the-course-material"
+not-yet = "on-the-course-material"
+
+[[groups]]
+name = "Willow"
+session = 09:00:00
+
+[groups.common_questions.C1]
+point = "C1.b"
+wording = "On a school holiday, Lendly's readers send twice as many loans in the first hour. Derive the new number Lendly must keep, step by step."
+
+[groups.common_questions.C2]
+point = "C2.a"
+wording = "A pull request breaks the loan page's layout, and Lendly's three required jobs all pass. Which job could have stopped it, and what would it check?"
+
+[groups.common_questions.C3]
+point = "C3.a"
+wording = "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Which do you read first, and why?"
+
+[groups.changed_constraint]
+towards = "C1"
+wording = "The library now promises every reader an answer within 1 second, not 5. What in your Evidence Project's design stops holding, and what would you change first?"
+
+[[groups]]
+name = "Cedar"
+session = 14:00:00
+
+[groups.common_questions.C1]
+point = "C1.b"
+wording = "The town grows to 30,000 subscribers. Derive the new number Skywatch must keep, step by step."
+
+[groups.common_questions.C2]
+point = "C2.a"
+wording = "A pull request sends a warning text with an empty town name, and every required job of Skywatch passes. Which job could have stopped it, and what would it check?"
+
+[groups.common_questions.C3]
+point = "C3.a"
+wording = "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Which do you read first, and why?"
+
+[groups.changed_constraint]
+towards = "C3"
+wording = "A warning that reaches nobody now shows no error at all. How would your Evidence Project find out, and how would you rank that harm?"
