@@ -17,6 +17,7 @@ from ._internal.competencies import COMPETENCIES, competency_problems
 from ._internal.eval_file import (
     CourseFacts,
     Eval,
+    EvalGroup,
     QuestionType,
     eval_problems,
     read_eval,
@@ -29,6 +30,7 @@ __all__ = [
     "Competency",
     "Course",
     "Eval",
+    "EvalGroup",
     "Group",
     "Loading",
     "QuestionType",

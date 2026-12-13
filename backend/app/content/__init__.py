@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ._internal.anchors import banding_anchors
 from ._internal.images import IMAGES_URL, Image, read_images
 from ._internal.model import (
     Answer,
@@ -43,6 +44,7 @@ __all__ = [
     "ReferenceDrawing",
     "Step",
     "Waiting",
+    "banding_anchors",
     "load_content",
     "parse_competency",
 ]

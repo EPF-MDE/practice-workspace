@@ -1,0 +1,157 @@
+{
+  "questions": [
+    {
+      "number": 1,
+      "competency": "C1",
+      "point": "C1.b",
+      "type": "common",
+      "wording": "The town grows to 30,000 subscribers. Derive the new number Skywatch must keep, step by step.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 2,
+      "competency": "C1",
+      "point": "C1.a",
+      "type": "course-material",
+      "section": "read-the-scenario",
+      "wording": "From the course material: explain why the number comes before the design.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 3,
+      "competency": "C1",
+      "point": "C1.c",
+      "type": "course-material",
+      "section": "the-number-changes",
+      "wording": "From the course material: explain how one part is sized from the number.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 4,
+      "competency": "C2",
+      "point": "C2.a",
+      "type": "common",
+      "wording": "A pull request sends a warning text with an empty town name, and every required job of Skywatch passes. Which job could have stopped it, and what would it check?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 5,
+      "competency": "C2",
+      "point": "C2.b",
+      "type": "course-material",
+      "section": "read-the-pipeline",
+      "wording": "From the course material: explain how a job becomes required before a merge.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 6,
+      "competency": "C2",
+      "point": "C2.c",
+      "type": "course-material",
+      "section": "what-the-gate-misses",
+      "wording": "From the course material: explain how a release waits for a signal before production.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 7,
+      "competency": "C3",
+      "point": "C3.a",
+      "type": "common",
+      "wording": "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Which do you read first, and why?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 8,
+      "competency": "C3",
+      "point": "C3.b",
+      "type": "course-material",
+      "section": "redraw",
+      "wording": "From the course material: explain how an error reaches the error tracking.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 9,
+      "competency": "C3",
+      "point": "C3.c",
+      "type": "course-material",
+      "section": "follow-the-fix",
+      "wording": "From the course material: explain how errors are ranked by harm, and a fix followed to its effect.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 10,
+      "competency": "C3",
+      "type": "changed-constraint",
+      "wording": "A warning that reaches nobody now shows no error at all. How would your Evidence Project find out, and how would you rank that harm?",
+      "expectation": {
+        "yes": "Moves the design towards the top Band.",
+        "not-yet": "Leaves the design as it was."
+      },
+      "follow_up": "At the desk: what would you measure first?",
+      "follow_up_fallback": "At the desk: what would you measure first?"
+    }
+  ]
+}

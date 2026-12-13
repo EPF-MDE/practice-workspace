@@ -37,6 +37,12 @@ def _attrs(text: str | None) -> dict[str, str]:
 def _tree(
     lines: list[str], where: str, block_ids: Collection[str], problems: list[str]
 ) -> list[_Node]:
+    return _without_instructor(_whole_tree(lines, where, block_ids, problems))
+
+
+def _whole_tree(
+    lines: list[str], where: str, block_ids: Collection[str], problems: list[str]
+) -> list[_Node]:
     root = _Directive("", {})
     stack = [root]
     fenced = False
@@ -62,7 +68,7 @@ def _tree(
             continue
         stack[-1].children.append(line)
     problems += [f"{where}: '::: {d.name}' is never closed" for d in stack[1:]]
-    return _without_instructor(root.children)
+    return root.children
 
 
 def _without_instructor(nodes: list[_Node]) -> list[_Node]:
