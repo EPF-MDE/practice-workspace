@@ -33,10 +33,15 @@ For each Student, read their issues in the Store as [stored-evidence.md](./store
 | What the Store holds | Group |
 | --- | --- |
 | A latest `evidence-record` marked `validated` | **already validated**: left untouched, and the report says so |
-| For some Competency, an Evidence Project that is not a GitHub repository: another link, or a GitLab project | **without a record**: its reading is not built. A record made from the rest would fix what every later record rests on |
-| No Evidence Project for any Competency | **without a record**: nothing to read |
-| No record yet, and a GitHub Evidence Project with no stored reading, or one last checked before the Reading Day | **without a record**: the Repository reading's batch has to run first |
+| No Evidence Project for any Competency, no link for any point, and no stored or Copied reading | **nothing to read** |
+| An Evidence Project that is not a GitHub repository, or a link for a point at the top level outside the repositories with a stored reading, with no Copied reading made since the Reading Day | **waiting for their Copied reading**, unless the Instructor said, for that link, to go on without it |
+| No record yet, no Copied reading made since the Reading Day, and a GitHub Evidence Project with no stored reading, or one last checked before the Reading Day | **waiting for the Repository reading**: its batch has to run first |
 | Anything else | **to propose** |
+
+- **Waiting gets no record.** The first record fixes the Repository readings every later one rests on, and one made without the Copied reading lowers points for want of a proof that is there. The `copy-evidence` skill makes it: its report says whether a video is still to transcribe or a link does not open. When a link still does not open once the Student's 24 hours are over, ask the Instructor whether to go on without it: its points then say so. With no reading of any kind to rest on, the Engine takes no record with levels: they are **nothing to read**, if the Instructor agrees.
+- **A link inside a copied folder** is covered by that folder's Copied reading.
+- **Nothing to read is a record too**, with no level: write `proposed/<login>.json` yourself, as [stored-evidence.md](./stored-evidence.md) gives it, with no subagent.
+- **A Student with a Copied reading and a repository that could not be read** is proposed: the Engine writes the record with a warning that names the repository, which goes in the report. If the repository's batch can still run, it comes first: a repository read after the first record never joins it.
 
 A Student whose Store you could not read is **failed**, with the error. Go on with the others.
 
@@ -57,6 +62,8 @@ Then check each record yourself, against `facts/<login>.json` and `course.md`:
 - a point at the lowest level is `declared, not verified`; one at the top level is `proven`, by a fact credited to the Student and dated by the Reading Day;
 - no level is above the one the Student gave, and one they did not rate is at the lowest;
 - each Band is what band-rule.md gives for those levels;
+- a reason that rests on a Copied reading names the file and, for a video or a sound, the minute; one for a point declared says what is missing;
+- `copied_readings` is the list in `facts/<login>.json`, or absent when that list is empty;
 - no reason quotes or paraphrases a Banding Anchor.
 
 Send a record that misses one back to its subagent, with what to repair. Done when every Student to propose has a checked record or a reason for having none.
@@ -76,15 +83,15 @@ The dry run checks the files alone. The real run can still refuse a Student, suc
 
 Every Student asked for is in exactly one of the first four lists, with the reason where there is one:
 
-- **proposed**, with their Bands;
+- **proposed**, with their Bands, or "nothing to read";
 - **validated**, now or already before this run and left untouched;
 - **failed**;
-- **without a record**, held back included: for those, the Competency that has no Band, and where the levels wait.
+- **without a record**, with what they wait for: the Copied reading of which link, the Repository reading of which repository, or, held back, the Band of which Competency, and where the levels wait.
 
 Then, for the Instructor to act on:
 
-- each point **to decide**: declared with something the subagent could not read, such as a video, with its link;
-- each link that did not open, and each point not rated, or rated at the lowest level, for which a fact was found;
+- each point **to decide**: declared with something the subagent could not read, such as a video with no Copied reading, with its link;
+- each repository the Engine warned it could not rest on, each link that did not open, and each point not rated, or rated at the lowest level, for which a fact was found;
 - each point without a Banding Anchor;
 - each Student whose **questions are to be generated again**, because this run's validation changed a level or a Band.
 

@@ -48,7 +48,9 @@ The `copy-evidence` skill reads, besides `self-assessment` above, each declarati
 
 A **Repository reading** the Practice workspace stored is a file of the Store's repository, on its `workspace-data` branch: `repository-readings/<login>/<owner>/<name>.json`, with `<owner>/<name>` in lower case, or `repository-readings/<login>.json` in older Stores, for the repository its `student` names. Its `last_checked_at` says when the repository was last opened. A repository with no such file was never read.
 
+A **Copied reading** is a file of the same branch, `copied-readings/<login>/<link>-<date>-<number>.json`: `<link>` is the first 16 hexadecimal characters of the SHA-256 of the link as the Student gave it, whose first 8 end the name of its copy's folder, and `<date>` is its `copied_at`, as `20300115T093000Z`. The current one of a link is the greatest name with that `<link>`.
+
 ```sh
 gh api "repos/$REPOSITORY/git/trees/workspace-data?recursive=1" \
-  --jq '.tree[].path | select(startswith("repository-readings/"))'
+  --jq '.tree[].path | select(test("^(repository|copied)-readings/"))'
 ```

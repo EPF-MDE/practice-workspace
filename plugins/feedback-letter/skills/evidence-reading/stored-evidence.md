@@ -4,7 +4,7 @@
 
 ## As of the Reading Day
 
-From the Sends created at or before that instant: the latest `self-assessment` per Competency, which gives each point's level and link, and the Evidence Project per Competency, as that file's last paragraph works it out. A declaration's `what_to_read` (`note` in older ones) is the Student's own text on what to look at, and may hold more links. A declaration with a `repository_path` and the host `github`, or no host, is a GitHub repository. Any other is not one the Repository reading reads.
+From the Sends created at or before that instant: the latest `self-assessment` per Competency, which gives each point's level and link, and the Evidence Project per Competency, as that file works it out. Its "What the copies read" gives a declaration's fields. A declaration with a `repository_path` and the host `github`, or no host, is a GitHub repository. Any other is read through a Copied reading.
 
 ## The record
 
@@ -13,6 +13,7 @@ Its Send has the kind `evidence-record` and `competency` null; the JSON below is
 ```json
 {
   "standing": "proposed",
+  "copied_readings": ["copied-readings/<login>/<file>.json"],
   "competencies": [
     {
       "competency": "C1",
@@ -26,10 +27,12 @@ Its Send has the kind `evidence-record` and `competency` null; the JSON below is
 ```
 
 - `standing`: `proposed` or `validated`.
+- `copied_readings`: the path of each Copied reading the levels rest on; left out when there is none. The Engine keeps the list of the record before when a file gives none.
 - `verification`: `proven` or `declared, not verified`.
 - `provisional_band`: `Resit/Not Evaluable`, `Needs Work`, `Basic`, `Solid, to be justified`, `Solid` or `Outstanding`.
 - Every Competency, and every point of the Student's Group, exactly once. The Engine drops any other field without a word, so nothing else is kept.
 - A stored record also has `readings`, which the Engine fills in itself: leave it out of the files you write.
+- For a Student who gave nothing to read, the whole file is `{"standing": "proposed", "nothing_to_read": true}`. The Engine refuses it when a reading of theirs is stored.
 
 ## The Repository reading
 
@@ -41,3 +44,9 @@ gh api "repos/$REPOSITORY/contents/$FILE?ref=$DATA_BRANCH_OR_COMMIT" --jq '.cont
 ```
 
 In a reading: `last_checked_at`; `empty`, true for a repository with no work in it; and per Competency, `facts`, each with its `point`, `text`, `link`, `credited_to` (`student`, or the course branch or person the work belongs to) and dates inside `detail`; `nothing_found`, the points looked for without success; `not_visible`, the points a repository cannot show.
+
+## The Copied readings
+
+What the `copy-evidence` skill read, from a copy on the Instructor's machine, of a link that is not a repository the Practice workspace reads. On the data branch, where "What the copies read" in [reading-the-store.md](../feedback-letter/reading-the-store.md) says, and read with the same commands. Take the current one of each link, when its `copied_at` is at or after the Reading Day: the Engine refuses an earlier one. A path names one exact Copied reading for good, so a record's `copied_readings` are read as they are, with no commit.
+
+In one: `link`, as the Student gave it; `copied_at`; `competencies`, those it was read for; `files`; and `facts`, each with its `point`, `file`, `minute` in a video or a sound, `seen`, `credited_to` (`student`, `unknown` or who else) and `tied_by` (`voice`, `account`, `commits`, or absent when nothing ties it to anyone).

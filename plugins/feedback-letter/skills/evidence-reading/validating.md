@@ -10,7 +10,7 @@ For each Student asked for, read their latest `evidence-record` as [stored-evide
 
 ## 2. Show, then wait
 
-For each Student, show every Competency: its Provisional Band, and for every point its level as the Scale labels it, its verification and its reason. Put first what they have to look at: a point lowered from the top, one nobody could read, "Solid, to be justified", a Competency with no Band. Then wait. The Instructor answers, for each Student:
+For each Student, show every Competency: its Provisional Band, and for every point its level as the Scale labels it, its verification and its reason; or that there was nothing to read. Put first what they have to look at: a point lowered from the top, one nobody could read, "Solid, to be justified", a Competency with no Band. Then wait. The Instructor answers, for each Student:
 
 - **approve**: the record as shown;
 - **correct**: a level, with their reason, or a Band;
@@ -28,7 +28,7 @@ Show the corrected Competency again, and wait for its approval: the Band worked 
 
 ## 4. Post the validation
 
-Write each approved record, whole, to `validated/<login>.json` with `standing` at `validated`. Compare it with the one it supersedes: a level or a Band that differs puts the Student on the list whose questions are to be generated again.
+Write each approved record, whole, to `validated/<login>.json` with `standing` at `validated`, its `copied_readings` or `nothing_to_read` as they were. Compare it with the one it supersedes: a level or a Band that differs puts the Student on the list whose questions are to be generated again.
 
 Just before posting, read the Student's latest record once more. If its version is no longer the one you showed, show the new one and ask again. Then, from the Engine's `backend/`, naming only the approved Students:
 

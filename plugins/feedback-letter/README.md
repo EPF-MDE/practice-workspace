@@ -2,7 +2,7 @@
 
 A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor approves it in the chat. It builds version 1, the hints sent before the Reading Day, with each Competency's Provisional Band: the Band the Student's Self-assessment gives, as the letter corrects it, which the Eval will confirm or move.
 
-It also copies, just after the Reading Day, what the Students gave to read that is not a repository the Practice workspace reads, and transcribes its videos.
+It also copies, just after the Reading Day, what the Students gave to read that is not a repository the Practice workspace reads, transcribes its videos, and posts the facts it reads there as Copied readings. Then it proposes the Evidence reading's levels and Provisional Bands, and records the Instructor's validation.
 
 It holds no course. The Course's grid, its rules for the letter and where a letter is published stay in the Instructor's own Course repository, which the plugin reads when it runs from there.
 
@@ -42,6 +42,47 @@ Moving to a later version is changing the tag.
 
 Give it the Students, or "every Student", and the send date. It needs, in the Course repository, `publisher.json` with its `grid`, the Course folder, and the Course's rules for the letter; and `gh` signed in with read access to the Instance's Store repository.
 
+## Copy what is not in a repository
+
+```text
+/feedback-letter:copy-evidence
+```
+
+Run it from the Course repository just after the Reading Day, and give it the Students, or "every Student", and a folder for the copies, outside any repository. It copies each shared folder, video, document or page a Student gave, with the list of its files and their hashes beside it, and reports each link that does not open and each Student who gave none. It writes to no Student. Run again for one Student, it leaves the other copies alone.
+
+It then starts the transcription below by itself, has one subagent per Student read the copy into facts, with no level, and posts them with the Engine's `python -m app.posting copied-readings`, from a checkout of this repository set up as for the levels below. A Student whose videos are not all transcribed yet is named and not posted: run the skill again once the script has ended. The copied files never leave the machine.
+
+It needs `gh` signed in with read access to the Instance's Store repository and, for links only you can open or pages to capture, a browser Claude Code can use.
+
+Once the grades are final, ask the same skill to delete the copies: it shows what it will delete and waits for your approval.
+
+## Transcribe videos
+
+[`scripts/transcribe-videos.py`](./scripts/transcribe-videos.py) reads every video and sound in a folder, and in the folders under it, and gives each a transcript and, for a video, frames. It runs on your machine, one file at a time, and sends nothing anywhere: about 20 minutes for an hour of video on an Apple M1.
+
+Install its tools and its two model files once (Python 3.9 or later is needed too):
+
+```sh
+brew install ffmpeg whisper-cpp
+mkdir -p ~/.cache/whisper.cpp && cd ~/.cache/whisper.cpp
+curl -fLO https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
+curl -fLO https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin
+```
+
+Start it detached, naming the language spoken, then do something else. Keep the output folder outside any repository.
+
+```sh
+nohup python3 <plugin>/scripts/transcribe-videos.py --language fr <folder> <output> > transcribe.log 2>&1 &
+```
+
+It starts nothing, and names what is missing, when a tool, a model file or disk space is. `--models <folder>` is for model files kept elsewhere. `demo/talk.mp4` gives `<output>/demo/talk.mp4/`, which appears whole or not at all:
+
+- `talk.srt` and `talk.txt`: the transcript, with and without times. Both are empty when nobody speaks.
+- `talk_0412.jpg`: the screen at 4 min 12 s, 1280 pixels wide. Frames come from what the speaker points at (known in French and English; in another language, only web addresses count) and from scene changes, at most 30 per hour of video: one for every two minutes started.
+- `talk.unreadable.txt`, only when the same words still come three times in a row or more after a second try: the spans not to rely on, which the transcript shows once.
+
+Stopped, it resumes at the next file when started again with the same command. To make one file again, delete its folder first: a file is done once its folder exists, even when the video has changed since. `copy-evidence` does that itself for a video it copies again. The end of the log names each file that failed, and starting again tries those.
+
 ## Propose and validate the Evidence reading's levels
 
 ```text
@@ -59,7 +100,7 @@ It needs:
 - the Repository reading's batch run after the Reading Day: a Student's first record freezes the readings it rests on.
 - `gh` signed in with read access to the Instance's Store repository and to the Students' repositories.
 
-A Student whose evidence is not a GitHub repository, or whose Course has a Competency the Band rule does not apply to, gets no proposed record, and the report says why. The working files hold Students' personal data: the skill keeps them outside any repository and gives their path, to delete once the grades are final.
+A Student whose evidence is not a GitHub repository is proposed once their Copied reading is posted. One still waiting for it, or whose Course has a Competency the Band rule does not apply to, gets no proposed record, and the report says why. One who gave nothing to read gets a record that says so. The working files hold Students' personal data: the skill keeps them outside any repository and gives their path, to delete once the grades are final.
 
 The skill is in `skills/evidence-reading/`, its subagent in `agents/level-proposer.md`. It applies the same [band-rule.md](./skills/feedback-letter/band-rule.md) as the letter.
 
@@ -68,12 +109,23 @@ The skill is in `skills/evidence-reading/`, its subagent in `agents/level-propos
 ```text
 plugins/feedback-letter/
 ├── .claude-plugin/plugin.json
-├── agents/letter-drafter.md          # drafts one Student's letter, publishes nothing
+├── agents/
+│   ├── copy-reader.md                # reads one Student's copy into facts, posts nothing
+│   ├── letter-drafter.md             # drafts one Student's letter, publishes nothing
+│   └── level-proposer.md             # gathers one Student's facts and proposes their levels, posts nothing
 ├── scripts/
 │   ├── copies.py                     # keeps the copies and the lists of their files, and deletes them
 │   └── transcribe-videos.py          # transcribes a folder's videos and takes their frames
 └── skills/
-    ├── copy-evidence/SKILL.md        # copies what is not in a repository, and reports
+    ├── copy-evidence/
+    │   ├── SKILL.md                  # copies what is not in a repository, starts the readers, posts, reports
+    │   └── reading-the-copies.md     # what to read in a copy, and what a fact says
+    ├── evidence-reading/
+    │   ├── SKILL.md                  # sorts the Students, starts the proposers, checks, posts, reports
+    │   ├── gathering-facts.md        # what can be seen, whose work it is and its date
+    │   ├── proposing-levels.md       # from the facts to the levels, their reasons and the Bands
+    │   ├── stored-evidence.md        # the record and the readings, as the Store keeps them
+    │   └── validating.md             # shows the proposals, applies the Instructor's answer, posts it
     └── feedback-letter/
         ├── SKILL.md                  # gathers, starts the drafters, asks approval, publishes
         ├── letter-v1.md              # version 1's shape and entries, and what never goes in a letter

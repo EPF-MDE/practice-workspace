@@ -10,7 +10,7 @@ A fact is only a lead. It is a **valid proof** of a point when all three hold:
 2. it is credited to `student`;
 3. it is dated at or before the Reading Day. Without a date, it is not shown to be in time.
 
-It may come from the reading or from the link the Student gave, in the Evidence Project or outside it: the terms are the same. A link that does not open, or that you cannot read, is no valid proof.
+`by the Reading Day` is a date in time. It may come from a Repository reading, a Copied reading or the link the Student gave, in the Evidence Project or outside it: the terms are the same. A link that does not open, or that you cannot read, is no valid proof.
 
 ## The level
 
@@ -24,10 +24,10 @@ A level only stays or goes down by one. On a two-level Scale, the level below th
 
 ## The reason
 
-One or two sentences on what was declared and what was seen or not: the level the Student gave when it was lowered, and which condition failed (no link, the link does not open, it could not be read, whose work it is, its date, or what it does not show); or that they did not rate the point. At the lowest level, rated or not, name the fact found for it if there is one.
+One or two sentences on what was declared and what was seen or not, where it was seen (for a Copied reading, the file, and the minute in a video or a sound): the level the Student gave when it was lowered, and which condition failed (no link, the link does not open, it could not be read, whose work it is, its date, or what it does not show); or that they did not rate the point. At the lowest level, rated or not, name the fact found for it if there is one.
 
 The reason outlives this run and other readers use it. Word it from the facts and the point's `proof`. A Banding Anchor guides your reading and stays out of the record, quoted or paraphrased.
 
 ## The Band and the file
 
-Apply [band-rule.md](../feedback-letter/band-rule.md) to each Competency's levels. Write the record in the shape [stored-evidence.md](./stored-evidence.md) gives, `standing` at `proposed`, to `proposed/<login>.json`. When the rule gives no Band for a Competency, set its `provisional_band` to null and write to `held-back/<login>.json` instead.
+Apply [band-rule.md](../feedback-letter/band-rule.md) to each Competency's levels. Write the record in the shape [stored-evidence.md](./stored-evidence.md) gives, `standing` at `proposed` and `copied_readings` as in the facts, to `proposed/<login>.json`. When the rule gives no Band for a Competency, set its `provisional_band` to null and write to `held-back/<login>.json` instead.

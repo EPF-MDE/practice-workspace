@@ -14,9 +14,10 @@ from urllib.parse import urlsplit
 COPIES = "copies"
 TRANSCRIPTS = "transcripts"
 STARTED = "started"
+READINGS = "readings"
 MARK = ".student-copies"
 LOG = "transcribe.log"
-OURS = (COPIES, TRANSCRIPTS, STARTED, LOG, MARK)
+OURS = (COPIES, TRANSCRIPTS, STARTED, READINGS, LOG, MARK)
 VERSION_CONTROL = (".git", ".hg", ".svn", ".jj", ".fslckout", "_FOSSIL_")
 
 
@@ -156,6 +157,7 @@ def save(given: argparse.Namespace) -> None:
         "copied_at": now,
         "files": [{"path": path, "sha256": digest} for path, digest in files.items()],
         "left_out": given.left_out,
+        "dates_checked": not given.dates_unknown,
     }
     written = started.with_name(f"{started.name}.json")
     written.write_text(
@@ -197,7 +199,10 @@ def arguments() -> argparse.Namespace:
         (check, "refuse a folder under version control, else make it ready"),
         (start, "give the empty folder to copy one Student's link into"),
         (save, "put a started copy in its place, with the list of its files"),
-        (delete, "show every copy, transcript and frame, and delete them if approved"),
+        (
+            delete,
+            "show every copy, transcript and reading, and delete them if approved",
+        ),
     ):
         one = commands.add_parser(command.__name__, help=about)
         one.set_defaults(command=command)
@@ -210,6 +215,9 @@ def arguments() -> argparse.Namespace:
         if command is save:
             one.add_argument(
                 "--left-out", action="append", default=[], help="what, and why"
+            )
+            one.add_argument(
+                "--dates-unknown", action="store_true", help="the host shows no date"
             )
         if command is delete:
             one.add_argument("--approved", action="store_true", help="really delete")
