@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Literal
 
 import httpx
 import pytest
 
 from app.roster import Repository
-from app.store import DeclarationPayload, Host, Standing
+from app.store import DeclarationPayload, Standing
 
 from .roster_on_github import (
     ADA,
@@ -219,7 +220,7 @@ def test_a_dry_run_writes_each_file_to_its_folder_as_soon_as_it_is_read(
 
 
 def declared(
-    url: str, host: Host, repository: Repository | None = None
+    url: str, host: Literal["gitlab", "other"], repository: Repository | None = None
 ) -> DeclarationPayload:
     return DeclarationPayload(
         url=url,
