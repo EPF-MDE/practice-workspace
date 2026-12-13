@@ -12,6 +12,7 @@ from .path import Current, Screen, place, seconds_spent
 
 @dataclass(frozen=True)
 class Progress:
+    version: int | None
     screen: Screen
     started: bool
     current: Current | None = None
@@ -29,11 +30,12 @@ def progress(
     found = place(record, session, break_after, paths.choice(record.student, version))
     current = found.current
     if found.screen == Screen.NO_QUESTION_SET:
-        return Progress(found.screen, started=False)
+        return Progress(version, found.screen, started=False)
     if current is None:
-        return Progress(found.screen, started=bool(found.answers))
+        return Progress(version, found.screen, started=bool(found.answers))
     shown_at = paths.shown(record.student, current)
     return Progress(
+        version,
         found.screen,
         started=bool(found.answers) or shown_at is not None,
         current=current,

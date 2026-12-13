@@ -84,12 +84,12 @@ def not_started(student: Student) -> RowOut:
 
 def row(
     record: Record,
-    version: int | None,
     progress: Progress,
     scale: Scale,
     minutes: dict[str, int],
 ) -> RowOut:
     student = record.student
+    version = progress.version
     question_set = None if version is None else record.question_set(version)
     if version is None or question_set is None:
         return RowOut(

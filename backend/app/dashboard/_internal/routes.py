@@ -58,7 +58,6 @@ def dashboard(group: str, request: Request) -> DashboardOut:
         rows.append(
             row(
                 record,
-                session.question_set_version(student.github_id),
                 progress(record, session, described.break_after, paths, now),
                 course.scale,
                 dict(described.minutes),
