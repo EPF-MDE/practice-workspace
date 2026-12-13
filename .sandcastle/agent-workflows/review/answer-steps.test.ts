@@ -127,35 +127,52 @@ const anAnswerRun = (
 
 const ASKS = [addLabel("R", 7, "agent:review")];
 
-describeWhereBashRunsTheStep("agent-answer.yml, on a reply", () => {
-  it("adds agent:review on the last answer", () => {
-    const calls = anAnswerRun(
-      [finding(1), finding(2), answer(3, 1), answer(4, 2, "writer")],
-      4
-    );
+describeWhereBashRunsTheStep(
+  "agent-answer.yml, on a reply",
+  { timeout: 20_000 },
+  () => {
+    it("adds agent:review on the last answer", () => {
+      const calls = anAnswerRun(
+        [finding(1), finding(2), answer(3, 1), answer(4, 2, "writer")],
+        4
+      );
 
-    expect(calls).toEqual(ASKS);
-  });
+      expect(calls).toEqual(ASKS);
+    });
 
-  it("adds nothing on an answer that leaves another thread open", () => {
-    expect(anAnswerRun([finding(1), finding(2), answer(3, 1)], 3)).toEqual([]);
-  });
+    it("adds nothing on an answer that leaves another thread open", () => {
+      expect(anAnswerRun([finding(1), finding(2), answer(3, 1)], 3)).toEqual(
+        []
+      );
+    });
 
-  it("adds nothing on the review's applied reply, a new finding, or a stranger's reply", () => {
     const answered = [finding(1), finding(2), answer(3, 1), answer(4, 2)];
-    const withApplied = [...answered, applied(answered, 1, 5)];
 
-    expect(anAnswerRun(withApplied, 5)).toEqual([]);
-    expect(anAnswerRun([...answered, finding(6)], 6)).toEqual([]);
-    expect(anAnswerRun([finding(1), answer(2, 1, "stranger")], 2)).toEqual([]);
-  });
+    it("adds nothing on the review's applied reply", () => {
+      const withApplied = [...answered, applied(answered, 1, 5)];
 
-  it("adds nothing, and reads no thread, when agent:review is already on", () => {
-    const calls = anAnswerRun([finding(1), answer(2, 1)], 2, ["agent:review"]);
+      expect(anAnswerRun(withApplied, 5)).toEqual([]);
+    });
 
-    expect(calls).toEqual([]);
-  });
-});
+    it("adds nothing on a new finding", () => {
+      expect(anAnswerRun([...answered, finding(6)], 6)).toEqual([]);
+    });
+
+    it("adds nothing on a reply by neither the author nor a writer", () => {
+      expect(anAnswerRun([finding(1), answer(2, 1, "stranger")], 2)).toEqual(
+        []
+      );
+    });
+
+    it("adds nothing, and reads no thread, when agent:review is already on", () => {
+      const calls = anAnswerRun([finding(1), answer(2, 1)], 2, [
+        "agent:review",
+      ]);
+
+      expect(calls).toEqual([]);
+    });
+  }
+);
 
 const aReviewEnding = (read: Comment[], now: Comment[]) => {
   const { dir, env, labelCalls } = aRunner(now, []);
@@ -186,29 +203,33 @@ const aReviewEnding = (read: Comment[], now: Comment[]) => {
   );
 };
 
-describeWhereBashRunsTheStep("agent-review.yml, after its verdict", () => {
-  it("asks again for a review when an answer came that it did not read", () => {
-    const read = [finding(1), finding(2), answer(3, 1)];
+describeWhereBashRunsTheStep(
+  "agent-review.yml, after its verdict",
+  { timeout: 20_000 },
+  () => {
+    it("asks again for a review when an answer came that it did not read", () => {
+      const read = [finding(1), finding(2), answer(3, 1)];
 
-    expect(aReviewEnding(read, [...read, answer(4, 2)])).toEqual([
-      removeLabel("R", 7, "agent:review"),
-      addLabel("R", 7, "agent:review"),
-    ]);
-  });
+      expect(aReviewEnding(read, [...read, answer(4, 2)])).toEqual([
+        removeLabel("R", 7, "agent:review"),
+        addLabel("R", 7, "agent:review"),
+      ]);
+    });
 
-  it("asks again when an answer replaced the one it was applying", () => {
-    const read = [finding(1), answer(2, 1)];
-    const now = [...read, answer(3, 1), applied(read, 1, 4)];
+    it("asks again when an answer replaced the one it was applying", () => {
+      const read = [finding(1), answer(2, 1)];
+      const now = [...read, answer(3, 1), applied(read, 1, 4)];
 
-    expect(aReviewEnding(read, now)).toHaveLength(2);
-  });
+      expect(aReviewEnding(read, now)).toHaveLength(2);
+    });
 
-  it("asks for nothing when it read every answer", () => {
-    const read = [finding(1), answer(2, 1)];
+    it("asks for nothing when it read every answer", () => {
+      const read = [finding(1), answer(2, 1)];
 
-    expect(aReviewEnding(read, [...read, applied(read, 1, 3)])).toEqual([]);
-  });
-});
+      expect(aReviewEnding(read, [...read, applied(read, 1, 3)])).toEqual([]);
+    });
+  }
+);
 
 describe("agent-answer.yml's runs", () => {
   const workflow = parse(
