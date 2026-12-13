@@ -9,12 +9,17 @@ from courses_under_test import TWO_GROUP_FIXTURE
 from fake_github import FakeGitHub
 
 from app.__main__ import main
-from app.repository_reading import GitHubWorkspaceData
+from app.repository_reading import (
+    GitHubWorkspaceData,
+    HttpGitHub,
+    RepositoryReader,
+    WorkspaceDataReadings,
+)
 from app.repository_reading.read_repositories import Connections
 from app.repository_reading.storage import READINGS_DIR
 from app.roster import Repository, Student
 from app.settings import Settings
-from app.store import GitHubStore
+from app.store import EvidenceRecordPayload, GitHubStore, ReadingToFreeze, Standing
 
 COURSE = TWO_GROUP_FIXTURE.course
 ROSTER = list(TWO_GROUP_FIXTURE.roster(TWO_GROUP_FIXTURE.roster_csv))
@@ -63,6 +68,14 @@ class RosterOnGitHub:
     def commits(self, student: Student, sha: str) -> None:
         self.heads[repository_of(student)] = sha
 
+    def has_a_record(self, student: Student, standing: Standing) -> None:
+        repository = repository_of(student)
+        self.store.send_evidence_record(
+            student,
+            EvidenceRecordPayload(standing=standing, competencies=[]),
+            [ReadingToFreeze(repository, b"{}")],
+        )
+
     @property
     def store(self) -> GitHubStore:
         return store_on(self.course_repository)
@@ -96,13 +109,25 @@ class RosterOnGitHub:
             json={"message": "Not Found"} if found is None else found,
         )
 
-    def read_repositories(self, *options: str) -> int:
-        def client() -> httpx.Client:
-            return httpx.Client(
-                base_url="https://api.github.com",
-                transport=httpx.MockTransport(self._handle),
-            )
+    def _client(self) -> httpx.Client:
+        return httpx.Client(
+            base_url="https://api.github.com",
+            transport=httpx.MockTransport(self._handle),
+        )
 
+    def _data(self) -> GitHubWorkspaceData:
+        return GitHubWorkspaceData(
+            self.course_repository.repository, lambda: "t", client=self._client()
+        )
+
+    def the_instances_reader(self) -> RepositoryReader:
+        return RepositoryReader(
+            HttpGitHub(lambda _: "t", self._client()),
+            WorkspaceDataReadings(self._data()),
+            now=lambda: self.clock.at,
+        )
+
+    def read_repositories(self, *options: str) -> int:
         repository = self.course_repository.repository
         return main(
             ["read-repositories", *options],
@@ -110,11 +135,9 @@ class RosterOnGitHub:
                 course_folder=str(TWO_GROUP_FIXTURE.folder), repository=repository
             ),
             Connections(
-                github=client(),
+                github=self._client(),
                 token=lambda _: "t",
-                data=lambda: GitHubWorkspaceData(
-                    repository, lambda: "t", client=client()
-                ),
+                data=self._data,
                 store=lambda: self.store,
                 sleep=self.clock.sleep,
                 now=self.clock.now,

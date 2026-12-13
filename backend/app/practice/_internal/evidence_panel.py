@@ -21,6 +21,7 @@ from .models import (
 )
 from .review import _course_points
 from .steps import (
+    _after_the_reading_day,
     _page,
     _refuse_after_the_reading_day,
     _scale,
@@ -58,6 +59,8 @@ def _read_panel(
     c = _competency(request, competency, student)
     record = _store(request).record(student)
     declared = record.declaration(c)
+    if _after_the_reading_day(request):
+        reading = evidence_panel.PanelReading.STORED
     return evidence_panel.read_panel(
         c,
         _course_points(_page(request, c, student), record, _scale(request)),

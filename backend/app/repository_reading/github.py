@@ -60,6 +60,11 @@ TokenFor = Callable[[Repository], str]
 @dataclass(frozen=True)
 class Retries:
     waits_after_a_failure: tuple[float, ...] = ()
+    always_waits_for_the_reset: bool = False
+
+
+def _says_nothing(until: float) -> None:
+    pass
 
 
 class HttpGitHub:
@@ -70,26 +75,22 @@ class HttpGitHub:
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], float] = time.time,
         retries: Retries = Retries(),
+        waiting_until: Callable[[float], None] = _says_nothing,
     ):
         self._token = token
         self._client = client or httpx.Client(base_url=API, timeout=30)
         self._sleep = sleep
         self._now = now
         self._retries = retries
+        self._waiting_until = waiting_until
 
     def get(self, path: str) -> Response:
-        r = self._send(path)
-        for wait_after_failure in self._retries.waits_after_a_failure:
-            if r.status_code < 500:
-                break
-            self._sleep(wait_after_failure)
-            r = self._send(path)
-        wait = self._log_refusal_and_wait(path, r)
-        if wait is not None:
-            self._sleep(wait)
-            r = self._send(path)
-            if self._log_refusal_and_wait(path, r) is not None:
-                raise RateLimited(f"GET {path}: {r.status_code}")
+        r = self._answer(path)
+        refusals = 0
+        while (wait := self._log_refusal_and_wait(path, r)) is not None:
+            refusals += 1
+            self._wait_for_the_reset(path, r, wait, refusals)
+            r = self._answer(path)
         if r.status_code >= 500:
             raise GitHubError(f"GET {path}: {r.status_code}", r.status_code)
         try:
@@ -101,6 +102,33 @@ class HttpGitHub:
             body,
             _next_page_in_repository_of(next_page_path(r.headers.get("link")), path),
         )
+
+    def _wait_for_the_reset(
+        self, path: str, r: httpx.Response, wait: float, refusals: int
+    ) -> None:
+        if self._retries.always_waits_for_the_reset:
+            if refusals > 1:
+                wait = max(wait, _MAX_RATE_LIMIT_WAIT)
+        elif refusals > 1:
+            raise RateLimited(f"GET {path}: {r.status_code}")
+        else:
+            wait = min(wait, _MAX_RATE_LIMIT_WAIT)
+        self._waiting_until(self._now() + wait)
+        self._sleep(wait)
+
+    def _answer(self, path: str) -> httpx.Response:
+        for wait in self._retries.waits_after_a_failure:
+            try:
+                r = self._send(path)
+                if r.status_code < 500:
+                    return r
+            except httpx.TransportError:
+                pass
+            except httpx.HTTPStatusError as refused:
+                if refused.response.status_code < 500:
+                    raise
+            self._sleep(wait)
+        return self._send(path)
 
     def _send(self, path: str) -> httpx.Response:
         token = self._token(repository_of(path))
@@ -122,7 +150,7 @@ class HttpGitHub:
             return None
         if wait is None:
             return _MAX_RATE_LIMIT_WAIT
-        return min(max(wait, 0), _MAX_RATE_LIMIT_WAIT)
+        return max(wait, 0)
 
 
 def _warn_refused(path: str, r: httpx.Response) -> None:

@@ -19,7 +19,7 @@ from app.repository_reading import (
     StudentToRead,
     WorkspaceDataReadings,
 )
-from app.repository_reading.batch import run_batch
+from app.repository_reading.batch import read_all
 from app.repository_reading.recorded import RecordedGitHub
 from app.repository_reading.storage import decode, encode, reading_path
 from app.roster import Repository, Student
@@ -273,7 +273,7 @@ def test_a_later_batch_and_instance_refresh_leave_the_frozen_reading_as_it_was(
             recorded, WorkspaceDataReadings(data_on(github)), now=lambda: now
         )
 
-    run_batch([to_read(joan)], reader(AFTER_THE_READING_DAY), data_on(github))
+    read_all([to_read(joan)], reader(AFTER_THE_READING_DAY))
     write(tmp_path, joan.github_login, record(joan))
     post(tmp_path, records_on(github, [joan]), [joan], store_on(github))
     written = latest(store_on(github), joan)
@@ -283,9 +283,7 @@ def test_a_later_batch_and_instance_refresh_leave_the_frozen_reading_as_it_was(
     assert read_commits
     assert all(len(sha) == 40 for sha in read_commits.values())
 
-    run_batch(
-        [to_read(joan)], reader(datetime(2030, 7, 8, tzinfo=UTC)), data_on(github)
-    )
+    read_all([to_read(joan)], reader(datetime(2030, 7, 8, tzinfo=UTC)))
     path = reading_path(to_read(joan))
     by_the_batch = github.files()[path]
     github.commit_by_hand(

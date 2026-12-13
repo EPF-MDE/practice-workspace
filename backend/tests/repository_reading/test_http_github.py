@@ -3,7 +3,7 @@ import logging
 import httpx
 import pytest
 
-from app.repository_reading.github import HttpGitHub, RateLimited
+from app.repository_reading.github import GitHubError, HttpGitHub, RateLimited
 from app.roster import Repository
 
 TOKENS = {"ada/bakery": "ada's"}
@@ -90,6 +90,15 @@ def test_a_rate_limit_waits_until_the_reset_and_never_more_than_a_minute() -> No
 
     github.get("repos/ada/bakery/branches")
     assert waits.seconds == [60]
+
+
+def test_an_instance_tries_no_server_error_again() -> None:
+    github, waits = answering(httpx.Response(500), httpx.Response(200, json=[]))
+
+    with pytest.raises(GitHubError):
+        github.get("repos/ada/bakery/branches")
+
+    assert waits.seconds == []
 
 
 def test_a_rate_limit_that_holds_after_the_wait_is_raised_as_such(

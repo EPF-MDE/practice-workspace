@@ -10,7 +10,6 @@ from workspace_data_in_memory import WorkspaceDataInMemory
 from app.__main__ import main
 from app.repository_reading import (
     GitHubWorkspaceData,
-    InMemoryReadings,
     RepositoryReader,
     StudentToRead,
     WorkspaceDataReadings,
@@ -18,7 +17,7 @@ from app.repository_reading import (
 from app.repository_reading.batch import (
     BatchResult,
     evidence_projects,
-    run_batch,
+    read_all,
     summary,
 )
 from app.repository_reading.recorded import RecordedGitHub
@@ -230,15 +229,15 @@ def test_reading_nothing_a_competency_declared_for_no_other_is_listed_not_declar
     )
 
 
-def test_the_batch_stores_one_file_per_student_and_repository_in_one_commit() -> None:
+def test_the_batch_stores_each_student_and_repository_in_its_own_commit() -> None:
     data = WorkspaceDataInMemory()
     reader = RepositoryReader(
         recorded_github("empty-repository", "fallback-default", "deleted-pr-branch"),
-        InMemoryReadings(),
+        WorkspaceDataReadings(data),
         now=lambda: NOW,
     )
 
-    result = run_batch(roster_students(ROSTER), reader, data)
+    result = read_all(roster_students(ROSTER), reader)
 
     assert result.failures == {}
     assert sorted(data.files) == [
@@ -246,7 +245,7 @@ def test_the_batch_stores_one_file_per_student_and_repository_in_one_commit() ->
         "repository-readings/dorothy-cedar/dorothy-cedar/skywatch.json",
         "repository-readings/radia-willow/radia-willow/lendly.json",
     ]
-    assert len(data.commits) == 1
+    assert len(data.commits) == 3
     assert (
         json.loads(
             data.files["repository-readings/dorothy-cedar/dorothy-cedar/skywatch.json"]
@@ -261,9 +260,9 @@ def test_a_repository_that_cannot_be_read_is_named_and_the_others_are_stored() -
         "empty-repository", "fallback-default", "deleted-pr-branch"
     )
     github.set("repos/radia-willow/lendly", 404, {"message": "Not Found"})
-    reader = RepositoryReader(github, InMemoryReadings(), now=lambda: NOW)
+    reader = RepositoryReader(github, WorkspaceDataReadings(data), now=lambda: NOW)
 
-    result = run_batch(roster_students(ROSTER), reader, data)
+    result = read_all(roster_students(ROSTER), reader)
 
     assert list(result.failures) == ["radia-willow, radia-willow/lendly"]
     assert "repository-readings/barbara-willow/barbara-willow/lendly.json" in data.files
@@ -271,16 +270,15 @@ def test_a_repository_that_cannot_be_read_is_named_and_the_others_are_stored() -
 
 def test_the_app_reads_the_batch_file_without_asking_github() -> None:
     data = WorkspaceDataInMemory()
-    run_batch(
+    read_all(
         roster_students(ROSTER),
         RepositoryReader(
             recorded_github(
                 "empty-repository", "fallback-default", "deleted-pr-branch"
             ),
-            InMemoryReadings(),
+            WorkspaceDataReadings(data),
             now=lambda: NOW,
         ),
-        data,
     )
     github = recorded_github()
     app_reader = RepositoryReader(github, WorkspaceDataReadings(data), now=lambda: NOW)

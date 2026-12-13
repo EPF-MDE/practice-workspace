@@ -13,11 +13,11 @@ import httpx
 
 from app.course import load_course
 from app.github_app import API
-from app.roster import parse_roster
+from app.roster import Student, parse_roster
 from app.settings import Settings
 from app.store import GitHubStore, Store
 
-from .batch import evidence_projects, read_all, run_batch, summary
+from .batch import evidence_projects, read_all, summary
 from .github import (
     HttpGitHub,
     Retries,
@@ -27,7 +27,12 @@ from .github import (
     static_token,
 )
 from .reader import RepositoryReader
-from .storage import DirectoryReadings, GitHubWorkspaceData, InMemoryReadings
+from .storage import (
+    DirectoryReadings,
+    GitHubWorkspaceData,
+    ReadingStore,
+    WorkspaceDataReadings,
+)
 
 NAME = "read-repositories"
 HELP = "read every Evidence Project of the Roster that is a GitHub repository"
@@ -58,10 +63,17 @@ Competency, read from the Store with the Store App's token, else the roster's wh
 Course folder reads it (`read_when_none_declared = "roster"`); a GitLab project or
 another link is named, not read, and a Competency with none is listed as not
 declared for them.
-About 3,700 requests for 37 repositories.
+About 3,700 requests for 37 repositories, one repository after the other. A server
+error or a dropped connection is tried again three times; at GitHub's rate limit, the
+command waits for the reset. A repository that still fails is named, and nothing is
+stored for it.
+Once the Reading Day has passed, a run skips each repository already read since: after
+an interruption or a failure, run the same command again. `--only` reads the named
+Students' repositories again, and refuses a Student whose Evidence reading's record
+exists in the Store. It exits with 1 when a repository failed or a Student was refused.
 """
 
-PATIENT = Retries(waits_after_a_failure=(2, 10, 30))
+PATIENT = Retries(waits_after_a_failure=(2, 10, 30), always_waits_for_the_reset=True)
 
 
 @dataclass(frozen=True)
@@ -125,6 +137,15 @@ def _connections(settings: Settings, gh_token: bool) -> Connections:
     )
 
 
+def _with_a_record(store: Store, students: list[Student]) -> list[Student]:
+    records = store.records(students)
+    return [
+        student
+        for student, record in zip(students, records, strict=True)
+        if record.evidence_record() is not None
+    ]
+
+
 def _log(line: str) -> None:
     print(line, file=sys.stderr, flush=True)
 
@@ -156,25 +177,36 @@ def read_repositories(
     students = list(
         parse_roster(roster, upstreams.keys(), course.roster_names_evidence_projects)
     )
+    store = None if args.roster_only and args.out else to.store()
+    refused: list[Student] = []
     if args.only:
         named = set(args.only.split(","))
         students = [s for s in students if s.github_login in named]
-    found = evidence_projects(
-        students, None if args.roster_only else to.store(), upstreams
-    )
+        refused = [] if store is None else _with_a_record(store, students)
+        students = [s for s in students if s not in refused]
+    found = evidence_projects(students, None if args.roster_only else store, upstreams)
 
-    reader = RepositoryReader(
-        HttpGitHub(to.token, to.github, to.sleep, to.now, PATIENT),
-        InMemoryReadings(),
-        now=lambda: datetime.fromtimestamp(to.now(), UTC),
-    )
+    readings: ReadingStore
     if args.out:
-        result = read_all(found.to_read, reader, _log)
-        out = DirectoryReadings(args.out)
-        for reading in result.readings.values():
-            out.save(reading)
+        readings = DirectoryReadings(args.out)
     else:
         assert data is not None
-        result = run_batch(found.to_read, reader, data, _log)
-    print(summary(result, found))
-    return 1 if result.failures else 0
+        readings = WorkspaceDataReadings(data)
+
+    def waiting_until(instant: float) -> None:
+        until = course.calendar.in_course_time(datetime.fromtimestamp(instant, UTC))
+        _log(f"GitHub's rate limit is reached: waiting until {until}")
+
+    reader = RepositoryReader(
+        HttpGitHub(to.token, to.github, to.sleep, to.now, PATIENT, waiting_until),
+        readings,
+        now=lambda: datetime.fromtimestamp(to.now(), UTC),
+    )
+    result = read_all(
+        found.to_read,
+        reader,
+        _log,
+        skip_if_read_since=None if args.only else course.calendar.reading_day_at,
+    )
+    print(summary(result, found, refused))
+    return 1 if result.failures or refused else 0

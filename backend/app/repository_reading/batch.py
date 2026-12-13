@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from app.course import COMPETENCIES
 from app.roster import Repository, Student
@@ -9,10 +10,11 @@ from app.store import GITLAB, Store
 
 from .reader import RepositoryReader
 from .reading import RepositoryReading, StudentToRead, not_read_on_gitlab
-from .storage import WorkspaceData, encode, reading_path
 
 Upstreams = Mapping[str, Repository | None]
 OTHER_LINK = "not a repository: the Repository reading does not read this link"
+SKIPPED = "skipped: already read since the Reading Day"
+REFUSED = "refused: their Evidence reading's record exists in the Store"
 NOT_DECLARED = "not declared: no Evidence Project to read"
 
 
@@ -75,6 +77,7 @@ def _label(student: StudentToRead) -> str:
 @dataclass
 class BatchResult:
     readings: dict[str, RepositoryReading] = field(default_factory=dict)
+    skipped: list[str] = field(default_factory=list)
     failures: dict[str, str] = field(default_factory=dict)
 
 
@@ -86,10 +89,17 @@ def read_all(
     students: list[StudentToRead],
     reader: RepositoryReader,
     log: Callable[[str], None] = _silent,
+    skip_if_read_since: datetime | None = None,
 ) -> BatchResult:
     result = BatchResult()
     for s in students:
         try:
+            if skip_if_read_since is not None:
+                stored = reader.stored(s)
+                if stored is not None and stored.last_checked_at >= skip_if_read_since:
+                    result.skipped.append(_label(s))
+                    log(f"{_label(s)}: {SKIPPED}")
+                    continue
             reading = reader.read_now(s)
         except Exception as e:
             result.failures[_label(s)] = f"{type(e).__name__}: {e}"
@@ -104,34 +114,24 @@ def read_all(
     return result
 
 
-def run_batch(
-    students: list[StudentToRead],
-    reader: RepositoryReader,
-    data: WorkspaceData,
-    log: Callable[[str], None] = _silent,
-) -> BatchResult:
-    result = read_all(students, reader, log)
-    if result.readings:
-        data.write(
-            {reading_path(r.student): encode(r) for r in result.readings.values()},
-            f"data: batch reading of {len(result.readings)} repositories",
-        )
-    return result
-
-
 def _for(competencies: list[str]) -> str:
     return f"for {', '.join(competencies)}"
 
 
-def summary(result: BatchResult, found: EvidenceProjects) -> str:
+def summary(
+    result: BatchResult, found: EvidenceProjects, refused: Sequence[Student] = ()
+) -> str:
     return (
-        f"{len(result.readings)} repositories read, {len(result.failures)} failed"
+        f"{len(result.readings)} repositories read, {len(result.skipped)} skipped, "
+        f"{len(result.failures)} failed, {len(refused)} refused"
         + "".join(
             f"\n  {_label(r.student)}: read {_for(found.read_for[r.student.key])}"
             for r in result.readings.values()
             if r.student.key in found.read_for
         )
+        + "".join(f"\n  {label}: {SKIPPED}" for label in result.skipped)
         + "".join(f"\n  {k}: {v}" for k, v in result.failures.items())
+        + "".join(f"\n  {s.github_login}: {REFUSED}" for s in refused)
         + "".join(
             f"\n  {login}, {project} {_for(cs)}: {not_read_on_gitlab(project)}"
             for (login, project), cs in found.gitlab.items()
