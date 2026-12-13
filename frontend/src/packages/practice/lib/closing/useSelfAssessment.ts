@@ -12,7 +12,7 @@ import {
   type DraftScope,
   type LevelDraft,
 } from "@/packages/shared/drafts";
-import { whatToCorrect } from "@/packages/shared/httpsLink";
+import { whatToCorrect } from "./httpsLink";
 import { pathKey } from "@/packages/shared/pathKeys";
 
 function ticks(studentId: number, page: CompetencyPage) {
