@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 import pytest
 from fake_github import FakeGitHub
 
@@ -10,6 +12,7 @@ from app.store import (
     DeskNotePayload,
     EvalAnswerPayload,
     EvalQuestionPayload,
+    GitHubStore,
     Kind,
     NotInTheQuestionSet,
     ProposalPayload,
@@ -246,3 +249,39 @@ def test_reading_again_while_the_same_student_sends_loses_nothing(
     questions = store.record(ADA_OF_WILLOW).all(QuestionPayload)
     assert sorted(q.version for q in questions) == list(range(1, 21))
     assert store.read_again([ADA_OF_WILLOW])[0] == store.record(ADA_OF_WILLOW)
+
+
+def test_a_send_that_arrives_while_github_answers_the_read_again_is_kept(
+    github: FakeGitHub,
+) -> None:
+    sender: list[threading.Thread] = []
+
+    def send_meanwhile(request: httpx.Request) -> httpx.Response:
+        response = github.handle(request)
+        if request.url.path.endswith("/issues/comments") and not sender:
+            sender.append(
+                threading.Thread(
+                    target=store.send_question,
+                    args=(ADA_OF_WILLOW, "C1", "read-the-chain", "Meanwhile?"),
+                )
+            )
+            sender[0].start()
+            sender[0].join(timeout=0.5)
+        return response
+
+    store = GitHubStore(
+        httpx.Client(
+            base_url="https://api.github.com",
+            transport=httpx.MockTransport(send_meanwhile),
+        ),
+        github.repository,
+        github.store_app_slug,
+        sleep=lambda seconds: None,
+    )
+    store.send_question(ADA_OF_WILLOW, "C1", "read-the-chain", "Before?")
+
+    store.read_again([ADA_OF_WILLOW])
+    sender[0].join()
+
+    texts = [q.payload.text for q in store.record(ADA_OF_WILLOW).all(QuestionPayload)]
+    assert texts == ["Before?", "Meanwhile?"]
