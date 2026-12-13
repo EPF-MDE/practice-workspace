@@ -32,7 +32,8 @@ SCENE_CHANGE = 0.3
 FRAMES_PER_HOUR = 30
 FRAME_WIDTH = 1280
 SECONDS_BETWEEN_FRAMES = 2
-CUES_IN_A_LOOP = 3
+REPEATS_IN_A_LOOP = 3
+SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 
 POINTING = {
     "en": r"\b(you can see|as you see|here(?:'s| is| are| we| you)|look at"
@@ -202,23 +203,41 @@ def whisper(spoken: str, models: Path, work: Path, *options: str) -> list[Cue]:
     return read_cues(srt)
 
 
-def same_words(cue: Cue) -> str:
-    return " ".join(re.findall(r"\w+", cue.text.casefold())) or cue.text
+def same_words(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.casefold())) or text
+
+
+def repeated(cue: Cue, times: int, text: str) -> str:
+    return f"{cue.start} --> {cue.end} repeated {times} times: {text}"
+
+
+def collapse_sentences(cue: Cue) -> tuple[Cue, list[str]]:
+    kept: list[str] = []
+    unreadable = []
+    for _, same in itertools.groupby(SENTENCE_END.split(cue.text), key=same_words):
+        said = list(same)
+        if len(said) < REPEATS_IN_A_LOOP:
+            kept.extend(said)
+            continue
+        kept.append(said[0])
+        unreadable.append(repeated(cue, len(said), said[0]))
+    return Cue(cue.start, cue.end, " ".join(kept)), unreadable
 
 
 def collapse(cues: list[Cue]) -> tuple[list[Cue], list[str]]:
     collapsed = []
     unreadable = []
-    for _, same in itertools.groupby(cues, key=same_words):
+    for _, same in itertools.groupby(cues, key=lambda cue: same_words(cue.text)):
         said = list(same)
-        if len(said) < CUES_IN_A_LOOP:
-            collapsed.extend(said)
+        if len(said) < REPEATS_IN_A_LOOP:
+            for cue in said:
+                once, loops = collapse_sentences(cue)
+                collapsed.append(once)
+                unreadable.extend(loops)
             continue
-        loop = Cue(said[0].start, said[-1].end, said[0].text)
+        loop, _ = collapse_sentences(Cue(said[0].start, said[-1].end, said[0].text))
         collapsed.append(loop)
-        unreadable.append(
-            f"{loop.start} --> {loop.end} repeated {len(said)} times: {loop.text}"
-        )
+        unreadable.append(repeated(loop, len(said), loop.text))
     return collapsed, unreadable
 
 

@@ -10,7 +10,7 @@ A fact is only a lead. It is a **valid proof** of a point when all three hold:
 2. it is credited to `student`;
 3. it is dated at or before the Reading Day. Without a date, it is not shown to be in time.
 
-`by the Reading Day` is a date in time. It may come from a Repository reading, a Copied reading or the link the Student gave, in the Evidence Project or outside it: the terms are the same. A link that does not open, or that you cannot read, is no valid proof.
+`by the Reading Day` is a date in time. It may come from a Repository reading, a Copied reading or the link the Student gave, in the Evidence Project or outside it: the terms are the same. A link that does not open, or that you cannot read, is no valid proof. Neither is speech about a document the copy does not show: the reason says the document was not seen.
 
 ## The level
 

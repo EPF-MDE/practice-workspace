@@ -8,7 +8,7 @@ From the Sends created at or before that instant: the latest `self-assessment` p
 
 ## The record
 
-Its Send has the kind `evidence-record` and `competency` null; the JSON below is its payload, and the whole of the file you write. It is written after the Reading Day, so the cut-off above does not apply to it: the latest by date is the Student's record, and the earlier ones stay readable by their `version`.
+Its Send has the kind `evidence-record` and `competency` null; the JSON below is its payload, and the whole of the file you write. It is written after the Reading Day, so the cut-off above does not apply to it: the latest by date is the Student's record, and the earlier ones stay readable by their `version`. A new proposal starts from the facts: of a record still `proposed`, it reads `readings` alone, and ignores the levels and their reasons.
 
 ```json
 {
