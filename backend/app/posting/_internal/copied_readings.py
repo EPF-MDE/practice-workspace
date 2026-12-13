@@ -68,7 +68,7 @@ class CopiedReadings:
     def would_write(self, entry: CopiedReadingsFile) -> str:
         return f"{len(entry.readings)} copied readings"
 
-    def describe(self, entry: CopiedReadingsFile) -> str:
+    def describe(self, student: Student, entry: CopiedReadingsFile) -> str:
         return ", ".join(f"{r.link} {len(r.facts)} facts" for r in entry.readings)
 
 

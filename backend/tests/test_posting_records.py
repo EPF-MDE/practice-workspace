@@ -12,7 +12,7 @@ from fake_github import FakeGitHub
 from test_posting import FakeClock
 
 from app.course import COMPETENCIES
-from app.posting import Pace, evidence_records, main, post
+from app.posting import Connections, Pace, evidence_records, main, post
 from app.repository_reading import (
     GitHubWorkspaceData,
     RepositoryReader,
@@ -301,6 +301,7 @@ def test_a_later_batch_and_instance_refresh_leave_the_frozen_reading_as_it_was(
 def test_a_dry_run_writes_nothing_and_says_what_it_would_write(
     tmp_path: Path, github: FakeGitHub
 ) -> None:
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
     write(tmp_path, ADA.github_login, record(ADA))
     write(tmp_path, GRACE.github_login, {"standing": "proposed", "competencies": []})
 
@@ -337,6 +338,30 @@ def test_the_command_takes_a_folder_of_records(
         "C1 Basic, C2 Basic, C3 Basic",
     ]
     assert printed[2].startswith(f"  {GRACE.github_login}: FAILED, not a record")
+
+
+def test_the_commands_dry_run_names_a_repository_left_unread(
+    tmp_path: Path, github: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = tmp_path / "records"
+    write(folder, ADA.github_login, record(ADA))
+    settings = Settings(
+        _env_file=None,
+        course_folder=str(TWO_GROUP_FIXTURE.folder),
+        roster_file=str(TWO_GROUP_FIXTURE.roster_file),
+        repository=github.repository,
+    )
+    connections = Connections(
+        store=lambda: store_on(github), data=lambda: data_on(github)
+    )
+
+    code = main(["records", str(folder), "--dry-run"], settings, connections)
+
+    assert code == 0
+    assert "ada-willow has no stored reading of ada-willow/lendly" in (
+        capsys.readouterr().out
+    )
+    assert github.write_requests == 0
 
 
 def test_first_records_keep_under_githubs_limits_with_their_frozen_readings(

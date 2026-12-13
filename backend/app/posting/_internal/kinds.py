@@ -26,7 +26,7 @@ class PostedKind[P](Protocol):
 
     def would_write(self, entry: P) -> str: ...
 
-    def describe(self, entry: P) -> str: ...
+    def describe(self, student: Student, entry: P) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,7 @@ class QuestionSets:
     def would_write(self, entry: QuestionSetPayload) -> str:
         return "a question set"
 
-    def describe(self, entry: QuestionSetPayload) -> str:
+    def describe(self, student: Student, entry: QuestionSetPayload) -> str:
         return f"{len(entry.questions)} questions"
 
 

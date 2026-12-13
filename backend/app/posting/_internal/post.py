@@ -70,14 +70,15 @@ def post[P](
             report.failed[login] = str(refused)
     pace = pace or Pace()
     for one in ready:
-        login, described = one.student.github_login, kind.describe(one.entry)
-        if store is None:
-            report.done[login] = (
-                f"would write {kind.would_write(one.entry)}, {described}"
-            )
-            continue
-        pace.before(kind.writes(one.entry))
+        login = one.student.github_login
         try:
+            described = kind.describe(one.student, one.entry)
+            if store is None:
+                report.done[login] = (
+                    f"would write {kind.would_write(one.entry)}, {described}"
+                )
+                continue
+            pace.before(kind.writes(one.entry))
             written = kind.send(store, one.student, one.entry)
         except Refused as refused:
             report.failed[login] = str(refused)

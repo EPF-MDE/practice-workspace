@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +32,9 @@ Store's App with that App's key, from the Instructor's machine (ADR-0002).
     # one Evidence reading's record per Student, FOLDER/<login>.json; a Student's
     # first record freezes the readings of workspace-data it rests on; the file
     # lists by path the copied readings it rests on, in "copied_readings", or is
-    # {"standing": "...", "nothing_to_read": true} for a Student with no reading
+    # {"standing": "...", "nothing_to_read": true} for a Student with no reading;
+    # the report, a dry run's too, names each repository `read-repositories` left
+    # unread since the Reading Day, which refuses a first record on no copied reading
     uv run python -m app.posting records FOLDER
     # the copied readings of each Student, FOLDER/<login>.json, {"readings": [...]},
     # one per link; each is a new file of workspace-data and changes no earlier one
@@ -44,36 +48,57 @@ It paces its writes under GitHub's limits within one run only: after a run for
 more than about 200 Students, wait an hour before the next large one.
 """
 
+
+@dataclass(frozen=True)
+class Connections:
+    store: Callable[[], GitHubStore]
+    data: Callable[[], GitHubWorkspaceData]
+
+
+def _connections(settings: Settings) -> Connections:
+    return Connections(
+        store=lambda: GitHubStore.from_settings(settings),
+        data=lambda: GitHubWorkspaceData(
+            settings.repository,
+            installation_token(
+                settings.store_app_id,
+                settings.store_app_private_key_base64,
+                settings.store_app_installation_id,
+            ),
+            branch=settings.data_branch,
+        ),
+    )
+
+
 QUESTION_SETS_KIND, RECORDS_KIND = "question-sets", "records"
 COPIED_READINGS_KIND = "copied-readings"
+STORED_READINGS_NOT_CHECKED = (
+    "The stored readings are not checked: WORKSPACE_REPOSITORY is not set"
+)
 
 
 def _kind(
     name: str,
-    settings: Settings,
     course: Course,
     roster: list[Student],
     store: GitHubStore | None,
+    data: Callable[[], GitHubWorkspaceData],
 ) -> PostedKind[Any]:
     if name == QUESTION_SETS_KIND:
         return QUESTION_SETS
     if name == COPIED_READINGS_KIND:
         return copied_readings(course)
     if store is None:
+        print(STORED_READINGS_NOT_CHECKED, file=sys.stderr)
         return EvidenceRecords(course, NoReadings())
-    data = GitHubWorkspaceData(
-        settings.repository,
-        installation_token(
-            settings.store_app_id,
-            settings.store_app_private_key_base64,
-            settings.store_app_installation_id,
-        ),
-        branch=settings.data_branch,
-    )
-    return evidence_records(course, store, data, roster)
+    return evidence_records(course, store, data(), roster)
 
 
-def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    settings: Settings | None = None,
+    connections: Connections | None = None,
+) -> int:
     p = argparse.ArgumentParser(
         prog="python -m app.posting",
         description=USAGE,
@@ -100,12 +125,16 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
             loading.course.roster_names_evidence_projects,
         ).current()
     )
-    store = None if args.dry_run else GitHubStore.from_settings(settings)
+    to = connections or _connections(settings)
+    reads_the_store = not args.dry_run or (
+        args.kind == RECORDS_KIND and bool(settings.repository)
+    )
+    store = to.store() if reads_the_store else None
     report = post(
         args.folder,
-        _kind(args.kind, settings, loading.course, roster, store),
+        _kind(args.kind, loading.course, roster, store, to.data),
         roster,
-        store,
+        None if args.dry_run else store,
         only=args.only.split(",") if args.only else None,
     )
     print("\n".join(report.lines()))

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -12,7 +11,6 @@ from pydantic import ValidationError
 from app.course import COMPETENCIES, Course
 from app.roster import Repository, Student
 from app.store import (
-    CopiedReadingPayload,
     EvidenceRecordPayload,
     NoReadingToFreeze,
     ReadingToFreeze,
@@ -60,11 +58,6 @@ def _differs(what: str, given: Iterable[str], expected: Iterable[str]) -> None:
         raise Refused(f"not a record: {'; '.join(problems)}")
 
 
-def _is_in(repository: Repository, link: str) -> bool:
-    at = rf"https://(www\.)?github\.com/{re.escape(repository)}(\.git)?([/?#]|$)"
-    return re.match(at, link, re.IGNORECASE) is not None
-
-
 @dataclass(frozen=True)
 class EvidenceRecords:
     course: Course
@@ -103,15 +96,14 @@ class EvidenceRecords:
         return record
 
     def send(self, store: Store, student: Student, entry: EvidenceRecordPayload) -> str:
-        copied = [
-            self._copied_reading(store, student, path) for path in entry.copied_readings
-        ]
+        for path in entry.copied_readings:
+            self._check_copied_reading(store, student, path)
         if entry.nothing_to_read:
             self._refuse_if_something_to_read(store, student)
         to_freeze = (
             []
             if entry.nothing_to_read or store.record(student).evidence_is_frozen
-            else self._to_freeze(student, copied)
+            else self._to_freeze(student, entry)
         )
         try:
             written = store.send_evidence_record(student, entry, to_freeze)
@@ -135,9 +127,7 @@ class EvidenceRecords:
                 f"{student.github_login} has something to read: {', '.join(found)}"
             )
 
-    def _copied_reading(
-        self, store: Store, student: Student, path: str
-    ) -> CopiedReadingPayload:
+    def _check_copied_reading(self, store: Store, student: Student, path: str) -> None:
         stored = store.copied_reading(path)
         if stored is None:
             raise Refused(f"{path}: no such copied reading")
@@ -151,20 +141,19 @@ class EvidenceRecords:
                 f"{path} was copied on {stored.reading.copied_at.isoformat()}, "
                 "before the Reading Day"
             )
-        return stored.reading
 
     def _to_freeze(
-        self, student: Student, copied: list[CopiedReadingPayload]
+        self, student: Student, entry: EvidenceRecordPayload
     ) -> list[ReadingToFreeze]:
         stored = self.readings.of(student)
-        if not stored and not copied:
+        if not stored and not entry.copied_readings:
             raise Refused(f"{student.github_login} has no stored reading to rest on")
         to_freeze = []
         for repository, reading in stored.items():
             problem = self._problem(student, repository, reading)
             if reading is not None and problem is None:
                 to_freeze.append(ReadingToFreeze(repository, reading.data))
-            elif problem and not any(_is_in(repository, c.link) for c in copied):
+            elif problem and not entry.copied_readings:
                 raise Refused(problem)
         return to_freeze
 
@@ -181,10 +170,16 @@ class EvidenceRecords:
             )
         return None
 
-    def describe(self, entry: EvidenceRecordPayload) -> str:
+    def describe(self, student: Student, entry: EvidenceRecordPayload) -> str:
         if entry.nothing_to_read:
             return f"{entry.standing}, nothing to read"
         bands = ", ".join(
             f"{c.competency} {c.provisional_band}" for c in entry.competencies
         )
-        return f"{entry.standing}, {bands}"
+        unread = [
+            problem
+            for repository, reading in self.readings.of(student).items()
+            if (problem := self._problem(student, repository, reading))
+        ]
+        left_unread = f"; left unread: {', '.join(unread)}" if unread else ""
+        return f"{entry.standing}, {bands}{left_unread}"

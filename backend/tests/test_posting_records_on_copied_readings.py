@@ -171,15 +171,39 @@ def test_a_repository_read_before_the_reading_day_only_is_covered_by_its_copied_
     assert (written.readings, written.copied_readings) == ([], [path])
 
 
-@pytest.mark.parametrize("link", [VIDEOS, "https://github.com/ada-willow/lendly-2"])
-def test_a_repository_never_read_is_not_covered_by_a_copied_reading_of_another_link(
-    tmp_path: Path, github: FakeGitHub, link: str
+NEVER_READ = "ada-willow has no stored reading of ada-willow/lendly"
+READ_TOO_EARLY = (
+    "ada-willow's reading of ada-willow/lendly was last checked on "
+    "2030-07-01T09:00:00+00:00, before the Reading Day"
+)
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+@pytest.mark.parametrize(
+    ("read_at", "unread"),
+    [(None, NEVER_READ), (BEFORE_THE_READING_DAY, READ_TOO_EARLY)],
+)
+def test_a_record_on_a_copied_reading_of_another_link_names_the_repository_left_unread(
+    tmp_path: Path,
+    github: FakeGitHub,
+    read_at: datetime | None,
+    unread: str,
+    dry_run: bool,
 ) -> None:
-    path = copy_of(github, ADA, link)
+    if read_at:
+        store_reading(github, ADA, read_at)
+    content = record(ADA) | {"copied_readings": [copy_of(github, ADA)]}
+    write(tmp_path, ADA.github_login, content)
 
-    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+    store = None if dry_run else store_on(github)
+    report = post(tmp_path, records_on(github), ROSTER, store)
 
-    assert refused == "ada-willow has no stored reading of ada-willow/lendly"
+    assert report.failed == {}
+    written = "would write a record" if dry_run else "record version 1 written"
+    assert report.done == {
+        ADA.github_login: f"{written}, proposed, C1 Basic, C2 Basic, C3 Basic; "
+        f"left unread: {unread}"
+    }
 
 
 def test_a_later_record_names_a_copied_reading_and_keeps_the_frozen_ones(

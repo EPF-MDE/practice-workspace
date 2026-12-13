@@ -23,8 +23,15 @@ class DataBranchReadings:
         self._store, self._upstreams, self._roster = store, upstreams, roster
         self._readings = WorkspaceDataReadings(data)
         self._projects: EvidenceProjects | None = None
+        self._found: dict[str, dict[Repository, StoredReading | None]] = {}
 
     def of(self, student: Student) -> dict[Repository, StoredReading | None]:
+        login = student.github_login
+        if login not in self._found:
+            self._found[login] = self._load(student)
+        return self._found[login]
+
+    def _load(self, student: Student) -> dict[Repository, StoredReading | None]:
         if self._projects is None:
             self._projects = evidence_projects(
                 self._roster, self._store, self._upstreams
