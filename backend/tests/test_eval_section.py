@@ -151,6 +151,26 @@ def without_cedars_common_question_for_c2() -> str:
             id="a Competency with no minutes",
         ),
         pytest.param(
+            EVAL.replace("C3 = 50", "C3 = 50\nC5 = 50"),
+            ["minutes", "C5"],
+            id="minutes for a Competency that does not exist",
+        ),
+        pytest.param(
+            EVAL.replace("C2 = 50", "C2 = 0"),
+            ["minutes", "C2"],
+            id="a Competency with no positive minutes",
+        ),
+        pytest.param(
+            EVAL + group("Cedar", "15:00:00", {"C1": "x", "C2": "y", "C3": "z"}, "w"),
+            ["Cedar", "twice"],
+            id="a Group described twice",
+        ),
+        pytest.param(
+            EVAL.replace("date = 2099-04-20", "date = 2099-04-20\nroom = 12"),
+            ["room", "Eval"],
+            id="a key that is no part of an Eval",
+        ),
+        pytest.param(
             without_lines("break_after = "),
             ["break_after"],
             id="no break",

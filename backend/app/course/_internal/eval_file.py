@@ -70,7 +70,7 @@ def read_eval(folder: Path) -> tuple[Eval | None, list[str]]:
     path = folder / EVAL_FILE
     if not path.is_file():
         return None, []
-    return read_toml(path, Eval)
+    return read_toml(path, Eval, "part of an Eval")
 
 
 def eval_problems(described: Eval, course: CourseFacts | None) -> list[str]:

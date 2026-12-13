@@ -116,7 +116,7 @@ def read_settings(folder: Path) -> tuple[CourseSettings | None, list[str]]:
     path = folder / SETTINGS_FILE
     if not path.is_file():
         return None, [f"{SETTINGS_FILE}: missing from the Course folder {folder}"]
-    settings, problems = read_toml(path, CourseSettings)
+    settings, problems = read_toml(path, CourseSettings, "setting of a Course")
     if settings is None:
         return None, problems
     problems = _duplicates(settings) + competency_problems(
