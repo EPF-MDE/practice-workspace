@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -9,13 +10,20 @@ from fake_github import FakeGitHub
 from app.roster import Repository, Student
 from app.store import (
     DeclarationPayload,
+    DefocusPayload,
+    DeskNotePayload,
     Entry,
+    EvalAnswerPayload,
+    EvalQuestionPayload,
     EvidencePlanPayload,
     GitHubStore,
     InMemoryStore,
     Kind,
     Payload,
     PointLevelPayload,
+    ProposalPayload,
+    QuestionSetPayload,
+    QuestionType,
     SelfAssessmentPayload,
     Store,
 )
@@ -67,6 +75,45 @@ def declared(url: str, what_to_read: str = "n") -> DeclarationPayload:
     )
 
 
+def question_set(wording: str = "Why a queue?") -> QuestionSetPayload:
+    return QuestionSetPayload(
+        questions=[
+            EvalQuestionPayload(
+                number=1,
+                competency="C1",
+                type=QuestionType.COMMON,
+                section="the-queue",
+                wording=wording,
+                expectation={"redo": "names none", "done": "names the queue"},
+                follow_up="Show it",
+                follow_up_fallback="In the link you just gave, show it",
+            ),
+            EvalQuestionPayload(
+                number=2,
+                competency="C1",
+                point="C1.a",
+                reading_day_level="done",
+                type=QuestionType.SHOW,
+                section="the-retry",
+                wording="Show where you retry, côté file",
+                expectation={"done": "a retry with a bound"},
+                follow_up="In this pull request, which line bounds it?",
+                follow_up_fallback="In the link you just gave, show the bound",
+                follow_up_link="https://github.com/ada/bakery/pull/3",
+            ),
+        ]
+    )
+
+
+def with_question_set(store: Store, who: Student) -> Store:
+    if store.record(who).question_set(1) is None:
+        store.send_question_set(who, question_set())
+    return store
+
+
+SHOWN = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)
+ANSWERED = datetime(2026, 6, 1, 9, 7, 30, tzinfo=UTC)
+
 SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
     Kind.ANSWER: lambda s, who: s.send_answer(
         who, "C1", "guided-calculation", {"sentence": "D ≤ 2 h", "unit": "h"}
@@ -111,6 +158,46 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
     ),
     Kind.EVIDENCE_PANEL_SNAPSHOT: lambda s, who: s.send_evidence_panel_snapshot(
         who, "C2", {"empty": False, "facts": [{"point": "C2.c"}]}
+    ),
+    Kind.QUESTION_SET: lambda s, who: s.send_question_set(who, question_set()),
+    Kind.EVAL_ANSWER: lambda s, who: with_question_set(s, who).send_eval_answer(
+        who,
+        "C1",
+        EvalAnswerPayload(
+            question_set_version=1,
+            question=2,
+            follow_up=True,
+            text="The bound is on line 12, été",
+            link="https://github.com/ada/bakery/pull/3",
+            defocus=[DefocusPayload(seconds=95, reason="read the docs")],
+            shown_at=SHOWN,
+            sent_at=ANSWERED,
+        ),
+    ),
+    Kind.PROPOSAL: lambda s, who: with_question_set(s, who).send_proposal(
+        who,
+        "C1",
+        ProposalPayload(
+            by="AI",
+            question_set_version=1,
+            question=2,
+            point="C1.a",
+            level="done",
+            quote_dropped=True,
+            borderline=True,
+            link_read=True,
+            summary="Shows the retry.\nJustifies no bound yet.",
+        ),
+    ),
+    Kind.DESK_NOTE: lambda s, who: with_question_set(s, who).send_desk_note(
+        who,
+        "C1",
+        DeskNotePayload(
+            question_set_version=1,
+            question=2,
+            asked="Which line bounds the retry?",
+            settled_by="Showed line 12, été",
+        ),
     ),
 }
 

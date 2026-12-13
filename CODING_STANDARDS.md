@@ -18,7 +18,7 @@ A test is there to fail when something stops working. A prompt, a doc, an ADR or
 
 ## One name per idea, the glossary's
 
-An idea has one name, the one in [GLOSSARY.md](./GLOSSARY.md), on the screen, in the API, in the Store's entry kinds, in the code and in the tests. A word on the glossary's _Avoid_ list is a finding: `npm run check` refuses the names the glossary retired, and the reviewer reads for every other. A new idea gets its glossary entry in the same change that names it.
+An idea has one name, the one in its glossary, which [GLOSSARY-MAP.md](./GLOSSARY-MAP.md) names, on the screen, in the API, in the Store's entry kinds, in the code and in the tests. A word on the glossary's _Avoid_ list is a finding: `npm run check` refuses the names the glossary retired, and the reviewer reads for every other. A new idea gets its entry, in the glossary of its subject, in the same change that names it. A glossary too large for the token check is split by subject, and the new glossary gets its line in the map.
 
 ## A Deep Module: a small interface, a lot behind it
 
@@ -88,7 +88,7 @@ Each request that changes something checks, by itself, that the person sending i
 
 ### A decision lives in an ADR, not a comment
 
-Name and extract until the code needs no comment. A comment holding a decision goes stale the moment someone changes the code without reading it. A decision goes in an ADR in [docs/adr/](./docs/adr/), where it can be found and superseded, only if it is hard to reverse, surprising without context, and the result of a real trade-off. If it fails any of the three, the behaviour is pinned by a test, the pull request says why, and a workflow's why goes in that workflow's header comment. Where an ADR on the same subject exists, extend it rather than starting another. A new ADR takes the number after the highest on the base branch. When a change deletes a comment, what the comment knew lands where [delete-comment](./.claude/skills/delete-comment/SKILL.md) sorts it, and the pull request names where: a Decision Record that still stands goes into an ADR if it passes that test, or into GLOSSARY.md if it only fixes what a term means; an Excuse goes into an issue, or, from a factory run, into the pull request's body as a follow-up. Several such comments in one area mean decisions are skipping the ADR: the pull request flags that too.
+Name and extract until the code needs no comment. A comment holding a decision goes stale the moment someone changes the code without reading it. A decision goes in an ADR in [docs/adr/](./docs/adr/), where it can be found and superseded, only if it is hard to reverse, surprising without context, and the result of a real trade-off. If it fails any of the three, the behaviour is pinned by a test, the pull request says why, and a workflow's why goes in that workflow's header comment. Where an ADR on the same subject exists, extend it rather than starting another. A new ADR takes the number after the highest on the base branch. When a change deletes a comment, what the comment knew lands where [delete-comment](./.claude/skills/delete-comment/SKILL.md) sorts it, and the pull request names where: a Decision Record that still stands goes into an ADR if it passes that test, or into the glossary of its subject if it only fixes what a term means; an Excuse goes into an issue, or, from a factory run, into the pull request's body as a follow-up. Several such comments in one area mean decisions are skipping the ADR: the pull request flags that too.
 
 ### A split the token check forced is in scope
 

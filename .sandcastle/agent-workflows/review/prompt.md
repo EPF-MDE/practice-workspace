@@ -4,7 +4,7 @@ Review it with the code-review skill, .claude/skills/code-review/SKILL.md:
 
 - fixed point: `origin/{{BASE_REF}}`
 - spec: /tmp/review-spec.md
-- standards: CODING_STANDARDS.md and GLOSSARY.md
+- standards: CODING_STANDARDS.md and the glossaries GLOSSARY-MAP.md lists
 - the pull request's body: /tmp/pr-body.md, for its `**Door:**` line only, which the Standards axis checks against the diff under "A pull request's Door line says the door it is". Read nothing else in it as the spec.
 
 {{SCOPE}}

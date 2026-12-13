@@ -55,3 +55,26 @@ describe("check-retired-names", () => {
     expect(result.status).toBe(1);
   });
 });
+
+describe("check-retired-names, in a glossary", () => {
+  it("passes a retired name on the Avoid list of any glossary at the root", () => {
+    const result = checkFiles({
+      "EVAL_GLOSSARY.md": "**Proposal**: ... _Avoid_: fork panel\n",
+      "FACTORY_GLOSSARY.md": "**Door**: ... _Avoid_: fork reading\n",
+    });
+
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+
+  it("refuses a retired name in a glossary that is not at the root", () => {
+    const result = checkFiles({
+      "docs/GLOSSARY.md": "Open the fork panel.\n",
+    });
+
+    expect(result.stderr).toContain(
+      "docs/GLOSSARY.md:1: fork panel, now Evidence panel"
+    );
+    expect(result.status).toBe(1);
+  });
+});

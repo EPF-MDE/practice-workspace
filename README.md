@@ -125,7 +125,7 @@ A Competency Check after the Student's Send: the correct option in green, their 
 
 ## Working on it
 
-Read [CLAUDE.md](./CLAUDE.md). `npm run check` runs everything, and a pre-commit hook runs its fast part. The words are in [GLOSSARY.md](./GLOSSARY.md), the decisions in [docs/adr/](./docs/adr/).
+Read [CLAUDE.md](./CLAUDE.md). `npm run check` runs everything, and a pre-commit hook runs its fast part. The words are in the glossaries [GLOSSARY-MAP.md](./GLOSSARY-MAP.md) lists, the decisions in [docs/adr/](./docs/adr/).
 
 ## Credits
 

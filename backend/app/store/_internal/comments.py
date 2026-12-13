@@ -12,12 +12,17 @@ from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
+    DeskNotePayload,
     DrawingPayload,
+    EvalAnswerPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
     Kind,
+    OnAnEvalQuestion,
     Payload,
+    ProposalPayload,
     QuestionPayload,
+    QuestionSetPayload,
     SelfAssessmentPayload,
     UnreadablePayload,
     WithdrawalPayload,
@@ -91,7 +96,49 @@ def _line(
             return f"**Evidence Project** withdrawn for {_for(competency)} {v}"
         case EvidencePanelSnapshotPayload():
             return f"**Evidence panel** as seen at {competency}'s closing step {v}"
+        case QuestionSetPayload(questions=questions):
+            return f"**Question set** for the Eval {v}: {len(questions)} questions"
+        case EvalAnswerPayload():
+            said = ", I don't know" if payload.dont_know else ""
+            linked = f", with the link {payload.link}" if payload.link else ""
+            return f"**Eval answer** to {_answered(competency, payload)}{said}{linked}"
+        case ProposalPayload():
+            return (
+                f"**Proposal**, by {payload.by}, on the Eval answer to "
+                f"{_answered(competency, payload)}: {_proposed(payload)}"
+            )
+        case DeskNotePayload():
+            return (
+                f"**Desk note** on the Eval answer to {_answered(competency, payload)}"
+            )
     raise ValueError(payload)
+
+
+def _answered(competency: str | None, about: OnAnEvalQuestion) -> str:
+    follow_up = "the follow-up of " if about.follow_up else ""
+    return (
+        f"{follow_up}question {about.question} of question set version "
+        f"{about.question_set_version}, {competency}"
+    )
+
+
+def _proposed(proposal: ProposalPayload) -> str:
+    said = (
+        f"level {proposal.level}"
+        if proposal.level is not None
+        else f"{proposal.verdict}"
+    )
+    flags = [
+        flag
+        for flag, raised in (
+            ("quote dropped", proposal.quote_dropped),
+            ("borderline", proposal.borderline),
+            ("strong after Defocus", proposal.strong_after_defocus),
+            ("link read", proposal.link_read),
+        )
+        if raised
+    ]
+    return ", ".join([said, *flags])
 
 
 def _for(competency: str | None) -> str:

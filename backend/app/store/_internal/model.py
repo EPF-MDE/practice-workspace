@@ -10,13 +10,20 @@ from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
+    DeskNotePayload,
     DrawingPayload,
+    EvalAnswerPayload,
+    EvalQuestionPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
     Host,
     Kind,
+    OnAnEvalQuestion,
     Payload,
+    ProposalPayload,
     QuestionPayload,
+    QuestionSetPayload,
+    QuestionType,
     SelfAssessmentPayload,
     WithdrawalPayload,
 )
@@ -143,6 +150,14 @@ class Record:
             if isinstance(e.payload, payload) and competency in (None, e.competency)
         ]
 
+    def question_set(
+        self, version: int | None = None
+    ) -> Entry[QuestionSetPayload] | None:
+        sets = self.history(QuestionSetPayload, EVERY_COMPETENCY)
+        if version is None:
+            return sets[-1] if sets else None
+        return next((s for s in sets if s.version == version), None)
+
     def declaration(self, competency: str) -> StoredDeclaration | None:
         found: dict[str | None, StoredDeclaration | None] = {}
         for entry in self.entries:
@@ -199,6 +214,58 @@ class SendTooLarge(ValueError):
     pass
 
 
+class NotInTheQuestionSet(ValueError):
+    pass
+
+
+class NotWhatItsQuestionAsks(ValueError):
+    pass
+
+
+_ANSWERED_YES_OR_NOT_YET = {QuestionType.JUSTIFICATION, QuestionType.CHANGED_CONSTRAINT}
+
+
+def check_its_question(
+    record: Record, competency: str | None, payload: Payload
+) -> None:
+    if not isinstance(payload, OnAnEvalQuestion):
+        return
+    named = record.question_set(payload.question_set_version)
+    question = next(
+        (
+            q
+            for q in (named.payload.questions if named else [])
+            if q.number == payload.question
+        ),
+        None,
+    )
+    if question is None or question.competency != competency:
+        raise NotInTheQuestionSet(
+            f"question set version {payload.question_set_version} holds no "
+            f"question {payload.question} of {competency}"
+        )
+    if isinstance(payload, ProposalPayload):
+        _check_it_reads_its_question(payload, question)
+
+
+def _check_it_reads_its_question(
+    proposal: ProposalPayload, question: EvalQuestionPayload
+) -> None:
+    if (proposal.verdict is not None) != (question.type in _ANSWERED_YES_OR_NOT_YET):
+        raise NotWhatItsQuestionAsks(
+            f"a {question.type} question takes "
+            + (
+                "a verdict"
+                if question.type in _ANSWERED_YES_OR_NOT_YET
+                else "a level of the Scale"
+            )
+        )
+    if question.point is not None and proposal.point != question.point:
+        raise NotWhatItsQuestionAsks(
+            f"question {question.number} is on the point {question.point}"
+        )
+
+
 class StoreUnavailable(RuntimeError):
     pass
 
@@ -209,6 +276,8 @@ class Store(Protocol):
     def record(self, student: Student) -> Record: ...
 
     def records(self, students: list[Student]) -> list[Record]: ...
+
+    def read_again(self, students: list[Student]) -> list[Record]: ...
 
     def send_answer(
         self, student: Student, competency: str, step: str, fields: dict[str, str]
@@ -257,3 +326,19 @@ class Store(Protocol):
     def send_evidence_panel_snapshot(
         self, student: Student, competency: str, snapshot: dict[str, Any]
     ) -> Entry[EvidencePanelSnapshotPayload]: ...
+
+    def send_question_set(
+        self, student: Student, question_set: QuestionSetPayload
+    ) -> Entry[QuestionSetPayload]: ...
+
+    def send_eval_answer(
+        self, student: Student, competency: str, answer: EvalAnswerPayload
+    ) -> Entry[EvalAnswerPayload]: ...
+
+    def send_proposal(
+        self, student: Student, competency: str, proposal: ProposalPayload
+    ) -> Entry[ProposalPayload]: ...
+
+    def send_desk_note(
+        self, student: Student, competency: str, note: DeskNotePayload
+    ) -> Entry[DeskNotePayload]: ...

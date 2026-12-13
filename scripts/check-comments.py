@@ -61,9 +61,10 @@ def main(paths: list[str]) -> int:
                 " comment, sorted as .claude/skills/delete-comment/SKILL.md says:"
                 " a Tautology or a Stale comment just goes; a Decision Record goes"
                 " into an ADR in docs/adr/ only if it is hard to reverse, surprising"
-                " and a real trade-off, into GLOSSARY.md if it only fixes what a term"
-                " means, and nowhere otherwise; an Excuse goes into an issue, or,"
-                " from a factory run, into the pull request's body as a follow-up."
+                " and a real trade-off, into the glossary of its subject if it only"
+                " fixes what a term means, and nowhere otherwise; an Excuse goes into"
+                " an issue, or, from a factory run, into the pull request's body as a"
+                " follow-up."
             )
         elif found < allowed:
             failures.append(

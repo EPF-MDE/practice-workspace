@@ -4,8 +4,7 @@ The public engine a course runs so that each Student practises its Competencies,
 
 ## Read first
 
-- [GLOSSARY.md](./GLOSSARY.md): the engine's language. Use its words, and none on an _Avoid_ list, in code, tests, API and screen text.
-- [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md): the Software Factory's language, on the same terms.
+- [GLOSSARY-MAP.md](./GLOSSARY-MAP.md): which glossary holds which words: the engine's, the Eval's, the Software Factory's. Use their words, and none on an _Avoid_ list, in code, tests, API and screen text.
 - [docs/adr/](./docs/adr/): the decisions, starting with [ADR-0001](./docs/adr/0001-one-public-engine-and-one-instance-per-course.md), why the engine exists.
 - [CODING_STANDARDS.md](./CODING_STANDARDS.md): the judgement rules the review checks. Every rule a machine can check is in `npm run check` instead.
 

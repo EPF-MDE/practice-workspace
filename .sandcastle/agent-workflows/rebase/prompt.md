@@ -4,7 +4,7 @@ You are the rebaser in this repository's software factory. Pull request #{{PR_NU
 
 ## Resolve
 
-- The base wins on what the base changed: a rename, a moved file, a new interface, a retired word in GLOSSARY.md. Carry the pull request's change over to it. Never undo the base's work to make the pull request fit.
+- The base wins on what the base changed: a rename, a moved file, a new interface, a retired word in a glossary. Carry the pull request's change over to it. Never undo the base's work to make the pull request fit.
 - The pull request wins on what it is for. Keep all of its behaviour and its tests.
 - Resolve each stopped commit, `git add` the files, then `GIT_EDITOR=true git rebase --continue`, until the rebase ends. Skip a commit only when the base already holds all of it.
 - Then make `npm run check` pass. Fix what the base broke in a commit of its own, on top. When the pre-commit hook rejects a commit, fix the work. No `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh`, `scripts/check-steps.sh` or `core.hooksPath`.

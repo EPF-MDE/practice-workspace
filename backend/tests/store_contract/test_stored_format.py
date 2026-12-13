@@ -57,7 +57,63 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
     },
     Kind.QUESTION: {"text": "Why 10?\nAnd why ``` here?"},
     Kind.EVIDENCE_PANEL_SNAPSHOT: {"empty": False, "facts": [{"point": "C2.c"}]},
+    Kind.QUESTION_SET: {
+        "questions": [
+            {
+                "number": 1,
+                "competency": "C1",
+                "type": "common",
+                "section": "the-queue",
+                "wording": "Why a queue?",
+                "expectation": {"redo": "names none", "done": "names the queue"},
+                "follow_up": "Show it",
+                "follow_up_fallback": "In the link you just gave, show it",
+            },
+            {
+                "number": 2,
+                "competency": "C1",
+                "point": "C1.a",
+                "reading_day_level": "done",
+                "type": "show",
+                "section": "the-retry",
+                "wording": "Show where you retry, côté file",
+                "expectation": {"done": "a retry with a bound"},
+                "follow_up": "In this pull request, which line bounds it?",
+                "follow_up_fallback": "In the link you just gave, show the bound",
+                "follow_up_link": "https://github.com/ada/bakery/pull/3",
+            },
+        ]
+    },
+    Kind.EVAL_ANSWER: {
+        "question_set_version": 1,
+        "question": 2,
+        "follow_up": True,
+        "text": "The bound is on line 12, été",
+        "link": "https://github.com/ada/bakery/pull/3",
+        "defocus": [{"seconds": 95, "reason": "read the docs"}],
+        "shown_at": "2026-06-01T09:00:00Z",
+        "sent_at": "2026-06-01T09:07:30Z",
+    },
+    Kind.PROPOSAL: {
+        "by": "AI",
+        "question_set_version": 1,
+        "question": 2,
+        "point": "C1.a",
+        "level": "done",
+        "quote_dropped": True,
+        "borderline": True,
+        "link_read": True,
+        "summary": "Shows the retry.\nJustifies no bound yet.",
+    },
+    Kind.DESK_NOTE: {
+        "question_set_version": 1,
+        "question": 2,
+        "asked": "Which line bounds the retry?",
+        "settled_by": "Showed line 12, été",
+    },
 }
+
+_ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE}
 
 
 def _payloads(github: FakeGitHub) -> list[dict[str, Any]]:
@@ -75,7 +131,8 @@ def test_each_kind_is_written_as_the_json_it_always_was(
 ) -> None:
     SENDS[kind](github_store(github), ADA_OF_WILLOW)
 
-    assert _payloads(github) == [WRITTEN[kind]]
+    its_question_set = [WRITTEN[Kind.QUESTION_SET]] if kind in _ABOUT_AN_ANSWER else []
+    assert _payloads(github) == [*its_question_set, WRITTEN[kind]]
 
 
 def test_a_field_left_at_its_default_is_not_written(github: FakeGitHub) -> None:
