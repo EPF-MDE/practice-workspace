@@ -6,6 +6,8 @@ Judgement rules only: the reviewer checks these by reading. A rule a machine can
 
 A test starts the app on a Course folder and asks it what a Student or the Instructor would ask: an HTTP request, and the answer it gets. It does not call a module's internals, and it does not read what the Store wrote. A test that reaches past the API breaks on every refactor and still passes when the API answers wrongly.
 
+A Deep Module that no route serves, because its callers are in the same process or on the command line, is tested through the interface its package exports, never its `_internal`. What a route does serve is tested through the API.
+
 ## A stored format is tested once, in the Store's contract suite
 
 How an entry is written, and read back, is the Store's business. The Store's contract suite runs the same tests on every implementation of the Store, and it is the only place a stored format is asserted. Every other test reads a Student's record back through the API. `npm run check` refuses a test outside the contract suite that imports the stored format; a test that reads what the Store wrote some other way, such as the comments a fake GitHub holds, is a finding.
