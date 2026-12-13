@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.auth import current_instructor, current_student
 from app.course import Course, Eval
+from app.proposals import Proposals
 from app.roster import RosterSource, Student
 from app.store import EvalAnswerPayload, Record, Store
 
@@ -161,6 +162,9 @@ def change_group_session(
         )
     except ChangeRefused as refused:
         raise HTTPException(409, str(refused)) from refused
+    if change == Change.CLOSE:
+        proposals: Proposals = request.app.state.proposals
+        proposals.queue_unproposed(_students_of(request, group))
     return _instructor_group_session(request, group)
 
 

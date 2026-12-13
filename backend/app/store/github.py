@@ -5,6 +5,7 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import ExitStack
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -72,7 +73,11 @@ class _OnIssue(BaseModel):
 
 class GitHubStore:
     @classmethod
-    def from_settings(cls, settings: Settings) -> GitHubStore:
+    def from_settings(
+        cls,
+        settings: Settings,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> GitHubStore:
         settings.require("The GitHub Store", "repository", "store_app_slug")
         client = installation_client(
             settings.store_app_id,
@@ -85,6 +90,7 @@ class GitHubStore:
             settings.store_app_slug,
             label=settings.store_label,
             data_branch=settings.data_branch,
+            clock=clock,
         )
 
     def __init__(
@@ -95,8 +101,9 @@ class GitHubStore:
         label: str = "practice",
         data_branch: str = "workspace-data",
         sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ):
-        self._api = GitHubApi(http, repository)
+        self._api = GitHubApi(http, repository, clock)
         self._issues = IssueIndex(self._api, label)
         self._data_branch = DataBranch(self._api, data_branch, sleep)
         self._copied_readings = CopiedReadings(self._data_branch, sleep)
@@ -166,6 +173,9 @@ class GitHubStore:
             for record in records:
                 self._records[record.student.github_id] = list(record.entries)
             return records
+
+    def writes_since(self, instant: datetime) -> int:
+        return self._api.writes_since(instant)
 
     def _append[P: Payload](
         self,
