@@ -340,6 +340,10 @@ export type DeclarationHelp = {
      */
     documentation_advice?: string;
     /**
+     * Copy Notice
+     */
+    copy_notice?: string;
+    /**
      * Examples
      */
     examples?: string;

@@ -76,7 +76,6 @@ def test_the_panel_tells_the_student_who_reads_a_declared_project_and_what_canno
     )
     assert "workflow" not in help
     assert "behind a login" in help["password_example"]
-    assert "in the repository itself" in help["documentation_advice"]
     assert help["examples"] == (
         "The Course's resource on Moodle, “C1, C2, C3 in the making”, shows real "
         "evidence for each point."

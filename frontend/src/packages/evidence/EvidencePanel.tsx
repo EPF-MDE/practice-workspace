@@ -5,7 +5,13 @@ import { type EvidencePanel, PracticeService } from "@/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/packages/shared/errorMessage";
-import { evidencePanelKey, useEvidencePanel } from "./lib/panel";
+import {
+  anotherLink,
+  evidencePanelKey,
+  saysEachPoint,
+  useEvidencePanel,
+} from "./lib/panel";
+import { NewTabLink } from "./lib/NewTabLink";
 import type { ReadPoint } from "./lib/byPoint";
 import { ReadingAbovePoints } from "./lib/ReadingByPoint";
 import { ReadingSummary } from "./lib/ReadingSummary";
@@ -98,7 +104,7 @@ function PanelFindings({
           {panel.empty_text}
         </p>
       )}
-      {!panel.unavailable &&
+      {saysEachPoint(panel) &&
         (shows.by === "point" ? (
           <ReadingAbovePoints panel={panel} points={points} />
         ) : (
@@ -145,9 +151,15 @@ function PanelActions({
 }
 
 function PanelBody({ panel, points, shows, ...actions }: PanelBodyProps) {
+  const link = anotherLink(panel);
   return (
     <>
       <div className="flex flex-col gap-2">
+        {link && (
+          <p data-testid="evidence-panel-project" className="break-all">
+            <NewTabLink href={link}>{link}</NewTabLink>
+          </p>
+        )}
         {panel.evidence_project && (
           <p className="text-muted-foreground">
             <code data-testid="evidence-panel-project">

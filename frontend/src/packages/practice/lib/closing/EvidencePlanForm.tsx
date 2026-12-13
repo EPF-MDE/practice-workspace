@@ -17,8 +17,8 @@ function PlanNotice({ plan }: { plan: Plan }) {
       <p className="text-sm" data-testid="plan-empty">
         Your Evidence Plan is empty. Its draft never lists the points at the top
         level, “{plan.topLevel.label}”, and the Repository reading does not look
-        for them. For each of them, write here where it shows in your
-        repository: {plan.doneLeftOut.join(", ")}.
+        for them. For each of them, write here where it shows in your Evidence
+        Project: {plan.doneLeftOut.join(", ")}.
       </p>
     );
   return (
@@ -45,7 +45,7 @@ export function PlanEditor({ plan, over }: { plan: Plan; over: boolean }) {
         value={plan.text}
         placeholder={
           plan.doneLeftOut.length > 0
-            ? `${plan.doneLeftOut[0]}: where it shows in your repository`
+            ? `${plan.doneLeftOut[0]}: where it shows in your Evidence Project`
             : undefined
         }
         disabled={over}

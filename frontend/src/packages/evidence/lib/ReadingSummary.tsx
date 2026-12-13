@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { EvidencePanel } from "@/client";
 import { type ReadPoint, type Status, byPoint, rowStatus } from "./byPoint";
+import { anotherLink } from "./panel";
 
 type Entry = { id: string; status: Status };
 
@@ -57,6 +58,11 @@ function beyondSentences(beyond: Entry[], withPoints: boolean): string[] {
   ];
 }
 
+function notReadHereSentences(perPoint: Entry[]): string[] {
+  const notRead = ids(perPoint, "not_visible");
+  return notRead ? [`Not read here: ${notRead}.`] : [];
+}
+
 export function ReadingSummary({
   panel,
   points,
@@ -67,10 +73,12 @@ export function ReadingSummary({
   detailLink: ReactNode;
 }) {
   const { perPoint, beyond } = entries(panel, points);
-  const said = [
-    ...perPointSentences(perPoint),
-    ...beyondSentences(beyond, perPoint.length > 0),
-  ];
+  const said = anotherLink(panel)
+    ? notReadHereSentences(perPoint)
+    : [
+        ...perPointSentences(perPoint),
+        ...beyondSentences(beyond, perPoint.length > 0),
+      ];
   if (said.length === 0) return null;
   return (
     <p data-testid="evidence-panel-summary">

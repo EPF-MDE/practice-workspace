@@ -63,13 +63,19 @@ PASSWORD_EXAMPLE = (
     "deployed behind a login, "
     "a dashboard on your employer's network, or a document shared only inside a "
     "company. "
-    "Put what shows it in the repository instead: screenshots, an export, the steps to "
-    "see it."
+    "Put what shows it in your Evidence Project instead: screenshots, an export, the "
+    "steps to see it."
 )
 DOCUMENTATION_ADVICE = (
-    "Keep the documentation of your evidence in the repository itself (its README, or "
-    "a docs folder) "
-    "and say in your note which branch, folder, pull request or file to read."
+    "Some advice, none of it required: give an index that names, for each point, the "
+    "file to open and, in a video, the minute; and keep to about 30 minutes of video "
+    "per Competency, with your voice over it. "
+    "If your evidence is in several places, give the other links in “What to read”, "
+    "beside the branch, folder, pull request or file to read."
+)
+COPY_NOTICE = (
+    "What you share is copied to the Instructor's machine to be read, and deleted once "
+    "the grades are final."
 )
 EXAMPLES = (
     "The Course's resource on Moodle, “C1, C2, C3 in the making”, shows real "
@@ -197,6 +203,7 @@ class DeclarationHelp(BaseModel):
     notice: str = NOTICE
     password_example: str = PASSWORD_EXAMPLE
     documentation_advice: str = DOCUMENTATION_ADVICE
+    copy_notice: str = COPY_NOTICE
     examples: str = EXAMPLES
 
 

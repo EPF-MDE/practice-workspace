@@ -10,7 +10,7 @@ export type Level =
 export function closing(page: Page) {
   const section = step(page, "closing");
   const evidence = section.getByTestId("evidence-project");
-  const url = evidence.getByRole("textbox", { name: /its address on GitHub/ });
+  const url = evidence.getByRole("textbox", { name: /its https address/ });
   const whatToRead = evidence.getByRole("textbox", {
     name: /A note saying what to read/,
   });

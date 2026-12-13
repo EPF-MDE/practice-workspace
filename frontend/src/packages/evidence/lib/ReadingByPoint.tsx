@@ -9,7 +9,7 @@ import {
   foundLinks,
   rowStatus,
 } from "./byPoint";
-import { useEvidencePanel } from "./panel";
+import { saysEachPoint, useEvidencePanel } from "./panel";
 import {
   FoundFacts,
   FoundLine,
@@ -144,7 +144,7 @@ export function useReadingOfEachPoint(
   points: ReadPoint[]
 ): ReadingOfEachPoint {
   const { data } = useEvidencePanel(competency);
-  const rows = data && !data.unavailable ? byPoint(data, points).rows : [];
+  const rows = data && saysEachPoint(data) ? byPoint(data, points).rows : [];
   return {
     readingOf: (point) => {
       const row = rows.find((one) => one.point.id === point);
