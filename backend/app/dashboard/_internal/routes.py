@@ -3,20 +3,17 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from app.auth import current_instructor
-from app.course import Course, Eval
+from app.course import Course
 from app.eval_path import EvalPaths, progress
-from app.group_session import GroupSessions, SessionState
+from app.group_session import GroupSessions, SessionState, eval_with_group
 from app.roster import RosterSource
 from app.store import Store
 
 from .rows import RowOut, not_started, row
-
-NO_EVAL = "This Course has no Eval."
-NO_SUCH_GROUP = "This Course has no such Group."
 
 
 class DashboardOut(BaseModel):
@@ -35,9 +32,7 @@ router = APIRouter()
 )
 def dashboard(group: str, request: Request) -> DashboardOut:
     course: Course = request.app.state.course
-    described = _eval_of(course)
-    if course.eval_opens_at(group) is None:
-        raise HTTPException(404, NO_SUCH_GROUP)
+    described = eval_with_group(course, group)
     roster: RosterSource = request.app.state.roster
     students = [s for s in roster.current() if s.group == group]
     sessions: GroupSessions = request.app.state.group_sessions
@@ -64,9 +59,3 @@ def dashboard(group: str, request: Request) -> DashboardOut:
             )
         )
     return DashboardOut(group=group, state=session.state, rows=rows)
-
-
-def _eval_of(course: Course) -> Eval:
-    if course.eval is None:
-        raise HTTPException(404, NO_EVAL)
-    return course.eval
