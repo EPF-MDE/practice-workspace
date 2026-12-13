@@ -154,14 +154,14 @@ describe("the rebase survey", () => {
     expect(numbers).toEqual([1, 2]);
   });
 
-  it("takes a pull request labelled agent:rebase, conflicting or not, blocked or not", () => {
+  it("takes only the pull requests that conflict and are not blocked, whatever their other labels", () => {
     const { numbers } = survey([
-      { number: 1, mergeable: "MERGEABLE", labels: ["agent:rebase"] },
-      { number: 2, labels: ["agent:rebase", "agent:blocked"] },
-      { number: 3, mergeable: "MERGEABLE" },
+      { number: 1, mergeable: "MERGEABLE", labels: ["agent:review"] },
+      { number: 2, labels: ["agent:blocked"] },
+      { number: 3, labels: ["agent:review"] },
     ]);
 
-    expect(numbers).toEqual([1, 2]);
+    expect(numbers).toEqual([3]);
   });
 
   it("finds nothing when no pull request conflicts", () => {
@@ -173,7 +173,7 @@ describe("the rebase survey", () => {
 });
 
 describe("the rebase survey, asked for a pull request", () => {
-  it("takes only the pull request asked for, by label or by hand, without listing any", () => {
+  it("takes only the pull request asked for, without listing any", () => {
     const { numbers, listings } = surveyAsked("7", { number: 7 });
 
     expect(numbers).toEqual([7]);
@@ -200,7 +200,7 @@ describe("the rebase survey, asked for a pull request", () => {
   it("leaves it to the agent working on it, and says so on it", () => {
     const { status, numbers, commentedOn } = surveyAsked("7", {
       number: 7,
-      labels: ["agent:rebase", "agent:in-progress"],
+      labels: ["agent:in-progress"],
     });
 
     expect(status).toBe(0);
@@ -220,12 +220,11 @@ describe("the rebase survey, asked for a pull request", () => {
 });
 
 describe("the rebase survey and the Version PR, which version.yml regenerates", () => {
-  it("leaves it out of the pull requests it lists, even labelled agent:rebase", () => {
+  it("leaves it out of the pull requests it lists, even when it conflicts", () => {
     const { numbers } = survey([
       {
         number: 1,
         branch: "changeset-release/main",
-        labels: ["agent:rebase"],
       },
       { number: 2 },
     ]);

@@ -91,7 +91,7 @@ describe("the rebase tells the person a blocked pull request waits for", () => {
     expect(told[0]?.body).toContain("could not be rebased onto `main`");
     expect(told[0]?.body).toContain(ISSUE);
     expect(told[0]?.body).toContain(`(${RUN_URL})`);
-    expect(told[0]?.body).toContain("add `agent:rebase`");
+    expect(told[0]?.body).toContain("gh workflow run agent-rebase.yml -f pr=7");
     expect(mentionsIn(told[0]?.body ?? "")).toEqual([aPerson.login]);
   });
 

@@ -8,6 +8,7 @@ type StepResult = { outcome: string; outputs: Record<string, string> };
 type JobContext = {
   steps: Record<string, StepResult>;
   github: Record<string, unknown>;
+  runner?: Record<string, unknown>;
   failed: boolean;
 };
 
@@ -21,8 +22,12 @@ const lookup = (context: JobContext, root: string, path: string): unknown => {
   if (root === "job" && keys[0] === "status") {
     return context.failed ? "failure" : "success";
   }
-  const start: unknown =
-    root === "steps" ? context.steps : root === "github" ? context.github : {};
+  const roots: Record<string, unknown> = {
+    steps: context.steps,
+    github: context.github,
+    runner: context.runner ?? {},
+  };
+  const start = roots[root] ?? {};
   const value = keys.reduce<unknown>(
     (at, key) =>
       at !== null && typeof at === "object"
@@ -78,6 +83,17 @@ const interpolate = (value: unknown, context: JobContext): string =>
     String(evaluate(expression, context))
   );
 
+export const holdsFor = (
+  condition: string,
+  github: Record<string, unknown>
+): boolean =>
+  Boolean(evaluate(unwrap(condition), { steps: {}, github, failed: false }));
+
+export const expandFor = (
+  value: string,
+  github: Record<string, unknown>
+): string => interpolate(value, { steps: {}, github, failed: false });
+
 const readOutputs = (file: string) =>
   Object.fromEntries(
     readFileSync(file, "utf8")
@@ -107,7 +123,7 @@ const runOne = (
   const stepEnv = Object.fromEntries(
     Object.entries(step.env ?? {}).map(([name, value]) => [
       name,
-      interpolate(value, context),
+      interpolate(String(value).replaceAll("/tmp/", `${dir}/tmp/`), context),
     ])
   );
   const script = interpolate(step.run ?? "", context).replaceAll(

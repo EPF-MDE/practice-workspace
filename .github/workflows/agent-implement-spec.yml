@@ -479,13 +479,10 @@ jobs:
           body="$RUNNER_TEMP/ticket-body.md"
           jq '.' "$queue"
 
-          # Labels this queue uses. Creating them is idempotent enough with
+          # The label this queue uses. Creating it is idempotent enough with
           # `|| true`, and it means a fresh clone of the repo works first time.
           gh label create "spec:${SPEC}" --color BFD4F2 \
             --description "A ticket in the queue for spec #${SPEC}" || true
-          # `--force` updates the description of a label an older run made.
-          gh label create "agent:queued" --color FEF2C0 --force \
-            --description "Built by the implement-spec chain once its blockers have merged"
 
           total=$(jq '.tickets | length' "$queue")
           echo "Writing $total tickets for spec #${SPEC}."
@@ -534,7 +531,6 @@ jobs:
               --title "$title" \
               --body-file "$body" \
               --label "spec:${SPEC}" \
-              --label "agent:queued" \
               --parent "$SPEC" \
               "${blocked_by[@]}" \
               "${attach[@]}" | tail -n 1)
@@ -666,9 +662,7 @@ jobs:
           set -euo pipefail
           gh label create "agent:in-progress" --color FBCA04 \
             --description "An agent is working on this right now" || true
-          github-write label "$TICKET" \
-            --remove "agent:queued" \
-            --add "agent:in-progress"
+          github-write label "$TICKET" --add "agent:in-progress"
           github-write comment "$TICKET" --body "Building — [logs](${RUN_URL}). <!-- factory:status -->"
 
       - name: Read the ticket and its spec

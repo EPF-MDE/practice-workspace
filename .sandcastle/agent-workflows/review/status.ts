@@ -29,7 +29,7 @@ export const reviewStatus = (
     return {
       state: "failure",
       description:
-        "Both axes pass, and the review left findings for a person: resolve the threads, then add agent:accept.",
+        "Both axes pass, and the review left findings for a person: answer each on its thread, and the last answer starts the next review.",
     };
   }
   return {

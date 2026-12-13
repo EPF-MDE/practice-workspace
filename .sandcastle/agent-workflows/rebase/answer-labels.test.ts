@@ -55,19 +55,6 @@ const label = (name: string, ...mergeable: Mergeable[]) => {
   };
 };
 
-describe("agent:rebase on a pull request", () => {
-  it.each<Mergeable>(["MERGEABLE", "CONFLICTING"])(
-    "starts the rebase at once on one GitHub calls %s, with no comment",
-    (mergeable) => {
-      const { status, stderr, calls } = label("agent:rebase", mergeable);
-
-      expect(stderr).toBe("");
-      expect(status).toBe(0);
-      expect(calls).toEqual(["rebase"]);
-    }
-  );
-});
-
 describe("agent:review on a pull request", () => {
   it("is left to agent-review.yml when the pull request does not conflict", () => {
     const { status, calls } = label("agent:review", "MERGEABLE");

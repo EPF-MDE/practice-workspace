@@ -146,7 +146,7 @@ describe("check-workflow-triggers, on a pull_request_target job's condition", ()
     ["one that also runs on a fork's", `${SAME_REPOSITORY} || true`],
     [
       "one in only one branch of an or",
-      `(github.event.label.name == 'agent:review' && ${SAME_REPOSITORY}) || github.event.label.name == 'agent:rebase'`,
+      `(github.event.label.name == 'agent:review' && ${SAME_REPOSITORY}) || github.event.label.name == 'agent:other'`,
     ],
     ["one negated", `!(${SAME_REPOSITORY})`],
   ])("refuses a job whose condition keeps %s pull request", (_, condition) => {
@@ -164,7 +164,7 @@ describe("check-workflow-triggers, on a pull_request_target job's condition", ()
     const result = checkLabelWorkflow(
       `      - name: Answer
         run: gh pr comment "$PR_NUMBER" --body "Rebasing first."`,
-      `\${{ (github.event.label.name == 'agent:review' || github.event.label.name == 'agent:rebase') && ${SAME_REPOSITORY} }}`
+      `\${{ (github.event.label.name == 'agent:review' || github.event.label.name == 'agent:other') && ${SAME_REPOSITORY} }}`
     );
 
     expect(result.stderr).toBe("");

@@ -1,0 +1,171 @@
+name: Agent — Ask For The Review Once Every Finding Is Answered
+
+# Answering a review's findings on their threads is all a person does: the
+# last answer starts the next review (#293). Before, a person also had to
+# add `agent:review`, or resolve the threads and add a label that accepted
+# the findings as they were. That label went: a pull request turns green
+# only through a review, which applies each answer, "keep it as it is"
+# included, and reads the door.
+#
+# WHAT TRIGGERS IT
+#   A reply on a finding's thread. It adds `agent:review` once no finding's
+#   thread is `open` and at least one is `answered`, the states
+#   .sandcastle/agent-workflows/review/threads.ts defines, and agent-review.yml
+#   answers that label as it answers a person's.
+#   An answer counts only from the pull request's author or an account with
+#   write access, never a bot's, as the review reads them. Nothing else
+#   starts a review:
+#     - a comment that is not a reply, such as a new finding: the job's
+#       condition skips it before a runner starts;
+#     - the factory's own "applied" replies, which come from FACTORY_PAT's
+#       account, the one a person's answers may come from too, and carry
+#       the applied marker. They go out one at a time, so between two of
+#       them the threads can read "none open, some answered" with no new
+#       answer: so the comment that started the run is checked first, and
+#       the threads only after;
+#     - a reply by anyone else, or one that answers no finding;
+#     - a closed pull request, and a fork's.
+#   `agent:review` stays for a first review and for a retry by hand.
+#
+# ON A PULL REQUEST THAT CONFLICTS WITH ITS BASE, A PERSON ADDS THE LABEL
+#   GitHub's documentation of `pull_request_review_comment` says that the
+#   run's GITHUB_REF is the pull request's merge branch,
+#   `refs/pull/<n>/merge`, and its GITHUB_SHA the last merge commit of it,
+#   and nothing about a pull request that conflicts, which has no merge
+#   commit. For `pull_request` and `pull_request_target` it says outright
+#   whether a conflict stops the run; for this event it does not
+#   (https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_review_comment).
+#   So do not count on this workflow there: on a pull request that
+#   conflicts, a person adds `agent:review` by hand once they have
+#   answered, as before, and agent-answer-labels.yml has the pull request
+#   rebased first.
+#
+# SEVERAL ANSWERS AT ONCE ASK FOR ONE REVIEW
+#   One run at a time per pull request, never cancelled, and a run finds
+#   `agent:review` already on does nothing: the first run's label asks for
+#   them all. A review that starts reads every thread then.
+#
+# AN ANSWER SENT WHILE A REVIEW RUNS
+#   The review took `agent:review` off when it started, so the answer adds
+#   it again, and agent-review.yml skips that request: a review is still
+#   running on the head. So the review itself, once its verdict is set,
+#   reads the threads again and asks for the next review when a thread
+#   holds an answer it did not read (agent-review.yml, "AN ANSWER SENT
+#   DURING THE REVIEW"). Its "applied" reply names the answer it applied,
+#   so a thread answered again during the review reads `answered`, never
+#   `applied`.
+#
+# WHAT RUNS, AND WITH WHICH TOKEN (ADR-0014)
+#   `pull_request_review_comment`, not `pull_request_target`: anyone may
+#   comment, but a fork's pull request runs with no secret, and the job
+#   skips it anyway. No `${{ }}` holds the comment's body anywhere: the run
+#   reads only the comment's id from the event, and its body only from
+#   GitHub, as data, in threads.ts. The step that runs threads.ts holds no
+#   token; the ones that read GitHub and add the label hold FACTORY_PAT.
+#
+# WHAT IT NEEDS
+#   secrets.FACTORY_PAT — Pull requests: write, to read the threads and who
+#     may answer, and to add `agent:review`. Not the GITHUB_TOKEN: GitHub
+#     starts no workflow from a label that token adds.
+#   The GITHUB_TOKEN, with Contents: read, to check out
+#     .sandcastle/agent-workflows and fetch github-write.
+
+on:
+  pull_request_review_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: agent-answer-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    if: >-
+      github.event.comment.in_reply_to_id &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # github-write may try a write for 11 minutes
+    permissions:
+      contents: read
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+
+    steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Read the threads
+        id: threads
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if gh pr view "$PR_NUMBER" --json labels --jq '.labels[].name' | grep -qx "agent:review"; then
+            echo "agent:review is already on #$PR_NUMBER: that request covers this answer."
+            echo "requested=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api user --jq .login > "$RUNNER_TEMP/reviewer.txt"
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/comments?per_page=100" \
+            | jq -s 'add // []' > "$RUNNER_TEMP/thread-comments.json"
+          gh api --paginate "repos/$GH_REPO/collaborators?per_page=100" \
+            --jq '.[] | select(.permissions.push) | .login' \
+            | jq -R -s 'split("\n") | map(select(length > 0))' > "$RUNNER_TEMP/writers.json"
+          echo "requested=false" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the factory's scripts
+        if: steps.threads.outputs.requested == 'false'
+        uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: .sandcastle/agent-workflows
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        if: steps.threads.outputs.requested == 'false'
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.threads.outputs.requested == 'false'
+        run: |
+          with_retries() { "$@" || { sleep 15; "$@"; } || { sleep 30; "$@"; }; }
+          with_retries npm ci --ignore-scripts
+
+      - name: Find whether the answer asks for the review
+        id: answer
+        if: steps.threads.outputs.requested == 'false'
+        env:
+          THREAD_COMMENTS: ${{ runner.temp }}/thread-comments.json
+          REVIEWER_FILE: ${{ runner.temp }}/reviewer.txt
+          WRITERS_FILE: ${{ runner.temp }}/writers.json
+        run: npx tsx .sandcastle/agent-workflows/review/ask.ts
+
+      - name: Ask for the review
+        if: steps.answer.outputs.ask == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: github-write label "$PR_NUMBER" --add "agent:review"
