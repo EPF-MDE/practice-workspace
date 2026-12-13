@@ -80,3 +80,25 @@ describe("addLeftFindings", () => {
     );
   });
 });
+
+describe("addLeftFindings on a verdict with the choices this review made", () => {
+  it("leaves the choices the review made as they were", () => {
+    const choices =
+      "## Choices this review made\n- Kept the branch's two entry points, no commit; rejected one entry point.\n\n";
+    const withChoices = verdict.replace("## Rules", `${choices}## Rules`);
+
+    const result = addLeftFindings(
+      withChoices,
+      [finding({}), finding({ axis: "spec", title: "Scope creep" })],
+      []
+    );
+
+    expect(result).toContain(
+      "One line.\n\n**Left**\n\n- **Server module imports a UI component**"
+    );
+    expect(result).toContain(
+      "Met.\n\n**Left**\n\n- **Scope creep**, at `app/modules/a/lib/b.server.ts:4`\n\n## Choices this review made"
+    );
+    expect(result).toContain(choices + "## Rules");
+  });
+});

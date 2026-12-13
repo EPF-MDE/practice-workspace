@@ -8,6 +8,7 @@ Cut the spec into tickets on these lines:
 - **The route comes last.** Wiring a finished module into a route and a page is its own ticket, and it depends on the modules.
 - **Name things in GLOSSARY.md's words.** If the spec introduces an idea the glossary has no word for, the first ticket names it.
 - **Order by dependency, not by layer.** Somebody decides from the empty `depends_on` entries what to run at once, so make them honest. A ticket is built only once the pull requests of the tickets it depends on have merged.
+- **Quote the stored fields word for word.** A ticket that touches a stored format quotes the spec's sentences on the stored fields as the spec writes them: a paraphrase loses words, and a lost word in a stored format comes back as a finding.
 - **At most 12 tickets.** A spec that needs more is two specs: cut the first 12, and say in the last ticket's body what the spec still leaves undone.
 
 When a ticket changes something in the UI, save a screenshot of it as it is now, as /tmp/evidence/<position>-<name>.png. Reference it in that ticket's body by its absolute path, e.g. `![now](/tmp/evidence/3-notes.png)`. The workflow uploads them.

@@ -13,7 +13,9 @@ A split that `scripts/check-file-tokens.js` forced is in scope for any ticket: t
 
 ## Fix everything a person does not have to decide
 
-The human reviewer gets **decisions** only: product behaviour the ticket leaves open, or a trade-off between two documented rules. Everything else you fix on `{{BRANCH}}`, however large: deepening a module, taking the Store or the clock as a parameter, writing the tests a module lacks, extracting a shared component, splitting a function off a lint exemption list. {{FIX_IS_DONE_WHEN}} Commit each fix on its own. The workflow pushes your commits. Leave `.github/` untouched, unless the ticket explicitly asks for a change there.
+Leave a finding only when the choice is hard to undo (a stored format, `.github/`, a permission, a release), contradicts the ticket, or needs a fact only a person knows. Make every other choice yourself: the clearest option, the easiest to maintain. Commit it, and list it under `## Choices this review made`, with the option you rejected. A choice that keeps what the branch already does has no commit: list it all the same.
+
+Fix every finding on `{{BRANCH}}`, however large: deepening a module, taking the Store or the clock as a parameter, writing the tests a module lacks, extracting a shared component, splitting a function off a lint exemption list. {{FIX_IS_DONE_WHEN}} Commit each fix on its own. The workflow pushes your commits. Leave `.github/` untouched, unless the ticket explicitly asks for a change there.
 
 A changeset that is missing, or untrue to the diff, against `CLAUDE.md`'s "Changesets" section (its bump, its `**For a Course:**` paragraph, or an empty one for a change a Course would notice) is a finding you fix: write it or rewrite it.
 
@@ -42,6 +44,9 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
 
     ## Spec: PASS | CHANGES REQUESTED
     One line of reasoning, then each finding you fixed.
+
+    ## Choices this review made
+    Each choice you made instead of leaving a finding: what you chose, its commit (or none, when it keeps what the branch already does), and the option you rejected.
 
     ## Rules this review wanted and could not find
     Anything you wanted to fail the change for that no standard covers. The retro reads this list.

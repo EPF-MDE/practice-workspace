@@ -4,7 +4,27 @@ import { reviewStatus } from "./status";
 const verdict = (standards: string, spec: string) =>
   `## Standards: ${standards}\nOne line.\n\n## Spec: ${spec}\nMet.\n\n## Rules this review wanted and could not find\n- None.\n`;
 
+const withChoices = [
+  "## Standards: PASS",
+  "One line.",
+  "",
+  "## Spec: PASS",
+  "Met.",
+  "",
+  "## Choices this review made",
+  "- Kept the branch's two entry points, no commit; rejected one entry point.",
+  "",
+  "## Rules this review wanted and could not find",
+  "- None.",
+  "",
+].join("\n");
+
 describe("reviewStatus", () => {
+  it("reads a verdict that lists the choices the review made", () => {
+    expect(reviewStatus(withChoices, 0).state).toBe("success");
+    expect(reviewStatus(withChoices, 1).state).toBe("failure");
+  });
+
   it("passes a verdict that passes both axes and leaves no finding", () => {
     expect(reviewStatus(verdict("PASS", "PASS"), 0).state).toBe("success");
   });
