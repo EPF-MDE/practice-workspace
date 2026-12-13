@@ -12,6 +12,8 @@ The language of the agent runs that build the Engine. The Engine's own language 
 
 **Agent slot**: One of the places, two unless the repository variable `AGENT_SLOTS` says otherwise, the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 
+**Stop**: A place where a factory pull request waits for a person: a finding a review left for them, `merge:by-hand`, or `agent:blocked`. A run that leaves one or more tells the pull request's author in one comment by github-actions[bot], with what each stop asks of them, since GitHub notifies no account of the comments the factory posts as the author. _Avoid_: halt, pause
+
 **Changeset**: A file in `.changeset/` that a pull request adds, saying in one entry what it changes for a Course's maintainer and how far it bumps the version, `patch` unless its ticket says otherwise; empty when a Course would notice nothing. The next release's notes are made of them (ADR-0021). _Avoid_: release note file
 
 **Version PR**: The pull request, on the branch `changeset-release/main`, that `version.yml` keeps open while changesets wait on `main`: it bumps the version in `package.json` and adds their entries to `CHANGELOG.md`. A person merging it is the decision to release, and the tag it brings starts the release (ADR-0021). _Avoid_: release PR
