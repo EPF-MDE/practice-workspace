@@ -21,15 +21,22 @@ A changeset that is missing, or untrue to the diff, against `CLAUDE.md`'s "Chang
 
 An ADR the change adds that fails the test in CODING_STANDARDS.md's "A decision lives in an ADR, not a comment" (hard to reverse, surprising without context, the result of a real trade-off) is a fix, not a finding: delete it, or fold it into the ADR on the same subject, and say its why in the verdict, for the pull request.
 
-Every finding you leave becomes an inline comment on the first line it concerns, one comment per finding. You will be asked for them as structured output. Its body says what decision it needs.
+You will be asked for the findings you leave as structured output, each with its **kind**, which decides what happens to it:
+
+- `stored-format`, `security` and `student-facing` (what a Student sees) block the pull request. Each becomes an inline comment on the first line it concerns, one comment per finding. Its body says what decision it needs.
+- `other` is everything else. Each becomes an issue, and the pull request goes on without it. Its body says what to do, for someone who has not read this pull request.
+
+A wrong `**Door:**` line always blocks, since the pull request would merge without a person: `stored-format` when stored data makes it one-way, else `security`.
+
+/tmp/review-issues.md lists the issues earlier reviews of this pull request opened, open or closed. Each is settled here: do not leave its finding again, even worded another way.
 
 ## Apply what the human already answered
 
 /tmp/review-threads.md lists this pull request's earlier review threads: each finding an earlier review left, and the answers a person gave on its thread. Each thread is in one state:
 
-- **answered**: a person answered, and no review has applied it yet. Apply the answer on `{{BRANCH}}` as a commit of its own, as you would a fix, unless it asks for no change. An answer such as "keep it as it is" asks for none: change nothing, list it as applied with no commit, and do not leave its finding again, so this review can pass. The answer is the decision: do not argue it or ask it again. If you cannot apply it, leave a finding that says why.
+- **answered**: a person answered, and no review has applied it yet. Apply the answer on `{{BRANCH}}` as a commit of its own, as you would a fix, unless it asks for no change. An answer such as "keep it as it is" asks for none: change nothing, list it as applied with no commit, and do not leave its finding again, so this review can pass. The answer is the decision: do not argue it or ask it again. If you cannot apply it, leave a finding that says why, of the blocking kind nearest to it, and do not list the answer as applied: the pull request is blocked until it is.
 - **applied**: an earlier review already applied the answer. Leave it settled.
-- **open**: nobody answered yet. Do not leave the same finding again, unless the diff changed what it is about: then leave a new finding that says what changed.
+- **open**: nobody answered yet, and the pull request is blocked until someone does, whatever you leave. Do not leave the same finding again, unless the diff changed what it is about: then leave a new finding that says what changed.
 
 Never raise again a question a thread already answered, even worded another way.
 
@@ -51,7 +58,7 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
     ## Rules this review wanted and could not find
     Anything you wanted to fail the change for that no standard covers. The retro reads this list.
 
-The workflow adds the findings you left to each section, from your structured output. They appear there once, not in your text.
+An axis is CHANGES REQUESTED only for a finding you left, never for one you fixed and committed. The workflow adds the findings you left, from your structured output. They appear there once, not in your text.
 
 ## Evidence
 

@@ -9,10 +9,21 @@ import { extractionPrompt } from "../shared/extraction-prompt";
 import { runWithExtraction } from "../shared/run-with-extraction";
 import { CHOICE_FILE, readChoice, whichReviewRan } from "./delta";
 import { diffLines } from "./diff-lines";
+import {
+  issuesToOpen,
+  openedIssues,
+  openedIssuesMarkdown,
+  unreadMentions,
+} from "./issues";
 import { addLeftFindings } from "./left-findings";
-import { reviewSchema } from "./review-schema";
+import { blocks, reviewSchema } from "./review-schema";
 import { reviewStatus } from "./status";
-import { repliesToAnswers, reviewThreads, threadsMarkdown } from "./threads";
+import {
+  repliesToAnswers,
+  reviewThreads,
+  threadsMarkdown,
+  waitingThreads,
+} from "./threads";
 
 const BASE_REF = required("BASE_REF");
 const FIX_IS_DONE_WHEN =
@@ -32,8 +43,16 @@ const readJson = (file: string): unknown =>
   JSON.parse(fs.readFileSync(file, "utf8"));
 
 const start = git("rev-parse", "HEAD").trim();
+const reviewer = fs.readFileSync("/tmp/review-reviewer.txt", "utf8").trim();
+const pullRequest = Number(required("PR_NUMBER"));
+const mentions = readJson("/tmp/review-mentions.json");
+for (const reason of unreadMentions(mentions)) {
+  console.error(`A mention on the timeline was not read: ${reason}`);
+}
+const opened = openedIssues(mentions, reviewer, pullRequest);
+fs.writeFileSync("/tmp/review-issues.md", openedIssuesMarkdown(opened));
 const threads = reviewThreads(readJson("/tmp/review-thread-comments.json"), {
-  reviewer: fs.readFileSync("/tmp/review-reviewer.txt", "utf8").trim(),
+  reviewer,
   author: required("PR_AUTHOR"),
   writers: z.array(z.string()).parse(readJson("/tmp/review-writers.json")),
 });
@@ -61,8 +80,9 @@ const { comments: found, applied }: z.infer<typeof reviewSchema> =
   result.output;
 const inDiff = ({ path: file, line }: { path: string; line: number }) =>
   hunks.get(file)?.has(line) ?? false;
-const posted = found.filter(inDiff);
-const dropped = found.filter((comment) => !inDiff(comment));
+const blocking = found.filter(blocks);
+const posted = blocking.filter(inDiff);
+const dropped = blocking.filter((comment) => !inDiff(comment));
 for (const { path: file, line } of dropped) {
   console.error(
     `${file}:${line} is not in the diff: the finding goes in the verdict.`
@@ -77,10 +97,6 @@ const verdict = `${whichReviewRan(choice, `origin/${BASE_REF}`)}\n\n${
   "The review run produced no verdict. See the logs. Re-add `agent:review` to retry.\n"
 }`;
 fs.writeFileSync(VERDICT, addLeftFindings(verdict, posted, dropped));
-writeJson(
-  "review-status.json",
-  reviewStatus(written, posted.length + dropped.length)
-);
 
 const runCommits = git("rev-list", `${start}..HEAD`)
   .split("\n")
@@ -88,6 +104,25 @@ const runCommits = git("rev-list", `${start}..HEAD`)
 const { replies, refused } = repliesToAnswers(applied, threads, runCommits);
 for (const reason of refused) console.error(`No reply: ${reason}`);
 writeJson("review-replies.json", replies);
+
+writeJson(
+  "review-status.json",
+  reviewStatus(written, found, waitingThreads(threads, replies))
+);
+
+const ticket = fs.readFileSync("/tmp/review-ticket.txt", "utf8").trim();
+writeJson(
+  "review-issues.json",
+  issuesToOpen(
+    found.filter((comment) => !blocks(comment)),
+    opened,
+    {
+      pullRequest,
+      ticket: ticket === "" ? undefined : Number(ticket),
+      commit: git("rev-parse", "HEAD").trim(),
+    }
+  )
+);
 
 writeJson("review-left.json", [
   ...posted.map((comment) => ({ ...comment, inline: true })),

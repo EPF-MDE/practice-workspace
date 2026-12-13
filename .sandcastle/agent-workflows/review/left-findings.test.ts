@@ -4,6 +4,7 @@ import type { ReviewComment } from "./review-schema";
 
 const finding = (overrides: Partial<ReviewComment>): ReviewComment => ({
   axis: "standards",
+  kind: "security",
   title: "Server module imports a UI component",
   path: "app/modules/a/lib/b.server.ts",
   line: 4,

@@ -1,5 +1,17 @@
 import { z } from "zod/v4";
 
+const findingKind = z.enum([
+  "stored-format",
+  "security",
+  "student-facing",
+  "other",
+]);
+
+export type FindingKind = z.infer<typeof findingKind>;
+
+export const blocks = ({ kind }: { kind: FindingKind }): boolean =>
+  kind !== "other";
+
 export const reviewSchema = z
   .strictObject({
     comments: z
@@ -8,6 +20,9 @@ export const reviewSchema = z
           axis: z
             .enum(["standards", "spec"])
             .describe("The verdict section the finding belongs to."),
+          kind: findingKind.describe(
+            "What the finding is about. 'stored-format': how data already stored is written, read back, migrated or deleted. 'security': a secret, a permission, who can read or do what, or a Door line that would merge a one-way pull request without a person. 'student-facing': what a Student sees on the screen. 'other': everything else. The first three block the pull request; 'other' becomes an issue."
+          ),
           title: z
             .string()
             .min(1)
@@ -65,6 +80,6 @@ export const reviewSchema = z
         "One entry per answered thread you applied. The workflow replies on each thread with it. Empty is fine."
       ),
   })
-  .describe("The review's inline comments, and the answers it applied.");
+  .describe("The findings the review left, and the answers it applied.");
 
 export type ReviewComment = z.infer<typeof reviewSchema>["comments"][number];

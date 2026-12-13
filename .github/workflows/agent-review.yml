@@ -53,7 +53,9 @@ name: Agent — Review A Pull Request
 # IT FIXES WHAT IT CAN
 #   A review that only lists findings hands the work to a human. This one
 #   fixes every finding it can, as commits on the PR's branch, and leaves the
-#   rest as inline comments on their file and line. The workflow pushes the
+#   rest. One about a stored format, security or what a Student sees blocks:
+#   an inline comment on its file and line, for a person. Any other becomes
+#   an issue (see below). The workflow pushes the
 #   commits, never forced. If someone pushed to the branch during the run,
 #   GitHub rejects the push, and the commits go to a new branch,
 #   `<pr branch>-<run id>`, opened as a draft PR against the same base. The
@@ -69,6 +71,15 @@ name: Agent — Review A Pull Request
 #   run stays red: `agent-review` fails on the head it read, `agent:blocked`
 #   goes on, no auto-merge.
 #
+# A FINDING THAT DOES NOT BLOCK BECOMES AN ISSUE (#327)
+#   The agent gives each finding it leaves a kind, and code decides from it
+#   (`blocks` in review/review-schema.ts). A finding of kind `other` opens an
+#   issue that names the pull request and its ticket, with no label, so it
+#   starts no agent. The verdict links it. It has no thread, and nobody is
+#   told to answer it. GitHub lists each issue on the pull request's
+#   timeline, as it names the pull request: the next review reads them
+#   there, open or closed, and opens none of them twice.
+#
 # HOW IT ENDS: THE PR GOES READY
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the last
@@ -77,13 +88,16 @@ name: Agent — Review A Pull Request
 #   still a human's.
 #
 # AND IT SETS THE `agent-review` STATUS (#89)
-#   On the head it leaves: pending while it runs, success when both axes
-#   pass, no finding is left, the fixes reached the branch and check passes
-#   after them, failure otherwise. With `agent-review` a required check, a
+#   On the head it leaves: pending while it runs, success when the verdict
+#   can be read, no finding left blocks, no thread of an earlier review
+#   waits for an answer or for its answer to be applied, the fixes reached
+#   the branch and check passes after them, failure otherwise. An axis that requests
+#   changes with no blocking finding left does not fail it: the review fixed
+#   what it had asked for (#318). With `agent-review` a required check, a
 #   head no review has read never merges: a new push has no `agent-review`
 #   status yet.
-#   When both axes pass and the only cause of the failure is findings left
-#   for a person, the status says so in a description of its own. A person
+#   When both axes pass and the only cause of the failure is blocking
+#   findings, left for a person, the status says so in a description of its own. A person
 #   answers each on its thread, and the last answer starts the next review
 #   (agent-answer.yml), which applies them. An answer that keeps the code as
 #   it is changes nothing: that review replies on its thread and does not
@@ -165,6 +179,7 @@ name: Agent — Review A Pull Request
 #   GraphQL outage left #187 `agent:in-progress` with no verdict. A write
 #   that still fails turns the run red, cleanup steps included, and
 #   `agent:blocked` still goes on before `agent:in-progress` comes off.
+#   Not a refused issue: its finding goes in the verdict, with a warning.
 #   github-write comes from the workflow's commit, never from the checkout
 #   of the pull request's head that the review's later steps run.
 #
@@ -252,7 +267,7 @@ name: Agent — Review A Pull Request
 #   requests, and GitHub notifies no account of its own activity: on 13
 #   December three pull requests stopped and none showed in that person's
 #   notifications. The one comment names each stop the run left:
-#     - each finding left for a person: its question, a link to its thread,
+#     - each blocking finding, left for a person: its question, a link to its thread,
 #       and how to answer;
 #     - `merge:by-hand`: why a person merges it, and the command;
 #     - `agent:blocked`: what stopped, the run's logs, and what to do next.
@@ -278,7 +293,8 @@ name: Agent — Review A Pull Request
 #     the PostHog plugin's hook reads it there to send the session's trace.
 #   secrets.FACTORY_PAT — the factory's one token. Only the steps that call
 #     GitHub get it; the agent's step does not. It pushes the review's
-#     commits, posts its verdict, inline comments and replies, lists who has
+#     commits, posts its verdict, inline comments and replies, opens an
+#     issue for each finding that does not block (Issues: write), lists who has
 #     write access, sets the `agent-review` status and enables auto-merge
 #     on a two-way door, so it needs Contents, Pull requests and Commit
 #     statuses: write. It asks for the re-run of a failed setup, so Actions:
@@ -643,6 +659,7 @@ jobs:
               > /tmp/review-spec.md
           fi
           cat /tmp/review-spec.md
+          echo "$issue" > /tmp/review-ticket.txt
 
           # 4. The earlier review threads, and who may answer them: the PR's
           #    author or anyone with write access. review.ts keeps each
@@ -657,6 +674,11 @@ jobs:
             --jq '.[] | select(.permissions.push) | .login' \
             | jq -R -s 'split("\n") | map(select(length > 0))' > /tmp/review-writers.json
           echo "$(jq length /tmp/review-thread-comments.json) review comments, $(jq length /tmp/review-writers.json) people with write access."
+
+          # 5. What mentions this PR, with the issues earlier reviews opened
+          #    for the findings that did not block (#327).
+          gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/timeline?per_page=100" \
+            | jq -s 'add // [] | map(select(.event == "cross-referenced"))' > /tmp/review-mentions.json
 
       - name: Setup Node.js 24
         id: node
@@ -979,6 +1001,38 @@ jobs:
               || echo "::warning::The reply on thread $thread failed."
           done
 
+      - name: Open an issue for each finding that does not block
+        # See the header, "A FINDING THAT DOES NOT BLOCK BECOMES AN ISSUE".
+        # Before the verdict is posted, which links each issue. No label: an
+        # issue waits for a person to start an agent on it.
+        # No file when the pull request's head predates #327: this workflow
+        # comes from the merge with `main`, review.ts from that head.
+        # A refused issue stops nothing: its finding goes whole in the
+        # verdict, and the blocking findings still get their threads.
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          issues="$RUNNER_TEMP/review-issues.json"
+          [ -s "$issues" ] || exit 0
+          count="$(jq length "$issues")"
+          [ "$count" -gt 0 ] || exit 0
+          printf '\n## Findings that do not block\n\n' >> /tmp/review-verdict.md
+          for ((i = 0; i < count; i++)); do
+            title="$(jq -r ".[$i].title" "$issues")"
+            jq -r ".[$i].body" "$issues" > "$RUNNER_TEMP/review-issue.md"
+            if url="$(github-write issue "$title" "$RUNNER_TEMP/review-issue.md")"; then
+              echo "- [$title]($url)" >> /tmp/review-verdict.md
+            else
+              echo "::warning::GitHub refused an issue: its finding is in the verdict instead."
+              {
+                printf -- '- **%s**, whose issue GitHub refused:\n\n' "$title"
+                sed '/./s/^/  /' "$RUNNER_TEMP/review-issue.md"
+                echo
+              } >> /tmp/review-verdict.md
+            fi
+          done
+
       - name: Post the verdict on the pull request
         if: always()
         env:
@@ -1090,10 +1144,10 @@ jobs:
 
       - name: Post the inline comments
         # One review, event COMMENT, with a comment on each line the agent
-        # left a finding on. They go where the fixes went: the fallback PR if
+        # left a blocking finding on. They go where the fixes went: the fallback PR if
         # the push was rejected. review.ts already dropped every comment
         # outside the diff, because GitHub rejects the whole review for one.
-        # Then every finding left, each with a link to its thread, goes in
+        # Then every blocking finding, each with a link to its thread, goes in
         # /tmp/stops for the `tell` job (see the header, "WHO IS TOLD").
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -1105,7 +1159,7 @@ jobs:
           threads="$RUNNER_TEMP/review-threads.json"
           echo '[]' > "$threads"
           if [ "$(jq '.comments | length' "$review")" -eq 0 ]; then
-            echo "No inline comments: the review fixed or passed everything."
+            echo "No inline comments: no finding left blocks on a line of the diff."
           else
             github-write review "$TARGET" "$review"
             gh api --paginate "repos/$GH_REPO/pulls/$TARGET/comments?per_page=100" \
@@ -1251,8 +1305,8 @@ jobs:
       - name: Publish the verdict as the agent-review status
         # On the head the review leaves: its own last commit if the push
         # to the branch went through, else the head it read, which a run
-        # that broke never moves. Success needs a passing verdict with no
-        # finding left (review.ts) and a passing check.
+        # that broke never moves. Success needs a verdict that can be read,
+        # no blocking finding (review.ts) and a passing check.
         # On success, the same step reads the door and, for a two-way one,
         # enables auto-merge on that head.
         if: always()

@@ -152,10 +152,19 @@ const T3 = "2026-12-10T12:00:00Z";
 
 const LEFT_FOR_A_PERSON: [string, PullRequest][] = [
   [
-    "whose verdict requested changes",
+    "whose verdict has an axis that cannot be read",
+    {
+      number: 4,
+      comments: [verdict(T1, "MOSTLY FINE", "PASS")],
+      status: CHECK_FAILED,
+    },
+  ],
+  [
+    "whose verdict requested changes and left a finding for a person",
     {
       number: 4,
       comments: [verdict(T1, "CHANGES REQUESTED", "PASS")],
+      reviews: [{ at: T2, findings: 1 }],
       status: CHECK_FAILED,
     },
   ],
@@ -263,17 +272,24 @@ describe("relaunching blocked reviews when main turns green", () => {
     ).toEqual([3]);
   });
 
-  it("relaunches a passing review that failed only on check", () => {
-    expect(
-      relaunched([
-        {
-          number: 3,
-          comments: [verdict(T1, "PASS", "PASS")],
-          status: CHECK_FAILED,
-        },
-      ])
-    ).toEqual([3]);
-  });
+  it.each([
+    ["PASS", "PASS"],
+    ["CHANGES REQUESTED", "PASS"],
+    ["PASS", "CHANGES REQUESTED"],
+  ])(
+    "relaunches a review that left no finding and failed only on check, at %s and %s",
+    (standards, spec) => {
+      expect(
+        relaunched([
+          {
+            number: 3,
+            comments: [verdict(T1, standards, spec)],
+            status: CHECK_FAILED,
+          },
+        ])
+      ).toEqual([3]);
+    }
+  );
 });
 
 describe("relaunching once per commit of main", () => {

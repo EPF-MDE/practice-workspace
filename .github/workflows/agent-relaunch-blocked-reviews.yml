@@ -25,12 +25,12 @@ name: Agent — Relaunch The Reviews A Red Main Or The Runner Stopped
 #     - never started: its verdict says setup failed, or no agent slot came
 #       free (agent-review.yml);
 #     - or failed only on `npm run check`: its `agent-review` status on the
-#       head reads "npm run check failed after the review.", its verdict
-#       passes both axes, it left no finding (inline, or under **Left**
-#       in the verdict, for one outside the diff), and it was not itself
-#       a relaunch. Whether `main` was red when it failed cannot be read
-#       from GitHub, so such a pull request gets one relaunch, on a newer
-#       `main`: if check fails again there, the failure is its own.
+#       head reads "npm run check failed after the review.", both axes of
+#       its verdict can be read (PASS or CHANGES REQUESTED, #327), it left
+#       no blocking finding (inline, or under **Left** in the verdict, for
+#       one outside the diff), and it was not itself a relaunch. Whether
+#       `main` was red when it failed cannot be read from GitHub, so such a
+#       pull request gets one relaunch, on a newer `main`: if check fails again there, the failure is its own.
 #   Not one whose last word from the factory is agent-rerun-failed-setup.yml's
 #   `<!-- factory:rerun-setup ` notice: that re-run is under way, and posts
 #   its own verdict.
@@ -44,8 +44,8 @@ name: Agent — Relaunch The Reviews A Red Main Or The Runner Stopped
 #   waiting and comes back blocked. The rest wait for the next push.
 #
 # WHAT IT NEVER DOES
-#   Relaunch a review whose verdict requested changes or left a finding for
-#   a person, or one that broke after the agent ran for any other reason:
+#   Relaunch a review whose verdict left a blocking finding for a
+#   person, or one that broke after the agent ran for any other reason:
 #   those wait for a person. Start an agent itself: the label starts
 #   agent-review.yml, which waits for its slot.
 #
@@ -127,7 +127,7 @@ jobs:
             def is_marker: .body | startswith(marker);
             def is_verdict: .body | contains("Reviewed by the review workflow");
             def is_rerun: .body | startswith("<!-- factory:rerun-setup ");
-            def passes($axis): .body | test("(^|\n)## \($axis): PASS[ \t\r]*(\n|$)");
+            def readable($axis): .body | test("(^|\n)## \($axis): (PASS|CHANGES REQUESTED)[ \t\r]*(\n|$)");
             [.data.repository.pullRequests.nodes[]
               | select(.isCrossRepository | not)
               | select(.isInMergeQueue | not)
@@ -150,7 +150,7 @@ jobs:
                   if $verdict.body | contains("The review never started: setup failed") then "its setup failed on the runner"
                   elif $verdict.body | contains("The review never started: no agent slot") then "no agent slot came free"
                   elif $status == "npm run check failed after the review."
-                    and ($verdict | passes("Standards")) and ($verdict | passes("Spec"))
+                    and ($verdict | readable("Standards")) and ($verdict | readable("Spec"))
                     and ($findings_left | not) and ($verdict.body | contains("**Left**") | not)
                     and ($relaunched | not)
                     then "only `npm run check` failed, maybe on a red `main`"
