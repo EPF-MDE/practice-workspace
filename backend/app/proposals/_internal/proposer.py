@@ -28,6 +28,7 @@ class ToPropose:
     link_content: str | None
     defocus: tuple[DefocusPayload, ...]
     first_answer: str | None = None
+    link_after_the_reading_day: bool = False
 
     @property
     def tokens(self) -> int:

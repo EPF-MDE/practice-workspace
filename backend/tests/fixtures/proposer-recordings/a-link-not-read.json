@@ -1,0 +1,34 @@
+{
+  "about": "Fictional answers and fictional responses, in the AI provider's chat completions format. No key.",
+  "exchanges": [
+    {
+      "request_holds": [
+        "My README works out how many loans Lendly keeps at once."
+      ],
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "chatcmpl-fictional-link-2",
+          "object": "chat.completion",
+          "created": 4080000004,
+          "model": "fictional-model",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "{\"proposals\": [{\"answer\": \"A1\", \"level\": \"understand\", \"verdict\": null, \"quote\": \"My README works out how many loans Lendly keeps at once.\", \"certainty\": 0.9, \"link_read\": true}], \"summaries\": [{\"student\": \"S1\", \"summary\": \"Shows how Lendly counts its loans.\\nThe work is dated after the Reading Day.\"}]}"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 1800,
+            "completion_tokens": 240,
+            "total_tokens": 2040
+          }
+        }
+      }
+    }
+  ]
+}

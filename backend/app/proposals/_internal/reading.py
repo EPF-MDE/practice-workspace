@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from app.closing import Scale
 from app.follow_up import follow_up
+from app.link_content import LinkContent
 from app.roster import Student
 from app.store import (
     Entry,
     EvalAnswerPayload,
     EvalQuestionPayload,
     ProposalPayload,
+    QuestionType,
     Record,
     Verdict,
 )
@@ -31,6 +33,27 @@ class Waiting:
     competency: str
     sent_at: datetime
     item: ToPropose
+
+
+QUESTIONS_SHOWING_WORK = (QuestionType.SHOW, QuestionType.APPLY)
+
+
+def reads_its_link(item: ToPropose) -> bool:
+    return item.link is not None and (
+        item.key.follow_up or item.question.type in QUESTIONS_SHOWING_WORK
+    )
+
+
+def with_link_content(
+    waiting: Waiting, content: LinkContent | None, reading_day_at: datetime | None
+) -> Waiting:
+    if content is None:
+        return waiting
+    after = reading_day_at is not None and content.dated_after(reading_day_at)
+    item = replace(
+        waiting.item, link_content=content.text, link_after_the_reading_day=after
+    )
+    return replace(waiting, item=item)
 
 
 def key_of(student: Student, answer: EvalAnswerPayload | ProposalPayload) -> AnswerKey:

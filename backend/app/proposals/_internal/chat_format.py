@@ -32,7 +32,10 @@ one of "levels", and "verdict" null.
 - When the answer comes with a link's content, judge the proof in it, not the \
 claim, and say "link_read": true. Otherwise judge the text alone.
 - Work done after the Reading Day may support an answer but is not worth the \
-top level.
+top level. "link_after_the_reading_day": true says the link's content was last \
+changed after the Reading Day.
+- When "link" is given and "link_content" is null, the link was not read: \
+judge the text alone and say "link_read": false.
 - A declared use of help, or time away (Defocus), never lowers a level by itself.
 - "quote": a short passage copied word for word from the answer that supports \
 the level, or null.
@@ -107,6 +110,7 @@ def _answer(answer_id: str, student: str, item: ToPropose) -> dict[str, Any]:
         "dont_know": item.dont_know,
         "link": item.link,
         "link_content": item.link_content,
+        "link_after_the_reading_day": item.link_after_the_reading_day,
         "defocus": [{"seconds": d.seconds, "reason": d.reason} for d in item.defocus],
     }
 

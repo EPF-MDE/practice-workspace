@@ -37,10 +37,12 @@ from app.evidence_panel import (
     RepositoryReadingSource,
 )
 from app.evidence_reading import EvidenceReading, NoEvidenceReading, RecordFiles
+from app.link_content import HostedLinkReader, LinkReader
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
 from app.proposals import Proposals, proposer_for
 from app.repository_reading import (
     DirectoryReadings,
+    GitHub,
     GitHubWorkspaceData,
     HttpGitHub,
     RepositoryReader,
@@ -160,7 +162,27 @@ def default_proposals(
         course.scale,
         settings,
         clock,
+        default_link_reader(settings),
+        course.calendar.reading_day_at,
     )
+
+
+def default_link_reader(settings: Settings) -> LinkReader | None:
+    if _fake_repository_reading(settings):
+        return None
+    if not (settings.github_app_id and settings.github_app_private_key_base64):
+        return HostedLinkReader(None)
+
+    def github() -> GitHub:
+        return HttpGitHub(
+            repository_tokens(
+                settings.github_app_id,
+                settings.github_app_private_key_base64,
+                settings.github_app_installation_id,
+            )
+        )
+
+    return HostedLinkReader(github)
 
 
 def default_evidence_reading(settings: Settings) -> EvidenceReading:
