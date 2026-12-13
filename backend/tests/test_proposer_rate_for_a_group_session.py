@@ -1,15 +1,14 @@
 import random
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import pairwise
 
 import pytest
 from courses_under_test import DEMO_COURSE, CourseFolder
 from eval_path_helpers import START, Clock
-from proposal_helpers import LEVELS, SCALE
+from proposal_helpers import LEVELS, SCALE, Timed
 
-from app.proposals import FakeProposer, Proposals, Proposed, ToPropose
+from app.proposals import FakeProposer, Proposals
 from app.roster import Repository, Student
 from app.settings import Settings
 from app.store import (
@@ -37,16 +36,6 @@ COMPETENCIES = ("C1", "C2", "C3")
 @pytest.fixture
 def course() -> CourseFolder:
     return DEMO_COURSE
-
-
-@dataclass
-class Timed:
-    clock: Clock
-    calls: list[tuple[datetime, int]] = field(default_factory=list)
-
-    def propose(self, batch: Sequence[ToPropose]) -> Proposed:
-        self.calls.append((self.clock(), sum(item.tokens for item in batch)))
-        return FakeProposer(LEVELS).propose(batch)
 
 
 def a_question(number: int, competency: str, kind: QuestionType) -> EvalQuestionPayload:
@@ -130,7 +119,7 @@ def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
     to_send = sorted(
         (a for s in students for a in answers_of(s, rng)), key=lambda a: a.at
     )
-    proposer = Timed(clock)
+    proposer = Timed(FakeProposer(LEVELS), clock)
     settings = test_settings.model_copy(
         update={
             "proposer_minimum_interval_seconds": INTERVAL_SECONDS,
@@ -154,9 +143,9 @@ def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
     assert (len(to_send), len(with_link_content)) == (380, 240)
     commons = [a.at for a in to_send if a.answer.question == 1]
     assert max(commons) - min(commons) <= COMMON_PEAK
-    gaps = [b - a for (a, _), (b, _) in pairwise(proposer.calls)]
+    gaps = [b.at - a.at for a, b in pairwise(proposer.calls)]
     assert min(gaps) >= timedelta(seconds=INTERVAL_SECONDS)
-    assert max(tokens for _, tokens in proposer.calls) <= TOKEN_BUDGET_PER_CALL
+    assert max(call.tokens for call in proposer.calls) <= TOKEN_BUDGET_PER_CALL
     late = []
     for student in students:
         record = store.record(student)

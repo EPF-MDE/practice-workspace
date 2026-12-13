@@ -40,6 +40,21 @@ class Call:
     at: datetime
     batch: list[ToPropose]
 
+    @property
+    def tokens(self) -> int:
+        return sum(item.tokens for item in self.batch)
+
+
+@dataclass
+class Timed:
+    proposer: Proposer
+    clock: Clock
+    calls: list[Call] = field(default_factory=list)
+
+    def propose(self, batch: Sequence[ToPropose]) -> Proposed:
+        self.calls.append(Call(self.clock(), list(batch)))
+        return self.proposer.propose(batch)
+
 
 @dataclass
 class Recording:

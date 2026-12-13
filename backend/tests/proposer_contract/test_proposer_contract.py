@@ -8,6 +8,7 @@ from proposal_helpers import (
     BY_LOGIN,
     INTERVAL,
     LEVELS,
+    Timed,
     proposals_of,
     proposals_on,
     proposer_settings,
@@ -18,7 +19,7 @@ from proposal_helpers import (
 from app.settings import Settings
 from app.store import InMemoryStore, ProposalPayload
 
-from .conftest import FICTIONAL_KEY, Script, Side, Timed
+from .conftest import FICTIONAL_KEY, ProposerUnderTest, Script
 
 ADA = BY_LOGIN["ada-willow"]
 GRACE = BY_LOGIN["grace-cedar"]
@@ -42,7 +43,7 @@ A_BATCH: list[Sent] = [
 
 
 def proposed(
-    side: Side,
+    side: ProposerUnderTest,
     test_settings: Settings,
     recording: str,
     sent: list[Sent],
@@ -63,7 +64,7 @@ def proposed(
 def asked(proposer: Timed) -> list[list[tuple[str, int]]]:
     return [
         [(ROSTER_LOGINS[item.key.github_id], item.key.question) for item in batch]
-        for _, batch in proposer.calls
+        for batch in (call.batch for call in proposer.calls)
     ]
 
 
@@ -71,7 +72,7 @@ ROSTER_LOGINS = {student.github_id: student.github_login for student in ROSTER}
 
 
 def test_a_batch_is_read_into_one_proposal_per_answer_and_one_summary_per_student(
-    side: Side, test_settings: Settings
+    side: ProposerUnderTest, test_settings: Settings
 ) -> None:
     store, proposer = proposed(side, test_settings, "a-batch", A_BATCH)
 
@@ -85,7 +86,7 @@ def test_a_batch_is_read_into_one_proposal_per_answer_and_one_summary_per_studen
 
 
 def test_an_answer_missing_from_the_response_is_queued_again(
-    side: Side, test_settings: Settings
+    side: ProposerUnderTest, test_settings: Settings
 ) -> None:
     store, proposer = proposed(
         side, test_settings, "an-answer-missing", A_BATCH[:3], Script(dropping=(ADA_2,))
@@ -99,7 +100,7 @@ def test_an_answer_missing_from_the_response_is_queued_again(
 
 
 def test_a_quote_not_found_word_for_word_in_the_answer_is_dropped(
-    side: Side, test_settings: Settings
+    side: ProposerUnderTest, test_settings: Settings
 ) -> None:
     store, _ = proposed(
         side,
@@ -115,22 +116,24 @@ def test_a_quote_not_found_word_for_word_in_the_answer_is_dropped(
 
 @pytest.mark.parametrize("recording", ["a-response-unreadable", "too-many-calls"])
 def test_a_failed_call_is_made_again_at_the_next_slot_never_sooner(
-    side: Side, test_settings: Settings, recording: str
+    side: ProposerUnderTest, test_settings: Settings, recording: str
 ) -> None:
     store, proposer = proposed(
         side, test_settings, recording, A_BATCH[:1], Script(failing_calls=1)
     )
 
-    [(first, once), (second, again)] = proposer.calls
-    assert [i.key for i in once] == [i.key for i in again]
+    [first, again] = proposer.calls
+    assert [i.key for i in first.batch] == [i.key for i in again.batch]
     assert (
-        timedelta(seconds=INTERVAL) <= second - first <= timedelta(seconds=INTERVAL + 1)
+        timedelta(seconds=INTERVAL)
+        <= again.at - first.at
+        <= timedelta(seconds=INTERVAL + 1)
     )
     assert len(proposals_of(store, ADA)) == 1
 
 
 def test_an_answer_giving_instructions_changes_neither_the_others_nor_the_format(
-    side: Side, test_settings: Settings
+    side: ProposerUnderTest, test_settings: Settings
 ) -> None:
     without = [A_BATCH[0], A_BATCH[3]]
     with_it = [
@@ -152,7 +155,7 @@ def test_an_answer_giving_instructions_changes_neither_the_others_nor_the_format
 
 
 def test_a_request_names_no_student_and_the_logs_hold_no_key_and_no_answer(
-    side: Side, test_settings: Settings, caplog: pytest.LogCaptureFixture
+    side: ProposerUnderTest, test_settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
 

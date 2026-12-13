@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +10,7 @@ import httpx
 import pytest
 from courses_under_test import DEMO_COURSE, CourseFolder
 from eval_path_helpers import Clock
-from proposal_helpers import LEVELS
+from proposal_helpers import LEVELS, Timed
 
 from app.proposals import (
     FakeProposer,
@@ -75,18 +74,7 @@ class Replay:
 
 
 @dataclass
-class Timed:
-    proposer: Proposer
-    clock: Clock
-    calls: list[tuple[datetime, list[ToPropose]]] = field(default_factory=list)
-
-    def propose(self, batch: Sequence[ToPropose]) -> Proposed:
-        self.calls.append((self.clock(), list(batch)))
-        return self.proposer.propose(batch)
-
-
-@dataclass
-class Side:
+class ProposerUnderTest:
     name: str
     make: Callable[[str, Script], Proposer]
     replays: list[Replay] = field(default_factory=list)
@@ -99,11 +87,11 @@ class Side:
         return [request for replay in self.replays for request in replay.requests]
 
 
-def fake_side() -> Side:
-    return Side("fake", lambda recording, script: Scripted(script))
+def fake_side() -> ProposerUnderTest:
+    return ProposerUnderTest("fake", lambda recording, script: Scripted(script))
 
 
-def provider_side() -> Side:
+def provider_side() -> ProposerUnderTest:
     replays: list[Replay] = []
 
     def replayed(recording: str, script: Script) -> ProviderProposer:
@@ -113,7 +101,7 @@ def provider_side() -> Side:
         replays.append(Replay(exchanges))
         return provider_on(replays[-1])
 
-    return Side("provider", replayed, replays)
+    return ProposerUnderTest("provider", replayed, replays)
 
 
 def provider_on(replay: Replay) -> ProviderProposer:
@@ -132,5 +120,5 @@ def course() -> CourseFolder:
 
 
 @pytest.fixture(params=["fake", "provider"])
-def side(request: pytest.FixtureRequest) -> Side:
+def side(request: pytest.FixtureRequest) -> ProposerUnderTest:
     return fake_side() if request.param == "fake" else provider_side()
