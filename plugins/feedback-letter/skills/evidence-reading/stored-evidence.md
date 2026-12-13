@@ -36,7 +36,7 @@ Its Send has the kind `evidence-record` and `competency` null; the JSON below is
 
 ## The Repository reading
 
-On the data branch, one file per Student and repository, `repository-readings/<login>/<owner>/<name>.json`. The Student's first record freezes a copy, and every later record rests on it: once a record exists, read each of its `readings` at its own `path` and `commit`, and nothing from `repository-readings/`.
+On the data branch, one file per Student and repository, where "What the copies read" in [reading-the-store.md](../feedback-letter/reading-the-store.md) says. The Student's first record freezes a copy, and every later record rests on it: once a record exists, read each of its `readings` at its own `path` and `commit`, and nothing from `repository-readings/`.
 
 ```sh
 gh api "repos/$REPOSITORY/git/trees/$DATA_BRANCH?recursive=1" --jq '.tree[].path'
@@ -49,4 +49,4 @@ In a reading: `last_checked_at`; `empty`, true for a repository with no work in 
 
 What the `copy-evidence` skill read, from a copy on the Instructor's machine, of a link that is not a repository the Practice workspace reads. On the data branch, where "What the copies read" in [reading-the-store.md](../feedback-letter/reading-the-store.md) says, and read with the same commands. Take the current one of each link, when its `copied_at` is at or after the Reading Day: the Engine refuses an earlier one. A path names one exact Copied reading for good, so a record's `copied_readings` are read as they are, with no commit.
 
-In one: `link`, as the Student gave it; `copied_at`; `competencies`, those it was read for; `files`; and `facts`, each with its `point`, `file`, `minute` in a video or a sound, `seen`, `credited_to` (`student`, `unknown` or who else) and `tied_by` (`voice`, `account`, `commits`, or absent when nothing ties it to anyone).
+["What a version 2 letter reads"](../feedback-letter/reading-the-store.md#what-a-version-2-letter-reads) gives its link and its facts' fields. This step also reads `copied_at`; `competencies`, those it was read for; and each fact's `tied_by`: `voice`, `account`, `commits`, or absent when nothing ties it to anyone.
