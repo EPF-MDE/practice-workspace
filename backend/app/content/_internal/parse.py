@@ -15,6 +15,7 @@ from .tree import _Directive, _Node, _RawStep, _walk
 
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
+COMPETENCY_FILES = "c[0-9].md"
 _STEP = re.compile(r"^## (.+?)\s*\{([^}]*)\}\s*$")
 _OPEN = re.compile(r"^:{3,}\s*([A-Za-z][\w-]*)\s*(?:\{([^}]*)\})?\s*$")
 _CLOSE = re.compile(r"^:{3,}\s*$")
@@ -35,6 +36,12 @@ def _attrs(text: str | None) -> dict[str, str]:
 
 
 def _tree(
+    lines: list[str], where: str, block_ids: Collection[str], problems: list[str]
+) -> list[_Node]:
+    return _without_instructor(whole_tree(lines, where, block_ids, problems))
+
+
+def whole_tree(
     lines: list[str], where: str, block_ids: Collection[str], problems: list[str]
 ) -> list[_Node]:
     root = _Directive("", {})
@@ -62,7 +69,7 @@ def _tree(
             continue
         stack[-1].children.append(line)
     problems += [f"{where}: '::: {d.name}' is never closed" for d in stack[1:]]
-    return _without_instructor(root.children)
+    return root.children
 
 
 def _without_instructor(nodes: list[_Node]) -> list[_Node]:
@@ -90,6 +97,12 @@ def _no_drawings(src: str) -> dict[str, Any]:
     raise ContentError(f"no folder to read the drawing '{src}' from")
 
 
+def front_matter_and_body(text: str) -> tuple[re.Match[str] | None, str]:
+    text = text.replace("\r\n", "\n")
+    front = _FRONT_MATTER.match(text)
+    return front, _COMMENT.sub("", text[front.end() :] if front else text)
+
+
 def parse_competency(
     text: str,
     group_block_ids: Mapping[str, str],
@@ -104,8 +117,7 @@ def parse_competency(
         raise ContentError(
             f"{source}: a Group block is named like a directive: {clashing}"
         )
-    text = text.replace("\r\n", "\n")
-    front = _FRONT_MATTER.match(text)
+    front, body = front_matter_and_body(text)
     if not front:
         raise ContentError(f"{source}: no front matter (competency:)")
     meta = dict(
@@ -121,7 +133,6 @@ def parse_competency(
         )
     if not re.fullmatch(r"C\d", meta.get("competency", "")):
         raise ContentError(f"{source}: front matter needs 'competency: C<n>'")
-    body = _COMMENT.sub("", text[front.end() :])
 
     intro: list[str] = []
     steps: list[tuple[str, dict[str, str], list[str]]] = []

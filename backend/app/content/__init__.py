@@ -6,8 +6,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ._internal.anchors import banding_anchors
 from ._internal.images import IMAGES_URL, Image, read_images
 from ._internal.model import (
+    BANDS,
     Answer,
     Block,
     Canvas,
@@ -22,10 +24,11 @@ from ._internal.model import (
     Step,
     Waiting,
 )
-from ._internal.parse import parse_competency
+from ._internal.parse import COMPETENCY_FILES, parse_competency
 from ._internal.render import CompetencyContent
 
 __all__ = [
+    "BANDS",
     "IMAGES_URL",
     "Answer",
     "Block",
@@ -43,6 +46,7 @@ __all__ = [
     "ReferenceDrawing",
     "Step",
     "Waiting",
+    "banding_anchors",
     "load_content",
     "parse_competency",
 ]
@@ -75,7 +79,7 @@ def load_content(
 
     held = read_images(directory)
     loading = ContentLoading({}, set(), {}, [])
-    for path in sorted(directory.glob("c[0-9].md")):
+    for path in sorted(directory.glob(COMPETENCY_FILES)):
         try:
             competency = parse_competency(
                 path.read_text(encoding="utf-8"),
