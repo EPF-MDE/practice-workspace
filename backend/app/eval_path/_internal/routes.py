@@ -13,11 +13,12 @@ from app.roster import Student
 from app.store import EvalAnswerPayload, Store
 
 from .memory import EvalPaths
-from .path import Place, Screen, place, seconds_spent
+from .path import Asked, Choice, Place, Screen, place, seconds_spent
 
 NOT_THE_CURRENT_QUESTION = (
     "This question's answer is already sent: it cannot be reopened nor sent twice."
 )
+NOT_THE_CHOICE = "There is no choice to make now: answer the question shown."
 NO_ANSWER = 'Write your answer, or send "I don\'t know".'
 DONT_KNOW_ALONE = '"I don\'t know" is sent with no text and no link.'
 NOT_A_LINK = (
@@ -29,7 +30,9 @@ NOT_A_LINK = (
 class QuestionOut(BaseModel):
     number: int
     total: int
+    asked: Asked
     wording: str
+    link: str | None = None
     competency: str
     competency_title: str
     budget_minutes: int
@@ -43,9 +46,14 @@ class EvalScreenOut(BaseModel):
 
 class EvalAnswerIn(BaseModel):
     number: int
+    follow_up: bool = False
     text: str = ""
     link: str | None = None
     dont_know: bool = False
+
+
+class EvalChoiceIn(BaseModel):
+    choice: Choice
 
 
 router = APIRouter()
@@ -77,7 +85,11 @@ def _place(request: Request, student: Student) -> tuple[Place, GroupSession]:
     store: Store = request.app.state.store
     sessions: GroupSessions = request.app.state.group_sessions
     session = sessions.session(student.group)
-    return place(store.record(student), session, _eval(request).break_after), session
+    record = store.record(student)
+    choice = _paths(request).choice(
+        student, session.question_set_version(student.github_id)
+    )
+    return place(record, session, _eval(request).break_after, choice), session
 
 
 def _screen(request: Request, student: Student) -> EvalScreenOut:
@@ -92,7 +104,9 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
         question=QuestionOut(
             number=current.number,
             total=current.total,
-            wording=current.question.wording,
+            asked=current.asked,
+            wording=current.wording,
+            link=None if current.follow_up is None else current.follow_up.link,
             competency=competency,
             competency_title=_course(request).competencies[competency].title,
             budget_minutes=_eval(request).minutes[competency],
@@ -125,6 +139,7 @@ def send_eval_answer(
             found.screen != Screen.QUESTION
             or current is None
             or current.number != answer.number
+            or (current.follow_up is not None) != answer.follow_up
         ):
             raise HTTPException(409, NOT_THE_CURRENT_QUESTION)
         now = _now(request)
@@ -134,6 +149,7 @@ def send_eval_answer(
             EvalAnswerPayload(
                 question_set_version=current.version,
                 question=current.question.number,
+                follow_up=current.follow_up is not None,
                 text=answer.text,
                 link=link,
                 dont_know=answer.dont_know,
@@ -141,6 +157,21 @@ def send_eval_answer(
                 sent_at=now,
             ),
         )
+    return _screen(request, student)
+
+
+@router.post("/api/eval/choice", tags=["eval"])
+def choose_changed_constraint_or_finish(
+    chosen: EvalChoiceIn,
+    request: Request,
+    student: Student = Depends(student_in_open_session),
+) -> EvalScreenOut:
+    with _paths(request).sending(student):
+        found, session = _place(request, student)
+        version = session.question_set_version(student.github_id)
+        if found.screen != Screen.CHANGED_CONSTRAINT_OR_FINISH or version is None:
+            raise HTTPException(409, NOT_THE_CHOICE)
+        _paths(request).choose(student, version, chosen.choice)
     return _screen(request, student)
 
 

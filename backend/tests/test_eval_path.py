@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from conftest import CountedStore, MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
@@ -6,12 +8,14 @@ from eval_path_helpers import (
     GRACE,
     IDA_WITHOUT_A_SET,
     Clock,
+    Eval,
     answer,
     fixture_set,
     post_sets,
     screen,
     start_eval,
 )
+from fastapi.testclient import TestClient
 
 from app.settings import Settings
 from app.store import InMemoryStore
@@ -53,7 +57,7 @@ def test_a_student_answers_one_question_at_a_time_to_the_end_screen(
         assert sent.status_code == 200
         current = sent.json()
 
-    assert current == {"screen": "end", "question": None}
+    assert current == {"screen": "changed-constraint-or-finish", "question": None}
     assert screen(ada) == current
     assert [(q["number"], q["total"]) for q in shown] == [
         (n, len(questions)) for n in range(1, len(questions) + 1)
@@ -65,31 +69,74 @@ def test_a_student_answers_one_question_at_a_time_to_the_end_screen(
     assert shown[0]["competency_title"] == DEMO_COURSE.course.competencies["C1"].title
 
 
-def test_the_changed_constraint_is_not_offered(
+def to_the_choice(eval_: Eval, student: TestClient) -> dict[str, Any]:
+    current = screen(student)
+    while current["screen"] in ("question", "break-next"):
+        if current["screen"] == "break-next":
+            eval_.change("Willow", "pause")
+            eval_.change("Willow", "resume")
+            current = screen(student)
+        current = answer(student, current["question"]["number"]).json()
+    return current
+
+
+def choose(student: TestClient, choice: str) -> Any:
+    return student.post("/api/eval/choice", json={"choice": choice})
+
+
+def test_after_the_last_competency_the_changed_constraint_is_taken_to_the_end(
+    make_client: MakeClient, test_settings: Settings, counted_store: CountedStore
+) -> None:
+    store, writes = counted_store
+    post_sets(store)
+    eval_ = start_eval(make_client, test_settings, store, Clock())
+    eval_.change("Willow", "open")
+    changed = next(
+        q
+        for q in fixture_set(ADA_LOGIN)["questions"]
+        if q["type"] == "changed-constraint"
+    )
+    ada = eval_.student(ADA)
+    early = choose(ada, "changed-constraint").status_code
+
+    choice = to_the_choice(eval_, ada)
+    before = writes()
+    taken = choose(ada, "changed-constraint")
+    after_choosing = writes()
+    again = choose(ada, "finish").status_code
+    asked = taken.json()["question"]
+    sent = answer(ada, asked["number"])
+
+    assert early == 409
+    assert choice == {"screen": "changed-constraint-or-finish", "question": None}
+    assert (asked["asked"], asked["wording"]) == (
+        "changed-constraint",
+        changed["wording"],
+    )
+    assert asked["total"] == current_total(fixture_set(ADA_LOGIN)) - 1
+    assert after_choosing == before
+    assert again == 409
+    assert sent.json() == {"screen": "end", "question": None}
+    assert writes() == after_choosing + 1
+    assert screen(ada) == sent.json()
+
+
+def test_finishing_after_the_last_competency_leads_to_the_end_screen_with_no_write(
     make_client: MakeClient, test_settings: Settings, store: InMemoryStore
 ) -> None:
     post_sets(store)
     eval_ = start_eval(make_client, test_settings, store, Clock())
     eval_.change("Willow", "open")
-    changed = next(
-        q["wording"]
-        for q in fixture_set(ADA_LOGIN)["questions"]
-        if q["type"] == "changed-constraint"
-    )
-
     ada = eval_.student(ADA)
-    wordings = []
-    current = screen(ada)
-    while current["screen"] != "end":
-        if current["screen"] == "break-next":
-            eval_.change("Willow", "pause")
-            eval_.change("Willow", "resume")
-            current = screen(ada)
-        wordings.append(current["question"]["wording"])
-        current = answer(ada, current["question"]["number"]).json()
+    to_the_choice(eval_, ada)
+    before = store.writes
 
-    assert changed not in wordings
-    assert len(wordings) == current_total(fixture_set(ADA_LOGIN)) - 1
+    finished = choose(ada, "finish")
+
+    assert finished.json() == {"screen": "end", "question": None}
+    assert screen(ada) == finished.json()
+    assert store.writes == before
+    assert answer(ada, current_total(fixture_set(ADA_LOGIN))).status_code == 409
 
 
 def test_no_student_response_holds_what_the_question_set_keeps_for_the_instructor(
@@ -119,7 +166,9 @@ def test_no_student_response_holds_what_the_question_set_keeps_for_the_instructo
     assert set(question) == {
         "number",
         "total",
+        "asked",
         "wording",
+        "link",
         "competency",
         "competency_title",
         "budget_minutes",

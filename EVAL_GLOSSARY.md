@@ -8,7 +8,9 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Common question**: A Competency's first question, the same word for word for every Student of a Group, given by the Course folder.
 
-**Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student.
+**Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student. After the last Competency, a Student either takes it or finishes; both lead to the end screen. The choice is kept in the Instance's memory: a Student who restarts before answering it chooses again.
+
+**Follow-up**: The question a Question set writes ahead after each of its questions. A Student is shown one only after a _show_ question answered with a link, the one just sent or the one in their Self-assessment, and never after "I don't know". It is worded as written when that link is the one it was written from, or no link was sent, and with its fallback wording otherwise; either way it names the link it is about. It is not numbered nor counted in the total: it is its question's follow-up. Every other follow-up is the Instructor's, to ask at the desk.
 
 **Question type**: What an Eval question asks for, one of six: _show_, _apply to the Evidence Project_, _on the course material_, _common_ (a Common question), _justification_ and _changed constraint_ (the Changed constraint). The Course folder maps only the first three, one to each level of the Scale. A _justification_ question comes last in a Competency whose Provisional Band is "Solid, to be justified", and asks the Student to justify the Basic point: with the justification the Band is Solid, without it Needs Work. Its Proposal says "yes" or "not yet".
 
@@ -18,7 +20,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Group session**: The time one Group takes the Eval in, which the Instructor opens, pauses, resumes and closes: _not open_, then _open_ and _paused_ in turn, then _closed_. The Course folder gives when it opens, in the Course's time. The Instance holds it in its memory, never in the Store, and every Student request of the Eval is refused unless their Group's is open. The Instructor pauses it for the break, saying when the Group is back; a pause stops each Student's clock. The break falls after the Competency the Course folder names: a Student takes it in the first pause that starts once they are on that Competency, and one who reaches its end before that pause waits there for it. _Avoid_: exam session, sitting
 
-**Eval answer**: A Student's answer to one question of their Question set or its follow-up, kept as one Store entry: its text, an optional link or "I don't know", its Defocus, when the question was shown and the answer sent, and the version of the Question set it answers. It is never reopened nor sent twice. A Student sends one question at a time, in their Question set's order; its follow-ups, its Defocus and the Changed constraint are not built yet. _Avoid_: submission
+**Eval answer**: A Student's answer to one question of their Question set or its follow-up, kept as one Store entry: its text, an optional link or "I don't know", its Defocus, when the question was shown and the answer sent, and the version of the Question set it answers. It is never reopened nor sent twice. A Student sends one question at a time, in their Question set's order, a Follow-up as an answer of its own; its Defocus is not built yet. _Avoid_: submission
 
 **Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. It never lowers a Band by itself.
 

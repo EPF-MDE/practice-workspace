@@ -4,6 +4,7 @@ import { EvalService, type EvalScreenOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AnswerForm, type Drafting } from "./AnswerForm";
 import { QuestionView } from "./QuestionView";
+import { ChangedConstraintOrFinish } from "./ChangedConstraintOrFinish";
 import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
 
 const QUESTION_KEY = ["eval", "question"];
@@ -15,6 +16,10 @@ export function OpenEval({ drafting }: { drafting: Drafting }) {
     queryKey: QUESTION_KEY,
     queryFn: async () => (await EvalService.currentQuestion()).data,
   });
+  const onChosen = (next: EvalScreenOut) => {
+    queryClient.setQueryData(QUESTION_KEY, next);
+    setSent(false);
+  };
   const onSent = (next: EvalScreenOut) => {
     queryClient.setQueryData(QUESTION_KEY, next);
     setSent(true);
@@ -31,6 +36,7 @@ export function OpenEval({ drafting }: { drafting: Drafting }) {
         shown={shown}
         shownAt={current.dataUpdatedAt}
         onSent={onSent}
+        onChosen={onChosen}
         drafting={drafting}
       />
     </>
@@ -41,14 +47,18 @@ function Shown({
   shown,
   shownAt,
   onSent,
+  onChosen,
   drafting,
 }: {
   shown: EvalScreenOut;
   shownAt: number;
   onSent: (next: EvalScreenOut) => void;
+  onChosen: (next: EvalScreenOut) => void;
   drafting: Drafting;
 }) {
   if (shown.screen === "end") return <EndScreen />;
+  if (shown.screen === "changed-constraint-or-finish")
+    return <ChangedConstraintOrFinish onChosen={onChosen} />;
   if (shown.screen === "break-next") return <BreakNext />;
   if (shown.screen === "no-question-set" || !shown.question)
     return <NoQuestionSet />;
@@ -58,11 +68,13 @@ function Shown({
       className="flex flex-col gap-6"
       data-testid="eval-question"
       data-number={question.number}
+      data-asked={question.asked}
     >
       <QuestionView question={question} shownAt={shownAt} />
       <AnswerForm
-        key={question.number}
+        key={`${question.number}-${question.asked}`}
         number={question.number}
+        asked={question.asked}
         drafting={drafting}
         onSent={onSent}
       />
