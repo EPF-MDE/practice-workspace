@@ -94,9 +94,21 @@ describe("the findings that do not block", () => {
     }
   );
 
-  it("fail the run when GitHub refuses the issue", () => {
-    expect(
-      openTheIssues([{ title: "Rename c", body: "Body." }], "Rename c").status
-    ).not.toBe(0);
+  it("go whole in the verdict when GitHub refuses their issue, and the run goes on", () => {
+    const { status, stdout, verdict } = openTheIssues(
+      [
+        { title: "Rename c", body: "First line.\n\nSecond line." },
+        { title: "Merge d", body: "Another body." },
+      ],
+      "Rename c"
+    );
+
+    expect(status).toBe(0);
+    expect(stdout).toContain("::warning::");
+    expect(verdict).toContain(
+      "- **Rename c**, whose issue GitHub refused:\n\n  First line.\n\n  Second line.\n"
+    );
+    expect(verdict).toContain("- [Merge d](https://github.com/");
+    expect(verdict).not.toContain("Another body.");
   });
 });

@@ -179,6 +179,7 @@ name: Agent — Review A Pull Request
 #   GraphQL outage left #187 `agent:in-progress` with no verdict. A write
 #   that still fails turns the run red, cleanup steps included, and
 #   `agent:blocked` still goes on before `agent:in-progress` comes off.
+#   Not a refused issue: its finding goes in the verdict, with a warning.
 #   github-write comes from the workflow's commit, never from the checkout
 #   of the pull request's head that the review's later steps run.
 #
@@ -1006,6 +1007,8 @@ jobs:
         # issue waits for a person to start an agent on it.
         # No file when the pull request's head predates #327: this workflow
         # comes from the merge with `main`, review.ts from that head.
+        # A refused issue stops nothing: its finding goes whole in the
+        # verdict, and the blocking findings still get their threads.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -1014,12 +1017,20 @@ jobs:
           [ -s "$issues" ] || exit 0
           count="$(jq length "$issues")"
           [ "$count" -gt 0 ] || exit 0
-          printf '\n## Findings that do not block, each in an issue\n\n' >> /tmp/review-verdict.md
+          printf '\n## Findings that do not block\n\n' >> /tmp/review-verdict.md
           for ((i = 0; i < count; i++)); do
             title="$(jq -r ".[$i].title" "$issues")"
             jq -r ".[$i].body" "$issues" > "$RUNNER_TEMP/review-issue.md"
-            url="$(github-write issue "$title" "$RUNNER_TEMP/review-issue.md")"
-            echo "- [$title]($url)" >> /tmp/review-verdict.md
+            if url="$(github-write issue "$title" "$RUNNER_TEMP/review-issue.md")"; then
+              echo "- [$title]($url)" >> /tmp/review-verdict.md
+            else
+              echo "::warning::GitHub refused an issue: its finding is in the verdict instead."
+              {
+                printf -- '- **%s**, whose issue GitHub refused:\n\n' "$title"
+                sed '/./s/^/  /' "$RUNNER_TEMP/review-issue.md"
+                echo
+              } >> /tmp/review-verdict.md
+            fi
           done
 
       - name: Post the verdict on the pull request
