@@ -26,7 +26,7 @@ Every question has every field below, filled. Leave a field out only where this 
 | `point` | the point id it is on; left out of the changed constraint |
 | `reading_day_level` | the point's level in the record; left out of a common question, the changed constraint, and every question of a Student with nothing to read |
 | `type` | `common`, `show`, `apply`, `course-material`, `justification` or `changed-constraint` |
-| `section` | the id of the Competency's step whose course material the question is drawn from, as in `## The number changes {#the-number-changes …}`, in the Student's Group's page; left out of a common question and the changed constraint |
+| `section` | the id of the Competency's step whose course material the question is drawn from, as in `## The number changes {#the-number-changes …}`, in the Competency's file as the Student's Group has it; left out of a common question and the changed constraint |
 | `wording` | what the Student reads |
 | `expectation` | one line per level id of the Scale, what an answer at that level looks like, written from the point's Banding Anchors; for a `justification` and the changed constraint, `yes` and `not-yet` instead |
 | `follow_up` | the follow-up, written now |
