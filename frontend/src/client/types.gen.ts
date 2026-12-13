@@ -90,6 +90,16 @@ export type CanvasBlock = {
 export type Change = 'open' | 'pause' | 'resume' | 'close';
 
 /**
+ * ChangeIn
+ */
+export type ChangeIn = {
+    /**
+     * Back At
+     */
+    back_at?: string | null;
+};
+
+/**
  * ChangedFile
  */
 export type ChangedFile = {
@@ -425,13 +435,33 @@ export type DrawingStored = {
 };
 
 /**
- * EvalQuestionOut
+ * EvalAnswerIn
  */
-export type EvalQuestionOut = {
+export type EvalAnswerIn = {
     /**
-     * Question
+     * Number
      */
-    question: string | null;
+    number: number;
+    /**
+     * Text
+     */
+    text?: string;
+    /**
+     * Link
+     */
+    link?: string | null;
+    /**
+     * Dont Know
+     */
+    dont_know?: boolean;
+};
+
+/**
+ * EvalScreenOut
+ */
+export type EvalScreenOut = {
+    screen: Screen;
+    question?: QuestionOut | null;
 };
 
 /**
@@ -666,6 +696,10 @@ export type GroupSessionOut = {
      * Changes
      */
     changes: Array<Change>;
+    /**
+     * Back At
+     */
+    back_at: string | null;
 };
 
 /**
@@ -673,9 +707,13 @@ export type GroupSessionOut = {
  */
 export type GroupSessionsOut = {
     /**
+     * Break After
+     */
+    break_after: string;
+    /**
      * Groups
      */
-    groups: Array<GroupSessionOut>;
+    groups: Array<InstructorGroupSessionOut>;
 };
 
 /**
@@ -700,6 +738,33 @@ export type HtmlBlock = {
      * Html
      */
     html: string;
+};
+
+/**
+ * InstructorGroupSessionOut
+ */
+export type InstructorGroupSessionOut = {
+    /**
+     * Group
+     */
+    group: string;
+    state: SessionState;
+    /**
+     * Opens At
+     */
+    opens_at: string;
+    /**
+     * Changes
+     */
+    changes: Array<Change>;
+    /**
+     * Back At
+     */
+    back_at: string | null;
+    /**
+     * Without Question Set
+     */
+    without_question_set: Array<string>;
 };
 
 /**
@@ -942,6 +1007,40 @@ export type QuestionIn = {
 };
 
 /**
+ * QuestionOut
+ */
+export type QuestionOut = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Wording
+     */
+    wording: string;
+    /**
+     * Competency
+     */
+    competency: string;
+    /**
+     * Competency Title
+     */
+    competency_title: string;
+    /**
+     * Budget Minutes
+     */
+    budget_minutes: number;
+    /**
+     * Seconds Spent
+     */
+    seconds_spent: number;
+};
+
+/**
  * ReceivedPoint
  */
 export type ReceivedPoint = {
@@ -1001,6 +1100,11 @@ export type Refusal = {
      */
     message: string;
 };
+
+/**
+ * Screen
+ */
+export type Screen = 'question' | 'break-next' | 'end' | 'no-question-set';
 
 /**
  * SelfAssessment
@@ -1857,22 +1961,6 @@ export type evalStudentSessionResponses = {
 
 export type evalStudentSessionResponse = evalStudentSessionResponses[keyof evalStudentSessionResponses];
 
-export type evalCurrentQuestionData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/eval/question';
-};
-
-export type evalCurrentQuestionResponses = {
-    /**
-     * Successful Response
-     */
-    200: EvalQuestionOut;
-};
-
-export type evalCurrentQuestionResponse = evalCurrentQuestionResponses[keyof evalCurrentQuestionResponses];
-
 export type instructorGroupSessionsData = {
     body?: never;
     path?: never;
@@ -1890,7 +1978,10 @@ export type instructorGroupSessionsResponses = {
 export type instructorGroupSessionsResponse = instructorGroupSessionsResponses[keyof instructorGroupSessionsResponses];
 
 export type instructorChangeGroupSessionData = {
-    body?: never;
+    /**
+     * Body
+     */
+    body?: ChangeIn | null;
     path: {
         /**
          * Group
@@ -1915,10 +2006,51 @@ export type instructorChangeGroupSessionResponses = {
     /**
      * Successful Response
      */
-    200: GroupSessionOut;
+    200: InstructorGroupSessionOut;
 };
 
 export type instructorChangeGroupSessionResponse = instructorChangeGroupSessionResponses[keyof instructorChangeGroupSessionResponses];
+
+export type evalCurrentQuestionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/question';
+};
+
+export type evalCurrentQuestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalScreenOut;
+};
+
+export type evalCurrentQuestionResponse = evalCurrentQuestionResponses[keyof evalCurrentQuestionResponses];
+
+export type evalSendEvalAnswerData = {
+    body: EvalAnswerIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/answer';
+};
+
+export type evalSendEvalAnswerErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalSendEvalAnswerError = evalSendEvalAnswerErrors[keyof evalSendEvalAnswerErrors];
+
+export type evalSendEvalAnswerResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalScreenOut;
+};
+
+export type evalSendEvalAnswerResponse = evalSendEvalAnswerResponses[keyof evalSendEvalAnswerResponses];
 
 export type healthHealthData = {
     body?: never;

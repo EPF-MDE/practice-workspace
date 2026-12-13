@@ -1,19 +1,30 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import datetime, time
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.auth import current_instructor, current_student
-from app.course import Course
+from app.course import Course, Eval
 from app.roster import RosterSource, Student
-from app.store import Store
+from app.store import EvalAnswerPayload, Record, Store
 
-from .states import Change, ChangeRefused, GroupSessions, SessionState, changes_from
+from .states import (
+    Change,
+    ChangeRefused,
+    GroupSessions,
+    Held,
+    SessionState,
+    changes_from,
+)
 
 NO_EVAL = "This Course has no Eval."
 NO_SUCH_GROUP = "This Course has no such Group."
 PAUSED = "Your Group's session is paused: it resumes when the Instructor says so."
 CLOSED = "Your Group's session is closed."
+NO_BACK_AT = "Say when the Group is back from the break, as HH:MM."
 
 
 class GroupSessionOut(BaseModel):
@@ -21,14 +32,20 @@ class GroupSessionOut(BaseModel):
     state: SessionState
     opens_at: str
     changes: list[Change]
+    back_at: str | None
+
+
+class InstructorGroupSessionOut(GroupSessionOut):
+    without_question_set: list[str]
 
 
 class GroupSessionsOut(BaseModel):
-    groups: list[GroupSessionOut]
+    break_after: str
+    groups: list[InstructorGroupSessionOut]
 
 
-class EvalQuestionOut(BaseModel):
-    question: str | None
+class ChangeIn(BaseModel):
+    back_at: time | None = None
 
 
 def _sessions(request: Request) -> GroupSessions:
@@ -38,9 +55,14 @@ def _sessions(request: Request) -> GroupSessions:
 
 def _course_with_eval(request: Request) -> Course:
     course: Course = request.app.state.course
+    _eval_of(course)
+    return course
+
+
+def _eval_of(course: Course) -> Eval:
     if course.eval is None:
         raise HTTPException(404, NO_EVAL)
-    return course
+    return course.eval
 
 
 def _group_session(request: Request, group: str) -> GroupSessionOut:
@@ -48,13 +70,33 @@ def _group_session(request: Request, group: str) -> GroupSessionOut:
     opens_at = course.eval_opens_at(group)
     if opens_at is None:
         raise HTTPException(404, NO_SUCH_GROUP)
-    state = _sessions(request).state(group)
+    held = _sessions(request).held(group)
     return GroupSessionOut(
         group=group,
-        state=state,
+        state=held.state,
         opens_at=course.calendar.in_course_time(opens_at),
-        changes=changes_from(state),
+        changes=changes_from(held.state),
+        back_at=held.back_at,
     )
+
+
+def _instructor_group_session(
+    request: Request, group: str
+) -> InstructorGroupSessionOut:
+    held = _sessions(request).held(group)
+    return InstructorGroupSessionOut(
+        **_group_session(request, group).model_dump(),
+        without_question_set=[
+            student.name
+            for student in _students_of(request, group)
+            if held.state != SessionState.NOT_OPEN
+            and held.question_set_version(student.github_id) is None
+        ],
+    )
+
+
+def held_session(request: Request, group: str) -> Held:
+    return _sessions(request).held(group)
 
 
 def student_in_open_session(
@@ -82,13 +124,6 @@ def student_session(
     return _group_session(request, student.group)
 
 
-@router.get("/api/eval/question", tags=["eval"])
-def current_question(
-    _: Student = Depends(student_in_open_session),
-) -> EvalQuestionOut:
-    return EvalQuestionOut(question=None)
-
-
 @router.get(
     "/api/instructor/groups",
     tags=["instructor"],
@@ -97,7 +132,8 @@ def current_question(
 def group_sessions(request: Request) -> GroupSessionsOut:
     course = _course_with_eval(request)
     return GroupSessionsOut(
-        groups=[_group_session(request, group) for group in course.groups]
+        break_after=_eval_of(course).break_after,
+        groups=[_instructor_group_session(request, group) for group in course.groups],
     )
 
 
@@ -107,21 +143,48 @@ def group_sessions(request: Request) -> GroupSessionsOut:
     dependencies=[Depends(current_instructor)],
 )
 def change_group_session(
-    group: str, change: Change, request: Request
-) -> GroupSessionOut:
+    group: str, change: Change, request: Request, body: ChangeIn | None = None
+) -> InstructorGroupSessionOut:
     _group_session(request, group)
-    if change == Change.OPEN and change in changes_from(
-        _sessions(request).state(group)
-    ):
-        _read_the_group_again(request, group)
+    back_at = body.back_at if body else None
+    if change == Change.PAUSE and back_at is None:
+        raise HTTPException(422, NO_BACK_AT)
+    question_sets = (
+        _question_sets_read_again(request, group)
+        if change == Change.OPEN
+        and change in changes_from(_sessions(request).state(group))
+        else None
+    )
+    clock: Callable[[], datetime] = request.app.state.clock
     try:
-        _sessions(request).change(group, change)
+        _sessions(request).change(
+            group,
+            change,
+            clock(),
+            back_at=back_at.strftime("%H:%M") if back_at else None,
+            question_sets=question_sets,
+        )
     except ChangeRefused as refused:
         raise HTTPException(409, str(refused)) from refused
-    return _group_session(request, group)
+    return _instructor_group_session(request, group)
 
 
-def _read_the_group_again(request: Request, group: str) -> None:
+def _students_of(request: Request, group: str) -> list[Student]:
     roster: RosterSource = request.app.state.roster
+    return [s for s in roster.current() if s.group == group]
+
+
+def _question_sets_read_again(request: Request, group: str) -> dict[int, int | None]:
     store: Store = request.app.state.store
-    store.read_again([s for s in roster.current() if s.group == group])
+    return {
+        record.student.github_id: _question_set_held_to(record)
+        for record in store.read_again(_students_of(request, group))
+    }
+
+
+def _question_set_held_to(record: Record) -> int | None:
+    answers = record.all(EvalAnswerPayload)
+    if answers:
+        return answers[-1].payload.question_set_version
+    newest = record.question_set()
+    return None if newest is None else newest.version

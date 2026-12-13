@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { EvalService, type GroupSessionOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
+import { EvalFrame } from "./lib/EvalFrame";
 import { NoEvalPage, Notice } from "./lib/Notice";
+import { OpenEval } from "./lib/OpenEval";
+import { OnBreak } from "./lib/Screens";
 import { FOLLOW_EVERY_MS, refusal } from "./lib/status";
 
 export function EvalPage() {
@@ -10,7 +13,7 @@ export function EvalPage() {
     queryFn: async () => (await EvalService.studentSession()).data,
     refetchInterval: FOLLOW_EVERY_MS,
   });
-  if (session.data) return <SessionNotice session={session.data} />;
+  if (session.data) return <Session session={session.data} />;
   if (refusal(session.error) === "no-eval") return <NoEvalPage />;
   if (session.error)
     return (
@@ -21,12 +24,32 @@ export function EvalPage() {
   return <Notice title="Eval" />;
 }
 
-function SessionNotice({ session }: { session: GroupSessionOut }) {
+function Session({ session }: { session: GroupSessionOut }) {
+  const state = (
+    <p
+      className="sr-only"
+      data-testid="eval-session"
+      data-state={session.state}
+    >
+      Your Group's session is {session.state.replace("-", " ")}.
+    </p>
+  );
+  if (session.state === "open")
+    return (
+      <EvalFrame group={session.group}>
+        {state}
+        <OpenEval />
+      </EvalFrame>
+    );
+  if (session.state === "paused")
+    return (
+      <EvalFrame group={session.group}>
+        {state}
+        <OnBreak backAt={session.back_at} />
+      </EvalFrame>
+    );
   const said = {
     "not-open": `Your Group's session opens on ${session.opens_at}. This page follows it: no need to reload.`,
-    open: "Your Group's session is open.",
-    paused:
-      "Your Group's session is paused. It resumes when the Instructor says so.",
     closed: "Your Group's session is closed.",
   }[session.state];
   return (

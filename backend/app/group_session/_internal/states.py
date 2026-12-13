@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from threading import Lock
 
@@ -49,20 +52,65 @@ class ChangeRefused(Exception):
         )
 
 
+@dataclass(frozen=True)
+class Pause:
+    started: datetime
+    ended: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Held:
+    state: SessionState = SessionState.NOT_OPEN
+    pauses: tuple[Pause, ...] = ()
+    back_at: str | None = None
+    question_sets: Mapping[int, int | None] = field(default_factory=dict)
+
+    def question_set_version(self, github_id: int) -> int | None:
+        return self.question_sets.get(github_id)
+
+
 class GroupSessions:
     def __init__(self) -> None:
-        self._states: dict[str, SessionState] = {}
+        self._held: dict[str, Held] = {}
         self._lock = Lock()
 
-    def state(self, group: str) -> SessionState:
+    def held(self, group: str) -> Held:
         with self._lock:
-            return self._states.get(group, SessionState.NOT_OPEN)
+            return self._held.get(group, Held())
 
-    def change(self, group: str, change: Change) -> SessionState:
+    def state(self, group: str) -> SessionState:
+        return self.held(group).state
+
+    def change(
+        self,
+        group: str,
+        change: Change,
+        at: datetime,
+        back_at: str | None = None,
+        question_sets: Mapping[int, int | None] | None = None,
+    ) -> SessionState:
         with self._lock:
-            now = self._states.get(group, SessionState.NOT_OPEN)
-            after = _ALLOWED[change].get(now)
+            now = self._held.get(group, Held())
+            after = _ALLOWED[change].get(now.state)
             if after is None:
-                raise ChangeRefused(group, now, change)
-            self._states[group] = after
+                raise ChangeRefused(group, now.state, change)
+            self._held[group] = _changed(now, change, after, at, back_at, question_sets)
             return after
+
+
+def _changed(
+    held: Held,
+    change: Change,
+    after: SessionState,
+    at: datetime,
+    back_at: str | None,
+    question_sets: Mapping[int, int | None] | None,
+) -> Held:
+    if change == Change.OPEN:
+        return Held(after, question_sets=dict(question_sets or {}))
+    if change == Change.PAUSE:
+        return Held(after, (*held.pauses, Pause(at)), back_at, held.question_sets)
+    if held.pauses and held.pauses[-1].ended is None:
+        ended = Pause(held.pauses[-1].started, at)
+        return Held(after, (*held.pauses[:-1], ended), None, held.question_sets)
+    return Held(after, held.pauses, None, held.question_sets)
