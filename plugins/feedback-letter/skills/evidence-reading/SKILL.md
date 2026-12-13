@@ -41,7 +41,7 @@ For each Student, read their issues in the Store as [stored-evidence.md](./store
 - **Waiting gets no record.** The first record fixes the Repository readings every later one rests on, and one made without the Copied reading lowers points for want of a proof that is there. The `copy-evidence` skill makes it: its report says whether a video is still to transcribe or a link does not open. When a link still does not open once the Student's 24 hours are over, ask the Instructor whether to go on without it: its points then say so. With no reading of any kind to rest on, the Engine takes no record with levels: they are **nothing to read**, if the Instructor agrees.
 - **A link inside a copied folder** is covered by that folder's Copied reading.
 - **Nothing to read is a record too**, with no level: write `proposed/<login>.json` yourself, as [stored-evidence.md](./stored-evidence.md) gives it, with no subagent.
-- **A Student with a Copied reading and a repository that could not be read** is proposed: the Engine writes the record with a warning that names the repository, which goes in the report. If the repository's batch can still run, it comes first: a repository read after the first record never joins it.
+- **A Student with a Copied reading and a repository that could not be read** is proposed: the Engine writes the record, and its line names the repository after `left unread:`, which goes in the report. If the repository's batch can still run, it comes first: a repository read after the first record never joins it.
 
 A Student whose Store you could not read is **failed**, with the error. Go on with the others.
 
@@ -91,7 +91,7 @@ Every Student asked for is in exactly one of the first four lists, with the reas
 Then, for the Instructor to act on:
 
 - each point **to decide**: declared with something the subagent could not read, such as a video with no Copied reading, with its link;
-- each repository the Engine warned it could not rest on, each link that did not open, and each point not rated, or rated at the lowest level, for which a fact was found;
+- each repository the Engine named `left unread`, each link that did not open, and each point not rated, or rated at the lowest level, for which a fact was found;
 - each point without a Banding Anchor;
 - each Student whose **questions are to be generated again**, because this run's validation changed a level or a Band.
 

@@ -14,13 +14,13 @@ For each link, `copies/<GitHub id>-<login>/<name>/` is its copy and `<name>.json
 
 ## The facts
 
-`readings/points.md` gives each point's statement and `proof`. Write a fact under each point of the Student's Group whose `proof` it bears on, the point its link was given for or another. A fact that bears on none is left out.
+`readings/points.md` gives each point's statement and `proof`; one with no Group named is every Group's. Write a fact under each point of the Student's Group whose `proof` it bears on, the point its link was given for or another. A fact that bears on none is left out.
 
-- **`seen`**: what is on the screen, on the page or said, precise enough that a reader without the file can compare it with the `proof`. Quote a short passage when the words matter. End with the date the work carries, when the file shows one; when `dates_checked` is false and it shows none, end with "Date not known."
+- **`seen`**: what is on the screen, on the page or said, precise enough that a reader without the file can compare it with the `proof`. What is missing stays out. Quote a short passage when the words matter. End with the date the work carries, when the file shows one; when `dates_checked` is false and it shows none, end with "Date not known."
 - **`file`**: its `path` on the list: the video, not its transcript or a frame.
 - **`minute`**: for a video or a sound, the whole minutes at which it starts: 12 for `00:12:40`. Left out for any other file.
-- **`credited_to`**: whose work it is: `student`, only when something in `tied_by` holds; someone else's name or login when the file says it is theirs; `unknown` when nothing ties it to anyone. A folder being theirs ties nothing.
-- **`tied_by`**: all that holds, or an empty list: `voice`, they explain the work in their own voice, as their own; `account`, their account or name is on the screen as the one who does it; `commits`, the history shows their commits made it.
+- **`credited_to`**: whose work it is: `student`, only when something in `tied_by` holds; someone else's name or login when the file says it is theirs; `unknown` when nothing ties it to anyone. A folder being theirs ties nothing, nor does an unsigned "I" in a text.
+- **`tied_by`**: all that holds, or an empty list: `voice`, they explain the work in their own voice, as their own; `account`, their account or name is on the screen or in the file as the one who did it; `commits`, the history shows their commits made it.
 
 ## The file to write
 
