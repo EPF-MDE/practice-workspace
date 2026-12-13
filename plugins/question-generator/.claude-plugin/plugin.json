@@ -1,0 +1,7 @@
+{
+  "name": "question-generator",
+  "description": "Writes each Student's Eval question set from their Store, their Evidence reading record and the Course folder, one subagent per Student, checks each with the Engine's validator and posts it with the Engine command.",
+  "author": { "name": "EPF-MDE" },
+  "repository": "https://github.com/EPF-MDE/practice-workspace",
+  "license": "MIT"
+}

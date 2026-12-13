@@ -53,7 +53,7 @@ uv run python -m app verify <course folder>
 
 ## The Instructor's plugins
 
-This repository is also a Claude Code plugin marketplace, [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json), for what an Instructor runs from their own Course repository, pinned to a tag of this one. It holds one plugin: [`feedback-letter`](./plugins/feedback-letter/), which drafts each Student's Feedback Letter from their Store and publishes it once the Instructor approves it, and proposes the Evidence reading's levels and Provisional Bands for the Instructor to validate.
+This repository is also a Claude Code plugin marketplace, [`.claude-plugin/marketplace.json`](./.claude-plugin/marketplace.json), for what an Instructor runs from their own Course repository, pinned to a tag of this one. It holds two plugins: [`feedback-letter`](./plugins/feedback-letter/), which drafts each Student's Feedback Letter from their Store and publishes it once the Instructor approves it, and proposes the Evidence reading's levels and Provisional Bands for the Instructor to validate; and [`question-generator`](./plugins/question-generator/), which writes each Student's Eval question set, checks it with the validator and posts it.
 
 ## Run a release
 
