@@ -3,10 +3,10 @@ import type { reviewSchema } from "./review-schema";
 
 export const APPLIED_MARKER = "<!-- agent-review: applied -->";
 
-const answerMarker = (answer: number): string =>
+const answerMarker = (answer: number | string): string =>
   `<!-- agent-review: answer ${answer} -->`;
 
-const ANSWER_MARKER = /<!-- agent-review: answer (\d+) -->/;
+const ANSWER_MARKER = new RegExp(answerMarker("(\\d+)"));
 
 const reviewCommentSchema = z.object({
   id: z.number(),
@@ -59,7 +59,7 @@ export const canAnswer =
     );
   };
 
-const coveredBy = (reply: GitHubComment): number => {
+const lastAnswerApplied = (reply: GitHubComment): number => {
   const named = ANSWER_MARKER.exec(reply.body)?.[1];
   return named === undefined ? reply.id - 1 : Number(named);
 };
@@ -70,7 +70,7 @@ const stateOf = (
 ): ThreadState => {
   const lastAnswer = answers.at(-1);
   if (!lastAnswer) return "open";
-  return applied.some((reply) => coveredBy(reply) >= lastAnswer.id)
+  return applied.some((reply) => lastAnswerApplied(reply) >= lastAnswer.id)
     ? "applied"
     : "answered";
 };
