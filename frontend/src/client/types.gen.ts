@@ -71,9 +71,57 @@ export type AnswerSent = {
 };
 
 /**
+ * AnsweredDefocusOut
+ */
+export type AnsweredDefocusOut = {
+    /**
+     * Question
+     */
+    question: number;
+    /**
+     * Follow Up
+     */
+    follow_up: boolean;
+    /**
+     * Defocus
+     */
+    defocus: Array<DefocusPayload>;
+};
+
+/**
  * Asked
  */
 export type Asked = 'question' | 'follow-up' | 'changed-constraint';
+
+/**
+ * AtTheDeskIn
+ */
+export type AtTheDeskIn = {
+    /**
+     * At The Desk
+     */
+    at_the_desk: boolean;
+};
+
+/**
+ * AtTheDeskOut
+ */
+export type AtTheDeskOut = {
+    /**
+     * At The Desk
+     */
+    at_the_desk: boolean;
+};
+
+/**
+ * AwayIn
+ */
+export type AwayIn = {
+    /**
+     * Seconds
+     */
+    seconds: number;
+};
 
 /**
  * CanvasBlock
@@ -371,6 +419,34 @@ export type DeclarationIn = {
      * What To Read
      */
     what_to_read: string;
+};
+
+/**
+ * DefocusOut
+ */
+export type DefocusOut = {
+    /**
+     * Asks Why Seconds
+     */
+    asks_why_seconds: number | null;
+    /**
+     * Seconds Away
+     */
+    seconds_away: number;
+};
+
+/**
+ * DefocusPayload
+ */
+export type DefocusPayload = {
+    /**
+     * Seconds
+     */
+    seconds: number;
+    /**
+     * Reason
+     */
+    reason?: string;
 };
 
 /**
@@ -752,6 +828,16 @@ export type HTTPValidationError = {
 };
 
 /**
+ * HeartbeatIn
+ */
+export type HeartbeatIn = {
+    /**
+     * Opened
+     */
+    opened?: boolean;
+};
+
+/**
  * HtmlBlock
  */
 export type HtmlBlock = {
@@ -1068,6 +1154,16 @@ export type QuestionOut = {
      * Seconds Spent
      */
     seconds_spent: number;
+};
+
+/**
+ * ReasonIn
+ */
+export type ReasonIn = {
+    /**
+     * Reason
+     */
+    reason: string;
 };
 
 /**
@@ -2106,6 +2202,143 @@ export type evalChooseChangedConstraintOrFinishResponses = {
 };
 
 export type evalChooseChangedConstraintOrFinishResponse = evalChooseChangedConstraintOrFinishResponses[keyof evalChooseChangedConstraintOrFinishResponses];
+
+export type evalHeartbeatData = {
+    body: HeartbeatIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/heartbeat';
+};
+
+export type evalHeartbeatErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalHeartbeatError = evalHeartbeatErrors[keyof evalHeartbeatErrors];
+
+export type evalHeartbeatResponses = {
+    /**
+     * Successful Response
+     */
+    200: DefocusOut;
+};
+
+export type evalHeartbeatResponse = evalHeartbeatResponses[keyof evalHeartbeatResponses];
+
+export type evalCameBackData = {
+    body: AwayIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/defocus';
+};
+
+export type evalCameBackErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalCameBackError = evalCameBackErrors[keyof evalCameBackErrors];
+
+export type evalCameBackResponses = {
+    /**
+     * Successful Response
+     */
+    200: DefocusOut;
+};
+
+export type evalCameBackResponse = evalCameBackResponses[keyof evalCameBackResponses];
+
+export type evalExplainData = {
+    body: ReasonIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/defocus/reason';
+};
+
+export type evalExplainErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalExplainError = evalExplainErrors[keyof evalExplainErrors];
+
+export type evalExplainResponses = {
+    /**
+     * Successful Response
+     */
+    200: DefocusOut;
+};
+
+export type evalExplainResponse = evalExplainResponses[keyof evalExplainResponses];
+
+export type instructorMarkAtTheDeskData = {
+    body: AtTheDeskIn;
+    path: {
+        /**
+         * Github Id
+         */
+        github_id: number;
+    };
+    query?: never;
+    url: '/api/instructor/students/{github_id}/at-the-desk';
+};
+
+export type instructorMarkAtTheDeskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorMarkAtTheDeskError = instructorMarkAtTheDeskErrors[keyof instructorMarkAtTheDeskErrors];
+
+export type instructorMarkAtTheDeskResponses = {
+    /**
+     * Successful Response
+     */
+    200: AtTheDeskOut;
+};
+
+export type instructorMarkAtTheDeskResponse = instructorMarkAtTheDeskResponses[keyof instructorMarkAtTheDeskResponses];
+
+export type instructorAnsweredDefocusData = {
+    body?: never;
+    path: {
+        /**
+         * Github Id
+         */
+        github_id: number;
+    };
+    query?: never;
+    url: '/api/instructor/students/{github_id}/defocus';
+};
+
+export type instructorAnsweredDefocusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorAnsweredDefocusError = instructorAnsweredDefocusErrors[keyof instructorAnsweredDefocusErrors];
+
+export type instructorAnsweredDefocusResponses = {
+    /**
+     * Response Instructor-Answered Defocus
+     *
+     * Successful Response
+     */
+    200: Array<AnsweredDefocusOut>;
+};
+
+export type instructorAnsweredDefocusResponse = instructorAnsweredDefocusResponses[keyof instructorAnsweredDefocusResponses];
 
 export type healthHealthData = {
     body?: never;

@@ -4,10 +4,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Protocol
 
 from app.course import COMPETENCIES
 from app.group_session import GroupSession, Pause
 from app.store import (
+    DefocusPayload,
     Entry,
     EvalAnswerPayload,
     EvalQuestionPayload,
@@ -15,6 +17,16 @@ from app.store import (
     Record,
     SelfAssessmentPayload,
 )
+
+ASKS_WHY_FROM_SECONDS = 5
+
+
+class Span(Protocol):
+    @property
+    def started(self) -> datetime: ...
+
+    @property
+    def ended(self) -> datetime | None: ...
 
 
 class Screen(StrEnum):
@@ -182,17 +194,30 @@ def seconds_spent(
         if a.competency == competency
     ] + [(shown_at, now)]
     spent = sum(
-        (_outside_pauses(start, end, pauses, now) for start, end in spans),
+        (outside(start, end, pauses, now) for start, end in spans),
         timedelta(),
     )
     return max(0, int(spent.total_seconds()))
 
 
-def _outside_pauses(
-    start: datetime, end: datetime, pauses: Sequence[Pause], now: datetime
+def outside(
+    start: datetime, end: datetime, spans: Sequence[Span], now: datetime
 ) -> timedelta:
-    paused = timedelta()
-    for pause in pauses:
-        overlap = min(end, pause.ended or now) - max(start, pause.started)
-        paused += max(overlap, timedelta())
-    return max(end - start - paused, timedelta())
+    covered = timedelta()
+    reached = start
+    for started, ended in sorted((s.started, s.ended or now) for s in spans):
+        overlap = min(end, ended) - max(reached, started)
+        covered += max(overlap, timedelta())
+        reached = max(reached, ended)
+    return max(end - start - covered, timedelta())
+
+
+def waiting_for_reason(defocus: Sequence[DefocusPayload]) -> int | None:
+    return next(
+        (
+            index
+            for index, d in enumerate(defocus)
+            if d.seconds >= ASKS_WHY_FROM_SECONDS and not d.reason.strip()
+        ),
+        None,
+    )

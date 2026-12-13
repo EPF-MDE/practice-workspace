@@ -50,6 +50,49 @@ async function sendAnswer(student: Page, answer: Record<string, string>) {
   ).toHaveCount(0);
 }
 
+async function inTheWindow(student: Page, there: boolean) {
+  await student.evaluate((visible) => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => (visible ? "visible" : "hidden"),
+    });
+    window.dispatchEvent(new Event(visible ? "focus" : "blur"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, there);
+}
+
+async function leaveTheWindowAndSayWhy(student: Page) {
+  await inTheWindow(student, false);
+  await student.clock.fastForward("00:30");
+  await inTheWindow(student, true);
+  const panel = student.getByTestId("eval-defocus-panel");
+  await expect(panel).toContainText("You spent 0:30 outside the Eval. Why?");
+  await expect(student.getByLabel("Your answer")).toHaveCount(0);
+  await panel.getByLabel("Why you left the Eval").fill("Read the docs.");
+  await panel.getByRole("button", { name: "Back to the question" }).click();
+  await expect(student.getByTestId("eval-defocus")).toHaveAttribute(
+    "data-seconds",
+    "30"
+  );
+}
+
+async function reloadCountsADefocus(student: Page) {
+  await student.reload();
+  await expect(student.getByTestId("eval-question")).toBeVisible();
+  await expect
+    .poll(async () =>
+      Number(
+        await student.getByTestId("eval-defocus").getAttribute("data-seconds")
+      )
+    )
+    .toBeGreaterThan(30);
+}
+
+async function defocus(student: Page) {
+  await leaveTheWindowAndSayWhy(student);
+  await reloadCountsADefocus(student);
+}
+
 async function openTheGroup(line: Locator) {
   const state = line.getByTestId("group-session-state");
   await expect(state).not.toHaveText("");
@@ -105,7 +148,7 @@ async function takeTheChangedConstraintToTheEnd(student: Page) {
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question, through a follow-up, a pause and the changed constraint, to the end screen`, async ({
+  test(`a Student of ${group} goes from the first question, through a Defocus, a reload, a follow-up, a pause and the changed constraint, to the end screen`, async ({
     browser,
   }, testInfo) => {
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
@@ -113,12 +156,14 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     await openTheGroup(line);
 
     const student = await signedIn(browser, studentForThisRun(group, testInfo));
+    await student.clock.install();
     await student.goto("/eval");
     const question = student.getByTestId("eval-question");
     await expect(question).toHaveAttribute("data-number", "1");
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 1 of 9"
     );
+    await defocus(student);
 
     await student.getByLabel("Your answer").fill("Not a link, then.");
     await student.getByLabel("Link (optional)").fill("github.com/me");

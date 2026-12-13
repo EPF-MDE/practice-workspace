@@ -14,12 +14,21 @@ from app.roster import Student
 from app.store import EvalAnswerPayload, Store
 
 from .memory import EvalPaths
-from .path import Asked, Choice, Place, Screen, place, seconds_spent
+from .path import (
+    Asked,
+    Choice,
+    Place,
+    Screen,
+    place,
+    seconds_spent,
+    waiting_for_reason,
+)
 
 NOT_THE_CURRENT_QUESTION = (
     "This question's answer is already sent: it cannot be reopened nor sent twice."
 )
 NOT_THE_CHOICE = "There is no choice to make now: answer the question shown."
+SAY_WHY_FIRST = "Say why you left the Eval before you send this answer."
 NO_ANSWER = 'Write your answer, or send "I don\'t know".'
 DONT_KNOW_ALONE = '"I don\'t know" is sent with no text and no link.'
 NOT_A_LINK = (
@@ -60,12 +69,12 @@ class EvalChoiceIn(BaseModel):
 router = APIRouter()
 
 
-def _paths(request: Request) -> EvalPaths:
+def paths_of(request: Request) -> EvalPaths:
     paths: EvalPaths = request.app.state.eval_paths
     return paths
 
 
-def _now(request: Request) -> datetime:
+def now_of(request: Request) -> datetime:
     clock: Callable[[], datetime] = request.app.state.clock
     return clock()
 
@@ -82,23 +91,23 @@ def _eval(request: Request) -> Eval:
     return described
 
 
-def _place(request: Request, student: Student) -> tuple[Place, GroupSession]:
+def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     store: Store = request.app.state.store
     sessions: GroupSessions = request.app.state.group_sessions
     session = sessions.session(student.group)
     record = store.record(student)
-    choice = _paths(request).choice(
+    choice = paths_of(request).choice(
         student, session.question_set_version(student.github_id)
     )
     return place(record, session, _eval(request).break_after, choice), session
 
 
 def _screen(request: Request, student: Student) -> EvalScreenOut:
-    found, session = _place(request, student)
+    found, session = place_of(request, student)
     if found.screen != Screen.QUESTION or found.current is None:
         return EvalScreenOut(screen=found.screen)
-    current, now = found.current, _now(request)
-    shown_at = _paths(request).shown_at(student, current, now)
+    current, now = found.current, now_of(request)
+    shown_at = paths_of(request).shown_at(student, current, now)
     competency = current.question.competency
     return EvalScreenOut(
         screen=Screen.QUESTION,
@@ -133,8 +142,8 @@ def send_eval_answer(
 ) -> EvalScreenOut:
     link = _checked(answer)
     store: Store = request.app.state.store
-    with _paths(request).sending(student):
-        found, _ = _place(request, student)
+    with paths_of(request).sending(student):
+        found, _ = place_of(request, student)
         current = found.current
         if (
             found.screen != Screen.QUESTION
@@ -143,7 +152,10 @@ def send_eval_answer(
             or (current.asked == Asked.FOLLOW_UP) != answer.follow_up
         ):
             raise HTTPException(409, NOT_THE_CURRENT_QUESTION)
-        now = _now(request)
+        defocus = paths_of(request).defocus(student, current)
+        if waiting_for_reason(defocus) is not None:
+            raise HTTPException(409, SAY_WHY_FIRST)
+        now = now_of(request)
         sent = store.send_eval_answer(
             student,
             current.question.competency,
@@ -154,7 +166,8 @@ def send_eval_answer(
                 text=answer.text,
                 link=link,
                 dont_know=answer.dont_know,
-                shown_at=_paths(request).shown_at(student, current, now),
+                defocus=list(defocus),
+                shown_at=paths_of(request).shown_at(student, current, now),
                 sent_at=now,
             ),
         )
@@ -169,12 +182,12 @@ def choose_changed_constraint_or_finish(
     request: Request,
     student: Student = Depends(student_in_open_session),
 ) -> EvalScreenOut:
-    with _paths(request).sending(student):
-        found, session = _place(request, student)
+    with paths_of(request).sending(student):
+        found, session = place_of(request, student)
         version = session.question_set_version(student.github_id)
         if found.screen != Screen.CHANGED_CONSTRAINT_OR_FINISH or version is None:
             raise HTTPException(409, NOT_THE_CHOICE)
-        _paths(request).choose(student, version, chosen.choice)
+        paths_of(request).choose(student, version, chosen.choice)
     return _screen(request, student)
 
 
