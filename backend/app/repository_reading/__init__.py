@@ -1,6 +1,7 @@
 from ._internal.branch_names import branch_name
 from .github import (
     GitHub,
+    GitHubError,
     HttpGitHub,
     Response,
     installation_token,
@@ -37,6 +38,7 @@ __all__ = [
     "RepositoryReading",
     "STUDENT",
     "GitHub",
+    "GitHubError",
     "GitHubWorkspaceData",
     "HttpGitHub",
     "InMemoryReadings",

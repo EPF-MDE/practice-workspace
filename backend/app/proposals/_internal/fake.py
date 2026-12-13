@@ -41,7 +41,10 @@ class FakeProposer:
         return Proposed(answers, summaries)
 
     def _one(self, item: ToPropose) -> ProposedAnswer:
-        found = key_words(f"{item.answer} {item.first_answer or ''}")
+        found = key_words(
+            f"{item.answer} {item.first_answer or ''} {item.link_content or ''}"
+        )
+        link_read = item.link_content is not None
         quote = None if item.dont_know else first_sentence(item.answer)
         if item.question.type.takes_a_verdict:
             share = max(
@@ -56,8 +59,11 @@ class FakeProposer:
                 verdict,
                 quote,
                 SURE if verdict == Verdict.YES else 1 - share,
+                link_read,
             )
         reached = self._reached(found, item.question.expectation)
+        if item.link_after_the_reading_day:
+            reached = min(reached, len(self._levels) - 2)
         return ProposedAnswer(
             item.key,
             item.question.point,
@@ -65,6 +71,7 @@ class FakeProposer:
             None,
             quote,
             self._certainty(found, item.question.expectation, reached),
+            link_read,
         )
 
     def _reached(self, found: frozenset[str], expectation: dict[str, str]) -> int:

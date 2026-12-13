@@ -4,3 +4,4 @@ An Instance signs Students in with GitHub, reads their Evidence Projects, some o
 
 - **The Repository reading's GitHub seam only reads**: it has one method, `get`.
 - **A Student makes a private repository readable by installing the Student Connector on it**; a public repository is readable by any installation.
+- **The Eval's Link content is read with the Student Connector too**, through the same read-only seam; a GitLab link is read without credentials, and no other host is ever asked, nor any redirect followed.

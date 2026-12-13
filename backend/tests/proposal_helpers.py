@@ -1,10 +1,13 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from concurrent.futures import Executor, Future
 from dataclasses import dataclass, field, replace
 from datetime import datetime
+from typing import Any
 
 from courses_under_test import DEMO_COURSE
 from eval_path_helpers import ROSTER, Clock, fixture_set
 
+from app.link_content import LinkContent, LinkReader
 from app.proposals import (
     AnswerKey,
     FakeProposer,
@@ -24,6 +27,7 @@ from app.store import (
 )
 
 SCALE = DEMO_COURSE.course.scale
+READING_DAY = DEMO_COURSE.course.calendar.reading_day_at
 LEVELS = [level.id for level in SCALE.levels]
 INTERVAL = 30
 BY_LOGIN = {student.github_login: student for student in ROSTER}
@@ -77,10 +81,59 @@ class Recording:
         return Proposed(answers, proposed.summaries)
 
 
+@dataclass
+class Links:
+    contents: dict[str, LinkContent] = field(default_factory=dict)
+    failing: set[str] = field(default_factory=set)
+    asked: list[str] = field(default_factory=list)
+
+    def read(self, link: str) -> LinkContent | None:
+        self.asked.append(link)
+        if link in self.failing:
+            raise RuntimeError("the host answered 503")
+        return self.contents.get(link)
+
+
+class Reads(Executor):
+    def __init__(self, at_once: bool = True):
+        self.at_once = at_once
+        self.held: list[tuple[Future[Any], Callable[[], Any]]] = []
+
+    def submit(
+        self, fn: Callable[..., Any], /, *args: Any, **kwargs: Any
+    ) -> Future[Any]:
+        future: Future[Any] = Future()
+        self.held.append((future, lambda: fn(*args, **kwargs)))
+        if self.at_once:
+            self.finish()
+        return future
+
+    def finish(self) -> None:
+        held, self.held = self.held, []
+        for future, read in held:
+            if not future.cancelled():
+                future.set_result(read())
+
+
 def proposals_on(
-    store: Store, clock: Clock, proposer: Proposer | None, settings: Settings
+    store: Store,
+    clock: Clock,
+    proposer: Proposer | None,
+    settings: Settings,
+    links: LinkReader | None = None,
+    reads: Executor | None = None,
 ) -> Proposals:
-    return Proposals(store, lambda: ROSTER, proposer, SCALE, settings, clock)
+    return Proposals(
+        store,
+        lambda: ROSTER,
+        proposer,
+        SCALE,
+        settings,
+        clock,
+        links,
+        READING_DAY,
+        reads or Reads(),
+    )
 
 
 def run(proposals: Proposals, clock: Clock, seconds: int) -> None:
