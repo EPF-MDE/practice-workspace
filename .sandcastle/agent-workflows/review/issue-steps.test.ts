@@ -10,17 +10,25 @@ import type { IssueToOpen } from "./issues";
 
 const VERDICT = "## Standards: PASS\nFine.\n\n## Spec: PASS\nMet.\n";
 
-const openTheIssues = (issues: IssueToOpen[], refused = false) => {
+const openTheIssues = (
+  issues: IssueToOpen[] | "missing" | "empty",
+  refused = "none"
+) => {
   const dir = mkdtempSync(join(tmpdir(), "review-issues-"));
   mkdirSync(join(dir, "tmp"));
   writeFileSync(join(dir, "calls"), "");
   writeFileSync(join(dir, "tmp/review-verdict.md"), VERDICT);
-  writeFileSync(join(dir, "review-issues.json"), JSON.stringify(issues));
+  if (issues !== "missing") {
+    writeFileSync(
+      join(dir, "review-issues.json"),
+      issues === "empty" ? "" : JSON.stringify(issues)
+    );
+  }
   writeExecutable(
     join(dir, "gh"),
     `#!/bin/bash
 echo "$*" >> "${dir}/calls"
-${refused ? 'echo "gh: Gone (HTTP 410)" >&2; exit 1' : ""}
+case "$*" in *"${refused}"*) echo "gh: Gone (HTTP 410)" >&2; exit 1 ;; esac
 cat "\${8#body=@}" >> "${dir}/bodies"
 echo "https://github.com/owner/repo/issues/$((39 + $(wc -l < "${dir}/calls")))"
 `
@@ -31,7 +39,7 @@ echo "https://github.com/owner/repo/issues/$((39 + $(wc -l < "${dir}/calls")))"
     "review",
     "Open an issue for each finding that does not block"
   ).replaceAll("/tmp/", `${dir}/tmp/`);
-  const { status } = spawnSync("bash", ["-c", script], {
+  const { status, stdout } = spawnSync("bash", ["-c", script], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -43,6 +51,7 @@ echo "https://github.com/owner/repo/issues/$((39 + $(wc -l < "${dir}/calls")))"
   const read = (file: string) => readFileSync(join(dir, file), "utf8");
   return {
     status,
+    stdout,
     calls: read("calls").split("\n").filter(Boolean),
     verdict: read("tmp/review-verdict.md"),
     bodies: () => read("bodies"),
@@ -76,9 +85,18 @@ describe("the findings that do not block", () => {
     expect([status, calls, verdict]).toEqual([0, [], VERDICT]);
   });
 
+  it.each(["missing", "empty"] as const)(
+    "stop nothing when their file is %s, as on a branch from before it",
+    (file) => {
+      const { status, calls, verdict } = openTheIssues(file);
+
+      expect([status, calls, verdict]).toEqual([0, [], VERDICT]);
+    }
+  );
+
   it("fail the run when GitHub refuses the issue", () => {
     expect(
-      openTheIssues([{ title: "Rename c", body: "Body." }], true).status
+      openTheIssues([{ title: "Rename c", body: "Body." }], "Rename c").status
     ).not.toBe(0);
   });
 });
