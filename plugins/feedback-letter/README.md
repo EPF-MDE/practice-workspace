@@ -1,10 +1,15 @@
 # The `feedback-letter` plugin
 
-A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor approves it in the chat. It builds version 1, the hints sent before the Reading Day, with each Competency's Provisional Band: the Band the Student's Self-assessment gives, as the letter corrects it, which the Eval will confirm or move.
+A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor approves it in the chat. It builds two versions:
+
+- **version 1**, the hints sent before the Reading Day, with each Competency's Provisional Band: the Band the Student's Self-assessment gives, as the letter corrects it, which the Eval will confirm or move;
+- **version 2**, sent after the Reading Day and before the Eval: the Provisional Bands of the Student's validated Evidence reading record, and what each rests on.
+
+Every version of a Student's letter is a revision of their one secret gist, so its link never changes, and each publication is marked by a comment on their issue in the Store, with the version, the date and the link.
 
 It also copies, just after the Reading Day, what the Students gave to read that is not a repository the Practice workspace reads, transcribes its videos, and posts the facts it reads there as Copied readings. Then it proposes the Evidence reading's levels and Provisional Bands, and records the Instructor's validation.
 
-It holds no course. The Course's grid, its rules for the letter and where a letter is published stay in the Instructor's own Course repository, which the plugin reads when it runs from there.
+It holds no course. The Course's grid and its rules for the letter's wording stay in the Instructor's own Course repository, which the plugin reads when it runs from there.
 
 ## Install, pinned to a tag
 
@@ -40,7 +45,9 @@ Moving to a later version is changing the tag.
 /feedback-letter:feedback-letter
 ```
 
-Give it the Students, or "every Student", and the send date. It needs, in the Course repository, `publisher.json` with its `grid`, the Course folder, and the Course's rules for the letter; and `gh` signed in with read access to the Instance's Store repository.
+Give it the version, the Students, or "every Student", and, for version 1, the send date. It needs, in the Course repository, `publisher.json` with its `grid`, the Course folder, and the Course's rules for the letter; and `gh` signed in with the `gist` scope and an account that can comment on the Instance's Store repository. Version 2 also needs each Student's record validated, as below: a Student whose record is only proposed, or who has none, gets no letter, and the report says why.
+
+The first time it meets a Student with no mark, it asks whether a letter was already sent to them, and for its link, so that the next version goes to the same place.
 
 ## Copy what is not in a repository
 
@@ -128,7 +135,10 @@ plugins/feedback-letter/
     │   └── validating.md             # shows the proposals, applies the Instructor's answer, posts it
     └── feedback-letter/
         ├── SKILL.md                  # gathers, starts the drafters, asks approval, publishes
-        ├── letter-v1.md              # version 1's shape and entries, and what never goes in a letter
+        ├── letter-v1.md              # version 1's shape and entries
+        ├── letter-v2.md              # version 2's shape and entries, from the validated record
+        ├── never-in-a-letter.md      # what no version holds
+        ├── publishing.md             # the Student's one gist, and its mark in the Store
         ├── band-rule.md              # the one rule from the levels of a Competency's points to a Band
         └── reading-the-store.md      # how to read a Student's Sends with gh
 ```

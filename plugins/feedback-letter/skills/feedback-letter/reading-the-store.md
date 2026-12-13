@@ -1,6 +1,6 @@
 # Reading a Student's Store
 
-The Store keeps each Student's record as issues of the Instance's repository, and each Send as one comment on them (the Engine's ADR-0005). You only read it: never comment on, edit, label or close a Store issue.
+The Store keeps each Student's record as issues of the Instance's repository, and each Send as one comment on them (the Engine's ADR-0005). You only read it: never edit, label or close a Store issue, nor comment on one, but for the mark the Instructor's approval of a Feedback Letter covers ([publishing.md](./publishing.md)).
 
 ## Find the Student's issues
 
@@ -37,6 +37,19 @@ A Student's current state of one kind, for one Competency (and one Step or drawi
 - **`declaration`**, per Competency, or with `competency` null for every Competency: `payload.url`, the Evidence Project the Student declared. An empty `payload` withdraws it.
 
 The Evidence Project for a Competency is the latest one declared for that Competency, else the latest declared for every Competency, else the one the Roster names. A declaration counts here whether it came in a `declaration` Send or with an `evidence-plan`, and a withdrawal undoes only the declarations before it for the same Competency, or for every Competency. A Course whose settings read nothing when a Student declares none has none for them.
+
+## What a version 2 letter reads
+
+- **The record**: the Student's latest `evidence-record` by date, with no cut-off. [stored-evidence.md](../evidence-reading/stored-evidence.md) gives its shape. One that says there was nothing to read holds only `standing` and `nothing_to_read`.
+- **The facts, from the exact readings that record names**, even when the Store holds later ones. They are files of the data branch, `workspace-data`:
+  - each of its `readings`, a Repository reading, at its own `path` **and** `commit`;
+  - each of its `copied_readings`, a path that names one copied reading for good, read at the data branch. It holds the `link` copied and `facts`, each with its `point`, what was `seen`, its `file`, its `minute` when it has one, and `credited_to`, as in a Repository reading.
+
+  ```sh
+  gh api "repos/$REPOSITORY/contents/$FILE_PATH?ref=$COMMIT" --jq '.content' | base64 -d
+  gh api "repos/$REPOSITORY/contents/$COPIED_PATH?ref=workspace-data" --jq '.content' | base64 -d
+  ```
+- **What the Student declared**: their latest `self-assessment` per Competency created at or before the Reading Day's instant, for each point's level and `link`.
 
 ## What the copies read
 

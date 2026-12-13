@@ -2,7 +2,7 @@
 
 Version 1 is sent before the Reading Day. It replies to what a Student sent, as their Store stood on the send date, with hints to act on while they can still put evidence in their Evidence Project. For each Competency, it names their **Provisional Band**: the Band their Self-assessment gives, as this letter corrects it, which the Eval will confirm or move. A Provisional Band is not a verdict.
 
-The Course's rules for its letter win over this file on the wording of an entry, its edge cases and the letter's opening and closing. They never add what "Never in the letter" leaves out. On the Provisional Band, the level each point counts at, the Band rule and the wording below, this file wins, even where the Course's rules say version 1 names no Band.
+The Course's rules for its letter win over this file on the wording of an entry, its edge cases and the letter's opening and closing. They never add what [never-in-a-letter.md](./never-in-a-letter.md) lists. On the Provisional Band, the level each point counts at, the Band rule and the wording below, this file wins, even where the Course's rules say version 1 names no Band.
 
 ## Its shape
 
@@ -57,11 +57,3 @@ An entry replies to what this Student wrote for this point. It reads, in this or
 3. **The hint**: one or two concrete things to do or put in their Evidence Project before the Reading Day, that would show the point. Build it on their Evidence Plan, their Evidence Project, the point's `proof` and the Course's material; a hint may send them back to a Step of the Path by its title.
 
 Keep an entry to a few sentences. Write to the Student, as "you". Where the Evidence Plan is the Practice workspace's draft left untouched, say so once per Competency, not once per point, and ask what they will actually do.
-
-## Never in the letter
-
-- What the Instructor reads evidence against to set a Band, the Banding Anchors, under whatever name the Course gives them.
-- A **Locked answer**: the Correct option of a Competency Check, a Redo's answer, a Reference Drawing's content, or a Step's answer the Student has not seen.
-- An **Eval question**, or a hint at what the Eval will ask. One exception: saying, for "Solid, to be justified", that the Eval will ask for the Basic point's justification.
-- A grade, a verdict, a ranking, or a comparison with another Student. The Provisional Band is none of these: keep it.
-- Another Student, by name or by id.
