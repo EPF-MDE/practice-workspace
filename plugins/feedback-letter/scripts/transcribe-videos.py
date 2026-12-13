@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import itertools
 import json
 import math
 import os
@@ -39,6 +40,8 @@ POINTING = {
     "fr": r"\b(on voit|on peut voir|vous voyez|vous pouvez voir|voici|ici|regarde[zr]?"
     r"|regardons|à l'écran|je (?:vous )?montre|je (?:lance|clique)|j'ouvre)\b",
 }
+AGAINST_LOOPS = ("-mc", "0", "-sns")
+
 ADDRESS = r"https?:|www\.|localhost"
 
 WAV_BYTES_PER_SECOND = 32_000
@@ -175,23 +178,46 @@ def read_cues(srt: Path) -> list[Cue]:
     return cues
 
 
-def whisper(recording: Recording, spoken: str, models: Path, work: Path) -> list[Cue]:
+def extract_sound(recording: Recording, work: Path) -> None:
     run(
         ["ffmpeg", "-nostdin", "-loglevel", "error", "-protocol_whitelist", "file"]
         + ["-i", str(recording.path), "-vn", "-ar", "16000", "-ac", "1"]
         + ["-c:a", "pcm_s16le", "sound.wav"],
         work,
     )
+
+
+def whisper(spoken: str, models: Path, work: Path, *options: str) -> list[Cue]:
+    srt = work / "cues.srt"
+    srt.unlink(missing_ok=True)
     run(
         ["whisper-cli", "-m", str(models / SPEECH_MODEL), "-l", spoken]
-        + ["--vad", "-vm", str(models / VOICE_MODEL)]
+        + ["--vad", "-vm", str(models / VOICE_MODEL), *options]
         + ["-np", "-osrt", "-of", "cues", "-f", "sound.wav"],
         work,
     )
-    srt = work / "cues.srt"
     if not srt.is_file():
         raise Failed("whisper-cli wrote no transcript")
     return read_cues(srt)
+
+
+def same_words(cue: Cue) -> str:
+    return " ".join(re.findall(r"\w+", cue.text.casefold())) or cue.text
+
+
+def collapse(cues: list[Cue]) -> tuple[list[Cue], list[str]]:
+    collapsed = []
+    unreadable = []
+    for _, same in itertools.groupby(cues, key=same_words):
+        first, *rest = same
+        if rest:
+            first = Cue(first.start, rest[-1].end, first.text)
+            unreadable.append(
+                f"{first.start} --> {first.end} "
+                f"repeated {len(rest) + 1} times: {first.text}"
+            )
+        collapsed.append(first)
+    return collapsed, unreadable
 
 
 def write_transcript(cues: list[Cue], folder: Path, name: str) -> None:
@@ -274,15 +300,27 @@ def transcribe(
         work = Path(temporary)
         whole = work / "whole"
         whole.mkdir()
-        cues = whisper(recording, spoken, models, work) if recording.has_sound else []
+        cues: list[Cue] = []
+        unreadable: list[str] = []
+        if recording.has_sound:
+            extract_sound(recording, work)
+            cues, unreadable = collapse(whisper(spoken, models, work))
+            if unreadable:
+                say(f"  {len(unreadable)} repeats: made again")
+                cues, unreadable = collapse(
+                    whisper(spoken, models, work, *AGAINST_LOOPS)
+                )
         write_transcript(cues, whole, name)
+        if unreadable:
+            spans = "".join(f"{span}\n" for span in unreadable)
+            (whole / f"{name}.unreadable.txt").write_text(spans, encoding="utf-8")
         frames = 0
         if recording.has_picture:
             moments = frame_moments(recording, cues, spoken)
             frames = take_frames(recording, moments, work, whole)
         to.parent.mkdir(parents=True, exist_ok=True)
         whole.rename(to)
-    return f"{len(cues)} cues, {frames} frames"
+    return f"{len(cues)} cues, {frames} frames, {len(unreadable)} spans unreadable"
 
 
 def language(name: str) -> str:
