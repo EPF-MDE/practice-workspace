@@ -74,7 +74,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student.
 
-**Group session**: One Group's sitting of the Eval, which the Instructor opens, pauses, resumes and closes: _not open_, then _open_ and _paused_ in turn, then _closed_. The Course folder gives when it opens, in the Course's time. The Instance holds it in its memory, never in the Store, and every Student request of the Eval is refused unless their Group's is open. _Avoid_: exam session, sitting
+**Group session**: The time one Group takes the Eval in, which the Instructor opens, pauses, resumes and closes: _not open_, then _open_ and _paused_ in turn, then _closed_. The Course folder gives when it opens, in the Course's time. The Instance holds it in its memory, never in the Store, and every Student request of the Eval is refused unless their Group's is open. _Avoid_: exam session, sitting
 
 **Question type**: What an Eval question on a point asks for: _show_, _apply to the Evidence Project_ or _on the course material_. The Course folder gives one for each level of the Scale.
 
