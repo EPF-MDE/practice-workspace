@@ -147,7 +147,7 @@ def test_no_practice_response_shows_or_counts_the_evidence_readings_record(
     store.send_evidence_record(
         course.on_the_roster(student),
         _the_evidence_readings_record(course, student),
-        [ReadingToFreeze(Repository("ada/notes"), b"{}")],
+        lambda: [ReadingToFreeze(Repository("ada/notes"), b"{}")],
     )
 
     assert _practice_responses(client) == before

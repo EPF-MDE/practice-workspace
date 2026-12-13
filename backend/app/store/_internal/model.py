@@ -321,21 +321,22 @@ def _readings_it_rests_on(
 def resting_on_frozen_readings(
     record: Record,
     sent: EvidenceRecordPayload,
-    to_freeze: list[ReadingToFreeze],
+    to_freeze: Callable[[], list[ReadingToFreeze]],
     freeze: Callable[[dict[str, bytes]], str | None],
 ) -> EvidenceRecordPayload:
     readings = _readings_it_rests_on(record, sent)
     if readings is None:
-        if not to_freeze:
+        to_freeze_now = to_freeze()
+        if not to_freeze_now:
             raise NoReadingToFreeze(
                 f"{record.student.github_login} has no stored reading for a first "
                 "record to rest on"
             )
         paths = {
             r.repository: frozen_reading_path(record.student, r.repository)
-            for r in to_freeze
+            for r in to_freeze_now
         }
-        commit = freeze({paths[r.repository]: r.data for r in to_freeze})
+        commit = freeze({paths[r.repository]: r.data for r in to_freeze_now})
         readings = [
             FrozenReadingPayload(repository=repository, path=path, commit=commit)
             for repository, path in paths.items()
@@ -424,7 +425,7 @@ class Store(Protocol):
         self,
         student: Student,
         record: EvidenceRecordPayload,
-        to_freeze: list[ReadingToFreeze],
+        to_freeze: Callable[[], list[ReadingToFreeze]],
     ) -> Entry[EvidenceRecordPayload]: ...
 
     def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes: ...

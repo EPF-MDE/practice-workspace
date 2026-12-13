@@ -42,7 +42,9 @@ def test_a_record_is_none_before_one_is_sent(store: Store) -> None:
 
 
 def test_a_first_record_freezes_the_readings_it_rests_on(store: Store) -> None:
-    sent = store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
+    sent = store.send_evidence_record(
+        ADA_OF_WILLOW, evidence_record(), lambda: TO_FREEZE
+    )
 
     readings = sent.payload.readings
     assert [r.repository for r in readings] == [t.repository for t in TO_FREEZE]
@@ -53,8 +55,8 @@ def test_a_first_record_freezes_the_readings_it_rests_on(store: Store) -> None:
 def test_a_newer_record_supersedes_the_older_whole_and_each_reads_by_version(
     store: Store,
 ) -> None:
-    store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
-    store.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.VALIDATED), [])
+    store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), lambda: TO_FREEZE)
+    store.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.VALIDATED), lambda: [])
 
     record = store.record(ADA_OF_WILLOW)
 
@@ -78,14 +80,18 @@ def test_a_newer_record_supersedes_the_older_whole_and_each_reads_by_version(
 def test_a_later_record_points_to_the_first_ones_frozen_readings(
     store: Store,
 ) -> None:
-    first = store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
+    first = store.send_evidence_record(
+        ADA_OF_WILLOW, evidence_record(), lambda: TO_FREEZE
+    )
 
     later = store.send_evidence_record(
         ADA_OF_WILLOW,
         evidence_record(Standing.VALIDATED),
-        [ReadingToFreeze(LENDLY, b'{"read": "again"}')],
+        lambda: [ReadingToFreeze(LENDLY, b'{"read": "again"}')],
     )
-    again = store.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.VALIDATED), [])
+    again = store.send_evidence_record(
+        ADA_OF_WILLOW, _solid(Standing.VALIDATED), lambda: []
+    )
 
     assert later.payload.readings == first.payload.readings
     assert again.payload.readings == first.payload.readings
@@ -103,20 +109,22 @@ def test_a_later_record_points_to_the_first_ones_frozen_readings(
 def test_a_record_supersedes_one_proposed_or_validated_by_one_validated(
     store: Store, earlier: Standing, later: Standing
 ) -> None:
-    store.send_evidence_record(ADA_OF_WILLOW, evidence_record(earlier), TO_FREEZE)
+    store.send_evidence_record(
+        ADA_OF_WILLOW, evidence_record(earlier), lambda: TO_FREEZE
+    )
 
-    written = store.send_evidence_record(ADA_OF_WILLOW, _solid(later), [])
+    written = store.send_evidence_record(ADA_OF_WILLOW, _solid(later), lambda: [])
 
     assert written.version == 2
 
 
 def test_a_proposed_record_never_supersedes_a_validated_one(store: Store) -> None:
     store.send_evidence_record(
-        ADA_OF_WILLOW, evidence_record(Standing.VALIDATED), TO_FREEZE
+        ADA_OF_WILLOW, evidence_record(Standing.VALIDATED), lambda: TO_FREEZE
     )
 
     with pytest.raises(ValidatedRecordStands, match="ada-willow"):
-        store.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.PROPOSED), [])
+        store.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.PROPOSED), lambda: [])
 
     latest = store.record(ADA_OF_WILLOW).evidence_record()
     assert latest is not None
@@ -125,7 +133,7 @@ def test_a_proposed_record_never_supersedes_a_validated_one(store: Store) -> Non
 
 def test_a_first_record_with_no_reading_to_freeze_is_refused(store: Store) -> None:
     with pytest.raises(NoReadingToFreeze, match="ada-willow"):
-        store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), [])
+        store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), lambda: [])
 
     assert store.record(ADA_OF_WILLOW).entries == ()
 
@@ -158,8 +166,8 @@ def test_a_band_the_rule_does_not_give_is_refused(band: str | None) -> None:
 
 def test_a_record_is_the_same_after_a_restart(github: FakeGitHub) -> None:
     before = github_store(github)
-    before.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
-    before.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.VALIDATED), [])
+    before.send_evidence_record(ADA_OF_WILLOW, evidence_record(), lambda: TO_FREEZE)
+    before.send_evidence_record(ADA_OF_WILLOW, _solid(Standing.VALIDATED), lambda: [])
 
     after = github_store(github)
 
@@ -177,9 +185,9 @@ def test_a_record_another_process_wrote_is_seen_once_read_again(
     instance = github_store(github)
     assert instance.record(ADA_OF_WILLOW).evidence_record() is None
     command = github_store(github)
-    command.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
+    command.send_evidence_record(ADA_OF_WILLOW, evidence_record(), lambda: TO_FREEZE)
     command.send_evidence_record(
-        GRACE_OF_CEDAR, _solid(Standing.VALIDATED), TO_FREEZE[:1]
+        GRACE_OF_CEDAR, _solid(Standing.VALIDATED), lambda: TO_FREEZE[:1]
     )
     assert instance.record(ADA_OF_WILLOW).evidence_record() is None
 
@@ -197,7 +205,9 @@ def test_a_frozen_reading_reads_at_its_commit_whatever_its_path_holds_later(
     github: FakeGitHub,
 ) -> None:
     store = github_store(github)
-    sent = store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
+    sent = store.send_evidence_record(
+        ADA_OF_WILLOW, evidence_record(), lambda: TO_FREEZE
+    )
     frozen = sent.payload.readings[0]
     github.commit_by_hand("workspace-data", frozen.path, b'{"written": "over"}')
 

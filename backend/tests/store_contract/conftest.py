@@ -230,7 +230,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
         ),
     ),
     Kind.EVIDENCE_RECORD: lambda s, who: s.send_evidence_record(
-        who, evidence_record(), TO_FREEZE
+        who, evidence_record(), lambda: TO_FREEZE
     ),
     Kind.DESK_NOTE: lambda s, who: with_question_set(s, who).send_desk_note(
         who,

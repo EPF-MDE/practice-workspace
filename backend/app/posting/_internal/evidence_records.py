@@ -96,13 +96,10 @@ class EvidenceRecords:
     def send(
         self, store: Store, student: Student, entry: EvidenceRecordPayload
     ) -> Entry[EvidenceRecordPayload]:
-        to_freeze = (
-            []
-            if store.record(student).evidence_record() is not None
-            else self._to_freeze(student)
-        )
         try:
-            return store.send_evidence_record(student, entry, to_freeze)
+            return store.send_evidence_record(
+                student, entry, lambda: self._to_freeze(student)
+            )
         except (ValidatedRecordStands, NoReadingToFreeze) as refused:
             raise Refused(str(refused)) from refused
 

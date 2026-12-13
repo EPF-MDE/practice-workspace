@@ -324,7 +324,7 @@ class GitHubStore:
         self,
         student: Student,
         record: EvidenceRecordPayload,
-        to_freeze: list[ReadingToFreeze],
+        to_freeze: Callable[[], list[ReadingToFreeze]],
     ) -> Entry[EvidenceRecordPayload]:
         check_size(record)
         with self._student_lock(student):
