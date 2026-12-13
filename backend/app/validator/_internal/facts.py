@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, replace
 from functools import cached_property
 
 from pydantic import BaseModel, ConfigDict
@@ -51,8 +51,7 @@ class Facts:
     record: EvidenceRecord | NothingToRead
     anchors: Mapping[str, str]
     declared: Declared
-    without_a_link: set[str] = field(default_factory=set)
-    _ranks: dict[str, dict[str, int]] = field(default_factory=dict)
+    without_a_link: frozenset[str]
 
     @classmethod
     def of(
@@ -67,13 +66,21 @@ class Facts:
             raise CannotBeBuilt("the Course folder has no Eval")
         if isinstance(record, NoRecord):
             raise CannotBeBuilt("there is no Evidence reading record")
-        facts = cls(
-            course, student, record, anchors, declared, set(declared.without_a_link)
-        )
         if not any(g.name == student.group for g in course.eval.groups):
             raise CannotBeBuilt(f"the Eval holds no Group {student.group}")
-        facts._ranks.update((c, facts._ranked(c)) for c in COMPETENCIES)
+        facts = cls(
+            course,
+            student,
+            record,
+            anchors,
+            declared,
+            frozenset(declared.without_a_link),
+        )
+        facts.ranks(COMPETENCIES[0])
         return facts
+
+    def without_a_link_also(self, points: Collection[str]) -> Facts:
+        return replace(self, without_a_link=self.without_a_link | set(points))
 
     @cached_property
     def group(self) -> EvalGroup:
@@ -154,6 +161,10 @@ class Facts:
 
     def ranks(self, competency: str) -> dict[str, int]:
         return self._ranks[competency]
+
+    @cached_property
+    def _ranks(self) -> dict[str, dict[str, int]]:
+        return {c: self._ranked(c) for c in COMPETENCIES}
 
     def _ranked(self, competency: str) -> dict[str, int]:
         points = self.points(competency)

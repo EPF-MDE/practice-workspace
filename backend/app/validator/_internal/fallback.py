@@ -93,7 +93,6 @@ def _link(slot: Slot, given: Given | None, facts: Facts) -> str | None:
         and slot.point not in facts.without_a_link
     ):
         return given.follow_up_link
-    facts.without_a_link.add(slot.point or "")
     return None
 
 

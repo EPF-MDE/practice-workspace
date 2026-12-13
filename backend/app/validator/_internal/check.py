@@ -51,6 +51,7 @@ class _Built:
     replaced: list[tuple[Given | None, str, EvalQuestionPayload | None]] = field(
         default_factory=list
     )
+    without_a_link: set[str] = field(default_factory=set)
 
     def fill(self, slot: Slot, given: Given | None, facts: Facts) -> None:
         why = slot.problem(given, facts)
@@ -58,6 +59,8 @@ class _Built:
             self.questions.append(given)
             return
         built = fallback(slot, given, facts)
+        if built.point and built.type == QuestionType.SHOW and not built.follow_up_link:
+            self.without_a_link.add(built.point)
         self.questions.append(built)
         self.replaced.append((given, why or "", built))
 
@@ -83,10 +86,12 @@ def check(
         ) from error
     facts = Facts.of(course, student, record, anchors, declared)
     built = _build([_read(q) for q in raw], facts)
-    still = _build(built.questions, facts).replaced
-    if still:
+    facts = facts.without_a_link_also(built.without_a_link)
+    failing_again = _build(built.questions, facts).replaced
+    if failing_again:
         raise CannotBeBuilt(
-            "its fallback questions fail too: " + "; ".join(why for _, why, _ in still)
+            "its fallback questions fail too: "
+            + "; ".join(why for _, why, _ in failing_again)
         )
     numbered = (
         built.questions
