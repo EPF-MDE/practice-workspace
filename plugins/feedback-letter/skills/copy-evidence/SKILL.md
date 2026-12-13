@@ -71,7 +71,7 @@ Write `$ROOT/readings/points.md`: each point with its statement and `proof` from
 
 A copy is **already posted** when the data branch holds a Copied reading of that link with the same `copied_at`, as [reading-the-store.md](../feedback-letter/reading-the-store.md) says. For each Student with a copy that is not, start one subagent with the `feedback-letter:copy-reader` agent, several at once. Give each only its own Student's:
 
-- numeric GitHub id, login and Group;
+- numeric GitHub id, login, name and Group;
 - links not yet posted, each with where it was given: a declaration and its Competency, or every Competency; a "What to read"; or a point;
 - `$ROOT`, and the path of [reading-the-copies.md](./reading-the-copies.md).
 
