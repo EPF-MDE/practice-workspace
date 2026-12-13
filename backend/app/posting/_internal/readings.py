@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from app.course import Course
 from app.repository_reading import WorkspaceDataReadings
 from app.repository_reading.batch import EvidenceProjects, evidence_projects
 from app.repository_reading.storage import WorkspaceData, encode
 from app.roster import Repository, Student
 from app.store import Store
 
-from .evidence_records import StoredReading
+from .evidence_records import EvidenceRecords, StoredReading
 
 
 class DataBranchReadings:
@@ -46,3 +47,10 @@ class DataBranchReadings:
 class NoReadings:
     def of(self, student: Student) -> dict[Repository, StoredReading | None]:
         return {}
+
+
+def evidence_records(
+    course: Course, store: Store, data: WorkspaceData, roster: list[Student]
+) -> EvidenceRecords:
+    upstreams = {name: group.upstream for name, group in course.groups.items()}
+    return EvidenceRecords(course, DataBranchReadings(store, data, upstreams, roster))

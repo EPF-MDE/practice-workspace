@@ -12,7 +12,7 @@ from fake_github import FakeGitHub
 from test_posting import FakeClock
 
 from app.course import COMPETENCIES
-from app.posting import DataBranchReadings, EvidenceRecords, Pace, main, post
+from app.posting import Pace, evidence_records, main, post
 from app.repository_reading import (
     GitHubWorkspaceData,
     RepositoryReader,
@@ -48,10 +48,8 @@ def data_on(github: FakeGitHub) -> GitHubWorkspaceData:
     return GitHubWorkspaceData(github.repository, lambda: "t", client=github.client())
 
 
-def records_on(github: FakeGitHub, roster: list[Student] = ROSTER) -> EvidenceRecords:
-    return EvidenceRecords(
-        COURSE, DataBranchReadings(store_on(github), data_on(github), UPSTREAMS, roster)
-    )
+def records_on(github: FakeGitHub, roster: list[Student] = ROSTER) -> Any:
+    return evidence_records(COURSE, store_on(github), data_on(github), roster)
 
 
 def to_read(student: Student) -> StudentToRead:

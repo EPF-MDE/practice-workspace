@@ -14,7 +14,7 @@ from app.store import GitHubStore
 from .evidence_records import EvidenceRecords
 from .kinds import QUESTION_SETS, EntryKind
 from .post import post
-from .readings import DataBranchReadings, NoReadings
+from .readings import NoReadings, evidence_records
 
 USAGE = """Writes one Store entry per Student, from one file each, as the Store's App
 with that App's key, from the Instructor's machine (ADR-0002).
@@ -61,8 +61,7 @@ def _kind(
         ),
         branch=settings.data_branch,
     )
-    upstreams = {name: group.upstream for name, group in course.groups.items()}
-    return EvidenceRecords(course, DataBranchReadings(store, data, upstreams, roster))
+    return evidence_records(course, store, data, roster)
 
 
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
