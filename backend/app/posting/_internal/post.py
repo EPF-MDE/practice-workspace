@@ -7,7 +7,7 @@ from pathlib import Path
 from app.roster import Student
 from app.store import Payload, Store
 
-from .kinds import EntryKind, NotAnEntry
+from .kinds import EntryKind, Refused
 from .pace import Pace
 
 WRITES_PER_STUDENT = 2
@@ -45,10 +45,10 @@ def _prepare[P: Payload](
 ) -> _Ready[P]:
     file = folder / f"{login}{SUFFIX}"
     if not file.is_file():
-        raise NotAnEntry(f"no file {file.name} in {folder}")
+        raise Refused(f"no file {file.name} in {folder}")
     student = roster.get(login)
     if student is None:
-        raise NotAnEntry(f"{file.name} names nobody on the Roster")
+        raise Refused(f"{file.name} names nobody on the Roster")
     return _Ready(student, kind.parse(file.read_text(encoding="utf-8")))
 
 
@@ -67,7 +67,7 @@ def post[P: Payload](
     for login in logins:
         try:
             ready.append(_prepare(folder, kind, by_login, login))
-        except NotAnEntry as refused:
+        except Refused as refused:
             report.failed[login] = str(refused)
     pace = pace or Pace()
     for one in ready:
