@@ -9,7 +9,6 @@ from typing import Any
 from app.roster import Student
 from app.store._internal.model import LINE_CHARS, Entry
 from app.store._internal.payloads import (
-    AboutAnEvalAnswer,
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
@@ -19,6 +18,7 @@ from app.store._internal.payloads import (
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
     Kind,
+    OnAnEvalQuestion,
     Payload,
     ProposalPayload,
     QuestionPayload,
@@ -114,7 +114,7 @@ def _line(
     raise ValueError(payload)
 
 
-def _answered(competency: str | None, about: AboutAnEvalAnswer) -> str:
+def _answered(competency: str | None, about: OnAnEvalQuestion) -> str:
     follow_up = "the follow-up of " if about.follow_up else ""
     return (
         f"{follow_up}question {about.question} of question set version "

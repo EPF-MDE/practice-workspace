@@ -142,7 +142,7 @@ class QuestionSetPayload(Payload):
     questions: list[EvalQuestionPayload]
 
 
-class AboutAnEvalAnswer(Payload):
+class OnAnEvalQuestion(Payload):
     question_set_version: int
     question: int
     follow_up: bool = False
@@ -154,7 +154,7 @@ class DefocusPayload(BaseModel):
     reason: str = ""
 
 
-class EvalAnswerPayload(AboutAnEvalAnswer):
+class EvalAnswerPayload(OnAnEvalQuestion):
     KIND = Kind.EVAL_ANSWER
     text: str = ""
     link: str | None = None
@@ -180,7 +180,7 @@ class Verdict(StrEnum):
 type ByAI = Literal["AI"]
 
 
-class ProposalPayload(AboutAnEvalAnswer):
+class ProposalPayload(OnAnEvalQuestion):
     KIND = Kind.PROPOSAL
     by: ByAI
     point: str | None = None
@@ -202,7 +202,7 @@ class ProposalPayload(AboutAnEvalAnswer):
         return self
 
 
-class DeskNotePayload(AboutAnEvalAnswer):
+class DeskNotePayload(OnAnEvalQuestion):
     KIND = Kind.DESK_NOTE
     asked: str
     settled_by: str

@@ -7,7 +7,6 @@ from typing import Any, Protocol, cast
 
 from app.roster import Repository, Student
 from app.store._internal.payloads import (
-    AboutAnEvalAnswer,
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
@@ -19,6 +18,7 @@ from app.store._internal.payloads import (
     EvidencePlanPayload,
     Host,
     Kind,
+    OnAnEvalQuestion,
     Payload,
     ProposalPayload,
     QuestionPayload,
@@ -228,7 +228,7 @@ _ANSWERED_YES_OR_NOT_YET = {QuestionType.JUSTIFICATION, QuestionType.CHANGED_CON
 def check_its_question(
     record: Record, competency: str | None, payload: Payload
 ) -> None:
-    if not isinstance(payload, AboutAnEvalAnswer):
+    if not isinstance(payload, OnAnEvalQuestion):
         return
     named = record.question_set(payload.question_set_version)
     question = next(
