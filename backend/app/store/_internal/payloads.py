@@ -178,12 +178,11 @@ class Verdict(StrEnum):
 
 
 type ByAI = Literal["AI"]
-AI: ByAI = "AI"
 
 
 class ProposalPayload(AboutAnEvalAnswer):
     KIND = Kind.PROPOSAL
-    by: ByAI = AI
+    by: ByAI
     point: str | None = None
     level: str | None = None
     verdict: Verdict | None = None
@@ -201,9 +200,6 @@ class ProposalPayload(AboutAnEvalAnswer):
         if self.quote_dropped == (self.quote is not None):
             raise ValueError("a proposal holds a quote or says it was dropped")
         return self
-
-    def stored(self) -> dict[str, Any]:
-        return {"by": self.by} | super().stored()
 
 
 class DeskNotePayload(AboutAnEvalAnswer):

@@ -96,6 +96,7 @@ def test_a_question_set_too_large_for_one_entry_is_refused_and_stores_nothing(
 
 def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
     about = {
+        "by": "AI",
         "question_set_version": 1,
         "question": 1,
         "summary": "s",
@@ -111,8 +112,29 @@ def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
     )
 
 
+def test_a_proposal_not_marked_as_ais_is_refused() -> None:
+    marked = ProposalPayload.model_validate(
+        {"by": "AI", "question_set_version": 1, "question": 1, "summary": "s"}
+        | {"level": "done", "quote": "q"}
+    )
+
+    assert marked.stored()["by"] == "AI"
+    with pytest.raises(ValueError):
+        ProposalPayload.model_validate(marked.stored() | {"by": "the-instructor"})
+    with pytest.raises(ValueError):
+        ProposalPayload.model_validate(
+            {k: v for k, v in marked.stored().items() if k != "by"}
+        )
+
+
 def test_a_proposal_holds_a_quote_or_says_it_was_dropped_but_not_both() -> None:
-    about = {"question_set_version": 1, "question": 1, "summary": "s", "level": "done"}
+    about = {
+        "by": "AI",
+        "question_set_version": 1,
+        "question": 1,
+        "summary": "s",
+        "level": "done",
+    }
 
     with pytest.raises(ValueError, match="a quote or says it was dropped"):
         ProposalPayload.model_validate(about)
@@ -184,7 +206,7 @@ def test_an_eval_entry_whose_competency_is_not_its_questions_is_refused(
             ADA_OF_WILLOW,
             competency,
             ProposalPayload.model_validate(
-                about | {"level": "done", "quote": "q", "summary": "s"}
+                about | {"by": "AI", "level": "done", "quote": "q", "summary": "s"}
             ),
         )
     with pytest.raises(NotInTheQuestionSet):

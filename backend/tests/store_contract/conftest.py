@@ -179,6 +179,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
         who,
         "C1",
         ProposalPayload(
+            by="AI",
             question_set_version=1,
             question=2,
             point="C1.a",

@@ -68,7 +68,7 @@ def _sit_the_eval(store: Store, course: CourseFolder, student: OnTheRoster) -> N
         who,
         "C1",
         ProposalPayload.model_validate(
-            about | {"level": "done", "quote": "Here", "summary": "s"}
+            about | {"by": "AI", "level": "done", "quote": "Here", "summary": "s"}
         ),
     )
     store.send_desk_note(
