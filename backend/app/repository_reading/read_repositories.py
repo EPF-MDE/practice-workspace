@@ -28,7 +28,6 @@ from .github import (
     HttpGitHub,
     Retries,
     TokenFor,
-    installation_token,
     repository_tokens,
     static_token,
 )
@@ -136,15 +135,7 @@ def _connections(settings: Settings, gh_token: bool) -> Connections:
     return Connections(
         github=httpx.Client(base_url=API, timeout=30),
         token=token,
-        data=lambda: GitHubWorkspaceData(
-            settings.repository,
-            installation_token(
-                settings.store_app_id,
-                settings.store_app_private_key_base64,
-                settings.store_app_installation_id,
-            ),
-            branch=settings.data_branch,
-        ),
+        data=lambda: GitHubWorkspaceData.from_settings(settings),
         store=lambda: GitHubStore.from_settings(settings),
     )
 

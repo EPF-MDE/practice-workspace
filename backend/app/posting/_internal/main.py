@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.course import Course, load_course
-from app.repository_reading import GitHubWorkspaceData, installation_token
+from app.repository_reading import GitHubWorkspaceData
 from app.roster import Student, roster_from_settings
 from app.settings import Settings
 from app.store import GitHubStore
@@ -58,15 +58,7 @@ class Connections:
 def _connections(settings: Settings) -> Connections:
     return Connections(
         store=lambda: GitHubStore.from_settings(settings),
-        data=lambda: GitHubWorkspaceData(
-            settings.repository,
-            installation_token(
-                settings.store_app_id,
-                settings.store_app_private_key_base64,
-                settings.store_app_installation_id,
-            ),
-            branch=settings.data_branch,
-        ),
+        data=lambda: GitHubWorkspaceData.from_settings(settings),
     )
 
 
