@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 
 from courses_under_test import DEMO_COURSE
-from eval_path_helpers import ROSTER, Eval
+from eval_path_helpers import ROSTER, Eval, choose
 from fastapi.testclient import TestClient
 
 from app.roster import Repository, Student
@@ -126,3 +126,6 @@ def answer_to_the_end(eval_: Eval, github_id: int, group: str) -> None:
         )
         assert sent.status_code == 200, sent.text
         shown = sent.json()
+    if shown["screen"] == "changed-constraint-or-finish":
+        chosen = choose(client, "finish")
+        assert chosen.status_code == 200, chosen.text

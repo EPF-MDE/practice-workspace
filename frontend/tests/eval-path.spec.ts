@@ -269,9 +269,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
 
     await sendAfterALinkRefused(student);
     await expectTheRowAt(row, "Question 2 of 9, C1");
-    await expect(row.getByTestId("dashboard-point")).toHaveText([
-      /proposal pending/,
-    ]);
+    await expect(row.getByTestId("dashboard-point")).toHaveText([/^1 C1\.b: /]);
     await sendAnswer(student, { dontKnow: "yes" });
     const proof = "https://example.org/my-proof";
     const followUps = await answerUntil(student, "eval-break-next", {

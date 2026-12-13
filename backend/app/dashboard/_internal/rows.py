@@ -191,9 +191,7 @@ def _point(
     proposal = (followed_up and after_follow_up) or _latest(
         proposals, question.number, follow_up=False
     )
-    reading_day = (
-        None if question.type.takes_a_verdict else reading.level_of(question)
-    )
+    reading_day = None if question.type.takes_a_verdict else reading.level_of(question)
     point = PointOut(
         question=question.number,
         competency=question.competency,
