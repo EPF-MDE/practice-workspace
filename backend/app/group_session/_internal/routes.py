@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.auth import current_instructor, current_student
-from app.course import Course, Eval
+from app.course import Course
 from app.roster import Student
 
 from .states import Change, ChangeRefused, GroupSessions, SessionState
@@ -36,21 +34,18 @@ def _sessions(request: Request) -> GroupSessions:
     return sessions
 
 
-def _course_with_eval(request: Request) -> tuple[Course, Eval]:
+def _course_with_eval(request: Request) -> Course:
     course: Course = request.app.state.course
     if course.eval is None:
         raise HTTPException(404, NO_EVAL)
-    return course, course.eval
+    return course
 
 
-def _session_of(request: Request, group: str) -> GroupSessionOut:
-    course, described = _course_with_eval(request)
-    held = next((g for g in described.groups if g.name == group), None)
-    if held is None:
+def _group_session(request: Request, group: str) -> GroupSessionOut:
+    course = _course_with_eval(request)
+    opens_at = course.eval_opens_at(group)
+    if opens_at is None:
         raise HTTPException(404, NO_SUCH_GROUP)
-    opens_at = datetime.combine(
-        described.date, held.session, tzinfo=course.calendar.time_zone
-    )
     return GroupSessionOut(
         group=group,
         state=_sessions(request).state(group),
@@ -61,14 +56,14 @@ def _session_of(request: Request, group: str) -> GroupSessionOut:
 def student_in_open_session(
     request: Request, student: Student = Depends(current_student)
 ) -> Student:
-    session = _session_of(request, student.group)
-    if session.state == SessionState.NOT_OPEN:
+    group_session = _group_session(request, student.group)
+    if group_session.state == SessionState.NOT_OPEN:
         raise HTTPException(
-            409, f"Your Group's Eval session opens on {session.opens_at}."
+            409, f"Your Group's Eval session opens on {group_session.opens_at}."
         )
-    if session.state == SessionState.PAUSED:
+    if group_session.state == SessionState.PAUSED:
         raise HTTPException(409, PAUSED)
-    if session.state == SessionState.CLOSED:
+    if group_session.state == SessionState.CLOSED:
         raise HTTPException(409, CLOSED)
     return student
 
@@ -80,7 +75,7 @@ router = APIRouter()
 def student_session(
     request: Request, student: Student = Depends(current_student)
 ) -> GroupSessionOut:
-    return _session_of(request, student.group)
+    return _group_session(request, student.group)
 
 
 @router.get("/api/eval/question", tags=["eval"])
@@ -96,9 +91,9 @@ def current_question(
     dependencies=[Depends(current_instructor)],
 )
 def group_sessions(request: Request) -> GroupSessionsOut:
-    _, described = _course_with_eval(request)
+    course = _course_with_eval(request)
     return GroupSessionsOut(
-        groups=[_session_of(request, group.name) for group in described.groups]
+        groups=[_group_session(request, group) for group in course.groups]
     )
 
 
@@ -110,9 +105,9 @@ def group_sessions(request: Request) -> GroupSessionsOut:
 def change_group_session(
     group: str, change: Change, request: Request
 ) -> GroupSessionOut:
-    _session_of(request, group)
+    _group_session(request, group)
     try:
         _sessions(request).change(group, change)
     except ChangeRefused as refused:
         raise HTTPException(409, str(refused)) from refused
-    return _session_of(request, group)
+    return _group_session(request, group)
