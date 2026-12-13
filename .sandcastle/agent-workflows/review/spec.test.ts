@@ -28,7 +28,7 @@ type Issue = {
   comments?: Comment[];
 };
 
-type Answer = unknown | { error: string };
+type Answer = object;
 
 const asComment = ({ id = 1, author, body }: Comment) => ({
   id,
@@ -86,7 +86,7 @@ const collect = (prBody: string, answers: Record<string, Answer>) => {
   writeFileSync(join(dir, "pr-body"), prBody);
   for (const [path, answer] of Object.entries(answers)) {
     const key = path.replaceAll("/", "_");
-    if (answer !== null && typeof answer === "object" && "error" in answer) {
+    if ("error" in answer) {
       writeFileSync(join(dir, "api", `${key}.error`), String(answer.error));
     } else {
       writeFileSync(join(dir, "api", key), JSON.stringify(answer));
@@ -212,7 +212,7 @@ describeWhereBashRunsTheStep(
   () => {
     it("leaves out comments from authors without write access, and factory status lines", () => {
       const outsider = "An outsider's opinion.";
-      const status = "<!-- factory:status --> Building.";
+      const statusLine = "<!-- factory:status --> Building.";
       const { spec } = collect(
         `Closes #${TICKET}`,
         aTicketWithItsSpec(
@@ -220,7 +220,7 @@ describeWhereBashRunsTheStep(
             body: "See #157.",
             comments: [
               { author: "CONTRIBUTOR", body: outsider },
-              { author: "OWNER", body: status },
+              { author: "OWNER", body: statusLine },
             ],
           },
           issueAnswers({
@@ -228,7 +228,7 @@ describeWhereBashRunsTheStep(
               body: "Issue 157's text.",
               comments: [
                 { author: "NONE", body: outsider },
-                { author: "MEMBER", body: status },
+                { author: "MEMBER", body: statusLine },
               ],
             },
           })
@@ -238,7 +238,7 @@ describeWhereBashRunsTheStep(
       expect(spec).toContain("Issue 157's text.");
       expect(spec).not.toContain(outsider);
       expect(spec).not.toContain("A passer-by on the spec.");
-      expect(spec).not.toContain(status);
+      expect(spec).not.toContain(statusLine);
     });
   }
 );
