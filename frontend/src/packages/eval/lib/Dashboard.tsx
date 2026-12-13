@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   type AgainstReadingDay,
   InstructorService,
@@ -6,18 +7,14 @@ import {
   type RowOut,
   type Stage,
   type Standing,
-  type Verdict,
 } from "@/client";
+import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
-
-const DASHBOARD_EVERY_MS = 10_000;
-
-const dashboardKey = (group: string) => [
-  "instructor",
-  "groups",
-  group,
-  "dashboard",
-];
+import { AtTheDesk } from "./AtTheDesk";
+import { DASHBOARD_EVERY_MS, dashboardKey } from "./instructorKeys";
+import { minutesAndSeconds } from "./minutesAndSeconds";
+import { proposed } from "./proposed";
+import { StudentDetail } from "./StudentDetail";
 
 const STAGE_IN_WORDS: Record<Stage, string> = {
   "not-started": "Not started",
@@ -40,6 +37,7 @@ const AGAINST_IN_WORDS: Record<AgainstReadingDay, string> = {
 };
 
 export function Dashboard({ group }: { group: string }) {
+  const [opened, setOpened] = useState<number | null>(null);
   const dashboard = useQuery({
     queryKey: dashboardKey(group),
     queryFn: async () =>
@@ -59,28 +57,46 @@ export function Dashboard({ group }: { group: string }) {
         className="w-full text-left text-sm"
         aria-label={`Students of ${group}`}
       >
-        <thead className="text-muted-foreground">
-          <tr>
-            <th className="p-2 font-medium">Student</th>
-            <th className="p-2 font-medium">Question</th>
-            <th className="p-2 font-medium">Time</th>
-            <th className="p-2 font-medium">Defocus</th>
-            <th className="p-2 font-medium">Proposed levels</th>
-          </tr>
-        </thead>
+        <DashboardHead />
         <tbody className="divide-y">
           {dashboard.data.rows.map((row) => (
-            <StudentRow key={row.github_login} row={row} />
+            <StudentRow
+              key={row.github_login}
+              group={group}
+              row={row}
+              opened={opened === row.github_id}
+              onOpen={(open) => setOpened(open ? row.github_id : null)}
+            />
           ))}
         </tbody>
       </table>
+      {opened !== null && (
+        <StudentDetail
+          key={opened}
+          group={group}
+          githubId={opened}
+          onClose={() => setOpened(null)}
+        />
+      )}
     </div>
   );
 }
 
-function minutesAndSeconds(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+function DashboardHead() {
+  return (
+    <thead className="text-muted-foreground">
+      <tr>
+        <th className="p-2 font-medium">Student</th>
+        <th className="p-2 font-medium">Question</th>
+        <th className="p-2 font-medium">Time</th>
+        <th className="p-2 font-medium">Defocus</th>
+        <th className="p-2 font-medium">Proposed levels</th>
+        <th className="p-2 font-medium">
+          <span className="sr-only">Desk</span>
+        </th>
+      </tr>
+    </thead>
+  );
 }
 
 const RECORD_IN_WORDS: Record<Standing, string> = {
@@ -88,7 +104,7 @@ const RECORD_IN_WORDS: Record<Standing, string> = {
   validated: "Record validated",
 };
 
-function StudentRow({ row }: { row: RowOut }) {
+function StudentRow({ group, row, opened, onOpen }: RowProps) {
   const away = row.stage !== "answering";
   return (
     <tr
@@ -102,12 +118,7 @@ function StudentRow({ row }: { row: RowOut }) {
             : undefined
       }
     >
-      <td className="p-2 align-top">
-        <p className="font-medium">{row.name}</p>
-        <p className="text-xs text-muted-foreground">
-          {row.record ? RECORD_IN_WORDS[row.record] : "No record"}
-        </p>
-      </td>
+      <NameCell row={row} />
       <td
         className="whitespace-nowrap p-2 align-top"
         data-testid="dashboard-question"
@@ -129,7 +140,48 @@ function StudentRow({ row }: { row: RowOut }) {
           ))}
         </ul>
       </td>
+      <RowActions group={group} row={row} opened={opened} onOpen={onOpen} />
     </tr>
+  );
+}
+
+type RowProps = {
+  group: string;
+  row: RowOut;
+  opened: boolean;
+  onOpen: (open: boolean) => void;
+};
+
+function NameCell({ row }: { row: RowOut }) {
+  return (
+    <td className="p-2 align-top">
+      <p className="font-medium">{row.name}</p>
+      <p className="text-xs text-muted-foreground">
+        {row.record ? RECORD_IN_WORDS[row.record] : "No record"}
+      </p>
+    </td>
+  );
+}
+
+function RowActions({ group, row, opened, onOpen }: RowProps) {
+  return (
+    <td className="p-2 align-top">
+      <div className="flex flex-col gap-1">
+        <Button
+          size="sm"
+          variant="outline"
+          aria-expanded={opened}
+          onClick={() => onOpen(!opened)}
+        >
+          Details
+        </Button>
+        <AtTheDesk
+          group={group}
+          githubId={row.github_id}
+          atTheDesk={row.at_the_desk ?? false}
+        />
+      </div>
+    </td>
   );
 }
 
@@ -140,23 +192,6 @@ function Time({ current }: { current: NonNullable<RowOut["current"]> }) {
       {minutesAndSeconds(current.seconds_spent)} of {current.budget_minutes}:00
     </span>
   );
-}
-
-const VERDICT_IN_WORDS: Record<Verdict, string> = {
-  yes: "yes",
-  "not-yet": "not yet",
-};
-
-function proposed(point: PointOut) {
-  if (point.pending) return "proposal pending";
-  if (point.verdict) {
-    const judged =
-      point.type === "changed-constraint"
-        ? "towards the top Band"
-        : "justified";
-    return `${judged}: ${VERDICT_IN_WORDS[point.verdict]}`;
-  }
-  return point.level ?? "";
 }
 
 function Point({
