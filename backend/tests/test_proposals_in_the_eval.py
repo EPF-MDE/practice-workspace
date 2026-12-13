@@ -1,7 +1,16 @@
 import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
-from eval_path_helpers import ADA, Clock, Eval, answer, post_sets, screen, start_eval
+from eval_path_helpers import (
+    ADA,
+    Clock,
+    Eval,
+    answer,
+    choose,
+    post_sets,
+    screen,
+    start_eval,
+)
 from fastapi.testclient import TestClient
 from proposal_helpers import (
     BY_LOGIN,
@@ -18,6 +27,11 @@ from app.store import InMemoryStore
 
 ADA_OF_WILLOW = BY_LOGIN["ada-willow"]
 TEXT = "My project names the evidence, and the test shows where it holds."
+LINK = "https://github.com/ada-willow/lendly"
+QUESTIONS = list(range(1, 10))
+FOLLOWED_UP = [2, 8]
+CHANGED_CONSTRAINT = 10
+ANSWERS = len(QUESTIONS) + len(FOLLOWED_UP) + 1
 
 
 @pytest.fixture
@@ -50,7 +64,17 @@ def walk(
         responses.append(student.get("/api/eval/question").text)
         current = screen(student)
         run(proposals, clock, 45)
-        sent = answer(student, current["question"]["number"], text=TEXT)
+        if current["screen"] == "changed-constraint-or-finish":
+            sent = choose(student, "changed-constraint")
+        else:
+            question = current["question"]
+            sent = answer(
+                student,
+                question["number"],
+                follow_up=question["asked"] == "follow-up",
+                text=TEXT,
+                link=LINK,
+            )
         assert sent.status_code == 200, sent.text
         responses.append(sent.text)
         current = sent.json()
@@ -118,8 +142,31 @@ def test_an_eval_makes_two_writes_per_answer_and_none_for_polling(
     run(proposals, clock, 600)
 
     answers = len(proposals_of(store, ADA_OF_WILLOW))
-    assert answers == 9
+    assert answers == ANSWERS
     assert store.writes - before == 2 * answers
+
+
+def test_a_follow_up_and_the_changed_constraint_each_get_a_proposal_of_their_own(
+    make_client: MakeClient, test_settings: Settings
+) -> None:
+    clock = Clock()
+    store = InMemoryStore(clock=clock)
+    post_sets(store)
+    eval_, proposals = started(
+        make_client, test_settings, store, clock, Recording(clock)
+    )
+
+    walk(eval_, eval_.student(ADA), proposals, clock)
+    run(proposals, clock, 600)
+
+    found = proposals_of(store, ADA_OF_WILLOW)
+    assert [p.question for p in found if p.follow_up] == FOLLOWED_UP
+    assert [p.question for p in found if not p.follow_up] == [
+        *QUESTIONS,
+        CHANGED_CONSTRAINT,
+    ]
+    assert [p.question for p in found if p.verdict is not None] == [CHANGED_CONSTRAINT]
+    assert [p.question for p in found if p.level is None] == [CHANGED_CONSTRAINT]
 
 
 def test_after_a_restart_stored_answers_without_a_proposal_are_queued_again(
@@ -139,7 +186,7 @@ def test_after_a_restart_stored_answers_without_a_proposal_are_queued_again(
     )
     run(after_the_restart, clock, 600)
 
-    assert len(proposals_of(store, ADA_OF_WILLOW)) == 9
+    assert len(proposals_of(store, ADA_OF_WILLOW)) == ANSWERS
 
 
 def test_once_the_session_is_closed_its_unproposed_answers_are_queued_again(
@@ -162,7 +209,7 @@ def test_once_the_session_is_closed_its_unproposed_answers_are_queued_again(
     assert eval_.change("Willow", "close") == 200
     run(proposals, clock, 600)
 
-    assert len(proposals_of(store, ADA_OF_WILLOW)) == 9
+    assert len(proposals_of(store, ADA_OF_WILLOW)) == ANSWERS
 
 
 def test_with_no_proposer_an_eval_writes_its_answers_and_nothing_more(
@@ -181,4 +228,4 @@ def test_with_no_proposer_an_eval_writes_its_answers_and_nothing_more(
     run(proposals, clock, 600)
 
     assert proposals_of(store, ADA_OF_WILLOW) == []
-    assert store.writes - before == 9
+    assert store.writes - before == ANSWERS

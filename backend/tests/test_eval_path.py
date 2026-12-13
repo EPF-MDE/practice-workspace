@@ -1,5 +1,3 @@
-from typing import Any
-
 import pytest
 from conftest import CountedStore, MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
@@ -10,12 +8,12 @@ from eval_path_helpers import (
     Clock,
     answer,
     answer_to_the_choice,
+    choose,
     fixture_set,
     post_sets,
     screen,
     start_eval,
 )
-from fastapi.testclient import TestClient
 
 from app.settings import Settings
 from app.store import InMemoryStore
@@ -57,10 +55,6 @@ def test_a_student_answers_one_question_at_a_time_to_the_end_screen(
     ]
     assert {q["budget_minutes"] for q in shown} == {50}
     assert shown[0]["competency_title"] == DEMO_COURSE.course.competencies["C1"].title
-
-
-def choose(student: TestClient, choice: str) -> Any:
-    return student.post("/api/eval/choice", json={"choice": choice})
 
 
 def test_after_the_last_competency_the_changed_constraint_is_taken_to_the_end(
