@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 from courses_under_test import DEMO_COURSE
 from validator_helpers import (
+    ANCHORS,
     RECORDS,
+    ROSTER,
     VALID_SETS,
     QuestionSet,
     broken,
@@ -15,8 +17,9 @@ from validator_helpers import (
     valid_set,
 )
 
+from app.evidence_reading import EvidenceRecord, FactsMissing, RecordFiles
 from app.settings import Settings
-from app.validator import CannotBeBuilt, main
+from app.validator import CannotBeBuilt, check, main
 
 
 def _without_a_written_follow_up(s: QuestionSet) -> None:
@@ -79,6 +82,23 @@ def test_a_set_that_cannot_be_built_says_why() -> None:
         checked("ada-willow", valid_set("margaret-willow"))
     with pytest.raises(CannotBeBuilt, match="no list of questions"):
         checked("margaret-willow", {"questions": "none"})
+
+
+def test_a_set_whose_record_lost_its_facts_cannot_be_built() -> None:
+    record = RecordFiles(RECORDS).record("margaret-willow")
+    assert isinstance(record, EvidenceRecord)
+    lost = FactsMissing(
+        login="margaret-willow", standing=record.standing, readings=["reading-1"]
+    )
+
+    with pytest.raises(CannotBeBuilt, match="facts are lost"):
+        check(
+            valid_set("margaret-willow"),
+            ROSTER["margaret-willow"],
+            lost,
+            DEMO_COURSE.course,
+            ANCHORS,
+        )
 
 
 def _settings() -> Settings:
