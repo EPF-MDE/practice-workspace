@@ -4,11 +4,11 @@
 
 ## As of the Reading Day
 
-From the Sends created at or before that instant: the latest `self-assessment` per Competency, which gives each point's level and link, and the Evidence Project per Competency, as that file's last paragraph works it out. A declaration with a `repository_path` and the host `github`, or no host, is a GitHub repository. Any other is not one the Repository reading reads.
+From the Sends created at or before that instant: the latest `self-assessment` per Competency, which gives each point's level and link, and the Evidence Project per Competency, as that file's last paragraph works it out. A declaration's `what_to_read` (`note` in older ones) is the Student's own text on what to look at, and may hold more links. A declaration with a `repository_path` and the host `github`, or no host, is a GitHub repository. Any other is not one the Repository reading reads.
 
 ## The record
 
-Of the kind `evidence-record`, with `competency` null. It is written after the Reading Day, so the cut-off above does not apply to it: the latest by date is the Student's record, and the earlier ones stay readable by their `version`.
+Its Send has the kind `evidence-record` and `competency` null; the JSON below is its payload, and the whole of the file you write. It is written after the Reading Day, so the cut-off above does not apply to it: the latest by date is the Student's record, and the earlier ones stay readable by their `version`.
 
 ```json
 {
@@ -40,4 +40,4 @@ gh api "repos/$REPOSITORY/git/trees/$DATA_BRANCH?recursive=1" --jq '.tree[].path
 gh api "repos/$REPOSITORY/contents/$FILE?ref=$DATA_BRANCH_OR_COMMIT" --jq '.content' | base64 -d
 ```
 
-In a reading: `last_checked_at`; `empty`, true for a repository with no work in it; and per Competency, `facts`, each with its `point`, `text`, `link`, `credited_to` (`student`, or the course branch or person the work belongs to) and dates inside `detail`; `nothing_found`, the points looked for without success; `not_visible`, the points a repository cannot show. A fact may name a whole Competency, or a point the Course does not have: keep it for the points it bears on.
+In a reading: `last_checked_at`; `empty`, true for a repository with no work in it; and per Competency, `facts`, each with its `point`, `text`, `link`, `credited_to` (`student`, or the course branch or person the work belongs to) and dates inside `detail`; `nothing_found`, the points looked for without success; `not_visible`, the points a repository cannot show.

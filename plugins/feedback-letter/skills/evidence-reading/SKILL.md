@@ -22,7 +22,7 @@ Two rules hold everywhere. **The Engine command is the only writer**: `gh` only 
 4. **The Engine**: a checkout of practice-workspace on the Instructor's machine, at the version the plugin's README names or later, with its settings filled in. Check that `uv run python -m app.posting records --help` answers from its `backend/`. Ask the Instructor for whatever you cannot find.
 5. **The Students**, from the Roster: numeric GitHub id, login, Group, and the Evidence Project the Roster names, if any. A name that is not on the Roster goes in the report as failed.
 6. **The Band rule's reach.** Check each Competency, as each Group sees it, against "When it applies" in [band-rule.md](../feedback-letter/band-rule.md). Where the rule gives no Band, tell the Instructor now: completing the points in the Course folder is the repair. If they go on without it, the levels are still proposed, and each Student concerned is **held back**: the Engine takes no record without a Band for every Competency, and you invent none.
-7. **The working folder**, new for this run and outside every repository (`git -C <folder> rev-parse` fails there): `facts/`, `proposed/`, `held-back/`, `validated/`, and `course.md`, which holds what 1 and 2 gave for every point, the Scale and the Reading Day's instant. It holds Students' personal data: give the Instructor its path, to delete once the grades are final.
+7. **The working folder**, new for this run and outside every repository (`git -C <folder> rev-parse` fails there): `facts/`, `proposed/`, `held-back/`, `validated/`, and `course.md`, which holds what 1 and 2 gave for every point, with its Group when it is one Group's only, the Scale and the Reading Day's instant. It holds Students' personal data: give the Instructor its path, to delete once the grades are final.
 
 Done when `course.md` has every point of every Competency, each with its Band, statement, `proof`, and its Banding Anchor or the words "no Banding Anchor".
 
@@ -84,7 +84,7 @@ Every Student asked for is in exactly one of the first four lists, with the reas
 Then, for the Instructor to act on:
 
 - each point **to decide**: declared with something the subagent could not read, such as a video, with its link;
-- each link that did not open, and each point not rated for which a fact was found;
+- each link that did not open, and each point not rated, or rated at the lowest level, for which a fact was found;
 - each point without a Banding Anchor;
 - each Student whose **questions are to be generated again**, because this run's validation changed a level or a Band.
 

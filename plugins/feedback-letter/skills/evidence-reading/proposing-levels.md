@@ -24,7 +24,7 @@ A level only stays or goes down by one. On a two-level Scale, the level below th
 
 ## The reason
 
-One or two sentences on what was declared and what was seen or not: the level the Student gave when it was lowered, and which condition failed (no link, the link does not open, it could not be read, whose work it is, its date, or what it does not show); or that they did not rate the point, with the fact found for it if there is one.
+One or two sentences on what was declared and what was seen or not: the level the Student gave when it was lowered, and which condition failed (no link, the link does not open, it could not be read, whose work it is, its date, or what it does not show); or that they did not rate the point. At the lowest level, rated or not, name the fact found for it if there is one.
 
 The reason outlives this run and other readers use it. Word it from the facts and the point's `proof`. A Banding Anchor guides your reading and stays out of the record, quoted or paraphrased.
 
