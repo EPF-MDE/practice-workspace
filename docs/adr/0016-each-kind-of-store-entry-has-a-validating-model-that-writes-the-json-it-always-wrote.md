@@ -13,9 +13,18 @@ Every Store entry's payload was a plain dict, and what each kind held was only w
 
 ## A renamed stored field is still read under its former name
 
-The Store never rewrites an entry, so a field renamed after entries were written under its former name is **written under its new name and read under either**. In November 2026 the declaration's `note` became `what_to_read`, `access` became `access_when_declared` and `repository` became `repository_path` (#49, #58). `DeclarationPayload` reads each through a validation alias beside the field, and the Store's contract suite holds both shapes. The front end's `evidenceDrafts` does the same for a draft kept in the browser as `{url, note}`: dropping it would lose a draft the Student typed, for a rename they cannot see. Rewriting the stored entries was rejected, since a person may point at the comment that holds one. Renaming only the Evidence panel's response, and keeping `note` in the request and the Store, was rejected too: the same idea would have two names, which CODING_STANDARDS.md's "One name per idea" refuses.
+The Store never rewrites an entry (but for the one exception below), so a field renamed after entries were written under its former name is **written under its new name and read under either**. In November 2026 the declaration's `note` became `what_to_read`, `access` became `access_when_declared` and `repository` became `repository_path` (#49, #58). `DeclarationPayload` reads each through a validation alias beside the field, and the Store's contract suite holds both shapes. The front end's `evidenceDrafts` does the same for a draft kept in the browser as `{url, note}`: dropping it would lose a draft the Student typed, for a rename they cannot see. Rewriting the stored entries was rejected, since a person may point at the comment that holds one. Renaming only the Evidence panel's response, and keeping `note` in the request and the Store, was rejected too: the same idea would have two names, which CODING_STANDARDS.md's "One name per idea" refuses.
 
 The Evidence panel snapshot kept with an Evidence Plan is the exception: the Engine never reads it back, so it takes the new names and older snapshots keep the former ones.
+
+## Amended: one course rewrites five field ids in its Store, once
+
+In one course, five Competency Check field ids carried the prefix of the wrong point. **In December 2026 its Instructor decided to rename them in the Course folder and to rewrite the stored answers that hold them: a single exception to "The Store never rewrites an entry".**
+
+- **What is rewritten: the names of five keys**, in the `answer` entries of two Steps of one Competency. Each entry is edited in place, and its values, version, author and creation time stay unchanged.
+- **Unlike a renamed payload field, the ids are not read under either name.** They belong to the course's material, not to the Engine's models, and the Instructor chose to leave no second name behind.
+- **How it is kept safe.** A private copy of each entry is made first, each rewritten entry is read back and compared with its copy, and staging is done before production.
+- **The rule stands for everything else.** A renamed payload field is still read under its former name, and the Engine gets no tool for migrating the Store.
 
 ## Considered options
 
