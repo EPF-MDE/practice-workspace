@@ -42,44 +42,26 @@ Moving to a later version is changing the tag.
 
 Give it the Students, or "every Student", and the send date. It needs, in the Course repository, `publisher.json` with its `grid`, the Course folder, and the Course's rules for the letter; and `gh` signed in with read access to the Instance's Store repository.
 
-## Copy what is not in a repository
+## Propose and validate the Evidence reading's levels
 
 ```text
-/feedback-letter:copy-evidence
+/feedback-letter:evidence-reading propose every Student
+/feedback-letter:evidence-reading propose <login>,<login>
+/feedback-letter:evidence-reading validate every Student
 ```
 
-Run it from the Course repository just after the Reading Day, and give it the Students, or "every Student", and a folder for the copies, outside any repository. It copies each shared folder, video, document or page a Student gave, with the list of its files and their hashes beside it, and reports each link that does not open and each Student who gave none. It writes to no Student. Run again for one Student, it leaves the other copies alone.
+Run it from the Course repository, just after the Reading Day. `propose` compares each Student's facts with the Course's points, one subagent per Student, and posts a Reading Day level per point and a Provisional Band per Competency, marked proposed. `validate` shows them to the Instructor and posts what they approve or correct as a new record, marked validated. A validated Student is left alone by any later proposal.
 
-It needs `gh` signed in with read access to the Instance's Store repository and, for links only you can open or pages to capture, a browser Claude Code can use.
+It needs:
 
-Once the grades are final, ask the same skill to delete the copies: it shows what it will delete and waits for your approval.
+- **the Engine after version 0.2.2**, the first with `python -m app.posting records`: a checkout of this repository on the Instructor's machine, set up as for the Repository reading's batch. The skill posts with that command, never with `gh`.
+- the Course folder, with each point's Banding Anchor somewhere in the Course repository. A point without one is still proposed, and named in the report.
+- the Repository reading's batch run after the Reading Day: a Student's first record freezes the readings it rests on.
+- `gh` signed in with read access to the Instance's Store repository and to the Students' repositories.
 
-## Transcribe videos
+A Student whose evidence is not a GitHub repository, or whose Course has a Competency the Band rule does not apply to, gets no proposed record, and the report says why. The working files hold Students' personal data: the skill keeps them outside any repository and gives their path, to delete once the grades are final.
 
-[`scripts/transcribe-videos.py`](./scripts/transcribe-videos.py) reads every video and sound in a folder, and in the folders under it, and gives each a transcript and, for a video, frames. It runs on your machine, one file at a time, and sends nothing anywhere: about 20 minutes for an hour of video on an Apple M1.
-
-Install its tools and its two model files once (Python 3.9 or later is needed too):
-
-```sh
-brew install ffmpeg whisper-cpp
-mkdir -p ~/.cache/whisper.cpp && cd ~/.cache/whisper.cpp
-curl -fLO https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
-curl -fLO https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin
-```
-
-Start it detached, naming the language spoken, then do something else. Keep the output folder outside any repository.
-
-```sh
-nohup python3 <plugin>/scripts/transcribe-videos.py --language fr <folder> <output> > transcribe.log 2>&1 &
-```
-
-It starts nothing, and names what is missing, when a tool, a model file or disk space is. `--models <folder>` is for model files kept elsewhere. `demo/talk.mp4` gives `<output>/demo/talk.mp4/`, which appears whole or not at all:
-
-- `talk.srt` and `talk.txt`: the transcript, with and without times. Both are empty when nobody speaks.
-- `talk_0412.jpg`: the screen at 4 min 12 s, 1280 pixels wide. Frames come from what the speaker points at (known in French and English; in another language, only web addresses count) and from scene changes, at most 30 per hour of video: one for every two minutes started.
-- `talk.unreadable.txt`, only when the same words still come three times in a row or more after a second try: the spans not to rely on, which the transcript shows once.
-
-Stopped, it resumes at the next file when started again with the same command. To make one file again, delete its folder first: a file is done once its folder exists, even when the video has changed since. `copy-evidence` does that itself for a video it copies again. The end of the log names each file that failed, and starting again tries those.
+The skill is in `skills/evidence-reading/`, its subagent in `agents/level-proposer.md`. It applies the same [band-rule.md](./skills/feedback-letter/band-rule.md) as the letter.
 
 ## What is in it
 

@@ -8,7 +8,7 @@
     {
       "name": "feedback-letter",
       "source": "./plugins/feedback-letter",
-      "description": "Drafts each Student's Feedback Letter from their Store, one letter per Student, for the Instructor to approve before it is published."
+      "description": "Drafts each Student's Feedback Letter from their Store, one letter per Student, for the Instructor to approve before it is published. Proposes the Evidence reading's levels and Provisional Bands, for the Instructor to validate."
     }
   ]
 }
