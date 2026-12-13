@@ -278,6 +278,17 @@ describe("the one mention of the comment", () => {
     const body = run.tell(aBot).told[0]?.body ?? "";
 
     expect(mentionsIn(body)).toEqual([]);
+  });
+});
+
+describe("the comment that tells", () => {
+  it("never reads as a verdict, which agent-relaunch-blocked-reviews.yml matches on", () => {
+    const run = aReviewRun([aFinding]);
+    run.postTheInlineComments();
+
+    const body = run.tell().told[0]?.body ?? "";
+
+    expect(body).not.toBe("");
     expect(body).not.toContain("Reviewed by the review workflow");
   });
 });
