@@ -662,6 +662,10 @@ export type GroupSessionOut = {
      * Opens At
      */
     opens_at: string;
+    /**
+     * Changes
+     */
+    changes: Array<Change>;
 };
 
 /**

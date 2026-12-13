@@ -20,13 +20,6 @@ const STATE_IN_WORDS: Record<SessionState, string> = {
   closed: "Closed",
 };
 
-const CHANGES_FROM: Record<SessionState, Change[]> = {
-  "not-open": ["open"],
-  open: ["pause", "close"],
-  paused: ["resume", "close"],
-  closed: [],
-};
-
 const CHANGE_IN_WORDS: Record<Change, string> = {
   open: "Open",
   pause: "Pause",
@@ -93,7 +86,7 @@ function GroupLine({ session }: { session: GroupSessionOut }) {
       </div>
       <p data-testid="group-session-state">{STATE_IN_WORDS[session.state]}</p>
       <div className="flex gap-2">
-        {CHANGES_FROM[session.state].map((change) => (
+        {session.changes.map((change) => (
           <Button
             key={change}
             size="sm"

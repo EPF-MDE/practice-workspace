@@ -28,6 +28,11 @@ _ALLOWED: dict[Change, dict[SessionState, SessionState]] = {
     },
 }
 
+
+def changes_from(state: SessionState) -> list[Change]:
+    return [change for change, allowed in _ALLOWED.items() if state in allowed]
+
+
 _IN_WORDS = {
     SessionState.NOT_OPEN: "not open",
     SessionState.OPEN: "open",

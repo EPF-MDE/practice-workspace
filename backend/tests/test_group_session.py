@@ -69,8 +69,18 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
     assert client.get("/api/instructor").json() == {"github_id": INSTRUCTOR}
     assert client.get("/api/instructor/groups").json() == {
         "groups": [
-            {"group": "Willow", "state": "not-open", "opens_at": WILLOW_OPENS},
-            {"group": "Cedar", "state": "not-open", "opens_at": CEDAR_OPENS},
+            {
+                "group": "Willow",
+                "state": "not-open",
+                "opens_at": WILLOW_OPENS,
+                "changes": ["open"],
+            },
+            {
+                "group": "Cedar",
+                "state": "not-open",
+                "opens_at": CEDAR_OPENS,
+                "changes": ["open"],
+            },
         ]
     }
 
@@ -132,6 +142,21 @@ def test_a_group_goes_from_not_open_to_closed_through_open_and_paused(
         seen.append(state(willow))
 
     assert seen == ["not-open", "open", "paused", "open", "paused", "open", "closed"]
+
+
+def test_each_group_session_names_the_changes_it_accepts_now(
+    instructor: TestClient,
+) -> None:
+    def accepted() -> list[str]:
+        response = instructor.get("/api/instructor/groups").json()
+        return list(response["groups"][0]["changes"])
+
+    seen = [accepted()]
+    for what in ("open", "pause", "close"):
+        change(instructor, "Willow", what)
+        seen.append(accepted())
+
+    assert seen == [["open"], ["pause", "close"], ["resume", "close"], []]
 
 
 def test_a_paused_group_can_be_closed(instructor: TestClient) -> None:
@@ -210,6 +235,7 @@ def test_a_students_page_says_when_their_group_opens_in_the_courses_time(
             "group": group,
             "state": "not-open",
             "opens_at": opens_at,
+            "changes": ["open"],
         }
 
 

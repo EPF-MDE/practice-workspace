@@ -7,7 +7,7 @@ from app.auth import current_instructor, current_student
 from app.course import Course
 from app.roster import Student
 
-from .states import Change, ChangeRefused, GroupSessions, SessionState
+from .states import Change, ChangeRefused, GroupSessions, SessionState, changes_from
 
 NO_EVAL = "This Course has no Eval."
 NO_SUCH_GROUP = "This Course has no such Group."
@@ -19,6 +19,7 @@ class GroupSessionOut(BaseModel):
     group: str
     state: SessionState
     opens_at: str
+    changes: list[Change]
 
 
 class GroupSessionsOut(BaseModel):
@@ -46,10 +47,12 @@ def _group_session(request: Request, group: str) -> GroupSessionOut:
     opens_at = course.eval_opens_at(group)
     if opens_at is None:
         raise HTTPException(404, NO_SUCH_GROUP)
+    state = _sessions(request).state(group)
     return GroupSessionOut(
         group=group,
-        state=_sessions(request).state(group),
+        state=state,
         opens_at=course.calendar.in_course_time(opens_at),
+        changes=changes_from(state),
     )
 
 
