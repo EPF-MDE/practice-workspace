@@ -65,6 +65,13 @@ def _eval_of(course: Course) -> Eval:
     return course.eval
 
 
+def eval_with_group(course: Course, group: str) -> Eval:
+    described = _eval_of(course)
+    if course.eval_opens_at(group) is None:
+        raise HTTPException(404, NO_SUCH_GROUP)
+    return described
+
+
 def _group_session(request: Request, group: str) -> GroupSessionOut:
     course = _course_with_eval(request)
     opens_at = course.eval_opens_at(group)

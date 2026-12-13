@@ -74,6 +74,16 @@ class EvalPaths:
         with self._lock:
             self._choices[(student.github_id, version)] = choice
 
+    def shown(self, student: Student, current: Current) -> datetime | None:
+        key = (
+            student.github_id,
+            current.version,
+            current.question.number,
+            current.asked,
+        )
+        with self._lock:
+            return self._shown_at.get(key)
+
     def sending(self, student: Student) -> Lock:
         with self._lock:
             return self._sending.setdefault(student.github_id, Lock())
