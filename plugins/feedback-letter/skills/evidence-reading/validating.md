@@ -20,8 +20,8 @@ One answer may cover several Students when it names them or says all, and covers
 
 ## 3. Apply a correction
 
-- **A level**: replace it, and make the reason the Instructor's. At the lowest level, the verification is `declared, not verified`. At the top level it has to be `proven`: ask what proof they saw, and put it in the reason. In between, it changes only if they say so. Then work the Band out again by [band-rule.md](../feedback-letter/band-rule.md).
-- **A Band**: it stands as they set it, whatever the rule gives, and however the levels change in the same answer or later, until the Instructor changes it. The record has no field for this, so end the reason of the Competency's first point with: "Provisional Band set by the Instructor: <Band>. <their reason>". A stored record with that sentence has a Band set by hand: keep both, and tell the Instructor what the rule would give.
+- **A level**: replace it, and make the reason the Instructor's. Where their words quote a Banding Anchor, reword them from the point's `proof`. At the lowest level, the verification is `declared, not verified`. At the top level it has to be `proven`: ask what proof they saw, and put it in the reason. In between, it changes only if they say so. Then work the Band out again by [band-rule.md](../feedback-letter/band-rule.md).
+- **A Band**: it stands as they set it, whatever the rule gives, and however the levels change in the same answer or later, until the Instructor changes it. The record has no field for this, so end the reason of the Competency's first point with: "Provisional Band set by the Instructor: <Band>. <their reason>". A stored record with that sentence has a Band set by hand: keep both, the sentence last even when that point's reason is replaced, and tell the Instructor what the rule would give.
 - **A Competency with no Band**: only the Instructor can give it one, in the same way. Without it, the Student stays held back.
 
 Show the corrected Competency again, and wait for its approval: the Band worked out again is part of what they approve.
