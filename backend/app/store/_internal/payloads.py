@@ -147,10 +147,6 @@ class AboutAnEvalAnswer(Payload):
     question: int
     follow_up: bool = False
 
-    @property
-    def eval_answer(self) -> tuple[int, int, bool]:
-        return (self.question_set_version, self.question, self.follow_up)
-
 
 class DefocusPayload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
