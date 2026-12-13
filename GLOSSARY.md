@@ -74,6 +74,8 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Changed constraint**: The Group's last, optional question, for Students aiming at the top Band of the Competency the Course folder names. Taking it never counts against a Student.
 
+**Question type**: What an Eval question on a point asks for: _show_, _apply to the Evidence Project_ or _on the course material_. The Course folder gives one for each level of the Scale.
+
 ### What a Student sends
 
 **Send**: One thing a Student stores: an answer, a drawing, a Self-assessment, an Evidence Plan, a declaration or a question. A Send never rewrites an earlier one. _Avoid_: save, submission
