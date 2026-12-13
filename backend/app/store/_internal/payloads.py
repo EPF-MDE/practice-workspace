@@ -236,7 +236,7 @@ class ReadingDayLevelPayload(BaseModel):
     verification: Verification
 
 
-class CompetencyBandPayload(BaseModel):
+class CompetencyRecordPayload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
     competency: str
     points: list[ReadingDayLevelPayload]
@@ -253,7 +253,7 @@ class FrozenReadingPayload(BaseModel):
 class EvidenceRecordPayload(Payload):
     KIND = Kind.EVIDENCE_RECORD
     standing: Standing
-    competencies: list[CompetencyBandPayload]
+    competencies: list[CompetencyRecordPayload]
     readings: list[FrozenReadingPayload] = Field(default_factory=list)
 
 
