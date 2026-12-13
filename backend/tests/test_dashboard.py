@@ -184,7 +184,7 @@ def test_a_yes_or_not_yet_proposal_shows_as_such_with_no_comparison(
 
     justified = points(rows(eval_.instructor)["ada-willow"])[2]
 
-    assert justified["verdict"] == "not-yet"
+    assert (justified["type"], justified["verdict"]) == ("justification", "not-yet")
     assert justified["level"] is None
     assert justified["reading_day_level"] is None
     assert justified["against_reading_day"] is None

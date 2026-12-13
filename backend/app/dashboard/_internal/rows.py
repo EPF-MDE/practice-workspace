@@ -15,6 +15,7 @@ from app.store import (
     EvalQuestionPayload,
     EvidenceRecordPayload,
     ProposalPayload,
+    QuestionType,
     Record,
     Standing,
     Verdict,
@@ -47,6 +48,7 @@ class PointOut(BaseModel):
     question: int
     competency: str
     point: str | None
+    type: QuestionType
     pending: bool
     level: str | None = None
     verdict: Verdict | None = None
@@ -195,6 +197,7 @@ def _point(
         question=question.number,
         competency=question.competency,
         point=question.point,
+        type=question.type,
         pending=proposal is None,
         reading_day_level=None if reading_day is None else reading.label(reading_day),
         follow_up_pending=followed_up and after_follow_up is None,

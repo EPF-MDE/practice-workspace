@@ -5,6 +5,7 @@ import {
   type PointOut,
   type RowOut,
   type Stage,
+  type Verdict,
 } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
 
@@ -140,9 +141,20 @@ function Time({ current }: { current: NonNullable<RowOut["current"]> }) {
   );
 }
 
+const VERDICT_IN_WORDS: Record<Verdict, string> = {
+  yes: "yes",
+  "not-yet": "not yet",
+};
+
 function proposed(point: PointOut) {
   if (point.pending) return "proposal pending";
-  if (point.verdict) return point.verdict === "yes" ? "yes" : "not yet";
+  if (point.verdict) {
+    const judged =
+      point.type === "changed-constraint"
+        ? "towards the top Band"
+        : "justified";
+    return `${judged}: ${VERDICT_IN_WORDS[point.verdict]}`;
+  }
   return point.level ?? "";
 }
 

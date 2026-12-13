@@ -1189,6 +1189,7 @@ export type PointOut = {
      * Point
      */
     point: string | null;
+    type: QuestionType;
     /**
      * Pending
      */
@@ -1294,6 +1295,11 @@ export type QuestionOut = {
     question_set_version: number;
     draft?: DraftOut | null;
 };
+
+/**
+ * QuestionType
+ */
+export type QuestionType = 'show' | 'apply' | 'course-material' | 'common' | 'justification' | 'changed-constraint';
 
 /**
  * ReasonIn
