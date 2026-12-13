@@ -130,9 +130,7 @@ def _follow_up(
     link = sent.link or _self_assessment_link(record, question)
     if link is None:
         return None
-    written = (
-        question.follow_up if sent.link in (None, question.follow_up_link) else None
-    )
+    written = question.follow_up if link == question.follow_up_link else None
     wording = written or question.follow_up_fallback
     return None if wording is None else FollowUp(wording, link)
 
