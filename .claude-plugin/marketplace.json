@@ -1,8 +1,6 @@
 {
   "name": "practice-workspace",
-  "owner": {
-    "name": "EPF-MDE"
-  },
+  "owner": { "name": "EPF-MDE" },
   "metadata": {
     "description": "The Practice workspace's tools for an Instructor, run from their own Course repository."
   },
