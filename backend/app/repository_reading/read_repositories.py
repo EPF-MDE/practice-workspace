@@ -120,7 +120,7 @@ def app_tokens(settings: Settings) -> TokenFor:
         settings.github_app_id,
         settings.github_app_private_key_base64,
         settings.github_app_installation_id,
-        raises_server_errors=True,
+        raises_passing_failures=True,
     )
 
 

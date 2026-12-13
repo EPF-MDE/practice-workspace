@@ -89,6 +89,36 @@ def test_a_rate_limit_is_waited_out_to_its_reset_and_the_command_says_until_when
     assert COURSE.calendar.in_course_time(until) in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("status", [403, 429])
+def test_a_rate_limit_on_the_apps_installation_lookup_is_waited_out(
+    monkeypatch: pytest.MonkeyPatch, status: int
+) -> None:
+    roster = RosterOnGitHub(BEFORE, [ADA])
+    roster.read_as_the_app(monkeypatch)
+    roster.installs_the_app(ADA)
+    until = BEFORE + timedelta(hours=1)
+    reset = {**RATE_LIMITED, "x-ratelimit-reset": str(int(until.timestamp()))}
+    roster.answers_first(ADA, httpx.Response(status, headers=reset))
+
+    assert roster.read_repositories() == 0
+
+    assert roster.clock.waits == [3600]
+    assert list(roster.stored_heads()) == [ADA.github_login]
+
+
+def test_a_refused_installation_lookup_that_is_no_rate_limit_is_not_waited_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    roster = RosterOnGitHub(BEFORE, [ADA])
+    roster.read_as_the_app(monkeypatch)
+    roster.answers_first(ADA, httpx.Response(403))
+
+    assert roster.read_repositories() == 0
+
+    assert roster.clock.waits == []
+    assert list(roster.stored_heads()) == [ADA.github_login]
+
+
 def test_a_rate_limit_that_holds_past_its_reset_is_waited_out_a_minute_at_a_time() -> (
     None
 ):

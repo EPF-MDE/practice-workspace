@@ -131,7 +131,14 @@ class HttpGitHub:
         return self._send(path)
 
     def _send(self, path: str) -> httpx.Response:
-        token = self._token(repository_of(path))
+        try:
+            token = self._token(repository_of(path))
+        except httpx.HTTPStatusError as refused:
+            if self._retries.always_waits_for_the_reset and _is_rate_limited(
+                refused.response
+            ):
+                return refused.response
+            raise
         return self._client.get(
             "/" + path.lstrip("/"),
             headers={**HEADERS, "Authorization": f"Bearer {token}"},
@@ -141,13 +148,13 @@ class HttpGitHub:
         if r.status_code not in _REFUSED:
             return None
         _warn_refused(path, r)
+        if not _is_rate_limited(r):
+            return None
         limit = _RateLimit.model_validate(dict(r.headers))
         if "retry_after" in limit.model_fields_set:
             wait = limit.retry_after
-        elif limit.remaining == 0:
-            wait = None if limit.reset is None else limit.reset - self._now()
         else:
-            return None
+            wait = None if limit.reset is None else limit.reset - self._now()
         if wait is None:
             return _MAX_RATE_LIMIT_WAIT
         return max(wait, 0)
@@ -181,6 +188,13 @@ class _RateLimit(BaseModel):
     retry_after: _Seconds = Field(None, alias="retry-after")
     remaining: _Seconds = Field(None, alias="x-ratelimit-remaining")
     reset: _Seconds = Field(None, alias="x-ratelimit-reset")
+
+
+def _is_rate_limited(r: httpx.Response) -> bool:
+    limit = _RateLimit.model_validate(dict(r.headers))
+    return r.status_code in _REFUSED and (
+        "retry_after" in limit.model_fields_set or limit.remaining == 0
+    )
 
 
 class _Refusal(BaseModel):
@@ -220,7 +234,7 @@ def repository_tokens(
     private_key_base64: str,
     installation_id: str = "",
     clock: Callable[[], float] = time.monotonic,
-    raises_server_errors: bool = False,
+    raises_passing_failures: bool = False,
 ) -> TokenFor:
     pem = private_key_from_base64(private_key_base64)
 
@@ -231,7 +245,9 @@ def repository_tokens(
             headers={**HEADERS, "Authorization": f"Bearer {app_jwt}"},
             timeout=20,
         )
-        if raises_server_errors and found.status_code >= 500:
+        if raises_passing_failures and (
+            found.status_code >= 500 or _is_rate_limited(found)
+        ):
             found.raise_for_status()
         if found.status_code != 200:
             return None
