@@ -146,6 +146,8 @@ def test_no_student_response_holds_what_the_question_set_keeps_for_the_instructo
         "competency_title",
         "budget_minutes",
         "seconds_spent",
+        "question_set_version",
+        "draft",
     }
     for response in responses:
         assert not any(text in response for text in kept)

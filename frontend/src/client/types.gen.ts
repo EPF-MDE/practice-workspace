@@ -464,6 +464,42 @@ export type Draft = {
 };
 
 /**
+ * DraftIn
+ */
+export type DraftIn = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Follow Up
+     */
+    follow_up?: boolean;
+    /**
+     * Text
+     */
+    text?: string;
+    /**
+     * Link
+     */
+    link?: string;
+};
+
+/**
+ * DraftOut
+ */
+export type DraftOut = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Link
+     */
+    link: string;
+};
+
+/**
  * DrawingIn
  */
 export type DrawingIn = {
@@ -1162,6 +1198,11 @@ export type QuestionOut = {
      * Seconds Spent
      */
     seconds_spent: number;
+    /**
+     * Question Set Version
+     */
+    question_set_version: number;
+    draft?: DraftOut | null;
 };
 
 /**
@@ -2351,6 +2392,31 @@ export type instructorAnsweredDefocusResponses = {
 };
 
 export type instructorAnsweredDefocusResponse = instructorAnsweredDefocusResponses[keyof instructorAnsweredDefocusResponses];
+
+export type evalSaveDraftData = {
+    body: DraftIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/draft';
+};
+
+export type evalSaveDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalSaveDraftError = evalSaveDraftErrors[keyof evalSaveDraftErrors];
+
+export type evalSaveDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftOut;
+};
+
+export type evalSaveDraftResponse = evalSaveDraftResponses[keyof evalSaveDraftResponses];
 
 export type healthHealthData = {
     body?: never;

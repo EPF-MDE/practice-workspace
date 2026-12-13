@@ -1,21 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { EvalService, type GroupSessionOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
-import type { Draft } from "./lib/AnswerForm";
 import { EvalFrame } from "./lib/EvalFrame";
 import { NoEvalPage, Notice } from "./lib/Notice";
 import { OpenEval } from "./lib/OpenEval";
 import { OnBreak } from "./lib/Screens";
 import { FOLLOW_EVERY_MS, refusal } from "./lib/status";
 
-export function EvalPage() {
+export function EvalPage({ studentId }: { studentId: number }) {
   const session = useQuery({
     queryKey: ["eval", "session"],
     queryFn: async () => (await EvalService.studentSession()).data,
     refetchInterval: FOLLOW_EVERY_MS,
   });
-  if (session.data) return <Session session={session.data} />;
+  if (session.data)
+    return <Session session={session.data} studentId={studentId} />;
   if (refusal(session.error) === "no-eval") return <NoEvalPage />;
   if (session.error)
     return (
@@ -26,8 +25,13 @@ export function EvalPage() {
   return <Notice title="Eval" />;
 }
 
-function Session({ session }: { session: GroupSessionOut }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+function Session({
+  session,
+  studentId,
+}: {
+  session: GroupSessionOut;
+  studentId: number;
+}) {
   const state = (
     <p
       className="sr-only"
@@ -41,7 +45,7 @@ function Session({ session }: { session: GroupSessionOut }) {
     return (
       <EvalFrame group={session.group}>
         {state}
-        <OpenEval drafting={{ draft, onDraft: setDraft }} />
+        <OpenEval studentId={studentId} />
       </EvalFrame>
     );
   if (session.state === "paused")

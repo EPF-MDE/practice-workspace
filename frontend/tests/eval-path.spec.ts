@@ -20,7 +20,9 @@ function studentForThisRun(group: GroupName, testInfo: TestInfo) {
 }
 
 async function signedIn(browser: Browser, githubId: string | number) {
-  const page: Page = await (await browser.newContext()).newPage();
+  const context = await browser.newContext();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const page: Page = await context.newPage();
   await page.goto(`/auth/login?github_id=${githubId}`);
   return page;
 }
@@ -76,9 +78,55 @@ async function leaveTheWindowAndSayWhy(student: Page) {
   );
 }
 
+const TYPED = "Typed by hand";
+const PASTED_LINK = "https://example.org/pasted";
+
+async function pasteAndDropAreBlockedButCopyWorks(student: Page) {
+  const yourAnswer = student.getByLabel("Your answer");
+  await yourAnswer.fill(TYPED);
+  await yourAnswer.press("ControlOrMeta+a");
+  await yourAnswer.press("ControlOrMeta+c");
+  await expect(student.getByTestId("eval-copy-toast")).toContainText(
+    "take a screenshot"
+  );
+  expect(await student.evaluate(() => navigator.clipboard.readText())).toBe(
+    TYPED
+  );
+  await yourAnswer.press("End");
+  await yourAnswer.press("ControlOrMeta+v");
+  const dropped = await yourAnswer.evaluate((field) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "Dropped");
+    const drop = new DragEvent("drop", {
+      dataTransfer: data,
+      bubbles: true,
+      cancelable: true,
+    });
+    return !field.dispatchEvent(drop);
+  });
+  expect(dropped).toBe(true);
+  await expect(yourAnswer).toHaveValue(TYPED);
+  await expect(student.getByTestId("eval-paste-refused")).toContainText(
+    "Pasting and dropping text are blocked"
+  );
+}
+
+async function aLinkIsPasted(student: Page) {
+  await student.evaluate(
+    (link) => navigator.clipboard.writeText(link),
+    PASTED_LINK
+  );
+  const link = student.getByLabel("Link (optional)");
+  await link.click();
+  await link.press("ControlOrMeta+v");
+  await expect(link).toHaveValue(PASTED_LINK);
+}
+
 async function reloadCountsADefocus(student: Page) {
   await student.reload();
   await expect(student.getByTestId("eval-question")).toBeVisible();
+  await expect(student.getByLabel("Your answer")).toHaveValue(TYPED);
+  await expect(student.getByLabel("Link (optional)")).toHaveValue(PASTED_LINK);
   await expect
     .poll(async () =>
       Number(
@@ -99,6 +147,8 @@ async function aSecondTabIsRefused(student: Page) {
 }
 
 async function defocus(student: Page) {
+  await pasteAndDropAreBlockedButCopyWorks(student);
+  await aLinkIsPasted(student);
   await leaveTheWindowAndSayWhy(student);
   await reloadCountsADefocus(student);
   await aSecondTabIsRefused(student);
@@ -178,7 +228,7 @@ async function takeTheChangedConstraintToTheEnd(student: Page) {
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question, through a Defocus, a reload, a follow-up, a pause and the changed constraint, to the end screen`, async ({
+  test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen`, async ({
     browser,
   }, testInfo) => {
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
