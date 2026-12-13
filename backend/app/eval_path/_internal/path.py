@@ -194,13 +194,13 @@ def seconds_spent(
         if a.competency == competency
     ] + [(shown_at, now)]
     spent = sum(
-        (outside(start, end, pauses, now) for start, end in spans),
+        (time_outside(start, end, pauses, now) for start, end in spans),
         timedelta(),
     )
     return max(0, int(spent.total_seconds()))
 
 
-def outside(
+def time_outside(
     start: datetime, end: datetime, spans: Sequence[Span], now: datetime
 ) -> timedelta:
     covered = timedelta()

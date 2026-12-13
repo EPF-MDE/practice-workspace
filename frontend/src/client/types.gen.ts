@@ -2228,55 +2228,55 @@ export type evalHeartbeatResponses = {
 
 export type evalHeartbeatResponse = evalHeartbeatResponses[keyof evalHeartbeatResponses];
 
-export type evalCameBackData = {
+export type evalEndDefocusData = {
     body: AwayIn;
     path?: never;
     query?: never;
     url: '/api/eval/defocus';
 };
 
-export type evalCameBackErrors = {
+export type evalEndDefocusErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type evalCameBackError = evalCameBackErrors[keyof evalCameBackErrors];
+export type evalEndDefocusError = evalEndDefocusErrors[keyof evalEndDefocusErrors];
 
-export type evalCameBackResponses = {
+export type evalEndDefocusResponses = {
     /**
      * Successful Response
      */
     200: DefocusOut;
 };
 
-export type evalCameBackResponse = evalCameBackResponses[keyof evalCameBackResponses];
+export type evalEndDefocusResponse = evalEndDefocusResponses[keyof evalEndDefocusResponses];
 
-export type evalExplainData = {
+export type evalExplainDefocusData = {
     body: ReasonIn;
     path?: never;
     query?: never;
     url: '/api/eval/defocus/reason';
 };
 
-export type evalExplainErrors = {
+export type evalExplainDefocusErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type evalExplainError = evalExplainErrors[keyof evalExplainErrors];
+export type evalExplainDefocusError = evalExplainDefocusErrors[keyof evalExplainDefocusErrors];
 
-export type evalExplainResponses = {
+export type evalExplainDefocusResponses = {
     /**
      * Successful Response
      */
     200: DefocusOut;
 };
 
-export type evalExplainResponse = evalExplainResponses[keyof evalExplainResponses];
+export type evalExplainDefocusResponse = evalExplainDefocusResponses[keyof evalExplainDefocusResponses];
 
 export type instructorMarkAtTheDeskData = {
     body: AtTheDeskIn;

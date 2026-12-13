@@ -9,7 +9,7 @@ from app.store import DefocusPayload
 
 from .path import Asked, Choice, Current
 
-type _Question = tuple[int, int, int, Asked]
+type _QuestionKey = tuple[int, int, int, Asked]
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class AtTheDesk:
     ended: datetime | None = None
 
 
-def _question(student: Student, current: Current) -> _Question:
+def _question_key(student: Student, current: Current) -> _QuestionKey:
     return (
         student.github_id,
         current.version,
@@ -27,19 +27,23 @@ def _question(student: Student, current: Current) -> _Question:
     )
 
 
+def _still_there(spans: tuple[AtTheDesk, ...]) -> bool:
+    return bool(spans) and spans[-1].ended is None
+
+
 class EvalPaths:
     def __init__(self) -> None:
-        self._shown_at: dict[_Question, datetime] = {}
+        self._shown_at: dict[_QuestionKey, datetime] = {}
         self._choices: dict[tuple[int, int], Choice] = {}
         self._sending: dict[int, Lock] = {}
         self._heartbeat: dict[int, datetime] = {}
         self._desk: dict[int, tuple[AtTheDesk, ...]] = {}
-        self._defocus: dict[_Question, tuple[DefocusPayload, ...]] = {}
+        self._defocus: dict[_QuestionKey, tuple[DefocusPayload, ...]] = {}
         self._lock = Lock()
 
     def shown_at(self, student: Student, current: Current, now: datetime) -> datetime:
         with self._lock:
-            return self._shown_at.setdefault(_question(student, current), now)
+            return self._shown_at.setdefault(_question_key(student, current), now)
 
     def choice(self, student: Student, version: int | None) -> Choice | None:
         if version is None:
@@ -61,18 +65,17 @@ class EvalPaths:
             self._heartbeat[student.github_id] = now
             return last
 
-    def desk(self, student: Student) -> tuple[AtTheDesk, ...]:
+    def desk_spans(self, student: Student) -> tuple[AtTheDesk, ...]:
         with self._lock:
             return self._desk.get(student.github_id, ())
 
     def at_the_desk(self, student: Student) -> bool:
-        spans = self.desk(student)
-        return bool(spans) and spans[-1].ended is None
+        return _still_there(self.desk_spans(student))
 
     def mark_at_the_desk(self, student: Student, at: bool, now: datetime) -> None:
         with self._lock:
             spans = self._desk.get(student.github_id, ())
-            there = bool(spans) and spans[-1].ended is None
+            there = _still_there(spans)
             if at and not there:
                 self._desk[student.github_id] = (*spans, AtTheDesk(now))
             if there and not at:
@@ -83,20 +86,20 @@ class EvalPaths:
 
     def defocus(self, student: Student, current: Current) -> tuple[DefocusPayload, ...]:
         with self._lock:
-            return self._defocus.get(_question(student, current), ())
+            return self._defocus.get(_question_key(student, current), ())
 
     def add_defocus(
         self, student: Student, current: Current, defocus: DefocusPayload
     ) -> None:
         with self._lock:
-            key = _question(student, current)
+            key = _question_key(student, current)
             self._defocus[key] = (*self._defocus.get(key, ()), defocus)
 
     def explain(
         self, student: Student, current: Current, index: int, reason: str
     ) -> None:
         with self._lock:
-            key = _question(student, current)
+            key = _question_key(student, current)
             held = list(self._defocus.get(key, ()))
             held[index] = held[index].model_copy(update={"reason": reason})
             self._defocus[key] = tuple(held)

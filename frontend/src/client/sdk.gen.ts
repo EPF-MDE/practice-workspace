@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalCameBackData, evalCameBackErrors, evalCameBackResponses, evalChooseChangedConstraintOrFinishData, evalChooseChangedConstraintOrFinishErrors, evalChooseChangedConstraintOrFinishResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalExplainData, evalExplainErrors, evalExplainResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStudentSessionData, evalStudentSessionResponses, healthHealthData, healthHealthResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
+import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalChooseChangedConstraintOrFinishData, evalChooseChangedConstraintOrFinishErrors, evalChooseChangedConstraintOrFinishResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalEndDefocusData, evalEndDefocusErrors, evalEndDefocusResponses, evalExplainDefocusData, evalExplainDefocusErrors, evalExplainDefocusResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStudentSessionData, evalStudentSessionResponses, healthHealthData, healthHealthResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -364,10 +364,10 @@ export class EvalService {
     }
     
     /**
-     * Came Back
+     * End Defocus
      */
-    public static cameBack<ThrowOnError extends boolean = true>(options: Options<evalCameBackData, ThrowOnError>) {
-        return (options.client ?? client).post<evalCameBackResponses, evalCameBackErrors, ThrowOnError>({
+    public static endDefocus<ThrowOnError extends boolean = true>(options: Options<evalEndDefocusData, ThrowOnError>) {
+        return (options.client ?? client).post<evalEndDefocusResponses, evalEndDefocusErrors, ThrowOnError>({
             responseType: 'json',
             url: '/api/eval/defocus',
             ...options,
@@ -379,10 +379,10 @@ export class EvalService {
     }
     
     /**
-     * Explain
+     * Explain Defocus
      */
-    public static explain<ThrowOnError extends boolean = true>(options: Options<evalExplainData, ThrowOnError>) {
-        return (options.client ?? client).post<evalExplainResponses, evalExplainErrors, ThrowOnError>({
+    public static explainDefocus<ThrowOnError extends boolean = true>(options: Options<evalExplainDefocusData, ThrowOnError>) {
+        return (options.client ?? client).post<evalExplainDefocusResponses, evalExplainDefocusErrors, ThrowOnError>({
             responseType: 'json',
             url: '/api/eval/defocus/reason',
             ...options,

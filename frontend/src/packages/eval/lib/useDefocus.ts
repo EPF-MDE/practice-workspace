@@ -36,7 +36,7 @@ export function useDefocus(shown: string | null) {
       if (awaySince.current === null) return;
       const seconds = Math.round((Date.now() - awaySince.current) / SECOND);
       awaySince.current = null;
-      EvalService.cameBack({ body: { seconds } })
+      EvalService.endDefocus({ body: { seconds } })
         .then((sent) => show(sent.data))
         .catch(() => undefined);
     };
@@ -59,7 +59,7 @@ export function useDefocus(shown: string | null) {
   }, [shown, beat]);
 
   const explain = async (reason: string) =>
-    show((await EvalService.explain({ body: { reason } })).data);
+    show((await EvalService.explainDefocus({ body: { reason } })).data);
 
   return { defocus: shown === null ? NONE : defocus, explain };
 }

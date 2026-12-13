@@ -12,7 +12,7 @@ from app.roster import RosterSource, Student
 from app.store import DefocusPayload, EvalAnswerPayload, Store
 
 from .memory import EvalPaths
-from .path import Current, Screen, Span, outside, waiting_for_reason
+from .path import Current, Screen, Span, time_outside, waiting_for_reason
 from .routes import now_of, paths_of, place_of
 
 LONGEST_AWAY_SECONDS = 24 * 60 * 60
@@ -78,8 +78,8 @@ def _count(
     paths = paths_of(request)
     current, session = _shown(request, student)
     if current is not None:
-        suspended: list[Span] = [*session.pauses, *paths.desk(student)]
-        away = outside(since, now, suspended, now)
+        suspended: list[Span] = [*session.pauses, *paths.desk_spans(student)]
+        away = time_outside(since, now, suspended, now)
         seconds = math.ceil(away.total_seconds())
         if seconds > 0:
             paths.add_defocus(student, current, DefocusPayload(seconds=seconds))
@@ -100,7 +100,7 @@ def heartbeat(
 
 
 @router.post("/api/eval/defocus", tags=["eval"])
-def came_back(
+def end_defocus(
     away: AwayIn,
     request: Request,
     student: Student = Depends(student_in_open_session),
@@ -111,7 +111,7 @@ def came_back(
 
 
 @router.post("/api/eval/defocus/reason", tags=["eval"])
-def explain(
+def explain_defocus(
     said: ReasonIn,
     request: Request,
     student: Student = Depends(student_in_open_session),
