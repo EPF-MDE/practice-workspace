@@ -202,7 +202,8 @@ def _point(
     )
     if proposal is None:
         return point
-    if proposal.verdict is not None:
+    level = proposal.level
+    if level is None:
         return point.model_copy(
             update={
                 "verdict": proposal.verdict,
@@ -210,7 +211,6 @@ def _point(
                 "strong_after_defocus": proposal.strong_after_defocus,
             }
         )
-    level = proposal.level or ""
     return point.model_copy(
         update={
             "level": reading.label(level),
