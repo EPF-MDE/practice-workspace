@@ -358,16 +358,23 @@ describeWhereBashRunsTheStep(
   "the review's spec: a ticket with no parent, and a linked issue it cannot read",
   () => {
     it("gives the ticket alone when it has no parent, and passes", () => {
-      const { status, part, headings, calls } = collect(`Closes #${TICKET}`, {
-        ...issueAnswers({ [TICKET]: { body: "A ticket built alone." } }),
-        [`issues/${TICKET}/parent`]: {
-          error: "gh: No parent issue found (HTTP 404)",
-        },
-      });
+      const { status, part, headings, calls, spec } = collect(
+        `Closes #${TICKET}`,
+        {
+          ...issueAnswers({ [TICKET]: { body: "A ticket built alone." } }),
+          [`issues/${TICKET}/parent`]: {
+            error: "gh: No parent issue found (HTTP 404)",
+          },
+        }
+      );
 
       expect(status).toBe(0);
       expect(part(`#${TICKET}`)).toContain("A ticket built alone.");
-      expect(headings.join("\n")).not.toContain("could not");
+      expect(headings).toEqual([
+        expect.stringContaining(`#${TICKET}`),
+        "# Parent spec",
+      ]);
+      expect(spec).not.toContain("HTTP 404");
       expect(calls).not.toContain("sub_issues");
     });
 
