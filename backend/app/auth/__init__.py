@@ -243,6 +243,10 @@ class Me(BaseModel):
     evidence_project: str | None
 
 
+class SignedInInstructor(BaseModel):
+    github_id: int
+
+
 router = APIRouter()
 
 
@@ -262,6 +266,13 @@ def refusal(request: Request) -> Refusal:
 @router.get("/api/me", tags=["session"])
 def me(student: Student = Depends(current_student)) -> Me:
     return Me(**student.as_dict())
+
+
+@router.get(
+    "/api/instructor", tags=["session"], dependencies=[Depends(current_instructor)]
+)
+def instructor(request: Request) -> SignedInInstructor:
+    return SignedInInstructor(github_id=request.session[SESSION_ID])
 
 
 @router.get("/auth/login", include_in_schema=False)

@@ -62,3 +62,20 @@ test("a Student cannot open the Group sessions", async ({ browser }) => {
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Open" })).toHaveCount(0);
 });
+
+test("the Instructor lands on the Group sessions from the home page, and signs out", async ({
+  browser,
+}) => {
+  const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
+
+  for (const page of ["/", "/eval", "/sign-in"]) {
+    await instructor.goto(page);
+    await expect(instructor).toHaveURL(/\/instructor$/);
+  }
+  await instructor.getByRole("button", { name: "Sign out" }).click();
+
+  await expect(instructor).toHaveURL(/\/sign-in$/);
+  await expect(
+    instructor.getByRole("link", { name: "Sign in with GitHub" })
+  ).toBeVisible();
+});

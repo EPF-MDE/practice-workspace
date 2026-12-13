@@ -5,6 +5,7 @@ import {
   InstructorService,
   type SessionState,
 } from "@/client";
+import { SignOut } from "@/components/SignOut";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { NoEvalPage, Notice } from "./lib/Notice";
@@ -63,6 +64,7 @@ export function GroupSessions() {
           <GroupLine key={session.group} session={session} />
         ))}
       </ul>
+      <SignOut />
     </Notice>
   );
 }

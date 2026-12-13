@@ -1124,6 +1124,16 @@ export type SignInPage = {
 };
 
 /**
+ * SignedInInstructor
+ */
+export type SignedInInstructor = {
+    /**
+     * Github Id
+     */
+    github_id: number;
+};
+
+/**
  * StepOut
  */
 export type StepOut = {
@@ -1298,6 +1308,22 @@ export type sessionMeResponses = {
 };
 
 export type sessionMeResponse = sessionMeResponses[keyof sessionMeResponses];
+
+export type sessionInstructorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/instructor';
+};
+
+export type sessionInstructorResponses = {
+    /**
+     * Successful Response
+     */
+    200: SignedInInstructor;
+};
+
+export type sessionInstructorResponse = sessionInstructorResponses[keyof sessionInstructorResponses];
 
 export type courseCourseData = {
     body?: never;

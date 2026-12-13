@@ -66,6 +66,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
     landed = sign_in(client, INSTRUCTOR)
 
     assert landed.url.path == "/instructor"
+    assert client.get("/api/instructor").json() == {"github_id": INSTRUCTOR}
     assert client.get("/api/instructor/groups").json() == {
         "groups": [
             {"group": "Willow", "state": "not-open", "opens_at": WILLOW_OPENS},
@@ -99,6 +100,7 @@ def test_the_instructor_is_checked_on_every_request(
     restarted_without_the_setting = make_client()
     restarted_without_the_setting.cookies = instructor.cookies
 
+    assert restarted_without_the_setting.get("/api/instructor").status_code == 403
     assert (
         restarted_without_the_setting.get("/api/instructor/groups").status_code == 403
     )
@@ -112,6 +114,7 @@ def test_every_instructor_endpoint_refuses_a_student_and_a_visitor(
     visitor = TestClient(instructor.app)
 
     for who, status in ((student, 403), (visitor, 401)):
+        assert who.get("/api/instructor").status_code == status
         assert who.get("/api/instructor/groups").status_code == status
         for what in CHANGES:
             assert change(who, "Willow", what) == status
