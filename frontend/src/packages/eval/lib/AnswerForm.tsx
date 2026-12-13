@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { EvalService, type EvalScreenOut } from "@/client";
 import { Button } from "@/components/ui/button";
+import { isFollowUp } from "./asked";
 import { useNoPasteNorDrop } from "./clipboard";
 import { ErrorAlert } from "./ErrorAlert";
 import { type DraftOf, useDraft } from "./useDraft";
@@ -19,7 +20,7 @@ function useSending(
         await EvalService.sendEvalAnswer({
           body: {
             number,
-            follow_up: asked === "follow-up",
+            follow_up: isFollowUp(asked),
             text: answer.dont_know ? "" : answer.text,
             link: answer.dont_know || !answer.link.trim() ? null : answer.link,
             dont_know: answer.dont_know,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Asked, type DraftOut, EvalService } from "@/client";
 import { type EvalDraft, evalDrafts } from "@/packages/shared/drafts";
+import { isFollowUp, questionKey } from "./asked";
 
 const SAVE_AFTER_MS = 1_000;
 const EMPTY: EvalDraft = { text: "", link: "" };
@@ -17,7 +18,7 @@ export type DraftOf = {
 };
 
 export function useDraft({ studentId, number, asked, kept }: DraftOf) {
-  const question = `${number}-${asked}`;
+  const question = questionKey({ number, asked });
   const [draft, setDraft] = useState<EvalDraft>(
     () => evalDrafts.get(studentId, question) ?? kept ?? EMPTY
   );
@@ -27,7 +28,7 @@ export function useDraft({ studentId, number, asked, kept }: DraftOf) {
     if (!unsaved) return;
     const timer = setTimeout(() => {
       EvalService.saveDraft({
-        body: { number, follow_up: asked === "follow-up", ...draft },
+        body: { number, follow_up: isFollowUp(asked), ...draft },
       }).then(
         () => setUnsaved(false),
         () => undefined

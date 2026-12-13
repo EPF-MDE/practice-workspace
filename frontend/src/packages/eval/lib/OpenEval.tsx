@@ -3,6 +3,7 @@ import { useState } from "react";
 import { EvalService, type EvalScreenOut, type QuestionOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AnswerForm } from "./AnswerForm";
+import { questionKey } from "./asked";
 import { useCopyToast } from "./clipboard";
 import { DefocusSoFar, interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
@@ -25,7 +26,7 @@ export function OpenEval({ studentId }: { studentId: number }) {
   };
   const shownQuestion =
     current.data?.screen === "question" && current.data.question
-      ? `${current.data.question.number}-${current.data.question.asked}`
+      ? questionKey(current.data.question)
       : null;
   const watched = useDefocus(shownQuestion);
   const onSent = (next: EvalScreenOut) => {
@@ -109,7 +110,7 @@ function Question({
     >
       <QuestionView question={question} shownAt={shownAt} />
       <AnswerForm
-        key={`${question.number}-${question.asked}`}
+        key={questionKey(question)}
         question={{
           studentId,
           number: question.number,
