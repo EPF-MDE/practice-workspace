@@ -20,7 +20,14 @@ name: Agent — Review A Pull Request
 #     2. CODING_STANDARDS.md   — the rules, at the repo root, and
 #        GLOSSARY.md           — the engine's words
 #     3. the originating issue — what was asked for, read from the ticket the
-#                                PR closes, not from the PR description
+#                                PR closes, not from the PR description:
+#                                the ticket and its parent spec, each with
+#                                the comments of people with write access,
+#                                what the ticket links to in this repo, and
+#                                the titles of the spec's other tickets,
+#                                which are built separately. The builder
+#                                read the same, so the review does not ask
+#                                what they already answer (#290).
 #
 #   And one thing that is not the implementer's: the PR's earlier review
 #   threads, each finding with the answers a person gave on it. The review
@@ -463,14 +470,127 @@ jobs:
           # 3. The spec. Whatever issue this PR closes — found in the PR body,
           #    which is the one thing here we do read from the PR. If there is
           #    no `Closes #n`, the Spec axis reports "no spec available"
-          #    rather than inventing one.
+          #    rather than inventing one. Otherwise the reviewer reads what the
+          #    builder read, and what the ticket points to (#290): the ticket,
+          #    its parent spec, the issues and comments the ticket links to in
+          #    this repo, and the titles of the spec's other tickets. Only this
+          #    step holds a token, so it fetches them all. Comments pass the
+          #    builder's filter, and what cannot be read is named in the file.
           gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
           if [ -n "$issue" ]; then
-            gh issue view "$issue" --json number,title,body \
-              --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
-              > /tmp/review-spec.md
+            work=$(mktemp -d)
+            # shellcheck disable=SC2016 # $repo is jq's variable, not the shell's.
+            defs='
+              def kept: (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                and ((.body // "") | contains("<!-- factory:status -->") | not);
+              def left_out: if (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                then "it is a factory status line" else "its author has no write access" end;
+              def comment: "\n### \(.user.login) (\(.created_at))\n\n\(.body // "")\n";
+              def links($repo):
+                [scan("https://github\\.com/([\\w.-]+/[\\w.-]+)/(?:issues|pull)/([0-9]+)(?:#issuecomment-([0-9]+))?|(?:^|[^\\w/.#-])(?:([\\w.-]+/[\\w.-]+))?#([0-9]+)(?![\\w-])"; "i")]
+                | .[]
+                | if .[1] != null then {repo: .[0], n: (.[1] | tonumber), c: .[2]}
+                  else {repo: (.[3] // $repo), n: (.[4] | tonumber), c: null} end
+                | select((.repo | ascii_downcase) == ($repo | ascii_downcase))
+                | {n, c};
+            '
+            fetch() {  # fetch <file> <gh api arguments>: on failure, $why says why
+              local file=$1
+              shift
+              if gh api "$@" > "$file" 2> "$work/error"; then return 0; fi
+              why=$(grep -v '^[[:space:]]*$' "$work/error" | tail -n1 || true)
+              why=${why:-gh api failed}
+              return 1
+            }
+            read_issue() {  # read_issue <n> <dir>: the issue and its comments
+              mkdir -p "$2"
+              fetch "$2/issue.json" "repos/$GH_REPO/issues/$1" \
+                && read_comments "$1" "$2"
+            }
+            read_comments() {
+              fetch "$2/comments.pages" --paginate "repos/$GH_REPO/issues/$1/comments?per_page=100" \
+                && jq -s 'add // []' "$2/comments.pages" > "$2/comments.json"
+            }
+            show_issue() {  # show_issue <heading> <dir>
+              jq -r --arg heading "$1" --slurpfile comments "$2/comments.json" "$defs"'
+                .number as $n
+                | "# \($heading) #\($n): \(.title)\n\n\(.body // "")\n"
+                  + ([$comments[0][] | select(kept) | comment]
+                     | if length > 0 then "\n## Comments on #\($n)\n" + join("") else "" end)
+              ' "$2/issue.json"
+              printf '\n---\n\n'
+            }
+            missing() {  # missing <heading> <what> <reason>
+              printf '# %s\n\n%s could not be included: %s.\n\n---\n\n' "$1" "$2" "$3"
+            }
+            url="https://github.com/$GH_REPO/issues"
+            {
+              read_issue "$issue" "$work/ticket"
+              show_issue "Ticket" "$work/ticket"
+
+              spec=""
+              if fetch "$work/parent.json" "repos/$GH_REPO/issues/$issue/parent"; then
+                spec=$(jq .number "$work/parent.json")
+                mkdir -p "$work/spec"
+                mv "$work/parent.json" "$work/spec/issue.json"
+                if read_comments "$spec" "$work/spec"; then
+                  show_issue "Parent spec" "$work/spec"
+                else
+                  missing "Parent spec #$spec" "The parent spec $url/$spec" "$why"
+                fi
+              elif grep -q 'HTTP 404' "$work/error"; then
+                printf '# Parent spec\n\nThis ticket has no parent spec.\n\n---\n\n'
+              else
+                missing "Parent spec" "The parent spec of this ticket" "$why"
+              fi
+
+              jq -r --arg repo "$GH_REPO" --argjson skip "[$issue${spec:+,$spec}]" \
+                --slurpfile comments "$work/ticket/comments.json" "$defs"'
+                [(.body // ""), ($comments[0][] | select(kept) | .body // "") | links($repo)]
+                | unique
+                | map(.n as $n | select($skip | index($n) | not))
+                | (map(select(.c == null) | .n)) as $whole
+                | map(.n as $n | select(.c == null or ($whole | index($n) | not)))
+                | .[] | "\(.n) \(.c // "")"
+              ' "$work/ticket/issue.json" > "$work/links"
+              while read -r n c <&3; do
+                if [ -z "$c" ]; then
+                  if read_issue "$n" "$work/linked-$n"; then
+                    show_issue "Linked from the ticket: issue" "$work/linked-$n"
+                  else
+                    missing "Linked from the ticket: #$n" "$url/$n" "$why"
+                  fi
+                elif fetch "$work/comment-$c.json" "repos/$GH_REPO/issues/comments/$c"; then
+                  if jq -e "$defs"'kept' "$work/comment-$c.json" > /dev/null; then
+                    jq -r --arg n "$n" "$defs"'
+                      "# Linked from the ticket: comment \(.id) on #\($n)\n" + comment + "\n---\n"
+                    ' "$work/comment-$c.json"
+                  else
+                    missing "Linked from the ticket: comment $c on #$n" "$url/$n#issuecomment-$c" \
+                      "$(jq -r "$defs"'left_out' "$work/comment-$c.json")"
+                  fi
+                else
+                  missing "Linked from the ticket: comment $c on #$n" "$url/$n#issuecomment-$c" "$why"
+                fi
+              done 3< "$work/links"
+
+              if [ -n "$spec" ]; then
+                if fetch "$work/siblings.pages" --paginate "repos/$GH_REPO/issues/$spec/sub_issues?per_page=100"; then
+                  jq -s -r --argjson ticket "$issue" --arg spec "$spec" '
+                    (add // []) | map(select(.number != $ticket))
+                    | "# Built separately: the other tickets of spec #\($spec)\n\n"
+                      + "Each is built in a pull request of its own: do not ask this one for their work.\n\n"
+                      + (if length > 0 then map("- #\(.number) (\(.state)): \(.title)\n") | join("")
+                         else "The spec has no other tickets.\n" end)
+                  ' "$work/siblings.pages"
+                else
+                  missing "Built separately: the other tickets of spec #$spec" \
+                    "The list of the spec's other tickets" "$why"
+                fi
+              fi
+            } > /tmp/review-spec.md
           else
             echo "No spec available: this PR does not say which ticket it closes." \
               > /tmp/review-spec.md
