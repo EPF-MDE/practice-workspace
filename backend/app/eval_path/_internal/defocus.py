@@ -27,7 +27,7 @@ class DefocusOut(BaseModel):
 
 
 class HeartbeatIn(BaseModel):
-    opened: bool = False
+    from_last_heartbeat: bool = False
 
 
 class AwayIn(BaseModel):
@@ -94,7 +94,7 @@ def heartbeat(
 ) -> DefocusOut:
     now = now_of(request)
     last = paths_of(request).heartbeat(student, now)
-    if beat.opened and last is not None:
+    if beat.from_last_heartbeat and last is not None:
         return _count(request, student, last, now)
     return _out(paths_of(request), student, _shown(request, student)[0])
 

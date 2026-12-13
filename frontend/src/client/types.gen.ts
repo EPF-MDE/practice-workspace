@@ -832,9 +832,9 @@ export type HTTPValidationError = {
  */
 export type HeartbeatIn = {
     /**
-     * Opened
+     * From Last Heartbeat
      */
-    opened?: boolean;
+    from_last_heartbeat?: boolean;
 };
 
 /**

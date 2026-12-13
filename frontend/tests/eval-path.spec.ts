@@ -101,13 +101,19 @@ async function openTheGroup(line: Locator) {
   await expect(state).toHaveText("Open");
 }
 
-async function pauseWhileWriting(student: Page, line: Locator) {
+async function pauseWhileWritingAndAway(student: Page, line: Locator) {
   const yourAnswer = student.getByLabel("Your answer");
   await yourAnswer.fill("Half an answer");
+  await expect(student.getByTestId("eval-defocus")).toHaveCount(0);
+  await inTheWindow(student, false);
   await change(line, "Pause");
+  await expect(line.getByTestId("group-session-state")).toHaveText("Paused");
+  await student.clock.fastForward("00:10");
+  await inTheWindow(student, true);
   await expect(yourAnswer).toHaveCount(0);
   await change(line, "Resume");
   await expect(yourAnswer).toHaveValue("Half an answer");
+  await expect(student.getByTestId("eval-defocus")).toBeVisible();
 }
 
 async function answerUntil(
@@ -193,7 +199,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 7 of 9"
     );
-    await pauseWhileWriting(student, line);
+    await pauseWhileWritingAndAway(student, line);
 
     followUps.push(
       ...(await answerUntil(student, "eval-changed-constraint-or-finish", {

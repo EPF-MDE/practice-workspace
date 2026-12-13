@@ -25,8 +25,10 @@ def eval_(
     return started
 
 
-def beat(student: TestClient, opened: bool = False) -> Any:
-    response = student.post("/api/eval/heartbeat", json={"opened": opened})
+def beat(student: TestClient, from_last: bool = False) -> Any:
+    response = student.post(
+        "/api/eval/heartbeat", json={"from_last_heartbeat": from_last}
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -60,7 +62,7 @@ def test_a_defocus_asks_why_and_is_stored_with_the_answer_it_interrupted(
 ) -> None:
     ada = eval_.student(ADA)
     screen(ada)
-    beat(ada, opened=True)
+    beat(ada, from_last=True)
 
     back = came_back(ada, 95)
     refused = answer(ada, 1)
@@ -99,12 +101,12 @@ def test_under_five_seconds_is_recorded_without_asking_why(eval_: Eval) -> None:
 def test_a_reload_counts_as_a_defocus_from_the_last_heartbeat(eval_: Eval) -> None:
     ada = eval_.student(ADA)
     screen(ada)
-    beat(ada, opened=True)
+    beat(ada, from_last=True)
     eval_.clock.advance(15)
     beat(ada)
     eval_.clock.advance(40)
 
-    reloaded = beat(ada, opened=True)
+    reloaded = beat(ada, from_last=True)
 
     assert reloaded == {"asks_why_seconds": 40, "seconds_away": 40}
 
@@ -116,7 +118,7 @@ def test_regular_heartbeats_count_nothing_and_never_touch_the_store(
     screen(ada)
     before = store.writes
 
-    beats = [beat(ada, opened=True)]
+    beats = [beat(ada, from_last=True)]
     for _ in range(4):
         eval_.clock.advance(15)
         beats.append(beat(ada))
@@ -128,15 +130,17 @@ def test_regular_heartbeats_count_nothing_and_never_touch_the_store(
 def test_nothing_counts_while_the_session_is_paused(eval_: Eval) -> None:
     ada = eval_.student(ADA)
     screen(ada)
-    beat(ada, opened=True)
+    beat(ada, from_last=True)
     eval_.clock.advance(10)
     eval_.change("Willow", "pause")
-    refused = ada.post("/api/eval/heartbeat", json={"opened": False}).status_code
+    refused = ada.post(
+        "/api/eval/heartbeat", json={"from_last_heartbeat": False}
+    ).status_code
     eval_.clock.advance(600)
     eval_.change("Willow", "resume")
     eval_.clock.advance(12)
 
-    reloaded = beat(ada, opened=True)
+    reloaded = beat(ada, from_last=True)
 
     assert refused == 409
     assert reloaded == {"asks_why_seconds": 22, "seconds_away": 22}
@@ -145,14 +149,14 @@ def test_nothing_counts_while_the_session_is_paused(eval_: Eval) -> None:
 def test_nothing_counts_while_the_student_is_at_the_desk(eval_: Eval) -> None:
     ada = eval_.student(ADA)
     screen(ada)
-    beat(ada, opened=True)
+    beat(ada, from_last=True)
 
     marked = at_the_desk(eval_, ADA, True)
     eval_.clock.advance(120)
     while_there = came_back(ada, 120)
     unmarked = at_the_desk(eval_, ADA, False)
     eval_.clock.advance(3)
-    reloaded = beat(ada, opened=True)
+    reloaded = beat(ada, from_last=True)
 
     assert marked.json() == {"at_the_desk": True}
     assert while_there == {"asks_why_seconds": None, "seconds_away": 0}
