@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.course import Course, Eval
-from app.group_session import Held, held_session, student_in_open_session
+from app.group_session import GroupSession, GroupSessions, student_in_open_session
 from app.roster import Student
 from app.store import EvalAnswerPayload, Store
 
@@ -73,14 +73,15 @@ def _eval(request: Request) -> Eval:
     return described
 
 
-def _place(request: Request, student: Student) -> tuple[Place, Held]:
+def _place(request: Request, student: Student) -> tuple[Place, GroupSession]:
     store: Store = request.app.state.store
-    held = held_session(request, student.group)
-    return place(store.record(student), held, _eval(request).break_after), held
+    sessions: GroupSessions = request.app.state.group_sessions
+    session = sessions.session(student.group)
+    return place(store.record(student), session, _eval(request).break_after), session
 
 
 def _screen(request: Request, student: Student) -> EvalScreenOut:
-    found, held = _place(request, student)
+    found, session = _place(request, student)
     if found.screen != Screen.QUESTION or found.current is None:
         return EvalScreenOut(screen=found.screen)
     current, now = found.current, _now(request)
@@ -96,7 +97,7 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
             competency_title=_course(request).competencies[competency].title,
             budget_minutes=_eval(request).minutes[competency],
             seconds_spent=seconds_spent(
-                competency, found.answers, shown_at, now, held.pauses
+                competency, found.answers, shown_at, now, session.pauses
             ),
         ),
     )

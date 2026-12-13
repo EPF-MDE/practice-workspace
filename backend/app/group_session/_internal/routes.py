@@ -15,7 +15,6 @@ from .states import (
     Change,
     ChangeRefused,
     GroupSessions,
-    Held,
     SessionState,
     changes_from,
 )
@@ -70,33 +69,29 @@ def _group_session(request: Request, group: str) -> GroupSessionOut:
     opens_at = course.eval_opens_at(group)
     if opens_at is None:
         raise HTTPException(404, NO_SUCH_GROUP)
-    held = _sessions(request).held(group)
+    session = _sessions(request).session(group)
     return GroupSessionOut(
         group=group,
-        state=held.state,
+        state=session.state,
         opens_at=course.calendar.in_course_time(opens_at),
-        changes=changes_from(held.state),
-        back_at=held.back_at,
+        changes=changes_from(session.state),
+        back_at=session.back_at,
     )
 
 
 def _instructor_group_session(
     request: Request, group: str
 ) -> InstructorGroupSessionOut:
-    held = _sessions(request).held(group)
+    session = _sessions(request).session(group)
     return InstructorGroupSessionOut(
         **_group_session(request, group).model_dump(),
         without_question_set=[
             student.name
             for student in _students_of(request, group)
-            if held.state != SessionState.NOT_OPEN
-            and held.question_set_version(student.github_id) is None
+            if session.state != SessionState.NOT_OPEN
+            and session.question_set_version(student.github_id) is None
         ],
     )
-
-
-def held_session(request: Request, group: str) -> Held:
-    return _sessions(request).held(group)
 
 
 def student_in_open_session(
@@ -152,7 +147,7 @@ def change_group_session(
     question_sets = (
         _question_sets_read_again(request, group)
         if change == Change.OPEN
-        and change in changes_from(_sessions(request).state(group))
+        and change in changes_from(_sessions(request).session(group).state)
         else None
     )
     clock: Callable[[], datetime] = request.app.state.clock

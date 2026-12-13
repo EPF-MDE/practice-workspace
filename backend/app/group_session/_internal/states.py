@@ -59,7 +59,7 @@ class Pause:
 
 
 @dataclass(frozen=True)
-class Held:
+class GroupSession:
     state: SessionState = SessionState.NOT_OPEN
     pauses: tuple[Pause, ...] = ()
     back_at: str | None = None
@@ -71,15 +71,12 @@ class Held:
 
 class GroupSessions:
     def __init__(self) -> None:
-        self._held: dict[str, Held] = {}
+        self._sessions: dict[str, GroupSession] = {}
         self._lock = Lock()
 
-    def held(self, group: str) -> Held:
+    def session(self, group: str) -> GroupSession:
         with self._lock:
-            return self._held.get(group, Held())
-
-    def state(self, group: str) -> SessionState:
-        return self.held(group).state
+            return self._sessions.get(group, GroupSession())
 
     def change(
         self,
@@ -90,27 +87,33 @@ class GroupSessions:
         question_sets: Mapping[int, int | None] | None = None,
     ) -> SessionState:
         with self._lock:
-            now = self._held.get(group, Held())
+            now = self._sessions.get(group, GroupSession())
             after = _ALLOWED[change].get(now.state)
             if after is None:
                 raise ChangeRefused(group, now.state, change)
-            self._held[group] = _changed(now, change, after, at, back_at, question_sets)
+            self._sessions[group] = _changed(
+                now, change, after, at, back_at, question_sets
+            )
             return after
 
 
 def _changed(
-    held: Held,
+    session: GroupSession,
     change: Change,
     after: SessionState,
     at: datetime,
     back_at: str | None,
     question_sets: Mapping[int, int | None] | None,
-) -> Held:
+) -> GroupSession:
     if change == Change.OPEN:
-        return Held(after, question_sets=dict(question_sets or {}))
+        return GroupSession(after, question_sets=dict(question_sets or {}))
     if change == Change.PAUSE:
-        return Held(after, (*held.pauses, Pause(at)), back_at, held.question_sets)
-    if held.pauses and held.pauses[-1].ended is None:
-        ended = Pause(held.pauses[-1].started, at)
-        return Held(after, (*held.pauses[:-1], ended), None, held.question_sets)
-    return Held(after, held.pauses, None, held.question_sets)
+        return GroupSession(
+            after, (*session.pauses, Pause(at)), back_at, session.question_sets
+        )
+    if session.pauses and session.pauses[-1].ended is None:
+        ended = Pause(session.pauses[-1].started, at)
+        return GroupSession(
+            after, (*session.pauses[:-1], ended), None, session.question_sets
+        )
+    return GroupSession(after, session.pauses, None, session.question_sets)

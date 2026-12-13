@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 
 from app.course import COMPETENCIES
-from app.group_session import Held, Pause
+from app.group_session import GroupSession, Pause
 from app.store import (
     Entry,
     EvalAnswerPayload,
@@ -42,8 +42,8 @@ def offered(questions: Sequence[EvalQuestionPayload]) -> list[EvalQuestionPayloa
     return [q for q in questions if q.type != QuestionType.CHANGED_CONSTRAINT]
 
 
-def place(record: Record, held: Held, break_after: str) -> Place:
-    version = held.question_set_version(record.student.github_id)
+def place(record: Record, session: GroupSession, break_after: str) -> Place:
+    version = session.question_set_version(record.student.github_id)
     question_set = None if version is None else record.question_set(version)
     if version is None or question_set is None:
         return Place(Screen.NO_QUESTION_SET)
@@ -59,7 +59,7 @@ def place(record: Record, held: Held, break_after: str) -> Place:
             continue
         current = Current(question, number, len(questions), version)
         reached = {q.competency for q in questions if q.number in answered}
-        if _waits_for_the_break(current, reached, answers, held.pauses, break_after):
+        if _waits_for_the_break(current, reached, answers, session.pauses, break_after):
             return Place(Screen.BREAK_NEXT, current, answers)
         return Place(Screen.QUESTION, current, answers)
     return Place(Screen.END, None, answers)
