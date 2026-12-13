@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from fake_github import BOT, FakeGitHub
+from pydantic import ValidationError
 
 from app.store import (
     EVERY_COMPETENCY,
@@ -293,6 +294,51 @@ def test_a_declaration_stored_under_its_former_names_reads_back(
     assert plan is not None
     assert declaration.payload.stored() == WRITTEN[Kind.DECLARATION]
     assert plan.payload.declaration == declaration.payload
+
+
+ANOTHER_LINK = {
+    "url": "https://drive.example/folder",
+    "what_to_read": "été",
+    "host": "other",
+    "access_when_declared": "not-checkable",
+}
+
+
+def test_another_link_is_written_without_a_repository_alone_and_in_a_plan(
+    github: FakeGitHub,
+) -> None:
+    store = github_store(github)
+    declaration = DeclarationPayload.model_validate(ANOTHER_LINK)
+    store.send_declaration(ADA_OF_WILLOW, "C1", declaration)
+    store.send_evidence_plan(
+        ADA_OF_WILLOW,
+        "C2",
+        EvidencePlanPayload(
+            text="p", declaration=declaration, declared_for_this_competency=True
+        ),
+    )
+
+    assert _payloads(github) == [
+        ANOTHER_LINK,
+        {
+            "text": "p",
+            "declaration": ANOTHER_LINK,
+            "declared_for_this_competency": True,
+        },
+    ]
+    record = github_store(github).record(ADA_OF_WILLOW)
+    for competency in ("C1", "C2"):
+        declared = record.declaration(competency)
+        assert declared is not None
+        assert declared.host == "other"
+        assert declared.url == "https://drive.example/folder"
+        assert declared.repository_path is None
+
+
+@pytest.mark.parametrize("host", ["github", "gitlab"])
+def test_a_repository_declared_without_its_path_is_refused(host: str) -> None:
+    with pytest.raises(ValidationError):
+        DeclarationPayload.model_validate(ANOTHER_LINK | {"host": host})
 
 
 def test_a_drawing_written_without_its_commit_reads_from_the_data_branch(

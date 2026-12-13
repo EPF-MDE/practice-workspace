@@ -12,9 +12,8 @@ import {
   type DraftScope,
   type LevelDraft,
 } from "@/packages/shared/drafts";
+import { whatToCorrect } from "./httpsLink";
 import { pathKey } from "@/packages/shared/pathKeys";
-
-const LINK = /^https:\/\/(github\.com|gitlab\.com)\/[\w.-]+\/[\w.-]+(\/\S*)?$/;
 
 function ticks(studentId: number, page: CompetencyPage) {
   const out: Record<string, { local: boolean; missed: string[] }> = {};
@@ -74,6 +73,17 @@ function prefilled(
   );
 }
 
+function firstLinkToCorrect(
+  rated: ReturnType<typeof ratedLevels>,
+  topLevel: LevelOut
+) {
+  for (const [point, { level, link }] of Object.entries(rated)) {
+    const correction = level === topLevel.id ? whatToCorrect(link ?? "") : null;
+    if (correction) return { point, correction: link ? correction : null };
+  }
+  return null;
+}
+
 export function useLevels(
   scope: DraftScope,
   page: CompetencyPage,
@@ -110,10 +120,8 @@ export function useLevels(
           sent[p]?.level !== v.level || (sent[p]?.link ?? null) !== v.link
       ) ||
       Object.values(ticks(scope.studentId, page)).some((t) => t.local));
-  const missingLink = Object.entries(rated).find(
-    ([, v]) => v.level === topLevel.id && !LINK.test(v.link ?? "")
-  );
-  return { scale, topLevel, levels, rate, sent, rated, changed, missingLink };
+  const linkToCorrect = firstLinkToCorrect(rated, topLevel);
+  return { scale, topLevel, levels, rate, sent, rated, changed, linkToCorrect };
 }
 
 export type Levels = ReturnType<typeof useLevels>;

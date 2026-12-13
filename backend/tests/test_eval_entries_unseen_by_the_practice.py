@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.roster import Repository
 from app.store import (
+    CopiedReadingPayload,
     DefocusPayload,
     DeskNotePayload,
     EvalAnswerPayload,
@@ -148,6 +149,43 @@ def test_no_practice_response_shows_or_counts_the_evidence_readings_record(
         course.on_the_roster(student),
         _the_evidence_readings_record(course, student),
         [ReadingToFreeze(Repository("ada/notes"), b"{}")],
+    )
+
+    assert _practice_responses(client) == before
+
+
+def test_no_practice_response_shows_or_counts_a_copied_reading_or_a_record_on_it(
+    counted_store: CountedStore,
+    make_client: MakeClient,
+    course: CourseFolder,
+    student: OnTheRoster,
+) -> None:
+    store = counted_store.store
+    client = make_client(store=store)
+    sign_in(client, student.github_id)
+    before = _practice_responses(client)
+
+    copied = store.send_copied_reading(
+        course.on_the_roster(student),
+        CopiedReadingPayload.model_validate(
+            {
+                "link": "https://drive.example.org/folders/abc",
+                "copied_at": SHOWN,
+                "competencies": ["C1"],
+                "files": [{"path": "talk.mp4", "sha256": "a1" * 32}],
+                "facts": [],
+            }
+        ),
+    )
+
+    assert _practice_responses(client) == before
+
+    store.send_evidence_record(
+        course.on_the_roster(student),
+        _the_evidence_readings_record(course, student).model_copy(
+            update={"copied_readings": [copied.path]}
+        ),
+        [],
     )
 
     assert _practice_responses(client) == before

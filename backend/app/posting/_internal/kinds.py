@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from app.course import COMPETENCIES
 from app.roster import Student
-from app.store import Entry, Payload, QuestionSetPayload, Store
+from app.store import QuestionSetPayload, Store
 
 WRITES_PER_ENTRY = 2
 
@@ -17,24 +17,22 @@ class Refused(ValueError):
     pass
 
 
-class EntryKind[P: Payload](Protocol):
-    @property
-    def name(self) -> str: ...
-
-    @property
-    def writes(self) -> int: ...
+class PostedKind[P](Protocol):
+    def writes(self, entry: P) -> int: ...
 
     def parse(self, text: str, student: Student) -> P: ...
 
-    def send(self, store: Store, student: Student, entry: P) -> Entry[P]: ...
+    def send(self, store: Store, student: Student, entry: P) -> str: ...
 
-    def describe(self, entry: P) -> str: ...
+    def would_write(self, entry: P) -> str: ...
+
+    def describe(self, student: Student, entry: P) -> str: ...
 
 
 @dataclass(frozen=True)
 class QuestionSets:
-    name: str = "question set"
-    writes: int = WRITES_PER_ENTRY
+    def writes(self, entry: QuestionSetPayload) -> int:
+        return WRITES_PER_ENTRY
 
     def parse(self, text: str, student: Student) -> QuestionSetPayload:
         try:
@@ -53,12 +51,14 @@ class QuestionSets:
             raise Refused(f"not a question set: {', '.join(unknown)} is no Competency")
         return question_set
 
-    def send(
-        self, store: Store, student: Student, entry: QuestionSetPayload
-    ) -> Entry[QuestionSetPayload]:
-        return store.send_question_set(student, entry)
+    def send(self, store: Store, student: Student, entry: QuestionSetPayload) -> str:
+        written = store.send_question_set(student, entry)
+        return f"question set version {written.version}"
 
-    def describe(self, entry: QuestionSetPayload) -> str:
+    def would_write(self, entry: QuestionSetPayload) -> str:
+        return "a question set"
+
+    def describe(self, student: Student, entry: QuestionSetPayload) -> str:
         return f"{len(entry.questions)} questions"
 
 

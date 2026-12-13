@@ -3,11 +3,24 @@ from __future__ import annotations
 import base64
 from collections.abc import Callable
 
+from pydantic import BaseModel, ConfigDict, TypeAdapter
+
 from app.github_app import data_branch_lock
 from app.store._internal.github_api import GitHubApi
-from app.store._internal.model import StoreUnavailable
+from app.store._internal.unavailable import StoreUnavailable
 
 DATA_RETRIES = 5
+
+
+class _ContentItem(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    name: str
+    path: str
+    sha: str
+
+
+_FOLDER = TypeAdapter(list[_ContentItem])
 
 
 class DataBranch:
@@ -32,6 +45,33 @@ class DataBranch:
             headers={"Accept": "application/vnd.github.raw+json"},
         ).content
 
+    def read_if_there(self, path: str) -> bytes | None:
+        response = self._api.call(
+            "GET",
+            f"contents/{path}",
+            handled=frozenset({404}),
+            params={"ref": self._branch},
+            headers={"Accept": "application/vnd.github.raw+json"},
+        )
+        return None if response.status_code == 404 else response.content
+
+    def names(self, folder: str) -> list[str]:
+        return [item.name for item in self._inside(folder)]
+
+    def create(self, path: str, data: bytes, message: str) -> bool:
+        with self._data_branch_lock:
+            response = self._api.call(
+                "PUT",
+                f"contents/{path}",
+                handled=frozenset({409, 422}),
+                json={
+                    "message": message,
+                    "content": base64.b64encode(data).decode(),
+                    "branch": self._branch,
+                },
+            )
+        return response.status_code not in (409, 422)
+
     def _put_file(self, path: str, data: bytes, message: str) -> str:
         for attempt in range(DATA_RETRIES):
             body = {
@@ -54,6 +94,12 @@ class DataBranch:
 
     def _file_sha(self, path: str) -> str | None:
         folder = path.rsplit("/", 1)[0]
+        return next(
+            (item.sha for item in self._inside(folder) if item.path == path),
+            None,
+        )
+
+    def _inside(self, folder: str) -> list[_ContentItem]:
         response = self._api.call(
             "GET",
             f"contents/{folder}",
@@ -61,7 +107,5 @@ class DataBranch:
             params={"ref": self._branch},
         )
         if response.status_code == 404:
-            return None
-        return next(
-            (item["sha"] for item in response.json() if item["path"] == path), None
-        )
+            return []
+        return _FOLDER.validate_json(response.content)

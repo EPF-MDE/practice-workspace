@@ -11,7 +11,6 @@ from pydantic import ValidationError
 from app.course import COMPETENCIES, Course
 from app.roster import Repository, Student
 from app.store import (
-    Entry,
     EvidenceRecordPayload,
     NoReadingToFreeze,
     ReadingToFreeze,
@@ -63,8 +62,9 @@ def _differs(what: str, given: Iterable[str], expected: Iterable[str]) -> None:
 class EvidenceRecords:
     course: Course
     readings: StoredReadings
-    name: str = "record"
-    writes: int = WRITES_PER_ENTRY + AT_MOST_ONE_FROZEN_READING_PER_COMPETENCY
+
+    def writes(self, entry: EvidenceRecordPayload) -> int:
+        return WRITES_PER_ENTRY + AT_MOST_ONE_FROZEN_READING_PER_COMPETENCY
 
     @property
     def _scale(self) -> tuple[str, ...]:
@@ -75,6 +75,8 @@ class EvidenceRecords:
             record = EvidenceRecordPayload.model_validate(json.loads(text))
         except (json.JSONDecodeError, ValidationError) as error:
             raise Refused(f"not a record: {error}") from error
+        if record.nothing_to_read:
+            return record
         _differs(
             "Competency", (c.competency for c in record.competencies), COMPETENCIES
         )
@@ -93,43 +95,91 @@ class EvidenceRecords:
                     )
         return record
 
-    def send(
-        self, store: Store, student: Student, entry: EvidenceRecordPayload
-    ) -> Entry[EvidenceRecordPayload]:
+    def send(self, store: Store, student: Student, entry: EvidenceRecordPayload) -> str:
+        for path in entry.copied_readings:
+            self._check_copied_reading(store, student, path)
+        if entry.nothing_to_read:
+            self._refuse_if_something_to_read(store, student)
         to_freeze = (
             []
-            if store.record(student).evidence_record() is not None
-            else self._to_freeze(student)
+            if entry.nothing_to_read or store.record(student).evidence_is_frozen
+            else self._to_freeze(student, entry)
         )
         try:
-            return store.send_evidence_record(student, entry, to_freeze)
+            written = store.send_evidence_record(student, entry, to_freeze)
         except (ValidatedRecordStands, NoReadingToFreeze) as refused:
             raise Refused(str(refused)) from refused
+        return f"record version {written.version}"
 
-    def _to_freeze(self, student: Student) -> list[ReadingToFreeze]:
+    def would_write(self, entry: EvidenceRecordPayload) -> str:
+        return "a record"
+
+    def _refuse_if_something_to_read(self, store: Store, student: Student) -> None:
+        found = [
+            f"a stored reading of {repository}"
+            for repository, reading in self.readings.of(student).items()
+            if reading is not None
+        ] + [stored.path for stored in store.copied_readings(student)]
+        if store.record(student).evidence_is_frozen:
+            found.append("what their record rests on")
+        if found:
+            raise Refused(
+                f"{student.github_login} has something to read: {', '.join(found)}"
+            )
+
+    def _check_copied_reading(self, store: Store, student: Student, path: str) -> None:
+        stored = store.copied_reading(path)
+        if stored is None:
+            raise Refused(f"{path}: no such copied reading")
+        if stored.github_id != student.github_id:
+            raise Refused(
+                f"{path} is a copied reading of {stored.login}, "
+                f"not of {student.github_login}"
+            )
+        if stored.reading.copied_at < self.course.calendar.reading_day_at:
+            raise Refused(
+                f"{path} was copied on {stored.reading.copied_at.isoformat()}, "
+                "before the Reading Day"
+            )
+
+    def _to_freeze(
+        self, student: Student, entry: EvidenceRecordPayload
+    ) -> list[ReadingToFreeze]:
         stored = self.readings.of(student)
-        if not stored:
+        if not stored and not entry.copied_readings:
             raise Refused(f"{student.github_login} has no stored reading to rest on")
-        reading_day = self.course.calendar.reading_day_at
+        to_freeze = []
         for repository, reading in stored.items():
-            if reading is None:
-                raise Refused(
-                    f"{student.github_login} has no stored reading of {repository}"
-                )
-            if reading.last_checked_at < reading_day:
-                raise Refused(
-                    f"{student.github_login}'s reading of {reading.repository} was "
-                    f"last checked on {reading.last_checked_at.isoformat()}, before "
-                    "the Reading Day"
-                )
-        return [
-            ReadingToFreeze(r.repository, r.data)
-            for r in stored.values()
-            if r is not None
-        ]
+            problem = self._problem(student, repository, reading)
+            if reading is not None and problem is None:
+                to_freeze.append(ReadingToFreeze(repository, reading.data))
+            elif problem and not entry.copied_readings:
+                raise Refused(problem)
+        return to_freeze
 
-    def describe(self, entry: EvidenceRecordPayload) -> str:
+    def _problem(
+        self, student: Student, repository: Repository, reading: StoredReading | None
+    ) -> str | None:
+        if reading is None:
+            return f"{student.github_login} has no stored reading of {repository}"
+        if reading.last_checked_at < self.course.calendar.reading_day_at:
+            return (
+                f"{student.github_login}'s reading of {repository} was "
+                f"last checked on {reading.last_checked_at.isoformat()}, before "
+                "the Reading Day"
+            )
+        return None
+
+    def describe(self, student: Student, entry: EvidenceRecordPayload) -> str:
+        if entry.nothing_to_read:
+            return f"{entry.standing}, nothing to read"
         bands = ", ".join(
             f"{c.competency} {c.provisional_band}" for c in entry.competencies
         )
-        return f"{entry.standing}, {bands}"
+        unread = [
+            problem
+            for repository, reading in self.readings.of(student).items()
+            if (problem := self._problem(student, repository, reading))
+        ]
+        left_unread = f"; left unread: {', '.join(unread)}" if unread else ""
+        return f"{entry.standing}, {bands}{left_unread}"

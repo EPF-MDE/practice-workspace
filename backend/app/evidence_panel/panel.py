@@ -33,16 +33,24 @@ NOT_READ = (
     "The Repository reading has no rule for this point: your Evidence Plan can say "
     "where it shows, and you show it at the Eval."
 )
-_NOT_A_ZERO = "This says nothing about your work: the Reading Day will read it."
-UNAVAILABLE = (
-    f"Your Evidence Project could not be read just now. {_NOT_A_ZERO} "
-    "Press Refresh later."
+_NOT_A_ZERO = (
+    "This says nothing about your work: what counts is what is read on the Reading Day."
 )
+UNAVAILABLE = f"Your Evidence Project could not be read just now. {_NOT_A_ZERO}"
 NOT_READ_YET = f"Your Evidence Project has not been read yet. {_NOT_A_ZERO}"
 UNDECLARED = (
     "You have not declared your Evidence Project yet, and this Course reads nothing "
     "until you do: nothing of your work shows here, which is not a zero. "
-    "Declare the repository you put your evidence in, in a closing step."
+    "Declare the repository or the link that holds your evidence, in a closing step."
+)
+ANOTHER_LINK = (
+    "Your Evidence Project is a link that the Practice workspace does not open: it is "
+    "read on the Reading Day. Nothing of it shows here, which is not a zero. The "
+    "Practice workspace cannot check access to it: try it in a private window."
+)
+ANOTHER_LINK_POINT = (
+    "Not read here: your Evidence Project is a link that the Practice workspace does "
+    "not open. It is read on the Reading Day, and this is not a zero."
 )
 NOTICE = (
     "From the Reading Day, the Instructor reads the project you declare with an AI "
@@ -54,13 +62,19 @@ PASSWORD_EXAMPLE = (
     "deployed behind a login, "
     "a dashboard on your employer's network, or a document shared only inside a "
     "company. "
-    "Put what shows it in the repository instead: screenshots, an export, the steps to "
-    "see it."
+    "Put what shows it in your Evidence Project instead: screenshots, an export, the "
+    "steps to see it."
 )
 DOCUMENTATION_ADVICE = (
-    "Keep the documentation of your evidence in the repository itself (its README, or "
-    "a docs folder) "
-    "and say in your note which branch, folder, pull request or file to read."
+    "Some advice, none of it required: give an index that names, for each point, the "
+    "file to open and, in a video, the minute; and keep to about 30 minutes of video "
+    "per Competency, with your voice over it. "
+    "If your evidence is in several places, give the other links in “What to read”, "
+    "beside the branch, folder, pull request or file to read."
+)
+COPY_NOTICE = (
+    "What you share is copied to the Instructor's machine to be read, and deleted once "
+    "the grades are final."
 )
 EXAMPLES = (
     "The Course's resource on Moodle, “C1, C2, C3 in the making”, shows real "
@@ -85,9 +99,9 @@ def empty_text(branches: int, pulls: int) -> str:
         "On your Evidence Project, no branch or pull request changes a file "
         "beyond the course's code "
         f"({_looked(branches, pulls)} read). "
-        "What to do next: push your work to any branch of your Evidence Project, "
-        "or open a pull request, then press Refresh; "
-        "or change your Evidence Project in a closing step. "
+        "What to do next, until the Reading Day: push your work to any branch of your "
+        "Evidence Project, open a pull request, or change your Evidence Project in a "
+        "closing step. "
         "This is a provisional reading, not a zero."
     )
 
@@ -108,11 +122,11 @@ def c1_point_text(changed: int) -> str:
     )
 
 
-def not_read_text(declaration: Declaration) -> str:
-    if declaration.host == GITLAB:
-        return not_read_on_gitlab(declaration.repository)
+def not_read_text(host: Host, repository: Repository) -> str:
+    if host == GITLAB:
+        return not_read_on_gitlab(repository)
     return (
-        f"The course GitHub App cannot read `{declaration.repository}` yet: nothing of "
+        f"The course GitHub App cannot read `{repository}` yet: nothing of "
         "it shows here, which is not a zero. Grant read-only access, or show your "
         "evidence at the Eval."
     )
@@ -160,10 +174,11 @@ class NotVisible(BaseModel):
     text: str
 
 
-AccessStatus = Literal["readable", "not-readable", "gitlab"]
+AccessStatus = Literal["readable", "not-readable", "gitlab", "not-checkable"]
 READABLE_ACCESS: AccessStatus = "readable"
 NOT_READABLE_ACCESS: AccessStatus = "not-readable"
 GITLAB_ACCESS: AccessStatus = "gitlab"
+NOT_CHECKABLE_ACCESS: AccessStatus = "not-checkable"
 
 
 class Access(BaseModel):
@@ -175,7 +190,7 @@ class Access(BaseModel):
 class Declaration(BaseModel):
     url: str
     what_to_read: str
-    repository: Repository
+    repository: Repository | None
     host: Host
     declares_roster_evidence_project: bool
     declared_at: datetime
@@ -187,6 +202,7 @@ class DeclarationHelp(BaseModel):
     notice: str = NOTICE
     password_example: str = PASSWORD_EXAMPLE
     documentation_advice: str = DOCUMENTATION_ADVICE
+    copy_notice: str = COPY_NOTICE
     examples: str = EXAMPLES
 
 
@@ -371,6 +387,17 @@ def unavailable_panel(
         declaration=declaration,
         help=DeclarationHelp(),
     )
+
+
+def another_link_panel(
+    competency: str, points: CoursePoints, declaration: Declaration
+) -> EvidencePanel:
+    panel = unavailable_panel(competency, None, declaration, ANOTHER_LINK)
+    panel.not_visible = [
+        NotVisible(point=p, statement=points.statement(p), text=ANOTHER_LINK_POINT)
+        for p in points.ids()
+    ]
+    return panel
 
 
 def snapshot(panel: EvidencePanel) -> dict[str, Any]:

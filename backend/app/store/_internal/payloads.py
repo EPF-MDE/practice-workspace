@@ -32,9 +32,10 @@ class Kind(StrEnum):
     EVIDENCE_RECORD = "evidence-record"
 
 
-Host = Literal["github", "gitlab"]
+Host = Literal["github", "gitlab", "other"]
 GITHUB: Host = "github"
 GITLAB: Host = "gitlab"
+OTHER: Host = "other"
 
 
 class Payload(BaseModel):
@@ -80,13 +81,19 @@ class DeclarationPayload(Payload):
     KIND = Kind.DECLARATION
     url: str
     what_to_read: str = Field(validation_alias=AliasChoices("what_to_read", "note"))
-    repository_path: Repository = Field(
-        validation_alias=AliasChoices("repository_path", "repository")
+    repository_path: Repository | None = Field(
+        default=None, validation_alias=AliasChoices("repository_path", "repository")
     )
     host: Host
     access_when_declared: str = Field(
         validation_alias=AliasChoices("access_when_declared", "access")
     )
+
+    @model_validator(mode="after")
+    def _a_repository_or_another_link(self) -> DeclarationPayload:
+        if (self.host == OTHER) != (self.repository_path is None):
+            raise ValueError("a repository has its path, and another link has none")
+        return self
 
 
 class WithdrawalPayload(Payload):
@@ -257,8 +264,18 @@ class FrozenReadingPayload(BaseModel):
 class EvidenceRecordPayload(Payload):
     KIND = Kind.EVIDENCE_RECORD
     standing: Standing
-    competencies: list[CompetencyBandPayload]
+    nothing_to_read: bool = False
+    competencies: list[CompetencyBandPayload] = Field(default_factory=list)
     readings: list[FrozenReadingPayload] = Field(default_factory=list)
+    copied_readings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _nothing_to_read_stands_alone(self) -> EvidenceRecordPayload:
+        if self.nothing_to_read and (self.competencies or self.copied_readings):
+            raise ValueError(
+                "a record with nothing to read holds no Competency and no reading"
+            )
+        return self
 
 
 _PAYLOADS: dict[Kind, type[Payload]] = {

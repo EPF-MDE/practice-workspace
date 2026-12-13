@@ -143,17 +143,19 @@ function Declared({
       <DeclaredProject competency={competency} declared={declared} />
       <AccessView access={declared.access} />
       <div className="flex flex-wrap gap-3">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() =>
-            queryClient.invalidateQueries({
-              queryKey: evidencePanelKey(competency),
-            })
-          }
-        >
-          Check again
-        </Button>
+        {declared.access.status !== "not-checkable" && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              queryClient.invalidateQueries({
+                queryKey: evidencePanelKey(competency),
+              })
+            }
+          >
+            Check again
+          </Button>
+        )}
         {!declared.for_every_competency && (
           <WithdrawButton
             competency={competency}
@@ -232,6 +234,7 @@ function DeclareHelp({ panel }: { panel: EvidencePanel }) {
       <p data-testid="notice">{panel.help.notice}</p>
       <p>{panel.help.password_example}</p>
       <p>{panel.help.documentation_advice}</p>
+      <p>{panel.help.copy_notice}</p>
       <p>{panel.help.examples}</p>
     </aside>
   );
@@ -247,7 +250,8 @@ function WhatToReadField({ draft, over, edit }: FieldProps) {
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="font-semibold">
-        A note saying what to read: a branch, a folder, a pull request, a file
+        A note saying what to read: a branch, a folder, a pull request, a file,
+        other links
       </span>
       <textarea
         name="evidence-what-to-read"
@@ -265,8 +269,8 @@ function addressPlaceholder(
   readsNothing: boolean,
   rosterProject: string | null | undefined
 ) {
-  if (readsNothing) return "https://github.com/…";
-  return `https://github.com/…, or leave it empty for ${rosterProject ?? "the one the roster names"}`;
+  if (readsNothing) return "https://…";
+  return `https://…, or leave it empty for ${rosterProject ?? "the one the roster names"}`;
 }
 
 function DraftFields({
@@ -282,8 +286,8 @@ function DraftFields({
     <>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-semibold">
-          {declared ? "Another project" : "The project"}: its address on GitHub
-          or GitLab
+          {declared ? "Another Evidence Project" : "The Evidence Project"}: its
+          https address, a repository or any other link
         </span>
         <input
           name="evidence-url"

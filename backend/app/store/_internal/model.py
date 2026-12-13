@@ -7,6 +7,10 @@ from datetime import datetime
 from typing import Any, Protocol, cast
 
 from app.roster import Repository, Student
+from app.store._internal.copied_readings import (
+    CopiedReadingPayload,
+    StoredCopiedReading,
+)
 from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
@@ -55,7 +59,7 @@ class Entry[P: Payload]:
 class StoredDeclaration:
     url: str
     what_to_read: str
-    repository_path: Repository
+    repository_path: Repository | None
     host: Host
     access_when_declared: str
     at: datetime
@@ -176,6 +180,11 @@ class Record:
     ) -> Entry[EvidenceRecordPayload] | None:
         return self._of_every_competency(EvidenceRecordPayload, version)
 
+    @property
+    def evidence_is_frozen(self) -> bool:
+        latest = self.evidence_record()
+        return latest is not None and not latest.payload.nothing_to_read
+
     def _of_every_competency[P: Payload](
         self, payload: type[P], version: int | None
     ) -> Entry[P] | None:
@@ -293,21 +302,17 @@ class NoReadingToFreeze(ValueError):
     pass
 
 
-def _readings_it_rests_on(
-    record: Record, sent: EvidenceRecordPayload
-) -> list[FrozenReadingPayload] | None:
-    earlier = record.evidence_record()
-    if earlier is None:
-        return None
+def _refuse_a_proposal_over(
+    earlier: Entry[EvidenceRecordPayload], sent: EvidenceRecordPayload, login: str
+) -> None:
     if (earlier.payload.standing, sent.standing) == (
         Standing.VALIDATED,
         Standing.PROPOSED,
     ):
         raise ValidatedRecordStands(
-            f"{record.student.github_login}'s record version {earlier.version} is "
+            f"{login}'s record version {earlier.version} is "
             "validated by the Instructor: a proposed record does not supersede it"
         )
-    return earlier.payload.readings
 
 
 def resting_on_frozen_readings(
@@ -316,27 +321,36 @@ def resting_on_frozen_readings(
     to_freeze: list[ReadingToFreeze],
     freeze: Callable[[dict[str, bytes]], str | None],
 ) -> EvidenceRecordPayload:
-    readings = _readings_it_rests_on(record, sent)
-    if readings is None:
-        if not to_freeze:
+    earlier = record.evidence_record()
+    if earlier is not None:
+        _refuse_a_proposal_over(earlier, sent, record.student.github_login)
+    if sent.nothing_to_read:
+        return sent.model_copy(update={"readings": []})
+    if earlier is not None and record.evidence_is_frozen:
+        return sent.model_copy(
+            update={
+                "readings": earlier.payload.readings,
+                "copied_readings": sent.copied_readings
+                or earlier.payload.copied_readings,
+            }
+        )
+    if not to_freeze:
+        if not sent.copied_readings:
             raise NoReadingToFreeze(
                 f"{record.student.github_login} has no stored reading for a first "
                 "record to rest on"
             )
-        paths = {
-            r.repository: frozen_reading_path(record.student, r.repository)
-            for r in to_freeze
-        }
-        commit = freeze({paths[r.repository]: r.data for r in to_freeze})
-        readings = [
-            FrozenReadingPayload(repository=repository, path=path, commit=commit)
-            for repository, path in paths.items()
-        ]
+        return sent.model_copy(update={"readings": []})
+    paths = {
+        r.repository: frozen_reading_path(record.student, r.repository)
+        for r in to_freeze
+    }
+    commit = freeze({paths[r.repository]: r.data for r in to_freeze})
+    readings = [
+        FrozenReadingPayload(repository=repository, path=path, commit=commit)
+        for repository, path in paths.items()
+    ]
     return sent.model_copy(update={"readings": readings})
-
-
-class StoreUnavailable(RuntimeError):
-    pass
 
 
 class Store(Protocol):
@@ -422,3 +436,11 @@ class Store(Protocol):
     ) -> Entry[EvidenceRecordPayload]: ...
 
     def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes: ...
+
+    def send_copied_reading(
+        self, student: Student, reading: CopiedReadingPayload
+    ) -> StoredCopiedReading: ...
+
+    def copied_reading(self, path: str) -> StoredCopiedReading | None: ...
+
+    def copied_readings(self, student: Student) -> list[StoredCopiedReading]: ...

@@ -15,6 +15,8 @@ class _Record(BaseModel):
 class Fact(_Record):
     text: str
     link: str | None = None
+    file: str | None = None
+    minute: int | None = None
     credited_to: Credit = STUDENT
 
     @property

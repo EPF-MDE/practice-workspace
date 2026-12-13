@@ -11,10 +11,17 @@ from typing import Protocol
 import httpx
 
 from app.github_app import API, HEADERS, InstallationAuth, private_key_from_base64
+from app.links import https_link
 from app.roster import Repository
-from app.store import GITHUB, GITLAB, Host
+from app.store import GITHUB, GITLAB, OTHER, Host
 
-from .panel import GITLAB_ACCESS, NOT_READABLE_ACCESS, READABLE_ACCESS, Access
+from .panel import (
+    GITLAB_ACCESS,
+    NOT_CHECKABLE_ACCESS,
+    NOT_READABLE_ACCESS,
+    READABLE_ACCESS,
+    Access,
+)
 
 GITLAB_MESSAGE = (
     "On GitLab, the workspace cannot check access: give the Instructor Reporter access."
@@ -27,6 +34,10 @@ GITLAB_HOW_TO_MAKE_READABLE = (
 READABLE_MESSAGE = (
     "Readable: the course GitHub App can read `{repository}`. "
     "Only access was checked, never the contents."
+)
+NOT_CHECKABLE_MESSAGE = (
+    "The Practice workspace cannot check access to this link: open it in a private "
+    "window, where you are signed in to nothing, to see whether it can be read."
 )
 YOUR_EVIDENCE_PROJECT = "Your Evidence Project: the Reading Day reads it in any case."
 NOT_READABLE_MESSAGE = "Not readable yet: grant read-only access."
@@ -62,10 +73,6 @@ def _readable_if(readable: bool) -> Readability:
     return Readability.READABLE if readable else Readability.NOT_READABLE
 
 
-class NotAProject(ValueError):
-    pass
-
-
 @dataclass(frozen=True)
 class Project:
     host: Host
@@ -80,34 +87,45 @@ class Project:
         return self.repository.rsplit("/", 1)[-1]
 
 
+@dataclass(frozen=True)
+class AnotherLink:
+    url: str
+    host: Host = OTHER
+    repository: None = None
+
+
 _SEGMENT = re.compile(r"^[\w.-]+$")
 
 
-def parse_project(url: str) -> Project:
-    m = re.match(r"^https://(?:www\.)?(github|gitlab)\.com/([^?#]+)", url.strip())
+_REPOSITORY = re.compile(
+    r"^https://(?:www\.)?(?P<host>github|gitlab)\.com/(?P<path>[^?#]+)", re.IGNORECASE
+)
+
+
+def parse_project(url: str) -> Project | AnotherLink:
+    link = https_link(url)
+    m = _REPOSITORY.match(link)
     if not m:
-        raise NotAProject(
-            "Give the address of a repository on GitHub or GitLab, starting with https://"
-        )
-    host, path = m.group(1), m.group(2)
+        return AnotherLink(link)
+    host, path = GITHUB if m["host"].lower() == GITHUB else GITLAB, m["path"]
     parts = [p for p in path.split("/") if p]
     if host == GITHUB:
         parts = parts[:2]
     elif "-" in parts:
         parts = parts[: parts.index("-")]
     if len(parts) < 2 or not all(_SEGMENT.match(p) for p in parts):
-        raise NotAProject(
-            "Give the address of a repository: https://github.com/<owner>/<repository>"
-        )
+        return AnotherLink(link)
     parts[-1] = parts[-1].removesuffix(".git")
-    return Project(host, Repository("/".join(parts)))  # type: ignore[arg-type]
+    return Project(host, Repository("/".join(parts)))
 
 
 def is_roster_evidence_project(
-    repository: Repository, evidence_project: Repository | None
+    repository: Repository | None, evidence_project: Repository | None
 ) -> bool:
     return (
-        evidence_project is not None and repository.lower() == evidence_project.lower()
+        repository is not None
+        and evidence_project is not None
+        and repository.lower() == evidence_project.lower()
     )
 
 
@@ -116,11 +134,17 @@ class AccessCheck(Protocol):
 
 
 def access(
-    project: Project,
+    project: Project | AnotherLink,
     evidence_project: Repository | None,
     check: AccessCheck,
     app_slug: str,
 ) -> Access:
+    if isinstance(project, AnotherLink):
+        return Access(
+            status=NOT_CHECKABLE_ACCESS,
+            message=NOT_CHECKABLE_MESSAGE,
+            how_to_make_readable=None,
+        )
     if project.host == GITLAB:
         return Access(
             status=GITLAB_ACCESS,

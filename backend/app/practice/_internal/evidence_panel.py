@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app import evidence_panel
 from app.auth import current_student
-from app.evidence_panel import Declaration, EvidencePanel, NotAProject
+from app.evidence_panel import Declaration, EvidencePanel
+from app.links import LinkRefused
 from app.roster import Student
 from app.settings import Settings
 from app.store import StoredDeclaration
@@ -20,6 +21,7 @@ from .models import (
 )
 from .review import _course_points
 from .steps import (
+    _after_the_reading_day,
     _page,
     _refuse_after_the_reading_day,
     _scale,
@@ -57,6 +59,8 @@ def _read_panel(
     c = _competency(request, competency, student)
     record = _store(request).record(student)
     declared = record.declaration(c)
+    if _after_the_reading_day(request):
+        reading = evidence_panel.PanelReading.STORED
     return evidence_panel.read_panel(
         c,
         _course_points(_page(request, c, student), record, _scale(request)),
@@ -81,7 +85,7 @@ def check_project_access(
     _competency(request, competency, student)
     try:
         project = evidence_panel.parse_project(sent.url)
-    except NotAProject as error:
+    except LinkRefused as error:
         raise HTTPException(422, str(error)) from error
     settings: Settings = request.app.state.settings
     return evidence_panel.access(

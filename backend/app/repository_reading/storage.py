@@ -11,7 +11,11 @@ import httpx
 
 from app.github_app import data_branch_lock
 
+from .github import installation_token
+
 if TYPE_CHECKING:
+    from app.settings import Settings
+
     from .reading import RepositoryReading, StudentToRead
 
 READINGS_DIR = "repository-readings"
@@ -117,6 +121,15 @@ class WorkspaceDataReadings:
 
 
 class GitHubWorkspaceData:
+    @classmethod
+    def from_settings(cls, settings: Settings) -> GitHubWorkspaceData:
+        token = installation_token(
+            settings.store_app_id,
+            settings.store_app_private_key_base64,
+            settings.store_app_installation_id,
+        )
+        return cls(settings.repository, token, branch=settings.data_branch)
+
     def __init__(
         self,
         repo: str,

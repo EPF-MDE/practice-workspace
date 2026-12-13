@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from app.store._internal.model import StoreUnavailable
+from app.store._internal.unavailable import StoreUnavailable
 
 PER_PAGE = 100
 

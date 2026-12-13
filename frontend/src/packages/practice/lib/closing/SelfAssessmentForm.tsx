@@ -68,11 +68,11 @@ function DoneLink({
         </div>
       )}
       <label className="flex flex-col gap-1">
-        The link to it, on GitHub or GitLab
+        The link to it, on any site
         <input
           name={`link-${point.id}`}
           className="rounded-md border bg-background p-2"
-          placeholder="https://github.com/…"
+          placeholder="https://…"
           value={link}
           disabled={over}
           onChange={(event) => rate(point.id, { link: event.target.value })}
@@ -137,7 +137,7 @@ function PointFieldset(props: PointProps & { checks: CheckPointOut[] }) {
 
 function LevelsSendBar({
   page,
-  levels: { changed, missingLink, topLevel },
+  levels: { changed, linkToCorrect, topLevel },
   over,
   sendLevels,
 }: {
@@ -150,7 +150,7 @@ function LevelsSendBar({
     <div className="flex flex-wrap items-center gap-3">
       <Button
         disabled={
-          over || sendLevels.isPending || !changed || Boolean(missingLink)
+          over || sendLevels.isPending || !changed || Boolean(linkToCorrect)
         }
         onClick={() => sendLevels.mutate()}
       >
@@ -158,10 +158,11 @@ function LevelsSendBar({
           ? "Send my new Self-assessment"
           : "Send my Self-assessment"}
       </Button>
-      {missingLink && (
+      {linkToCorrect && (
         <span className="text-sm text-destructive">
-          {missingLink[0]}: "{topLevel.label}" needs a link to your work on
-          GitHub or GitLab.
+          {linkToCorrect.point}:{" "}
+          {linkToCorrect.correction ??
+            `"${topLevel.label}" needs a link to your work.`}
         </span>
       )}
       {page.self_assessment && (

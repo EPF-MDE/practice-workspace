@@ -378,7 +378,7 @@ async function checkAccess(evidence: Locator) {
     "behind a login"
   );
 
-  const url = evidence.getByRole("textbox", { name: /its address on GitHub/ });
+  const url = evidence.getByRole("textbox", { name: /its https address/ });
   await url.fill(onGitHub(notReadable("joan/bakery")));
   await evidence.getByRole("button", { name: "Check access" }).click();
   await expect(evidence.getByTestId("access")).toContainText(

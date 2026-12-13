@@ -64,6 +64,7 @@ export function ClosingStep({ intro, question, ...props }: Props) {
           competency={competency}
           points={pointBlocks(step)}
           shows={{ by: "point" }}
+          over={props.page.reading_day_passed}
           onMyWorkMissing={() => openQuestion(step.id)}
         />
       </div>

@@ -1,0 +1,7 @@
+---
+"practice-workspace": patch
+---
+
+A Student gives any `https` link, on any host, for a point they rate at the top level and as their Evidence Project for a Competency: a shared folder, a video, a site, as well as a repository. An address that is not `https`, names no site, or carries a user name or a password is refused with what to correct. The Practice workspace never opens a link that names no GitHub or GitLab repository: the Evidence panel shows the link, says that it is read on the Reading Day, that this is not a zero, and to try it in a private window. The batch names it among the links it does not read. The help beside the declaration advises an index and about 30 minutes of video per Competency, and says that what is shared is copied to the Instructor's machine and deleted once the grades are final.
+
+**For a Course:** nothing to set, but the help now promises Students that the copies of their evidence are deleted once the grades are final: delete them then. Stored data: a declaration's `host` takes a third value, `other`, with no `repository_path` and `access_when_declared` at `not-checkable`; the entries already stored read as before, and none is rewritten. An older version of the Engine skips a declaration of such a link, so a Course that goes back to one loses sight of these declarations until it moves forward again. API: a declaration's `host` may be `other`, its `repository` is then `null`, its access status may be `not-checkable`, and the panel's `help` gains `copy_notice`.

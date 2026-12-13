@@ -26,6 +26,10 @@ BAKERY = {
     "url": "https://github.com/ada/bakery",
     "what_to_read": "The pipeline: .github/workflows, and pull request #4.",
 }
+SHARED_FOLDER = {
+    "url": " https://drive.example/folder ",
+    "what_to_read": "index.md: per point, the file and the minute.",
+}
 
 
 def installed_meanwhile(repository: str) -> Readability:
@@ -72,7 +76,6 @@ def test_the_panel_tells_the_student_who_reads_a_declared_project_and_what_canno
     )
     assert "workflow" not in help
     assert "behind a login" in help["password_example"]
-    assert "in the repository itself" in help["documentation_advice"]
     assert help["examples"] == (
         "The Course's resource on Moodle, “C1, C2, C3 in the making”, shows real "
         "evidence for each point."
@@ -171,6 +174,74 @@ def test_a_gitlab_project_is_told_to_give_the_instructor_reporter_access_and_is_
     assert access.checked == []
 
 
+def test_any_https_link_is_declared_as_given_and_its_access_is_not_checked(
+    signed_in: TestClient, access: FakeAccessCheck
+) -> None:
+    declared = signed_in.post(DECLARATION, json=SHARED_FOLDER)
+
+    assert declared.status_code == 200
+    panel = signed_in.get(f"{C2}/evidence-panel").json()
+    assert panel["declaration"]["url"] == "https://drive.example/folder"
+    assert panel["declaration"]["host"] == "other"
+    assert panel["declaration"]["repository"] is None
+    assert panel["declaration"]["access"]["status"] == "not-checkable"
+    assert panel["evidence_project"] is None
+    assert signed_in.get(C2).json()["evidence_project"] == (
+        "https://drive.example/folder"
+    )
+    assert access.checked == []
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/ada",
+        "https://gitlab.com/ada",
+        "https://gist.github.com/ada/0a1b2c",
+        "https://forge.example/ada/bakery",
+        "https://video.example/watch?v=a1#t=90",
+    ],
+)
+def test_an_address_that_names_no_github_or_gitlab_repository_is_another_link(
+    signed_in: TestClient, url: str
+) -> None:
+    declared = signed_in.post(DECLARATION, json={"url": url, "what_to_read": "x"})
+
+    assert declared.json()["url"] == url
+    assert declared.json()["host"] == "other"
+
+
+def test_another_link_gives_every_point_as_not_read_here(
+    signed_in: TestClient,
+) -> None:
+    every_point = [
+        block["id"]
+        for step in signed_in.get(C2).json()["steps"]
+        for block in step["blocks"]
+        if block["type"] == "point"
+    ]
+    signed_in.post(DECLARATION, json=SHARED_FOLDER)
+
+    panel = signed_in.get(f"{C2}/evidence-panel").json()
+
+    assert panel["unavailable"]
+    assert panel["found"] == panel["nothing_found"] == panel["received"] == []
+    assert [p["point"] for p in panel["not_visible"]] == every_point != []
+    assert panel["empty"] is False
+
+
+def test_another_link_can_be_changed_for_a_repository_then_withdrawn(
+    signed_in: TestClient,
+) -> None:
+    signed_in.post(DECLARATION, json=SHARED_FOLDER)
+    changed = signed_in.post(DECLARATION, json=BAKERY).json()
+    assert (changed["host"], changed["repository"]) == ("github", "ada/bakery")
+
+    signed_in.post(DECLARATION, json=SHARED_FOLDER)
+    assert signed_in.delete(DECLARATION).status_code == 200
+    assert signed_in.get(f"{C2}/evidence-panel").json()["declaration"] is None
+
+
 def test_checking_access_before_declaring_stores_nothing(
     signed_in: TestClient, store: InMemoryStore, access: FakeAccessCheck
 ) -> None:
@@ -201,13 +272,16 @@ def test_declaring_the_rosters_evidence_project_reads_it_as_before(
 @pytest.mark.parametrize(
     "sent",
     [
-        {"url": "https://bitbucket.org/ada/bakery", "what_to_read": "x"},
         {"url": "github.com/ada/bakery", "what_to_read": "x"},
-        {"url": "https://github.com/ada", "what_to_read": "x"},
+        {"url": "http://drive.example/folder", "what_to_read": "x"},
+        {"url": "https:///folder", "what_to_read": "x"},
+        {"url": "https://ada@drive.example/folder", "what_to_read": "x"},
+        {"url": "https://ada:secret@github.com/ada/bakery", "what_to_read": "x"},
+        {"url": "https://drive.example/folder and more", "what_to_read": "x"},
         {"url": "https://github.com/ada/bakery", "what_to_read": "  "},
     ],
 )
-def test_a_declaration_needs_a_github_or_gitlab_repository_and_a_note(
+def test_a_declaration_needs_an_https_link_and_what_to_read(
     signed_in: TestClient, sent: dict[str, str], store: InMemoryStore
 ) -> None:
     before = store.writes
@@ -380,7 +454,7 @@ def test_the_closing_step_refuses_a_bad_declaration_and_stores_nothing(
         json={
             "text": "p",
             "example": "e",
-            "declaration": {"url": "https://example.com/x", "what_to_read": "n"},
+            "declaration": {"url": "http://example.com/x", "what_to_read": "n"},
         },
     )
 

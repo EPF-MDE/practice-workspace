@@ -93,19 +93,41 @@ def test_a_point_not_of_the_competency_is_refused(signed_in: TestClient) -> None
     assert "C1.z" in response.json()["detail"]
 
 
-def test_i_have_done_it_needs_a_github_or_gitlab_link(signed_in: TestClient) -> None:
+def test_i_have_done_it_needs_an_https_link_on_any_host(signed_in: TestClient) -> None:
     without = signed_in.post(SELF, json=c1_levels(b="done"))
     elsewhere = signed_in.post(
-        SELF, json=c1_levels(b=("done", "https://example.com/my/work"))
+        SELF, json=c1_levels(b=("done", " https://video.example/watch?v=a1#t=90 "))
     )
+    mine = signed_in.get(PAGE).json()["self_assessment"]["levels"]
     gitlab = signed_in.post(
         SELF, json=c1_levels(b=("done", "https://gitlab.com/ada/notes/-/issues/2"))
     )
 
     assert without.status_code == 422
     assert "link" in without.json()["detail"]
-    assert elsewhere.status_code == 422
+    assert elsewhere.status_code == 200
+    assert mine["C1.b"]["link"] == "https://video.example/watch?v=a1#t=90"
     assert gitlab.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "http://github.com/ada/notes",
+        "github.com/ada/notes",
+        "https:///my/work",
+        "https://ada@example.com/my/work",
+        "https://ada:secret@example.com/my/work",
+        "https://example.com/my work",
+    ],
+)
+def test_a_link_that_is_not_a_whole_https_address_is_refused_for_its_point(
+    signed_in: TestClient, link: str
+) -> None:
+    refused = signed_in.post(SELF, json=c1_levels(b=("done", link)))
+
+    assert refused.status_code == 422
+    assert "C1.b" in refused.json()["detail"]
 
 
 def test_a_link_is_kept_only_for_i_have_done_it(signed_in: TestClient) -> None:

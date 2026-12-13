@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
 from app.roster import Student
+from app.store._internal.copied_readings import (
+    CopiedReadingPayload,
+    CopiedReadings,
+    StoredCopiedReading,
+)
 from app.store._internal.model import (
     EVERY_COMPETENCY,
     MAX_SEND_CHARS,
@@ -20,7 +26,6 @@ from app.store._internal.model import (
     SendTooLarge,
     Store,
     StoredDeclaration,
-    StoreUnavailable,
     ValidatedRecordStands,
     check_its_question,
     check_size,
@@ -32,6 +37,7 @@ from app.store._internal.model import (
 from app.store._internal.payloads import (
     GITHUB,
     GITLAB,
+    OTHER,
     AnswerPayload,
     CheckPointsPayload,
     CompetencyBandPayload,
@@ -61,6 +67,7 @@ from app.store._internal.payloads import (
     Verification,
     WithdrawalPayload,
 )
+from app.store._internal.unavailable import StoreUnavailable
 from app.store.github import GitHubStore
 
 __all__ = [
@@ -68,8 +75,10 @@ __all__ = [
     "GITHUB",
     "GITLAB",
     "MAX_SEND_CHARS",
+    "OTHER",
     "AnswerPayload",
     "CompetencyBandPayload",
+    "CopiedReadingPayload",
     "DeclarationPayload",
     "DefocusPayload",
     "DeskNotePayload",
@@ -103,6 +112,7 @@ __all__ = [
     "Store",
     "StoreUnavailable",
     "Standing",
+    "StoredCopiedReading",
     "StoredDeclaration",
     "ValidatedRecordStands",
     "Verdict",
@@ -116,6 +126,24 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+class _FilesInMemory:
+    def __init__(self) -> None:
+        self._files: dict[str, bytes] = {}
+
+    def names(self, folder: str) -> list[str]:
+        return [
+            path.removeprefix(f"{folder}/")
+            for path in list(self._files)
+            if path.startswith(f"{folder}/")
+        ]
+
+    def read_if_there(self, path: str) -> bytes | None:
+        return self._files.get(path)
+
+    def create(self, path: str, data: bytes, message: str) -> bool:
+        return self._files.setdefault(path, data) is data
+
+
 @dataclass
 class InMemoryStore:
     clock: Callable[[], datetime] = _now
@@ -123,6 +151,9 @@ class InMemoryStore:
     _entries: dict[int, list[Entry[Payload]]] = field(default_factory=dict)
     _drawings: dict[tuple[int, str, str], DrawingFiles] = field(default_factory=dict)
     _frozen: dict[str, bytes] = field(default_factory=dict)
+    _copied_readings: CopiedReadings = field(
+        default_factory=lambda: CopiedReadings(_FilesInMemory(), time.sleep)
+    )
     _written_at: list[datetime] = field(default_factory=list)
     _lock: threading.RLock = field(default_factory=threading.RLock)
 
@@ -278,3 +309,14 @@ class InMemoryStore:
     def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
         with self._lock:
             return self._frozen[frozen.path]
+
+    def send_copied_reading(
+        self, student: Student, reading: CopiedReadingPayload
+    ) -> StoredCopiedReading:
+        return self._copied_readings.send(student, reading)
+
+    def copied_reading(self, path: str) -> StoredCopiedReading | None:
+        return self._copied_readings.at(path)
+
+    def copied_readings(self, student: Student) -> list[StoredCopiedReading]:
+        return self._copied_readings.current(student)
