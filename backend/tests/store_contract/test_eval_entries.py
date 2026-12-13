@@ -7,9 +7,11 @@ from fake_github import FakeGitHub
 
 from app.store import (
     MAX_SEND_CHARS,
+    DeskNotePayload,
     EvalAnswerPayload,
     EvalQuestionPayload,
     Kind,
+    NotInTheQuestionSet,
     ProposalPayload,
     QuestionPayload,
     QuestionSetPayload,
@@ -155,6 +157,41 @@ def test_i_dont_know_reads_back_as_an_empty_answer_with_its_defocus(
     assert read is not None
     assert read.payload == sent
     assert (read.payload.text, read.payload.link) == ("", None)
+
+
+@pytest.mark.parametrize(
+    ("competency", "version", "question"),
+    [("C2", 1, 2), ("C1", 1, 3), ("C1", 2, 2)],
+    ids=["another-competency", "no-such-question", "no-such-set"],
+)
+def test_an_eval_entry_whose_competency_is_not_its_questions_is_refused(
+    store: Store, competency: str, version: int, question: int
+) -> None:
+    store.send_question_set(ADA_OF_WILLOW, question_set())
+    about = {"question_set_version": version, "question": question}
+
+    with pytest.raises(NotInTheQuestionSet):
+        store.send_eval_answer(
+            ADA_OF_WILLOW,
+            competency,
+            EvalAnswerPayload.model_validate(_SHOWN_AND_SENT | about | {"text": "t"}),
+        )
+    with pytest.raises(NotInTheQuestionSet):
+        store.send_proposal(
+            ADA_OF_WILLOW,
+            competency,
+            ProposalPayload.model_validate(
+                about | {"level": "done", "quote": "q", "summary": "s"}
+            ),
+        )
+    with pytest.raises(NotInTheQuestionSet):
+        store.send_desk_note(
+            ADA_OF_WILLOW,
+            competency,
+            DeskNotePayload.model_validate(about | {"asked": "a", "settled_by": "s"}),
+        )
+
+    assert [e.kind for e in store.record(ADA_OF_WILLOW).entries] == [Kind.QUESTION_SET]
 
 
 def test_the_eval_entries_are_the_same_after_a_restart(github: FakeGitHub) -> None:

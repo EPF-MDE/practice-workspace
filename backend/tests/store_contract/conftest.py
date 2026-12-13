@@ -106,6 +106,12 @@ def question_set(wording: str = "Why a queue?") -> QuestionSetPayload:
     )
 
 
+def with_question_set(store: Store, who: Student) -> Store:
+    if store.record(who).question_set(1) is None:
+        store.send_question_set(who, question_set())
+    return store
+
+
 SHOWN = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)
 ANSWERED = datetime(2026, 6, 1, 9, 7, 30, tzinfo=UTC)
 
@@ -155,7 +161,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
         who, "C2", {"empty": False, "facts": [{"point": "C2.c"}]}
     ),
     Kind.QUESTION_SET: lambda s, who: s.send_question_set(who, question_set()),
-    Kind.EVAL_ANSWER: lambda s, who: s.send_eval_answer(
+    Kind.EVAL_ANSWER: lambda s, who: with_question_set(s, who).send_eval_answer(
         who,
         "C1",
         EvalAnswerPayload(
@@ -169,13 +175,13 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
             sent_at=ANSWERED,
         ),
     ),
-    Kind.PROPOSAL: lambda s, who: s.send_proposal(
+    Kind.PROPOSAL: lambda s, who: with_question_set(s, who).send_proposal(
         who,
-        "C3",
+        "C1",
         ProposalPayload(
             question_set_version=1,
-            question=9,
-            point="C3.b",
+            question=2,
+            point="C1.a",
             verdict=Verdict.NOT_YET,
             quote_dropped=True,
             borderline=True,
@@ -183,7 +189,7 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
             summary="Shows the retry.\nJustifies no bound yet.",
         ),
     ),
-    Kind.DESK_NOTE: lambda s, who: s.send_desk_note(
+    Kind.DESK_NOTE: lambda s, who: with_question_set(s, who).send_desk_note(
         who,
         "C1",
         DeskNotePayload(

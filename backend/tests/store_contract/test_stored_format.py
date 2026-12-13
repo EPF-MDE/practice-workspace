@@ -97,8 +97,8 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
     Kind.PROPOSAL: {
         "by": "AI",
         "question_set_version": 1,
-        "question": 9,
-        "point": "C3.b",
+        "question": 2,
+        "point": "C1.a",
         "verdict": "not-yet",
         "quote_dropped": True,
         "borderline": True,
@@ -129,7 +129,7 @@ def test_each_kind_is_written_as_the_json_it_always_was(
 ) -> None:
     SENDS[kind](github_store(github), ADA_OF_WILLOW)
 
-    assert _payloads(github) == [WRITTEN[kind]]
+    assert _payloads(github)[-1] == WRITTEN[kind]
 
 
 def test_a_field_left_at_its_default_is_not_written(github: FakeGitHub) -> None:

@@ -7,6 +7,7 @@ from typing import Any, Protocol, cast
 
 from app.roster import Repository, Student
 from app.store._internal.payloads import (
+    AboutAnEvalAnswer,
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
@@ -209,6 +210,31 @@ def check_size(payload: Payload) -> None:
 
 class SendTooLarge(ValueError):
     pass
+
+
+class NotInTheQuestionSet(ValueError):
+    pass
+
+
+def check_its_question(
+    record: Record, competency: str | None, payload: Payload
+) -> None:
+    if not isinstance(payload, AboutAnEvalAnswer):
+        return
+    named = record.question_set(payload.question_set_version)
+    question = next(
+        (
+            q
+            for q in (named.payload.questions if named else [])
+            if q.number == payload.question
+        ),
+        None,
+    )
+    if question is None or question.competency != competency:
+        raise NotInTheQuestionSet(
+            f"question set version {payload.question_set_version} holds no "
+            f"question {payload.question} of {competency}"
+        )
 
 
 class StoreUnavailable(RuntimeError):

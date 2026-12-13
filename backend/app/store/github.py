@@ -29,6 +29,7 @@ from app.store._internal.model import (
     Entry,
     Record,
     SendTooLarge,
+    check_its_question,
     check_size,
     drawing_paths,
     drawing_payload,
@@ -166,6 +167,7 @@ class GitHubStore:
         check_size(payload)
         with self._student_lock(student):
             entries = self._entries(student)
+            check_its_question(Record(student, tuple(entries)), competency, payload)
             number = self._issues.issue(student)
             version = 1 + sum(
                 1

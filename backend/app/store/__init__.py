@@ -12,11 +12,13 @@ from app.store._internal.model import (
     MAX_SEND_CHARS,
     DrawingFiles,
     Entry,
+    NotInTheQuestionSet,
     Record,
     SendTooLarge,
     Store,
     StoredDeclaration,
     StoreUnavailable,
+    check_its_question,
     check_size,
     drawing_paths,
     drawing_payload,
@@ -68,6 +70,7 @@ __all__ = [
     "Host",
     "InMemoryStore",
     "Kind",
+    "NotInTheQuestionSet",
     "Payload",
     "PointLevelPayload",
     "ProposalPayload",
@@ -121,6 +124,7 @@ class InMemoryStore:
         check_size(payload)
         with self._lock:
             entries = self._entries.setdefault(student.github_id, [])
+            check_its_question(Record(student, tuple(entries)), competency, payload)
             version = 1 + sum(
                 1
                 for e in entries
