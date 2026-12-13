@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { EvalService, type GroupSessionOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
+import type { Draft } from "./lib/AnswerForm";
 import { EvalFrame } from "./lib/EvalFrame";
 import { NoEvalPage, Notice } from "./lib/Notice";
 import { OpenEval } from "./lib/OpenEval";
@@ -25,6 +27,7 @@ export function EvalPage() {
 }
 
 function Session({ session }: { session: GroupSessionOut }) {
+  const [draft, setDraft] = useState<Draft | null>(null);
   const state = (
     <p
       className="sr-only"
@@ -38,7 +41,7 @@ function Session({ session }: { session: GroupSessionOut }) {
     return (
       <EvalFrame group={session.group}>
         {state}
-        <OpenEval />
+        <OpenEval drafting={{ draft, onDraft: setDraft }} />
       </EvalFrame>
     );
   if (session.state === "paused")

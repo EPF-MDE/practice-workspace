@@ -2,13 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { EvalService, type EvalScreenOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
-import { AnswerForm } from "./AnswerForm";
+import { AnswerForm, type Drafting } from "./AnswerForm";
 import { QuestionView } from "./QuestionView";
 import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
 
 const QUESTION_KEY = ["eval", "question"];
 
-export function OpenEval() {
+export function OpenEval({ drafting }: { drafting: Drafting }) {
   const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
   const current = useQuery({
@@ -27,7 +27,12 @@ export function OpenEval() {
       {sent && (
         <output className="text-sm text-muted-foreground">Answer saved.</output>
       )}
-      <Shown shown={shown} shownAt={current.dataUpdatedAt} onSent={onSent} />
+      <Shown
+        shown={shown}
+        shownAt={current.dataUpdatedAt}
+        onSent={onSent}
+        drafting={drafting}
+      />
     </>
   );
 }
@@ -36,10 +41,12 @@ function Shown({
   shown,
   shownAt,
   onSent,
+  drafting,
 }: {
   shown: EvalScreenOut;
   shownAt: number;
   onSent: (next: EvalScreenOut) => void;
+  drafting: Drafting;
 }) {
   if (shown.screen === "end") return <EndScreen />;
   if (shown.screen === "break-next") return <BreakNext />;
@@ -56,6 +63,7 @@ function Shown({
       <AnswerForm
         key={question.number}
         number={question.number}
+        drafting={drafting}
         onSent={onSent}
       />
     </div>

@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 
 type Answer = { text: string; link: string; dont_know: boolean };
-type Draft = Omit<Answer, "dont_know">;
+type Fields = Omit<Answer, "dont_know">;
+export type Draft = Fields & { number: number };
+export type Drafting = {
+  draft: Draft | null;
+  onDraft: (draft: Draft) => void;
+};
 
 function useSending(number: number, onSent: (next: EvalScreenOut) => void) {
   return useMutation({
@@ -26,12 +31,14 @@ function useSending(number: number, onSent: (next: EvalScreenOut) => void) {
 
 export function AnswerForm({
   number,
+  drafting: { draft: kept, onDraft },
   onSent,
 }: {
   number: number;
+  drafting: Drafting;
   onSent: (next: EvalScreenOut) => void;
 }) {
-  const [draft, setDraft] = useState({ text: "", link: "" });
+  const draft = kept?.number === number ? kept : { number, text: "", link: "" };
   const [confirming, setConfirming] = useState<Answer | null>(null);
   const sending = useSending(number, onSent);
   return (
@@ -39,10 +46,14 @@ export function AnswerForm({
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        setConfirming({ ...draft, dont_know: false });
+        setConfirming({ text: draft.text, link: draft.link, dont_know: false });
       }}
     >
-      <Fields draft={draft} locked={confirming !== null} onChange={setDraft} />
+      <FieldInputs
+        draft={draft}
+        locked={confirming !== null}
+        onChange={(fields) => onDraft({ ...fields, number })}
+      />
       {confirming ? (
         <Confirm
           answer={confirming}
@@ -88,14 +99,14 @@ function SendButtons({
   );
 }
 
-function Fields({
+function FieldInputs({
   draft,
   locked,
   onChange,
 }: {
-  draft: Draft;
+  draft: Fields;
   locked: boolean;
-  onChange: (draft: Draft) => void;
+  onChange: (fields: Fields) => void;
 }) {
   return (
     <>

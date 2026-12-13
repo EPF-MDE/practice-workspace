@@ -56,6 +56,15 @@ async function openTheGroup(line: Locator) {
   await expect(state).toHaveText("Open");
 }
 
+async function pauseWhileWriting(student: Page, line: Locator) {
+  const yourAnswer = student.getByLabel("Your answer");
+  await yourAnswer.fill("Half an answer");
+  await change(line, "Pause");
+  await expect(yourAnswer).toHaveCount(0);
+  await change(line, "Resume");
+  await expect(yourAnswer).toHaveValue("Half an answer");
+}
+
 async function answerUntil(student: Page, screen: string, text: string) {
   const reached = student.getByTestId(screen);
   while ((await reached.count()) === 0) {
@@ -111,6 +120,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 7 of 9"
     );
+    await pauseWhileWriting(student, line);
 
     await answerUntil(
       student,
