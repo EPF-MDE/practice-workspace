@@ -9,6 +9,7 @@ import {
 import { SignOut } from "@/components/SignOut";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
+import { Dashboard } from "./lib/Dashboard";
 import { NoEvalPage, Notice } from "./lib/Notice";
 import { FOLLOW_EVERY_MS, refusal } from "./lib/status";
 
@@ -51,7 +52,7 @@ export function GroupSessions() {
     );
   if (refused === "no-eval") return <NoEvalPage />;
   return (
-    <Notice title="Group sessions">
+    <Notice title="Group sessions" wide>
       {groups.error && <p role="alert">{errorMessage(groups.error)}</p>}
       {groups.data && (
         <p className="text-sm text-muted-foreground">
@@ -98,6 +99,7 @@ function GroupLine({ session }: { session: InstructorGroupSessionOut }) {
           {session.without_question_set.join(", ")}
         </output>
       )}
+      {session.state !== "not-open" && <Dashboard group={session.group} />}
     </li>
   );
 }

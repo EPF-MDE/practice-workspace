@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from app import (
     auth,
     course,
+    dashboard,
     eval_path,
     group_session,
     observability,
@@ -358,6 +359,7 @@ def create_app(
     app.include_router(practice.router)
     app.include_router(group_session.router)
     app.include_router(eval_path.router)
+    app.include_router(dashboard.router)
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, Any]:

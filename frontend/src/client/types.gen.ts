@@ -23,6 +23,11 @@ export type Access = {
 };
 
 /**
+ * AgainstReadingDay
+ */
+export type AgainstReadingDay = 'above' | 'same' | 'below';
+
+/**
  * AnswerBlock
  */
 export type AnswerBlock = {
@@ -348,6 +353,47 @@ export type CourseOut = {
      */
     scale: Array<LevelOut>;
     read_when_none_declared: WhenNoneDeclared;
+};
+
+/**
+ * CurrentQuestionOut
+ */
+export type CurrentQuestionOut = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Competency
+     */
+    competency: string;
+    /**
+     * Seconds Spent
+     */
+    seconds_spent: number;
+    /**
+     * Budget Minutes
+     */
+    budget_minutes: number;
+};
+
+/**
+ * DashboardOut
+ */
+export type DashboardOut = {
+    /**
+     * Group
+     */
+    group: string;
+    state: SessionState;
+    /**
+     * Rows
+     */
+    rows: Array<RowOut>;
 };
 
 /**
@@ -1128,6 +1174,50 @@ export type PointLevelNow = {
 };
 
 /**
+ * PointOut
+ */
+export type PointOut = {
+    /**
+     * Question
+     */
+    question: number;
+    /**
+     * Competency
+     */
+    competency: string;
+    /**
+     * Point
+     */
+    point: string | null;
+    /**
+     * Pending
+     */
+    pending: boolean;
+    /**
+     * Level
+     */
+    level?: string | null;
+    verdict?: Verdict | null;
+    /**
+     * Reading Day Level
+     */
+    reading_day_level?: string | null;
+    against_reading_day?: AgainstReadingDay | null;
+    /**
+     * Follow Up Pending
+     */
+    follow_up_pending?: boolean;
+    /**
+     * Borderline
+     */
+    borderline?: boolean;
+    /**
+     * Strong After Defocus
+     */
+    strong_after_defocus?: boolean;
+};
+
+/**
  * ProjectIn
  */
 export type ProjectIn = {
@@ -1281,6 +1371,31 @@ export type Refusal = {
 };
 
 /**
+ * RowOut
+ */
+export type RowOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Github Login
+     */
+    github_login: string;
+    stage: Stage;
+    current?: CurrentQuestionOut | null;
+    /**
+     * Defocus Seconds
+     */
+    defocus_seconds?: number;
+    record?: Standing | null;
+    /**
+     * Points
+     */
+    points?: Array<PointOut>;
+};
+
+/**
  * Screen
  */
 export type Screen = 'question' | 'break-next' | 'changed-constraint-or-finish' | 'end' | 'no-question-set';
@@ -1421,6 +1536,16 @@ export type SignedInInstructor = {
 };
 
 /**
+ * Stage
+ */
+export type Stage = 'not-started' | 'answering' | 'waiting-for-the-break' | 'finished' | 'no-question-set';
+
+/**
+ * Standing
+ */
+export type Standing = 'proposed' | 'validated';
+
+/**
  * StepOut
  */
 export type StepOut = {
@@ -1510,6 +1635,11 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+/**
+ * Verdict
+ */
+export type Verdict = 'yes' | 'not-yet';
 
 /**
  * WaitingBlock
@@ -2417,6 +2547,36 @@ export type evalSaveDraftResponses = {
 };
 
 export type evalSaveDraftResponse = evalSaveDraftResponses[keyof evalSaveDraftResponses];
+
+export type instructorDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * Group
+         */
+        group: string;
+    };
+    query?: never;
+    url: '/api/instructor/groups/{group}/dashboard';
+};
+
+export type instructorDashboardErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorDashboardError = instructorDashboardErrors[keyof instructorDashboardErrors];
+
+export type instructorDashboardResponses = {
+    /**
+     * Successful Response
+     */
+    200: DashboardOut;
+};
+
+export type instructorDashboardResponse = instructorDashboardResponses[keyof instructorDashboardResponses];
 
 export type healthHealthData = {
     body?: never;

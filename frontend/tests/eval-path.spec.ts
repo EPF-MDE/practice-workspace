@@ -6,6 +6,16 @@ const WITH_A_QUESTION_SET = {
   Willow: [1001, 1011, 1041],
   Cedar: [1002, 1012, 1022],
 };
+const NAMES: Record<number, string> = {
+  1001: "Ada Lovelace",
+  1011: "Margaret Hamilton",
+  1041: "Alan Turing",
+  1002: "Grace Hopper",
+  1012: "Katherine Johnson",
+  1022: "Mary Jackson",
+};
+const DASHBOARD_FOLLOWS_WITHIN = { timeout: 15_000 };
+const WITH_TWO_DASHBOARD_POLLS_MS = 60_000;
 type GroupName = keyof typeof WITH_A_QUESTION_SET;
 
 function studentForThisRun(group: GroupName, testInfo: TestInfo) {
@@ -227,25 +237,41 @@ async function takeTheChangedConstraintToTheEnd(student: Page) {
   await expect(student.getByTestId("eval-end")).toBeVisible();
 }
 
+async function expectTheRowAt(row: Locator, question: string) {
+  await expect(row.getByTestId("dashboard-question")).toHaveText(
+    question,
+    DASHBOARD_FOLLOWS_WITHIN
+  );
+}
+
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
   test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen`, async ({
     browser,
   }, testInfo) => {
+    test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
     const line = instructor.getByRole("listitem", { name: `Group ${group}` });
     await openTheGroup(line);
 
-    const student = await signedIn(browser, studentForThisRun(group, testInfo));
+    const studentId = studentForThisRun(group, testInfo);
+    const row = line.getByRole("row", { name: NAMES[studentId] });
+    await expect(row).toHaveAttribute("data-stage", "not-started");
+    const student = await signedIn(browser, studentId);
     await student.clock.install();
     await student.goto("/eval");
     const question = student.getByTestId("eval-question");
     await expect(question).toHaveAttribute("data-number", "1");
+    await expectTheRowAt(row, "Question 1 of 9, C1");
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 1 of 9"
     );
     await defocus(student);
 
     await sendAfterALinkRefused(student);
+    await expectTheRowAt(row, "Question 2 of 9, C1");
+    await expect(row.getByTestId("dashboard-point")).toHaveText([
+      /proposal pending/,
+    ]);
     await sendAnswer(student, { dontKnow: "yes" });
     const proof = "https://example.org/my-proof";
     const followUps = await answerUntil(student, "eval-break-next", {

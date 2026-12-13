@@ -1,0 +1,7 @@
+---
+"practice-workspace": patch
+---
+
+The Instructor's page shows, under each open Group session, one row per Student, refreshed about every 10 seconds: whether they have not started, are answering, wait for the break, have finished or have no question set; their current question and the time spent against the Competency's budget; their total Defocus; and, for each question answered, the level AI proposed against the Reading Day level of the Evidence reading's record (↑ = ↓), "proposal pending" until it arrives, "yes" or "not yet" for a verdict, and the flags. Polling it makes no request to GitHub. Nothing proposes a level yet, so every answer reads "proposal pending" for now, and the total Defocus reads zero.
+
+**For a Course:** the API gains `GET /api/instructor/groups/{group}/dashboard`, for the Instructor only. Nothing to do in a Course folder: post each Student's Evidence reading's record with the Engine command before their Group session opens, as opening the Group reads it again.
