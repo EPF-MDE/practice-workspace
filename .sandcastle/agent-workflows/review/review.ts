@@ -9,7 +9,12 @@ import { extractionPrompt } from "../shared/extraction-prompt";
 import { runWithExtraction } from "../shared/run-with-extraction";
 import { CHOICE_FILE, readChoice, whichReviewRan } from "./delta";
 import { diffLines } from "./diff-lines";
-import { issuesToOpen, openedIssues, openedIssuesMarkdown } from "./issues";
+import {
+  issuesToOpen,
+  openedIssues,
+  openedIssuesMarkdown,
+  unreadMentions,
+} from "./issues";
 import { addLeftFindings } from "./left-findings";
 import { blocks, reviewSchema } from "./review-schema";
 import { reviewStatus } from "./status";
@@ -40,11 +45,11 @@ const readJson = (file: string): unknown =>
 const start = git("rev-parse", "HEAD").trim();
 const reviewer = fs.readFileSync("/tmp/review-reviewer.txt", "utf8").trim();
 const pullRequest = Number(required("PR_NUMBER"));
-const opened = openedIssues(
-  readJson("/tmp/review-mentions.json"),
-  reviewer,
-  pullRequest
-);
+const mentions = readJson("/tmp/review-mentions.json");
+for (const reason of unreadMentions(mentions)) {
+  console.error(`A mention on the timeline was not read: ${reason}`);
+}
+const opened = openedIssues(mentions, reviewer, pullRequest);
 fs.writeFileSync("/tmp/review-issues.md", openedIssuesMarkdown(opened));
 const threads = reviewThreads(readJson("/tmp/review-thread-comments.json"), {
   reviewer,

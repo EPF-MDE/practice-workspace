@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { issuesToOpen, openedIssues } from "./issues";
+import { issuesToOpen, openedIssues, unreadMentions } from "./issues";
 import type { ReviewComment } from "./review-schema";
 
 const finding = (title: string): ReviewComment => ({
@@ -84,5 +84,21 @@ describe("the issues a review opens", () => {
       )
     ).toEqual([]);
     expect(openedIssues([mentioned(ours)], "factory", 70)).toEqual([]);
+  });
+});
+
+describe("a mention on the timeline whose shape GitHub changed", () => {
+  it("is said to be unread", () => {
+    const ours = issue ?? { title: "", body: "" };
+    const changed = { event: "cross-referenced", source: { number: 40 } };
+
+    const unread = unreadMentions([
+      { event: "labeled" },
+      mentioned(ours),
+      changed,
+    ]);
+
+    expect(unread).toHaveLength(1);
+    expect(unread[0]).toContain("source.issue");
   });
 });

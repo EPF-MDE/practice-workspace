@@ -40,6 +40,18 @@ export const openedIssues = (
     )
     .map(({ number, state, title }) => ({ number, state, title }));
 
+const crossReferenced = z.object({ event: z.literal("cross-referenced") });
+
+export const unreadMentions = (timeline: unknown): string[] =>
+  z
+    .array(z.unknown())
+    .parse(timeline)
+    .filter((event) => crossReferenced.safeParse(event).success)
+    .flatMap((event) => {
+      const { error } = mentionSchema.safeParse(event);
+      return error === undefined ? [] : [z.prettifyError(error)];
+    });
+
 export const openedIssuesMarkdown = (opened: OpenedIssue[]): string =>
   opened.length === 0
     ? "No earlier review of this pull request opened an issue.\n"

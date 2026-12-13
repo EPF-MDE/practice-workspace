@@ -12,7 +12,7 @@ The language of the agent runs that build the Engine. The Engine's own language 
 
 **Agent slot**: One of the places, two unless the repository variable `AGENT_SLOTS` says otherwise, the Software Factory has for an agent run talking to Claude at once. An agent job waits for one before its agent starts, and holds it until the job ends (ADR-0018). _Avoid_: semaphore
 
-**Blocking finding**: A finding a review left, not fixed, about a stored format, security or what a Student sees. It fails `agent-review` and waits on its thread for a person's answer. Any other finding a review leaves becomes an issue, and the pull request goes on (ADR-0019). _Avoid_: blocker, critical finding
+**Blocking finding**: A finding a review left, not fixed, about a stored format, security or what a Student sees; a wrong Door line always is one. It fails `agent-review` and waits on its thread for a person's answer. Any other finding a review leaves becomes an issue, and the pull request goes on (ADR-0019). _Avoid_: blocker, critical finding
 
 **Stop**: A place where a factory pull request waits for a person: a Blocking finding, `merge:by-hand`, or `agent:blocked`. A run that leaves one or more tells the pull request's author in one comment by github-actions[bot], with what each stop asks of them, since GitHub notifies no account of the comments the factory posts as the author. _Avoid_: halt, pause
 
