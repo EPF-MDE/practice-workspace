@@ -11,6 +11,7 @@ Usage:
   github-write label <number> (--add <label> | --remove <label>)...
   github-write comment <number> (--body <text> | --body-file <file>) [--attach <file>]...
   github-write review <pull request number> <review JSON file>
+  github-write tell <pull request number> <Markdown file>...
   github-write read-labels <number>
 EOF
   exit 2
@@ -157,6 +158,31 @@ store_screenshot() {
   url=${GITHUB_SERVER_URL:-https://github.com}/$GH_REPO/raw/$EVIDENCE_BRANCH/$path
 }
 
+tell() {
+  [ $# -ge 2 ] || usage
+  local number=$1 state type author body zwj=$'\xe2\x80\x8d'
+  shift
+  write "Read who opened #$number" "" \
+    gh api "repos/$GH_REPO/pulls/$number" --jq '"\(.state) \(.user.type) \(.user.login)"' || return 1
+  read -r state type author <"$scratch/answer"
+  if [ "$state" != open ]; then
+    echo "#$number is $state: it waits for nobody."
+    return 0
+  fi
+  body=""
+  for file in "$@"; do
+    body+=$'\n\n'"$(cat "$file")"
+  done
+  body=${body//@/@$zwj}
+  if [ "$type" = Bot ] || [ -z "$author" ]; then
+    body="This pull request waits for a person.$body"
+  else
+    body="@$author, this pull request waits for you.$body"
+  fi
+  printf '%s\n' "$body" >"$scratch/told"
+  comment "$number" --body-file "$scratch/told"
+}
+
 read_labels() {
   [ $# -eq 1 ] || usage
   write "Read the labels of #$1" "" \
@@ -177,7 +203,7 @@ trap 'rm -rf "$scratch"' EXIT
 command=$1
 shift
 case $command in
-  label | comment | review) "$command" "$@" ;;
+  label | comment | review | tell) "$command" "$@" ;;
   read-labels) read_labels "$@" ;;
   *) usage ;;
 esac

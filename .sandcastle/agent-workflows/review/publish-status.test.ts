@@ -91,7 +91,8 @@ const publish = ({
   }
   const posted = fakeGh(dir, doorAnswers);
 
-  const result = spawnSync("bash", ["-c", publishTheStatus], {
+  const script = publishTheStatus.replaceAll("/tmp/", `${dir}/tmp/`);
+  const result = spawnSync("bash", ["-c", script], {
     cwd: dir,
     encoding: "utf8",
     env: {

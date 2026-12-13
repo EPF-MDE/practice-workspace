@@ -10,6 +10,12 @@ import {
   twoWay,
   withDoor,
 } from "../shared/fake-gh-door";
+import {
+  ACTIONS_TOKEN,
+  aPerson,
+  mentionsIn,
+  tellThePerson,
+} from "../shared/fake-gh-tell";
 import { putGithubWriteOnPath, removeLabel } from "../shared/fake-github-write";
 import { stepScript } from "../shared/step-script";
 
@@ -99,6 +105,7 @@ const writeWhatGitHubAnswers = (dir: string, pr: PullRequest) => {
       .join("\n")
   );
   writeFileSync(join(dir, "calls"), "");
+  writeFileSync(join(dir, "output"), "");
 };
 
 const fakeGh = (pr: PullRequest): string => {
@@ -145,6 +152,7 @@ const accept = (pr: PullRequest) => {
       RUNNER_TEMP: dir,
       SENDER: pr.sender,
       RUN_URL: "https://example.com/run",
+      GITHUB_OUTPUT: join(dir, "output"),
     },
   });
   const calls = readFileSync(join(dir, "calls"), "utf8")
@@ -163,6 +171,7 @@ const accept = (pr: PullRequest) => {
     state: field("state"),
     context: field("context"),
     description: field("description") ?? "",
+    output: readFileSync(join(dir, "output"), "utf8"),
   };
 };
 
@@ -307,5 +316,34 @@ describe("agent:accept, when the review's status is not one to accept", () => {
         ],
       }).calls
     ).toEqual(refused);
+  });
+});
+
+describe("agent:accept tells the person a pull request waits for", () => {
+  const stopOf = (output: string) => output.match(/^stop=(.*)$/m)?.[1] ?? "";
+  const tell = (stop: string) =>
+    tellThePerson({
+      workflow: "agent-accept.yml",
+      env: { PR_NUMBER: "7", STOP: stop },
+    });
+
+  it("says why a person merges it, and the command, when it leaves merge:by-hand on", () => {
+    const { output } = accept({
+      ...ready,
+      doorAnswers: { ...twoWay, body: withDoor("one-way") },
+    });
+
+    const { status, told } = tell(stopOf(output));
+
+    expect(status).toBe(0);
+    expect(told).toHaveLength(1);
+    expect(told[0]?.token).toBe(ACTIONS_TOKEN);
+    expect(told[0]?.body).toContain("Door line reads `one-way`");
+    expect(told[0]?.body).toContain("gh pr merge 7");
+    expect(mentionsIn(told[0]?.body ?? "")).toEqual([aPerson.login]);
+  });
+
+  it("hands the tell job no stop when a two-way door goes to the merge queue", () => {
+    expect(stopOf(accept(ready).output)).toBe("");
   });
 });

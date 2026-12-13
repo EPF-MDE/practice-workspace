@@ -89,6 +89,11 @@ const { replies, refused } = repliesToAnswers(applied, threads, runCommits);
 for (const reason of refused) console.error(`No reply: ${reason}`);
 writeJson("review-replies.json", replies);
 
+writeJson("review-left.json", [
+  ...posted.map((comment) => ({ ...comment, inline: true })),
+  ...dropped.map((comment) => ({ ...comment, inline: false })),
+]);
+
 writeJson("review-comments.json", {
   commit_id: git("rev-parse", "HEAD").trim(),
   event: "COMMENT",
