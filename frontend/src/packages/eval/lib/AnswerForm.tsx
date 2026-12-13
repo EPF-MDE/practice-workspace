@@ -7,7 +7,7 @@ import { errorMessage } from "@/packages/shared/errorMessage";
 type Answer = { text: string; link: string; dont_know: boolean };
 type Draft = Omit<Answer, "dont_know">;
 
-function useSending(number: number, onSaved: (next: EvalScreenOut) => void) {
+function useSending(number: number, onSent: (next: EvalScreenOut) => void) {
   return useMutation({
     mutationFn: async (answer: Answer) =>
       (
@@ -20,20 +20,20 @@ function useSending(number: number, onSaved: (next: EvalScreenOut) => void) {
           },
         })
       ).data,
-    onSuccess: onSaved,
+    onSuccess: onSent,
   });
 }
 
 export function AnswerForm({
   number,
-  onSaved,
+  onSent,
 }: {
   number: number;
-  onSaved: (next: EvalScreenOut) => void;
+  onSent: (next: EvalScreenOut) => void;
 }) {
   const [draft, setDraft] = useState({ text: "", link: "" });
   const [confirming, setConfirming] = useState<Answer | null>(null);
-  const sending = useSending(number, onSaved);
+  const sending = useSending(number, onSent);
   return (
     <form
       className="flex flex-col gap-3"

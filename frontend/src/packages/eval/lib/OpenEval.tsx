@@ -10,24 +10,24 @@ const QUESTION_KEY = ["eval", "question"];
 
 export function OpenEval() {
   const queryClient = useQueryClient();
-  const [saved, setSaved] = useState(false);
+  const [sent, setSent] = useState(false);
   const current = useQuery({
     queryKey: QUESTION_KEY,
     queryFn: async () => (await EvalService.currentQuestion()).data,
   });
-  const onSaved = (next: EvalScreenOut) => {
+  const onSent = (next: EvalScreenOut) => {
     queryClient.setQueryData(QUESTION_KEY, next);
-    setSaved(true);
+    setSent(true);
   };
   if (current.error) return <p role="alert">{errorMessage(current.error)}</p>;
   const shown = current.data;
   if (!shown) return null;
   return (
     <>
-      {saved && (
+      {sent && (
         <output className="text-sm text-muted-foreground">Answer saved.</output>
       )}
-      <Shown shown={shown} shownAt={current.dataUpdatedAt} onSaved={onSaved} />
+      <Shown shown={shown} shownAt={current.dataUpdatedAt} onSent={onSent} />
     </>
   );
 }
@@ -35,11 +35,11 @@ export function OpenEval() {
 function Shown({
   shown,
   shownAt,
-  onSaved,
+  onSent,
 }: {
   shown: EvalScreenOut;
   shownAt: number;
-  onSaved: (next: EvalScreenOut) => void;
+  onSent: (next: EvalScreenOut) => void;
 }) {
   if (shown.screen === "end") return <EndScreen />;
   if (shown.screen === "break-next") return <BreakNext />;
@@ -56,7 +56,7 @@ function Shown({
       <AnswerForm
         key={question.number}
         number={question.number}
-        onSaved={onSaved}
+        onSent={onSent}
       />
     </div>
   );

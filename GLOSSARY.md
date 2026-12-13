@@ -68,7 +68,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Practice**: A Student's Paths through a Course's Competencies before the Eval, each ending on their Self-assessment and Evidence Plan. It is not graded. _Avoid_: review, revision, training
 
-**Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. It has no closing step: it ends on an end screen, which says their answers are saved. _Avoid_: exam, oral, test
+**Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. It has no closing step: it ends on an end screen, which says their answers are stored. _Avoid_: exam, oral, test
 
 ### What a Student sends
 
