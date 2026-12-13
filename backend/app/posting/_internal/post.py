@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.roster import Student
-from app.store import Payload, Store
+from app.store import Store
 
-from .kinds import EntryKind, Refused
+from .kinds import PostedKind, Refused
 from .pace import Pace
 
 SUFFIX = ".json"
@@ -31,14 +31,14 @@ class Report:
 
 
 @dataclass(frozen=True)
-class _Ready[P: Payload]:
+class _Ready[P]:
     student: Student
     entry: P
 
 
-def _prepare[P: Payload](
+def _prepare[P](
     folder: Path,
-    kind: EntryKind[P],
+    kind: PostedKind[P],
     roster: dict[str, Student],
     login: str,
 ) -> _Ready[P]:
@@ -51,9 +51,9 @@ def _prepare[P: Payload](
     return _Ready(student, kind.parse(file.read_text(encoding="utf-8"), student))
 
 
-def post[P: Payload](
+def post[P](
     folder: Path,
-    kind: EntryKind[P],
+    kind: PostedKind[P],
     roster: Iterable[Student],
     store: Store | None,
     only: list[str] | None = None,
@@ -72,9 +72,11 @@ def post[P: Payload](
     for one in ready:
         login, described = one.student.github_login, kind.describe(one.entry)
         if store is None:
-            report.done[login] = f"would write a {kind.name}, {described}"
+            report.done[login] = (
+                f"would write {kind.would_write(one.entry)}, {described}"
+            )
             continue
-        pace.before(kind.writes)
+        pace.before(kind.writes(one.entry))
         try:
             written = kind.send(store, one.student, one.entry)
         except Refused as refused:
@@ -83,7 +85,5 @@ def post[P: Payload](
         except Exception as error:
             report.failed[login] = f"{type(error).__name__}: {error}"
             continue
-        report.done[login] = (
-            f"{kind.name} version {written.version} written, {described}"
-        )
+        report.done[login] = f"{written} written, {described}"
     return report

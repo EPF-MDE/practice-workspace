@@ -11,7 +11,6 @@ from pydantic import ValidationError
 from app.course import COMPETENCIES, Course
 from app.roster import Repository, Student
 from app.store import (
-    Entry,
     EvidenceRecordPayload,
     NoReadingToFreeze,
     ReadingToFreeze,
@@ -63,8 +62,9 @@ def _differs(what: str, given: Iterable[str], expected: Iterable[str]) -> None:
 class EvidenceRecords:
     course: Course
     readings: StoredReadings
-    name: str = "record"
-    writes: int = WRITES_PER_ENTRY + AT_MOST_ONE_FROZEN_READING_PER_COMPETENCY
+
+    def writes(self, entry: EvidenceRecordPayload) -> int:
+        return WRITES_PER_ENTRY + AT_MOST_ONE_FROZEN_READING_PER_COMPETENCY
 
     @property
     def _scale(self) -> tuple[str, ...]:
@@ -93,18 +93,20 @@ class EvidenceRecords:
                     )
         return record
 
-    def send(
-        self, store: Store, student: Student, entry: EvidenceRecordPayload
-    ) -> Entry[EvidenceRecordPayload]:
+    def send(self, store: Store, student: Student, entry: EvidenceRecordPayload) -> str:
         to_freeze = (
             []
             if store.record(student).evidence_record() is not None
             else self._to_freeze(student)
         )
         try:
-            return store.send_evidence_record(student, entry, to_freeze)
+            written = store.send_evidence_record(student, entry, to_freeze)
         except (ValidatedRecordStands, NoReadingToFreeze) as refused:
             raise Refused(str(refused)) from refused
+        return f"record version {written.version}"
+
+    def would_write(self, entry: EvidenceRecordPayload) -> str:
+        return "a record"
 
     def _to_freeze(self, student: Student) -> list[ReadingToFreeze]:
         stored = self.readings.of(student)

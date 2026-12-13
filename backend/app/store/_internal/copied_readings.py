@@ -45,7 +45,7 @@ class _Part(BaseModel):
 def _inside_the_copy(path: str) -> str:
     as_windows = PureWindowsPath(path)
     if not path.strip() or as_windows.anchor or ".." in as_windows.parts:
-        raise ValueError(f"{path!r} is not a path inside the Student's copy")
+        raise ValueError(f"{path!r} is not a path inside the link's copy")
     return path
 
 

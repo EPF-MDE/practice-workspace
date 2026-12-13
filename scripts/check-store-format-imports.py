@@ -16,6 +16,7 @@ THE_STORE_ITSELF = {
 THE_PAYLOADS_IT_TAKES = {
     "Payload",
     "AnswerPayload",
+    "CopiedReadingPayload",
     "DeclarationPayload",
     "DefocusPayload",
     "DeskNotePayload",
