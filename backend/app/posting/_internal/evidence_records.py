@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,6 +12,7 @@ from pydantic import ValidationError
 from app.course import COMPETENCIES, Course
 from app.roster import Repository, Student
 from app.store import (
+    CopiedReadingPayload,
     EvidenceRecordPayload,
     NoReadingToFreeze,
     ReadingToFreeze,
@@ -58,6 +60,11 @@ def _differs(what: str, given: Iterable[str], expected: Iterable[str]) -> None:
         raise Refused(f"not a record: {'; '.join(problems)}")
 
 
+def _is_in(repository: Repository, link: str) -> bool:
+    at = rf"https://(www\.)?github\.com/{re.escape(repository)}(\.git)?([/?#]|$)"
+    return re.match(at, link, re.IGNORECASE) is not None
+
+
 @dataclass(frozen=True)
 class EvidenceRecords:
     course: Course
@@ -94,10 +101,13 @@ class EvidenceRecords:
         return record
 
     def send(self, store: Store, student: Student, entry: EvidenceRecordPayload) -> str:
+        copied = [
+            self._copied_reading(store, student, path) for path in entry.copied_readings
+        ]
         to_freeze = (
             []
             if store.record(student).evidence_record() is not None
-            else self._to_freeze(student)
+            else self._to_freeze(student, copied)
         )
         try:
             written = store.send_evidence_record(student, entry, to_freeze)
@@ -108,27 +118,51 @@ class EvidenceRecords:
     def would_write(self, entry: EvidenceRecordPayload) -> str:
         return "a record"
 
-    def _to_freeze(self, student: Student) -> list[ReadingToFreeze]:
+    def _copied_reading(
+        self, store: Store, student: Student, path: str
+    ) -> CopiedReadingPayload:
+        stored = store.copied_reading(path)
+        if stored is None:
+            raise Refused(f"{path}: no such copied reading")
+        if stored.github_id != student.github_id:
+            raise Refused(
+                f"{path} is a copied reading of {stored.login}, "
+                f"not of {student.github_login}"
+            )
+        if stored.reading.copied_at < self.course.calendar.reading_day_at:
+            raise Refused(
+                f"{path} was copied on {stored.reading.copied_at.isoformat()}, "
+                "before the Reading Day"
+            )
+        return stored.reading
+
+    def _to_freeze(
+        self, student: Student, copied: list[CopiedReadingPayload]
+    ) -> list[ReadingToFreeze]:
         stored = self.readings.of(student)
-        if not stored:
+        if not stored and not copied:
             raise Refused(f"{student.github_login} has no stored reading to rest on")
-        reading_day = self.course.calendar.reading_day_at
+        to_freeze = []
         for repository, reading in stored.items():
-            if reading is None:
-                raise Refused(
-                    f"{student.github_login} has no stored reading of {repository}"
-                )
-            if reading.last_checked_at < reading_day:
-                raise Refused(
-                    f"{student.github_login}'s reading of {reading.repository} was "
-                    f"last checked on {reading.last_checked_at.isoformat()}, before "
-                    "the Reading Day"
-                )
-        return [
-            ReadingToFreeze(r.repository, r.data)
-            for r in stored.values()
-            if r is not None
-        ]
+            problem = self._problem(student, repository, reading)
+            if reading is not None and problem is None:
+                to_freeze.append(ReadingToFreeze(repository, reading.data))
+            elif problem and not any(_is_in(repository, c.link) for c in copied):
+                raise Refused(problem)
+        return to_freeze
+
+    def _problem(
+        self, student: Student, repository: Repository, reading: StoredReading | None
+    ) -> str | None:
+        if reading is None:
+            return f"{student.github_login} has no stored reading of {repository}"
+        if reading.last_checked_at < self.course.calendar.reading_day_at:
+            return (
+                f"{student.github_login}'s reading of {repository} was "
+                f"last checked on {reading.last_checked_at.isoformat()}, before "
+                "the Reading Day"
+            )
+        return None
 
     def describe(self, entry: EvidenceRecordPayload) -> str:
         bands = ", ".join(

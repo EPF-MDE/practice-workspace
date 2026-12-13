@@ -1,0 +1,232 @@
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import store_on
+from fake_github import FakeGitHub
+from test_posting_records import (
+    ADA,
+    AFTER_THE_READING_DAY,
+    BEFORE_THE_READING_DAY,
+    GRACE,
+    ROSTER,
+    latest,
+    record,
+    records_on,
+    store_reading,
+    write,
+)
+
+from app.posting import post
+from app.roster import Student
+from app.store import CopiedReadingPayload, DeclarationPayload
+
+VIDEOS = "https://drive.example.org/folders/abc"
+ADAS_REPOSITORY = "https://github.com/Ada-Willow/lendly/tree/main"
+
+
+@pytest.fixture
+def github() -> FakeGitHub:
+    found = FakeGitHub()
+    found.commit_by_hand("workspace-data", "roster.csv", b"github_login\n")
+    return found
+
+
+def copy_of(
+    github: FakeGitHub,
+    student: Student,
+    link: str = VIDEOS,
+    copied_at: datetime = AFTER_THE_READING_DAY,
+) -> str:
+    reading = CopiedReadingPayload.model_validate(
+        {
+            "link": link,
+            "copied_at": copied_at,
+            "competencies": ["C1"],
+            "files": [{"path": "talk.mp4", "sha256": "a1" * 32}],
+            "facts": [],
+        }
+    )
+    return store_on(github).send_copied_reading(student, reading).path
+
+
+def posted(
+    tmp_path: Path, github: FakeGitHub, student: Student, content: Any
+) -> str | None:
+    folder = tmp_path / "records"
+    write(folder, student.github_login, content)
+    report = post(
+        folder,
+        records_on(github),
+        ROSTER,
+        store_on(github),
+        only=[student.github_login],
+    )
+    return report.failed.get(student.github_login)
+
+
+def test_a_record_rests_on_the_copied_reading_its_file_names(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
+    path = copy_of(github, ADA)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused is None
+    written = latest(store_on(github), ADA)
+    assert written is not None
+    assert written.copied_readings == [path]
+    assert [r.repository for r in written.readings] == [ADA.evidence_project]
+
+
+def test_a_copied_reading_that_does_not_exist_is_refused_by_name(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
+    path = copy_of(github, ADA).replace("-0001.json", "-0002.json")
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused == f"{path}: no such copied reading"
+    assert latest(store_on(github), ADA) is None
+
+
+def test_a_copied_reading_of_another_student_is_refused_by_name(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
+    path = copy_of(github, GRACE)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused == f"{path} is a copied reading of grace-cedar, not of ada-willow"
+    assert latest(store_on(github), ADA) is None
+
+
+def test_a_copied_reading_made_before_the_reading_day_is_refused_by_name(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
+    path = copy_of(github, ADA, copied_at=BEFORE_THE_READING_DAY)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused == (
+        f"{path} was copied on 2030-07-01T09:00:00+00:00, before the Reading Day"
+    )
+    assert latest(store_on(github), ADA) is None
+
+
+def test_a_student_whose_repository_was_never_read_rests_on_a_copied_reading_of_it(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    path = copy_of(github, ADA, ADAS_REPOSITORY)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused is None
+    written = latest(store_on(github), ADA)
+    assert written is not None
+    assert (written.readings, written.copied_readings) == ([], [path])
+
+
+def test_a_student_who_declared_no_repository_rests_on_copied_readings_alone(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    declaration = {"url": VIDEOS, "what_to_read": "The talk", "host": "other"}
+    store_on(github).send_declaration(
+        ADA,
+        None,
+        DeclarationPayload.model_validate(
+            declaration | {"repository_path": None, "access_when_declared": "other"}
+        ),
+    )
+    path = copy_of(github, ADA)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused is None
+    written = latest(store_on(github), ADA)
+    assert written is not None
+    assert (written.readings, written.copied_readings) == ([], [path])
+
+
+def test_a_repository_read_before_the_reading_day_only_is_covered_by_its_copied_reading(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, BEFORE_THE_READING_DAY)
+    path = copy_of(github, ADA, ADAS_REPOSITORY)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused is None
+    written = latest(store_on(github), ADA)
+    assert written is not None
+    assert (written.readings, written.copied_readings) == ([], [path])
+
+
+@pytest.mark.parametrize("link", [VIDEOS, "https://github.com/ada-willow/lendly-2"])
+def test_a_repository_never_read_is_not_covered_by_a_copied_reading_of_another_link(
+    tmp_path: Path, github: FakeGitHub, link: str
+) -> None:
+    path = copy_of(github, ADA, link)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused == "ada-willow has no stored reading of ada-willow/lendly"
+
+
+def test_a_later_record_names_a_copied_reading_and_keeps_the_frozen_ones(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    frozen = store_reading(github, ADA, AFTER_THE_READING_DAY)
+    posted(tmp_path, github, ADA, record(ADA))
+    first = latest(store_on(github), ADA)
+    store_reading(github, ADA, datetime(2030, 7, 9, tzinfo=UTC))
+    path = copy_of(github, ADA)
+
+    refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+
+    assert refused is None
+    separate = store_on(github)
+    later = latest(separate, ADA)
+    assert first is not None
+    assert later is not None
+    assert later.copied_readings == [path]
+    assert later.readings == first.readings
+    assert separate.frozen_reading(later.readings[0]) == frozen
+
+
+def test_only_a_record_that_names_the_new_copy_rests_on_it(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    old = copy_of(github, ADA, ADAS_REPOSITORY)
+    posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [old]})
+    new = copy_of(github, ADA, ADAS_REPOSITORY, datetime(2030, 7, 6, 9, tzinfo=UTC))
+
+    proposed = latest(store_on(github), ADA)
+    posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [new]})
+
+    again = latest(store_on(github), ADA)
+    assert proposed is not None
+    assert again is not None
+    assert proposed.copied_readings == [old]
+    assert again.copied_readings == [new]
+
+
+def test_a_validation_that_names_no_copied_reading_keeps_the_proposals(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    path = copy_of(github, ADA, ADAS_REPOSITORY)
+    posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
+
+    refused = posted(tmp_path, github, ADA, record(ADA, "validated", "Solid"))
+
+    assert refused is None
+    validated = latest(store_on(github), ADA)
+    assert validated is not None
+    assert validated.standing == "validated"
+    assert (validated.readings, validated.copied_readings) == ([], [path])

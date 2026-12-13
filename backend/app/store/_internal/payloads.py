@@ -262,6 +262,7 @@ class EvidenceRecordPayload(Payload):
     standing: Standing
     competencies: list[CompetencyBandPayload]
     readings: list[FrozenReadingPayload] = Field(default_factory=list)
+    copied_readings: list[str] = Field(default_factory=list)
 
 
 _PAYLOADS: dict[Kind, type[Payload]] = {

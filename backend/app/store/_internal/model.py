@@ -305,21 +305,17 @@ class NoReadingToFreeze(ValueError):
     pass
 
 
-def _readings_it_rests_on(
-    record: Record, sent: EvidenceRecordPayload
-) -> list[FrozenReadingPayload] | None:
-    earlier = record.evidence_record()
-    if earlier is None:
-        return None
+def _refuse_a_proposal_over(
+    earlier: Entry[EvidenceRecordPayload], sent: EvidenceRecordPayload, login: str
+) -> None:
     if (earlier.payload.standing, sent.standing) == (
         Standing.VALIDATED,
         Standing.PROPOSED,
     ):
         raise ValidatedRecordStands(
-            f"{record.student.github_login}'s record version {earlier.version} is "
+            f"{login}'s record version {earlier.version} is "
             "validated by the Instructor: a proposed record does not supersede it"
         )
-    return earlier.payload.readings
 
 
 def resting_on_frozen_readings(
@@ -328,22 +324,32 @@ def resting_on_frozen_readings(
     to_freeze: list[ReadingToFreeze],
     freeze: Callable[[dict[str, bytes]], str | None],
 ) -> EvidenceRecordPayload:
-    readings = _readings_it_rests_on(record, sent)
-    if readings is None:
-        if not to_freeze:
+    earlier = record.evidence_record()
+    if earlier is not None:
+        _refuse_a_proposal_over(earlier, sent, record.student.github_login)
+        return sent.model_copy(
+            update={
+                "readings": earlier.payload.readings,
+                "copied_readings": sent.copied_readings
+                or earlier.payload.copied_readings,
+            }
+        )
+    if not to_freeze:
+        if not sent.copied_readings:
             raise NoReadingToFreeze(
                 f"{record.student.github_login} has no stored reading for a first "
                 "record to rest on"
             )
-        paths = {
-            r.repository: frozen_reading_path(record.student, r.repository)
-            for r in to_freeze
-        }
-        commit = freeze({paths[r.repository]: r.data for r in to_freeze})
-        readings = [
-            FrozenReadingPayload(repository=repository, path=path, commit=commit)
-            for repository, path in paths.items()
-        ]
+        return sent.model_copy(update={"readings": []})
+    paths = {
+        r.repository: frozen_reading_path(record.student, r.repository)
+        for r in to_freeze
+    }
+    commit = freeze({paths[r.repository]: r.data for r in to_freeze})
+    readings = [
+        FrozenReadingPayload(repository=repository, path=path, commit=commit)
+        for repository, path in paths.items()
+    ]
     return sent.model_copy(update={"readings": readings})
 
 
