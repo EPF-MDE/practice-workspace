@@ -9,9 +9,9 @@ import {
 } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
 
-export const DASHBOARD_EVERY_MS = 10_000;
+const DASHBOARD_EVERY_MS = 10_000;
 
-export const dashboardKey = (group: string) => [
+const dashboardKey = (group: string) => [
   "instructor",
   "groups",
   group,
