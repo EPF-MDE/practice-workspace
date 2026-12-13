@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.course import Course, load_course
-from app.repository_reading import GitHubWorkspaceData, installation_token
+from app.repository_reading import GitHubWorkspaceData
 from app.roster import Student, roster_from_settings
 from app.settings import Settings
 from app.store import GitHubStore
@@ -52,16 +52,9 @@ def _kind(
         return QUESTION_SETS
     if store is None:
         return EvidenceRecords(course, NoReadings())
-    data = GitHubWorkspaceData(
-        settings.repository,
-        installation_token(
-            settings.store_app_id,
-            settings.store_app_private_key_base64,
-            settings.store_app_installation_id,
-        ),
-        branch=settings.data_branch,
+    return evidence_records(
+        course, store, GitHubWorkspaceData.from_settings(settings), roster
     )
-    return evidence_records(course, store, data, roster)
 
 
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:

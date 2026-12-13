@@ -11,7 +11,11 @@ import httpx
 
 from app.github_app import data_branch_lock
 
+from .github import installation_token
+
 if TYPE_CHECKING:
+    from app.settings import Settings
+
     from .reading import RepositoryReading, StudentToRead
 
 READINGS_DIR = "repository-readings"
@@ -131,6 +135,18 @@ class GitHubWorkspaceData:
             base_url="https://api.github.com", timeout=30
         )
         self._lock = data_branch_lock(repo, branch)
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> GitHubWorkspaceData:
+        return cls(
+            settings.repository,
+            installation_token(
+                settings.store_app_id,
+                settings.store_app_private_key_base64,
+                settings.store_app_installation_id,
+            ),
+            branch=settings.data_branch,
+        )
 
     def _req(self, method: str, path: str, **kw: Any) -> httpx.Response:
         return self._client.request(

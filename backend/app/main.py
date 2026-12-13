@@ -36,7 +36,6 @@ from app.repository_reading import (
     HttpGitHub,
     RepositoryReader,
     WorkspaceDataReadings,
-    installation_token,
     repository_tokens,
 )
 from app.roster import RosterError, RosterSource, roster_from_settings
@@ -143,14 +142,7 @@ def default_repository_reading(settings: Settings) -> RepositoryReadingSource:
             settings.github_app_private_key_base64,
             settings.github_app_installation_id,
         )
-        store_token = installation_token(
-            settings.store_app_id,
-            settings.store_app_private_key_base64,
-            settings.store_app_installation_id,
-        )
-        data = GitHubWorkspaceData(
-            settings.repository, store_token, branch=settings.data_branch
-        )
+        data = GitHubWorkspaceData.from_settings(settings)
         return RepositoryReader(HttpGitHub(token), WorkspaceDataReadings(data))
 
     return LazyRepositoryReadingSource(build)

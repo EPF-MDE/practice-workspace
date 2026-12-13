@@ -44,7 +44,6 @@ from app.store import GITLAB, GitHubStore, Store
 from .github import (
     HttpGitHub,
     TokenFor,
-    installation_token,
     repository_tokens,
     static_token,
 )
@@ -232,15 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     store = None
     if uses_the_data_branch:
-        store = GitHubWorkspaceData(
-            settings.repository,
-            installation_token(
-                settings.store_app_id,
-                settings.store_app_private_key_base64,
-                settings.store_app_installation_id,
-            ),
-            branch=settings.data_branch,
-        )
+        store = GitHubWorkspaceData.from_settings(settings)
 
     if args.roster:
         roster = args.roster.read_text(encoding="utf-8")
