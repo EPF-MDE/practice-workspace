@@ -11,7 +11,7 @@ from app.group_session import GroupSession, student_in_open_session
 from app.roster import RosterSource, Student
 from app.store import DefocusPayload, EvalAnswerPayload, Store
 
-from .memory import EvalPaths
+from .memory import EvalPaths, OpenInAnotherPage
 from .path import Current, Screen, Span, time_outside, waiting_for_reason
 from .routes import now_of, paths_of, place_of
 
@@ -19,6 +19,10 @@ LONGEST_AWAY_SECONDS = 24 * 60 * 60
 NOTHING_TO_EXPLAIN = "No time outside the Eval is waiting for its reason."
 NO_REASON = "Say why you left the Eval."
 NOT_ON_THE_ROSTER = "No Student on the Roster has this GitHub id."
+OPEN_IN_ANOTHER_PAGE = (
+    "The Eval is open in another tab or window: go on there. "
+    "Once that one is closed, this one takes over within a minute."
+)
 
 
 class DefocusOut(BaseModel):
@@ -26,15 +30,19 @@ class DefocusOut(BaseModel):
     seconds_away: int
 
 
-class HeartbeatIn(BaseModel):
+class FromPage(BaseModel):
+    page: str = Field(min_length=1, max_length=64)
+
+
+class HeartbeatIn(FromPage):
     from_last_heartbeat: bool = False
 
 
-class AwayIn(BaseModel):
+class AwayIn(FromPage):
     seconds: int = Field(ge=0, le=LONGEST_AWAY_SECONDS)
 
 
-class ReasonIn(BaseModel):
+class ReasonIn(FromPage):
     reason: str
 
 
@@ -53,6 +61,15 @@ class AnsweredDefocusOut(BaseModel):
 
 
 router = APIRouter()
+
+
+def _beat(
+    request: Request, student: Student, page: str, now: datetime
+) -> datetime | None:
+    try:
+        return paths_of(request).heartbeat(student, page, now)
+    except OpenInAnotherPage:
+        raise HTTPException(423, OPEN_IN_ANOTHER_PAGE) from None
 
 
 def _shown(request: Request, student: Student) -> tuple[Current | None, GroupSession]:
@@ -93,7 +110,7 @@ def heartbeat(
     student: Student = Depends(student_in_open_session),
 ) -> DefocusOut:
     now = now_of(request)
-    last = paths_of(request).heartbeat(student, now)
+    last = _beat(request, student, beat.page, now)
     if beat.from_last_heartbeat and last is not None:
         return _count(request, student, last, now)
     return _out(paths_of(request), student, _shown(request, student)[0])
@@ -106,7 +123,7 @@ def end_defocus(
     student: Student = Depends(student_in_open_session),
 ) -> DefocusOut:
     now = now_of(request)
-    paths_of(request).heartbeat(student, now)
+    _beat(request, student, away.page, now)
     return _count(request, student, now - timedelta(seconds=away.seconds), now)
 
 
@@ -118,8 +135,8 @@ def explain_defocus(
 ) -> DefocusOut:
     if not said.reason.strip():
         raise HTTPException(422, NO_REASON)
+    _beat(request, student, said.page, now_of(request))
     paths = paths_of(request)
-    paths.heartbeat(student, now_of(request))
     current, _ = _shown(request, student)
     waiting = (
         None if current is None else waiting_for_reason(paths.defocus(student, current))

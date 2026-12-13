@@ -88,9 +88,20 @@ async function reloadCountsADefocus(student: Page) {
     .toBeGreaterThan(30);
 }
 
+async function aSecondTabIsRefused(student: Page) {
+  const second = await student.context().newPage();
+  await second.goto("/eval");
+  await expect(second.getByTestId("eval-open-elsewhere")).toContainText(
+    "open in another tab"
+  );
+  await expect(second.getByLabel("Your answer")).toHaveCount(0);
+  await second.close();
+}
+
 async function defocus(student: Page) {
   await leaveTheWindowAndSayWhy(student);
   await reloadCountsADefocus(student);
+  await aSecondTabIsRefused(student);
 }
 
 async function sendAfterALinkRefused(student: Page) {

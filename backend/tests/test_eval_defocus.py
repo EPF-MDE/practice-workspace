@@ -3,8 +3,8 @@ from typing import Any
 import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
+from defocus_helpers import THIS_PAGE, beat, because, came_back
 from eval_path_helpers import ADA, Clock, Eval, answer, post_sets, screen, start_eval
-from fastapi.testclient import TestClient
 
 from app.settings import Settings
 from app.store import InMemoryStore
@@ -23,24 +23,6 @@ def eval_(
     started = start_eval(make_client, test_settings, store, Clock())
     started.change("Willow", "open")
     return started
-
-
-def beat(student: TestClient, from_last: bool = False) -> Any:
-    response = student.post(
-        "/api/eval/heartbeat", json={"from_last_heartbeat": from_last}
-    )
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def came_back(student: TestClient, seconds: int) -> Any:
-    response = student.post("/api/eval/defocus", json={"seconds": seconds})
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def because(student: TestClient, reason: str) -> Any:
-    return student.post("/api/eval/defocus/reason", json={"reason": reason})
 
 
 def stored_defocus(eval_: Eval, github_id: int) -> list[dict[str, Any]]:
@@ -134,7 +116,7 @@ def test_nothing_counts_while_the_session_is_paused(eval_: Eval) -> None:
     eval_.clock.advance(10)
     eval_.change("Willow", "pause")
     refused = ada.post(
-        "/api/eval/heartbeat", json={"from_last_heartbeat": False}
+        "/api/eval/heartbeat", json={"from_last_heartbeat": False, "page": THIS_PAGE}
     ).status_code
     eval_.clock.advance(600)
     eval_.change("Willow", "resume")

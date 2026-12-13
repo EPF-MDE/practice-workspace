@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Lock
 
 from app.roster import Student
@@ -10,6 +10,18 @@ from app.store import DefocusPayload
 from .path import Asked, Choice, Current
 
 type _QuestionKey = tuple[int, int, int, Asked]
+
+ANOTHER_PAGE_TAKES_OVER_AFTER = timedelta(seconds=45)
+
+
+class OpenInAnotherPage(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class _Heartbeat:
+    page: str
+    at: datetime
 
 
 @dataclass(frozen=True)
@@ -36,7 +48,7 @@ class EvalPaths:
         self._shown_at: dict[_QuestionKey, datetime] = {}
         self._choices: dict[tuple[int, int], Choice] = {}
         self._sending: dict[int, Lock] = {}
-        self._heartbeat: dict[int, datetime] = {}
+        self._heartbeat: dict[int, _Heartbeat] = {}
         self._desk: dict[int, tuple[AtTheDesk, ...]] = {}
         self._defocus: dict[_QuestionKey, tuple[DefocusPayload, ...]] = {}
         self._lock = Lock()
@@ -59,11 +71,17 @@ class EvalPaths:
         with self._lock:
             return self._sending.setdefault(student.github_id, Lock())
 
-    def heartbeat(self, student: Student, now: datetime) -> datetime | None:
+    def heartbeat(self, student: Student, page: str, now: datetime) -> datetime | None:
         with self._lock:
             last = self._heartbeat.get(student.github_id)
-            self._heartbeat[student.github_id] = now
-            return last
+            if (
+                last is not None
+                and last.page != page
+                and now - last.at <= ANOTHER_PAGE_TAKES_OVER_AFTER
+            ):
+                raise OpenInAnotherPage
+            self._heartbeat[student.github_id] = _Heartbeat(page, now)
+            return None if last is None else last.at
 
     def desk_spans(self, student: Student) -> tuple[AtTheDesk, ...]:
         with self._lock:

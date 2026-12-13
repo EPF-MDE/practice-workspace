@@ -118,6 +118,10 @@ export type AtTheDeskOut = {
  */
 export type AwayIn = {
     /**
+     * Page
+     */
+    page: string;
+    /**
      * Seconds
      */
     seconds: number;
@@ -832,6 +836,10 @@ export type HTTPValidationError = {
  */
 export type HeartbeatIn = {
     /**
+     * Page
+     */
+    page: string;
+    /**
      * From Last Heartbeat
      */
     from_last_heartbeat?: boolean;
@@ -1160,6 +1168,10 @@ export type QuestionOut = {
  * ReasonIn
  */
 export type ReasonIn = {
+    /**
+     * Page
+     */
+    page: string;
     /**
      * Reason
      */

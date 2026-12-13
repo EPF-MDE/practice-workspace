@@ -3,7 +3,7 @@ import { useState } from "react";
 import { EvalService, type EvalScreenOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AnswerForm, type Drafting } from "./AnswerForm";
-import { DefocusPanel, DefocusSoFar } from "./DefocusPanel";
+import { DefocusSoFar, interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
 import { ChangedConstraintOrFinish } from "./ChangedConstraintOrFinish";
 import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
@@ -26,7 +26,7 @@ export function OpenEval({ drafting }: { drafting: Drafting }) {
     current.data?.screen === "question" && current.data.question
       ? `${current.data.question.number}-${current.data.question.asked}`
       : null;
-  const { defocus, explain } = useDefocus(shownQuestion);
+  const watched = useDefocus(shownQuestion);
   const onSent = (next: EvalScreenOut) => {
     queryClient.setQueryData(QUESTION_KEY, next);
     setSent(true);
@@ -34,14 +34,11 @@ export function OpenEval({ drafting }: { drafting: Drafting }) {
   if (current.error) return <p role="alert">{errorMessage(current.error)}</p>;
   const shown = current.data;
   if (!shown) return null;
-  if (defocus.asks_why_seconds !== null)
-    return (
-      <DefocusPanel
-        key={`${shownQuestion}-${defocus.seconds_away}`}
-        seconds={defocus.asks_why_seconds}
-        onExplain={explain}
-      />
-    );
+  const interrupted = interruption(
+    watched,
+    `${shownQuestion}-${watched.defocus.seconds_away}`
+  );
+  if (interrupted) return interrupted;
   return (
     <>
       {sent && (
@@ -54,7 +51,7 @@ export function OpenEval({ drafting }: { drafting: Drafting }) {
         onChosen={onChosen}
         drafting={drafting}
       />
-      <DefocusSoFar seconds={defocus.seconds_away} />
+      <DefocusSoFar seconds={watched.defocus.seconds_away} />
     </>
   );
 }

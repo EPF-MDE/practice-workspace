@@ -1,10 +1,39 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import type { DefocusOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { minutesAndSeconds } from "./minutesAndSeconds";
 
-export function DefocusPanel({
+export function interruption(
+  {
+    defocus,
+    elsewhere,
+    explain,
+  }: {
+    defocus: DefocusOut;
+    elsewhere: string | null;
+    explain: (reason: string) => Promise<void>;
+  },
+  key: string
+) {
+  if (elsewhere !== null)
+    return (
+      <p role="alert" data-testid="eval-open-elsewhere">
+        {elsewhere}
+      </p>
+    );
+  if (defocus.asks_why_seconds === null) return null;
+  return (
+    <DefocusPanel
+      key={key}
+      seconds={defocus.asks_why_seconds}
+      onExplain={explain}
+    />
+  );
+}
+
+function DefocusPanel({
   seconds,
   onExplain,
 }: {
