@@ -42,7 +42,7 @@ The Evidence Project for a Competency is the latest one declared for that Compet
 
 - **The record**: the Student's latest `evidence-record` by date, with no cut-off. [stored-evidence.md](../evidence-reading/stored-evidence.md) gives its shape. One that says there was nothing to read holds only `standing` and `nothing_to_read`.
 - **The facts, from the exact readings that record names**, even when the Store holds later ones. They are files of the data branch, `workspace-data`:
-  - each of its `readings`, a Repository reading, at its own `path` **and** `commit`;
+  - each of its `readings`, a Repository reading, at its own `path` **and** `commit`: per Competency, `facts`, each with its `point`, `text`, `link` and `credited_to`;
   - each of its `copied_readings`, a path that names one copied reading for good, read at the data branch. It holds the `link` copied and `facts`, each with its `point`, what was `seen`, its `file`, its `minute` when it has one, and `credited_to`, as in a Repository reading.
 
   ```sh
