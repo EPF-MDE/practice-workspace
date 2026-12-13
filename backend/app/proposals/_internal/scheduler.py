@@ -56,11 +56,15 @@ class Proposals:
         self._lock = threading.Lock()
 
     def queue(self, student: Student, answer: Entry[EvalAnswerPayload]) -> None:
+        if self._proposer is None:
+            return
         waiting = to_wait(self._store.record(student), answer)
         if waiting is not None:
             self._hold([waiting])
 
     def queue_unproposed(self, students: Sequence[Student]) -> None:
+        if self._proposer is None:
+            return
         with self._lock:
             self._to_read.append(lambda: students)
 
@@ -72,6 +76,8 @@ class Proposals:
 
     def tick_in_background(self) -> Callable[[], None]:
         stop = threading.Event()
+        if self._proposer is None:
+            return stop.set
 
         def run() -> None:
             while not stop.wait(TICK_SECONDS):

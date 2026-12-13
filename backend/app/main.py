@@ -253,10 +253,7 @@ def create_app(
         logging.getLogger("app").setLevel(logging.INFO)
         logger.info("%s %s started", ENGINE, revision)
         stop_proposing = (
-            app.state.proposals.tick_in_background()
-            if proposals is None
-            and default_proposer(settings, app.state.course) is not None
-            else None
+            app.state.proposals.tick_in_background() if proposals is None else None
         )
         yield
         if stop_proposing is not None:

@@ -163,3 +163,22 @@ def test_once_the_session_is_closed_its_unproposed_answers_are_queued_again(
     run(proposals, clock, 600)
 
     assert len(proposals_of(store, ADA_OF_WILLOW)) == 9
+
+
+def test_with_no_proposer_an_eval_writes_its_answers_and_nothing_more(
+    make_client: MakeClient, test_settings: Settings
+) -> None:
+    clock = Clock()
+    store = InMemoryStore(clock=clock)
+    post_sets(store)
+    proposals = proposals_on(store, clock, None, proposer_settings(test_settings))
+    eval_ = start_eval(make_client, test_settings, store, clock, proposals)
+    eval_.change("Willow", "open")
+    before = store.writes
+
+    walk(eval_, eval_.student(ADA), proposals, clock)
+    assert eval_.change("Willow", "close") == 200
+    run(proposals, clock, 600)
+
+    assert proposals_of(store, ADA_OF_WILLOW) == []
+    assert store.writes - before == 9
