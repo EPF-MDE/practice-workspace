@@ -56,7 +56,7 @@
           "verification": "proven"
         }
       ],
-      "provisional_band": "Needs Work"
+      "provisional_band": "Basic"
     },
     {
       "competency": "C2",
@@ -98,7 +98,7 @@
           "verification": "proven"
         }
       ],
-      "provisional_band": "Needs Work"
+      "provisional_band": "Solid"
     },
     {
       "competency": "C3",
@@ -128,7 +128,7 @@
           "verification": "proven"
         }
       ],
-      "provisional_band": "Needs Work"
+      "provisional_band": "Resit/Not Evaluable"
     }
   ]
 }

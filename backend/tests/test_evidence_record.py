@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.evidence_panel import FakeAccessCheck, OfflineRepositoryReading
 from app.evidence_reading import (
+    CompetencyRecord,
     EvidenceReading,
     EvidenceRecord,
     NoRecord,
@@ -28,11 +29,12 @@ FICTIONAL_STUDENTS = [
     "katherine-cedar",
     "mary-cedar",
 ]
-DEMO_POINTS = {
-    "C1": ["C1.a", "C1.b", "C1.c", "C1.d"],
-    "C2": ["C2.a", "C2.b", "C2.c"],
-    "C3": ["C3.a", "C3.b", "C3.c"],
+DEMO_POINT_BANDS = {
+    "C1": {"C1.a": "Basic", "C1.b": "Solid", "C1.c": "Solid", "C1.d": "Outstanding"},
+    "C2": {"C2.a": "Basic", "C2.b": "Solid", "C2.c": "Outstanding"},
+    "C3": {"C3.a": "Basic", "C3.b": "Solid", "C3.c": "Outstanding"},
 }
+DEMO_POINTS = {c: list(points) for c, points in DEMO_POINT_BANDS.items()}
 FALLBACK_BRANCH_PREFIX = "course-2026-fallback-"
 
 
@@ -67,6 +69,29 @@ def levels(record: EvidenceRecord) -> list[str]:
     return [p.reading_day_level for c in record.competencies for p in c.points]
 
 
+def band_by_the_rule(competency: CompetencyRecord, scale: list[str]) -> ProvisionalBand:
+    bands = DEMO_POINT_BANDS[competency.competency]
+    rank = {p.point: scale.index(p.reading_day_level) for p in competency.points}
+    top, but_one = len(scale) - 1, max(len(scale) - 2, 0)
+
+    def ranks(band: str) -> list[int]:
+        return [rank[p] for p, b in bands.items() if b == band]
+
+    solid = all(r >= but_one for r in ranks("Solid")) and top in ranks("Solid")
+    basic = ranks("Basic")[0] > 0
+    if solid and not basic:
+        return ProvisionalBand.SOLID_TO_BE_JUSTIFIED
+    if solid and ranks("Outstanding")[0] >= but_one:
+        return ProvisionalBand.OUTSTANDING
+    if solid:
+        return ProvisionalBand.SOLID
+    if basic:
+        return ProvisionalBand.BASIC
+    if any(rank.values()):
+        return ProvisionalBand.NEEDS_WORK
+    return ProvisionalBand.RESIT_NOT_EVALUABLE
+
+
 def what_only_the_record_says(record: Reading) -> list[str]:
     if not isinstance(record, EvidenceRecord):
         return []
@@ -85,6 +110,9 @@ def test_a_record_rates_every_point_of_the_course_on_its_scale(
     } == DEMO_POINTS
     assert set(levels(record)) <= set(scale)
     assert all(p.reason for c in record.competencies for p in c.points)
+    assert [c.provisional_band for c in record.competencies] == [
+        band_by_the_rule(c, scale) for c in record.competencies
+    ]
 
 
 def test_an_empty_evidence_project_puts_every_point_at_the_lowest_level(
@@ -94,7 +122,7 @@ def test_an_empty_evidence_project_puts_every_point_at_the_lowest_level(
 
     assert set(levels(record)) == {scale[0]}
     assert {c.provisional_band for c in record.competencies} == {
-        ProvisionalBand.NEEDS_WORK
+        ProvisionalBand.RESIT_NOT_EVALUABLE
     }
 
 
