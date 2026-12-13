@@ -22,25 +22,25 @@ export function useDraft({ studentId, number, asked, kept }: DraftOf) {
   const [draft, setDraft] = useState<EvalDraft>(
     () => evalDrafts.get(studentId, question) ?? kept ?? EMPTY
   );
-  const [unsaved, setUnsaved] = useState(() => !same(draft, kept));
+  const [saved, setSaved] = useState<EvalDraft | null | undefined>(kept);
+  const [failures, setFailures] = useState(0);
 
   useEffect(() => {
-    if (!unsaved) return;
+    if (same(draft, saved)) return;
     const timer = setTimeout(() => {
       EvalService.saveDraft({
         body: { number, follow_up: isFollowUp(asked), ...draft },
       }).then(
-        () => setUnsaved(false),
-        () => undefined
+        () => setSaved(draft),
+        () => setFailures((count) => count + 1)
       );
     }, SAVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [draft, unsaved, number, asked]);
+  }, [draft, saved, failures, number, asked]);
 
   const change = (fields: EvalDraft) => {
     evalDrafts.set(studentId, question, fields);
     setDraft(fields);
-    setUnsaved(true);
   };
   const forget = () => evalDrafts.forget(studentId, question);
   return { draft, change, forget };
