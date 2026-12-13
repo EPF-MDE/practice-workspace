@@ -1,24 +1,29 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { EvalService, type EvalScreenOut } from "@/client";
+import { type Asked, EvalService, type EvalScreenOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 
 type Answer = { text: string; link: string; dont_know: boolean };
 type Fields = Omit<Answer, "dont_know">;
-export type Draft = Fields & { number: number };
+export type Draft = Fields & { number: number; asked: Asked };
 export type Drafting = {
   draft: Draft | null;
   onDraft: (draft: Draft) => void;
 };
 
-function useSending(number: number, onSent: (next: EvalScreenOut) => void) {
+function useSending(
+  number: number,
+  asked: Asked,
+  onSent: (next: EvalScreenOut) => void
+) {
   return useMutation({
     mutationFn: async (answer: Answer) =>
       (
         await EvalService.sendEvalAnswer({
           body: {
             number,
+            follow_up: asked === "follow-up",
             text: answer.dont_know ? "" : answer.text,
             link: answer.dont_know || !answer.link.trim() ? null : answer.link,
             dont_know: answer.dont_know,
@@ -29,18 +34,26 @@ function useSending(number: number, onSent: (next: EvalScreenOut) => void) {
   });
 }
 
+function draftOf(kept: Draft | null, number: number, asked: Asked): Draft {
+  return kept?.number === number && kept.asked === asked
+    ? kept
+    : { number, asked, text: "", link: "" };
+}
+
 export function AnswerForm({
   number,
+  asked,
   drafting: { draft: kept, onDraft },
   onSent,
 }: {
   number: number;
+  asked: Asked;
   drafting: Drafting;
   onSent: (next: EvalScreenOut) => void;
 }) {
-  const draft = kept?.number === number ? kept : { number, text: "", link: "" };
+  const draft = draftOf(kept, number, asked);
   const [confirming, setConfirming] = useState<Answer | null>(null);
-  const sending = useSending(number, onSent);
+  const sending = useSending(number, asked, onSent);
   return (
     <form
       className="flex flex-col gap-3"
@@ -52,7 +65,7 @@ export function AnswerForm({
       <FieldInputs
         draft={draft}
         locked={confirming !== null}
-        onChange={(fields) => onDraft({ ...fields, number })}
+        onChange={(fields) => onDraft({ ...fields, number, asked })}
       />
       {confirming ? (
         <Confirm
@@ -71,12 +84,17 @@ export function AnswerForm({
           }
         />
       )}
-      {sending.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(sending.error)}
-        </p>
-      )}
+      <SendError error={sending.error} />
     </form>
+  );
+}
+
+function SendError({ error }: { error: Error | null }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {errorMessage(error)}
+    </p>
   );
 }
 
