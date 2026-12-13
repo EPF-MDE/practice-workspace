@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import type { QuestionOut } from "@/client";
+import { minutesAndSeconds } from "./minutesAndSeconds";
 
 const SECOND = 1_000;
-
-function minutesAndSeconds(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
 
 function useSecondsSince(seconds: number, since: number) {
   const [now, setNow] = useState(() => Date.now());

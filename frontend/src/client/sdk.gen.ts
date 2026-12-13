@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalChooseChangedConstraintOrFinishData, evalChooseChangedConstraintOrFinishErrors, evalChooseChangedConstraintOrFinishResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStudentSessionData, evalStudentSessionResponses, healthHealthData, healthHealthResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
+import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalChooseChangedConstraintOrFinishData, evalChooseChangedConstraintOrFinishErrors, evalChooseChangedConstraintOrFinishResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalEndDefocusData, evalEndDefocusErrors, evalEndDefocusResponses, evalExplainDefocusData, evalExplainDefocusErrors, evalExplainDefocusResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStudentSessionData, evalStudentSessionResponses, healthHealthData, healthHealthResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -347,6 +347,51 @@ export class EvalService {
             }
         });
     }
+    
+    /**
+     * Heartbeat
+     */
+    public static heartbeat<ThrowOnError extends boolean = true>(options: Options<evalHeartbeatData, ThrowOnError>) {
+        return (options.client ?? client).post<evalHeartbeatResponses, evalHeartbeatErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/eval/heartbeat',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * End Defocus
+     */
+    public static endDefocus<ThrowOnError extends boolean = true>(options: Options<evalEndDefocusData, ThrowOnError>) {
+        return (options.client ?? client).post<evalEndDefocusResponses, evalEndDefocusErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/eval/defocus',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Explain Defocus
+     */
+    public static explainDefocus<ThrowOnError extends boolean = true>(options: Options<evalExplainDefocusData, ThrowOnError>) {
+        return (options.client ?? client).post<evalExplainDefocusResponses, evalExplainDefocusErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/eval/defocus/reason',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
 }
 
 export class InstructorService {
@@ -373,6 +418,32 @@ export class InstructorService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Mark At The Desk
+     */
+    public static markAtTheDesk<ThrowOnError extends boolean = true>(options: Options<instructorMarkAtTheDeskData, ThrowOnError>) {
+        return (options.client ?? client).put<instructorMarkAtTheDeskResponses, instructorMarkAtTheDeskErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/instructor/students/{github_id}/at-the-desk',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Answered Defocus
+     */
+    public static answeredDefocus<ThrowOnError extends boolean = true>(options: Options<instructorAnsweredDefocusData, ThrowOnError>) {
+        return (options.client ?? client).get<instructorAnsweredDefocusResponses, instructorAnsweredDefocusErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/instructor/students/{github_id}/defocus',
+            ...options
         });
     }
 }

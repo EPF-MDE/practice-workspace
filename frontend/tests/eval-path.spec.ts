@@ -50,6 +50,73 @@ async function sendAnswer(student: Page, answer: Record<string, string>) {
   ).toHaveCount(0);
 }
 
+async function inTheWindow(student: Page, there: boolean) {
+  await student.evaluate((visible) => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => (visible ? "visible" : "hidden"),
+    });
+    window.dispatchEvent(new Event(visible ? "focus" : "blur"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, there);
+}
+
+async function leaveTheWindowAndSayWhy(student: Page) {
+  await inTheWindow(student, false);
+  await student.clock.fastForward("00:30");
+  await inTheWindow(student, true);
+  const panel = student.getByTestId("eval-defocus-panel");
+  await expect(panel).toContainText("You spent 0:30 outside the Eval. Why?");
+  await expect(student.getByLabel("Your answer")).toHaveCount(0);
+  await panel.getByLabel("Why you left the Eval").fill("Read the docs.");
+  await panel.getByRole("button", { name: "Back to the question" }).click();
+  await expect(student.getByTestId("eval-defocus")).toHaveAttribute(
+    "data-seconds",
+    "30"
+  );
+}
+
+async function reloadCountsADefocus(student: Page) {
+  await student.reload();
+  await expect(student.getByTestId("eval-question")).toBeVisible();
+  await expect
+    .poll(async () =>
+      Number(
+        await student.getByTestId("eval-defocus").getAttribute("data-seconds")
+      )
+    )
+    .toBeGreaterThan(30);
+}
+
+async function aSecondTabIsRefused(student: Page) {
+  const second = await student.context().newPage();
+  await second.goto("/eval");
+  await expect(second.getByTestId("eval-open-elsewhere")).toContainText(
+    "open in another tab"
+  );
+  await expect(second.getByLabel("Your answer")).toHaveCount(0);
+  await second.close();
+}
+
+async function defocus(student: Page) {
+  await leaveTheWindowAndSayWhy(student);
+  await reloadCountsADefocus(student);
+  await aSecondTabIsRefused(student);
+}
+
+async function sendAfterALinkRefused(student: Page) {
+  await student.getByLabel("Your answer").fill("Not a link, then.");
+  await student.getByLabel("Link (optional)").fill("github.com/me");
+  await student.getByRole("button", { name: "Send", exact: true }).click();
+  await student.getByRole("button", { name: "Yes, send it" }).click();
+  await expect(student.getByRole("alert")).toContainText("https");
+  await expect(student.getByLabel("Your answer")).toHaveValue(
+    "Not a link, then."
+  );
+  await student.getByLabel("Link (optional)").fill("https://example.org/me");
+  await sendAnswer(student, {});
+}
+
 async function openTheGroup(line: Locator) {
   const state = line.getByTestId("group-session-state");
   await expect(state).not.toHaveText("");
@@ -58,13 +125,19 @@ async function openTheGroup(line: Locator) {
   await expect(state).toHaveText("Open");
 }
 
-async function pauseWhileWriting(student: Page, line: Locator) {
+async function pauseWhileWritingAndAway(student: Page, line: Locator) {
   const yourAnswer = student.getByLabel("Your answer");
   await yourAnswer.fill("Half an answer");
+  await expect(student.getByTestId("eval-defocus")).toHaveCount(0);
+  await inTheWindow(student, false);
   await change(line, "Pause");
+  await expect(line.getByTestId("group-session-state")).toHaveText("Paused");
+  await student.clock.fastForward("00:10");
+  await inTheWindow(student, true);
   await expect(yourAnswer).toHaveCount(0);
   await change(line, "Resume");
   await expect(yourAnswer).toHaveValue("Half an answer");
+  await expect(student.getByTestId("eval-defocus")).toBeVisible();
 }
 
 async function answerUntil(
@@ -105,7 +178,7 @@ async function takeTheChangedConstraintToTheEnd(student: Page) {
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question, through a follow-up, a pause and the changed constraint, to the end screen`, async ({
+  test(`a Student of ${group} goes from the first question, through a Defocus, a reload, a follow-up, a pause and the changed constraint, to the end screen`, async ({
     browser,
   }, testInfo) => {
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
@@ -113,23 +186,16 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     await openTheGroup(line);
 
     const student = await signedIn(browser, studentForThisRun(group, testInfo));
+    await student.clock.install();
     await student.goto("/eval");
     const question = student.getByTestId("eval-question");
     await expect(question).toHaveAttribute("data-number", "1");
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 1 of 9"
     );
+    await defocus(student);
 
-    await student.getByLabel("Your answer").fill("Not a link, then.");
-    await student.getByLabel("Link (optional)").fill("github.com/me");
-    await student.getByRole("button", { name: "Send", exact: true }).click();
-    await student.getByRole("button", { name: "Yes, send it" }).click();
-    await expect(student.getByRole("alert")).toContainText("https");
-    await expect(student.getByLabel("Your answer")).toHaveValue(
-      "Not a link, then."
-    );
-    await student.getByLabel("Link (optional)").fill("https://example.org/me");
-    await sendAnswer(student, {});
+    await sendAfterALinkRefused(student);
     await sendAnswer(student, { dontKnow: "yes" });
     const proof = "https://example.org/my-proof";
     const followUps = await answerUntil(student, "eval-break-next", {
@@ -148,7 +214,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 7 of 9"
     );
-    await pauseWhileWriting(student, line);
+    await pauseWhileWritingAndAway(student, line);
 
     followUps.push(
       ...(await answerUntil(student, "eval-changed-constraint-or-finish", {
