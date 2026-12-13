@@ -1,3 +1,5 @@
+import httpx
+import pytest
 from conftest import MakeClient, sign_in
 from courses_under_test import on_the_two_group_fixture
 from fastapi.testclient import TestClient
@@ -62,3 +64,17 @@ def test_a_refresh_before_the_reading_day_still_reads_the_new_commits(
     signed_in(make_client, roster).post(f"{PANEL}/refresh")
 
     assert roster.stored_heads() == {ADA.github_login: LATER}
+
+
+def test_an_instance_reads_with_its_own_installation_when_the_lookup_fails(
+    make_client: MakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    roster = RosterOnGitHub(BEFORE, [ADA])
+    roster.read_as_the_app(monkeypatch)
+    client = signed_in(make_client, roster)
+    roster.answers_first(ADA, httpx.Response(500))
+
+    assert client.post(f"{PANEL}/refresh").json()["unavailable"] is None
+
+    assert roster.clock.waits == []
+    assert list(roster.stored_heads()) == [ADA.github_login]

@@ -36,7 +36,7 @@ Store's App with that App's key, from the Instructor's machine (ADR-0002).
 
 Settings come from `app.settings` (this repository's `.env`, or the environment): the
 Course folder, the roster from `WORKSPACE_ROSTER_FILE` or else the data branch, and
-the Store from `WORKSPACE_STORE_APP_*`, as for the Repository reading's batch.
+the Store from `WORKSPACE_STORE_APP_*`, as for `python -m app read-repositories`.
 It prints who was done and who failed, with the reason, and exits with 1 if any did.
 It paces its writes under GitHub's limits within one run only: after a run for
 more than about 200 Students, wait an hour before the next large one.

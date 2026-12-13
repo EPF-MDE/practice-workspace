@@ -220,6 +220,7 @@ def repository_tokens(
     private_key_base64: str,
     installation_id: str = "",
     clock: Callable[[], float] = time.monotonic,
+    raises_server_errors: bool = False,
 ) -> TokenFor:
     pem = private_key_from_base64(private_key_base64)
 
@@ -230,6 +231,8 @@ def repository_tokens(
             headers={**HEADERS, "Authorization": f"Bearer {app_jwt}"},
             timeout=20,
         )
+        if raises_server_errors and found.status_code >= 500:
+            found.raise_for_status()
         if found.status_code != 200:
             return None
         installation = _Installation.model_validate(found.json())

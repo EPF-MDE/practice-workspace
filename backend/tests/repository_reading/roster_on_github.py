@@ -1,11 +1,15 @@
+import base64
 import json
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
+import pytest
 from conftest import store_on
 from courses_under_test import TWO_GROUP_FIXTURE
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fake_github import FakeGitHub
 
 from app.__main__ import main
@@ -14,8 +18,10 @@ from app.repository_reading import (
     HttpGitHub,
     RepositoryReader,
     WorkspaceDataReadings,
+    repository_tokens,
 )
-from app.repository_reading.read_repositories import Connections
+from app.repository_reading.github import TokenFor
+from app.repository_reading.read_repositories import Connections, app_tokens
 from app.repository_reading.storage import READINGS_DIR
 from app.roster import Repository, Student
 from app.settings import Settings
@@ -26,6 +32,8 @@ ROSTER = list(TWO_GROUP_FIXTURE.roster(TWO_GROUP_FIXTURE.roster_csv))
 ADA, GRACE, MARGARET = ROSTER[0], ROSTER[1], ROSTER[2]
 READING_DAY = COURSE.calendar.reading_day_at
 BEFORE, AFTER = READING_DAY - timedelta(days=3), READING_DAY + timedelta(hours=9)
+
+OWN_INSTALLATION = 9
 
 Answer = httpx.Response | Exception | KeyboardInterrupt
 
@@ -61,6 +69,33 @@ class RosterOnGitHub:
         self.heads: dict[str, str] = {}
         self.first_answers: dict[str, list[Answer]] = {}
         self.requests: list[str] = []
+        self.only_the_app_reads: set[str] = set()
+        self.token: TokenFor = lambda _: "t"
+        self.instances_token: TokenFor = self.token
+
+    def read_as_the_app(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        client = self._client()
+        monkeypatch.setattr(httpx, "get", client.get)
+        monkeypatch.setattr(httpx, "post", client.post)
+        pem = rsa.generate_private_key(65537, 2048).private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+        settings = Settings(
+            github_app_id="123",
+            github_app_private_key_base64=base64.b64encode(pem).decode(),
+            github_app_installation_id="1",
+        )
+        self.token = app_tokens(settings)
+        self.instances_token = repository_tokens(
+            settings.github_app_id,
+            settings.github_app_private_key_base64,
+            settings.github_app_installation_id,
+        )
+
+    def installs_the_app(self, student: Student) -> None:
+        self.only_the_app_reads.add(repository_of(student))
 
     def answers_first(self, student: Student, *answers: Answer) -> None:
         self.first_answers[repository_of(student)] = list(answers)
@@ -84,6 +119,8 @@ class RosterOnGitHub:
         path = request.url.path
         if path.startswith(f"/repos/{self.course_repository.repository}/"):
             return self.course_repository.handle(request)
+        if path.startswith("/app/installations/"):
+            return httpx.Response(201, json={"token": path.split("/")[3]})
         self.requests.append(path)
         repository = "/".join(path.split("/")[2:4])
         queued = self.first_answers.get(repository)
@@ -92,7 +129,13 @@ class RosterOnGitHub:
             if isinstance(answer, httpx.Response):
                 return answer
             raise answer
-        return self._repository(repository, path.split("/", 4)[4:])
+        rest = path.split("/", 4)[4:]
+        if repository in self.only_the_app_reads:
+            if rest == ["installation"]:
+                return httpx.Response(200, json={"id": OWN_INSTALLATION})
+            if request.headers["Authorization"] != f"Bearer {OWN_INSTALLATION}":
+                return httpx.Response(404, json={"message": "Not Found"})
+        return self._repository(repository, rest)
 
     def _repository(self, repository: str, rest: list[str]) -> httpx.Response:
         head = self.heads.get(repository, "a" * 40)
@@ -122,7 +165,7 @@ class RosterOnGitHub:
 
     def the_instances_reader(self) -> RepositoryReader:
         return RepositoryReader(
-            HttpGitHub(lambda _: "t", self._client()),
+            HttpGitHub(self.instances_token, self._client()),
             WorkspaceDataReadings(self._data()),
             now=lambda: self.clock.at,
         )
@@ -136,7 +179,7 @@ class RosterOnGitHub:
             ),
             Connections(
                 github=self._client(),
-                token=lambda _: "t",
+                token=self.token,
                 data=self._data,
                 store=lambda: self.store,
                 sleep=self.clock.sleep,

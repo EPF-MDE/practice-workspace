@@ -17,7 +17,13 @@ from app.roster import Student, parse_roster
 from app.settings import Settings
 from app.store import GitHubStore, Store
 
-from .batch import evidence_projects, read_all, summary
+from .batch import (
+    NOT_ON_THE_ROSTER,
+    REFUSED,
+    evidence_projects,
+    read_all,
+    summary,
+)
 from .github import (
     HttpGitHub,
     Retries,
@@ -69,8 +75,9 @@ command waits for the reset. A repository that still fails is named, and nothing
 stored for it.
 Once the Reading Day has passed, a run skips each repository already read since: after
 an interruption or a failure, run the same command again. `--only` reads the named
-Students' repositories again, and refuses a Student whose Evidence reading's record
-exists in the Store. It exits with 1 when a repository failed or a Student was refused.
+Students' repositories again, and refuses a login that is not on the roster, or a
+Student whose Evidence reading's record exists in the Store. It exits with 1 when a
+repository failed or a login was refused.
 """
 
 PATIENT = Retries(waits_after_a_failure=(2, 10, 30), always_waits_for_the_reset=True)
@@ -108,6 +115,15 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     )
 
 
+def app_tokens(settings: Settings) -> TokenFor:
+    return repository_tokens(
+        settings.github_app_id,
+        settings.github_app_private_key_base64,
+        settings.github_app_installation_id,
+        raises_server_errors=True,
+    )
+
+
 def _connections(settings: Settings, gh_token: bool) -> Connections:
     if gh_token:
         token: TokenFor = static_token(
@@ -116,11 +132,7 @@ def _connections(settings: Settings, gh_token: bool) -> Connections:
             ).stdout.strip()
         )
     else:
-        token = repository_tokens(
-            settings.github_app_id,
-            settings.github_app_private_key_base64,
-            settings.github_app_installation_id,
-        )
+        token = app_tokens(settings)
     return Connections(
         github=httpx.Client(base_url=API, timeout=30),
         token=token,
@@ -178,12 +190,19 @@ def read_repositories(
         parse_roster(roster, upstreams.keys(), course.roster_names_evidence_projects)
     )
     store = None if args.roster_only and args.out else to.store()
-    refused: list[Student] = []
+    refused: dict[str, str] = {}
     if args.only:
-        named = set(args.only.split(","))
+        named = [login for s in args.only.split(",") if (login := s.strip())]
         students = [s for s in students if s.github_login in named]
-        refused = [] if store is None else _with_a_record(store, students)
-        students = [s for s in students if s not in refused]
+        on_the_roster = {s.github_login for s in students}
+        refused = {
+            login: NOT_ON_THE_ROSTER for login in named if login not in on_the_roster
+        }
+        if store is not None:
+            refused |= {
+                s.github_login: REFUSED for s in _with_a_record(store, students)
+            }
+        students = [s for s in students if s.github_login not in refused]
     found = evidence_projects(students, None if args.roster_only else store, upstreams)
 
     readings: ReadingStore

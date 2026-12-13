@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -15,6 +15,7 @@ Upstreams = Mapping[str, Repository | None]
 OTHER_LINK = "not a repository: the Repository reading does not read this link"
 SKIPPED = "skipped: already read since the Reading Day"
 REFUSED = "refused: their Evidence reading's record exists in the Store"
+NOT_ON_THE_ROSTER = "refused: not a login of the Roster"
 NOT_DECLARED = "not declared: no Evidence Project to read"
 
 
@@ -119,8 +120,11 @@ def _for(competencies: list[str]) -> str:
 
 
 def summary(
-    result: BatchResult, found: EvidenceProjects, refused: Sequence[Student] = ()
+    result: BatchResult,
+    found: EvidenceProjects,
+    refused: Mapping[str, str] | None = None,
 ) -> str:
+    refused = refused or {}
     return (
         f"{len(result.readings)} repositories read, {len(result.skipped)} skipped, "
         f"{len(result.failures)} failed, {len(refused)} refused"
@@ -131,7 +135,7 @@ def summary(
         )
         + "".join(f"\n  {label}: {SKIPPED}" for label in result.skipped)
         + "".join(f"\n  {k}: {v}" for k, v in result.failures.items())
-        + "".join(f"\n  {s.github_login}: {REFUSED}" for s in refused)
+        + "".join(f"\n  {login}: {why}" for login, why in refused.items())
         + "".join(
             f"\n  {login}, {project} {_for(cs)}: {not_read_on_gitlab(project)}"
             for (login, project), cs in found.gitlab.items()

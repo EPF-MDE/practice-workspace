@@ -39,6 +39,20 @@ def test_a_dropped_connection_is_tried_again_after_2_10_and_30_seconds() -> None
     assert list(roster.stored_heads()) == [ADA.github_login]
 
 
+def test_a_server_error_on_the_apps_installation_lookup_is_tried_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    roster = RosterOnGitHub(BEFORE, [ADA])
+    roster.read_as_the_app(monkeypatch)
+    roster.installs_the_app(ADA)
+    roster.answers_first(ADA, httpx.Response(500), httpx.Response(503))
+
+    assert roster.read_repositories() == 0
+
+    assert roster.clock.waits == [2, 10]
+    assert list(roster.stored_heads()) == [ADA.github_login]
+
+
 def test_a_repository_that_still_fails_is_named_not_stored_and_the_others_go_on(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -176,6 +190,19 @@ def test_a_named_student_with_a_record_is_refused_on_the_rosters_projects_too() 
     assert roster.read_repositories("--roster-only", "--only", ADA.github_login) == 1
 
     assert not roster.asked_for(ADA)
+
+
+def test_a_login_that_is_not_on_the_roster_is_refused_by_name_and_the_others_are_read(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    roster = RosterOnGitHub(BEFORE, [ADA])
+
+    assert roster.read_repositories("--only", f"nobody, {ADA.github_login}") == 1
+
+    assert list(roster.stored_heads()) == [ADA.github_login]
+    report = capsys.readouterr().out
+    assert "1 refused" in report
+    assert "nobody: refused" in report
 
 
 def test_a_dry_run_writes_each_file_to_its_folder_as_soon_as_it_is_read(
