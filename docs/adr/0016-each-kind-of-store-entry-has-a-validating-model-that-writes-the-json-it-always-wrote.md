@@ -23,7 +23,7 @@ In one course, five Competency Check field ids carried the prefix of the wrong p
 
 - **What is rewritten: the names of five keys**, in the `answer` entries of two Steps of one Competency. Each entry is edited in place, so a link to its comment still leads to it, and its values, version, author and creation time stay unchanged.
 - **Unlike a renamed payload field, the ids are not read under either name.** They belong to the course's material, not to the Engine's models, and the Instructor chose to leave no second name behind.
-- **How it is kept safe.** A private copy of each entry is made first, each rewritten entry is read back and compared with its copy, and staging is done before production.
+- **How it is kept safe.** A private copy of each entry is made first, each rewritten entry is read back and compared with its copy, and the rewrite runs on staging's Store before production's.
 - **The rule stands for everything else.** A renamed payload field is still read under its former name, and the Engine gets no tool for migrating the Store.
 
 ## Considered options
