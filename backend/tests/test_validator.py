@@ -89,6 +89,22 @@ def _move_the_changed_constraint_first(s: QuestionSet) -> None:
     s["questions"].insert(0, s["questions"].pop())
 
 
+def _drop_the_common_question(s: QuestionSet) -> None:
+    del s["questions"][0]
+
+
+def _move_the_common_question_after_a_drawn_one(s: QuestionSet) -> None:
+    s["questions"][0], s["questions"][1] = s["questions"][1], s["questions"][0]
+
+
+def _give_a_question_no_type_there_is(s: QuestionSet) -> None:
+    s["questions"][2]["type"] = "riddle"
+
+
+def _drop_the_follow_up_of_a_question_on_the_course_material(s: QuestionSet) -> None:
+    del the(s, "C1.c", "course-material")["follow_up"]
+
+
 BROKEN_WAYS: list[tuple[str, Callable[[QuestionSet], None], int]] = [
     ("alan-willow", _alter_the_common_question, 1),
     ("grace-cedar", _swap_the_drawn_points, 2),
@@ -105,6 +121,10 @@ BROKEN_WAYS: list[tuple[str, Callable[[QuestionSet], None], int]] = [
     ("margaret-willow", _aim_at_no_point, 1),
     ("margaret-willow", _move_to_another_groups_project, 1),
     ("grace-cedar", _move_the_changed_constraint_first, 2),
+    ("alan-willow", _drop_the_common_question, 1),
+    ("alan-willow", _move_the_common_question_after_a_drawn_one, 2),
+    ("alan-willow", _give_a_question_no_type_there_is, 1),
+    ("alan-willow", _drop_the_follow_up_of_a_question_on_the_course_material, 1),
 ]
 
 
@@ -138,6 +158,24 @@ def test_the_evidence_plans_promises_are_drawn_before_any_other_point() -> None:
         "C1.b",
         "C1.d",
         "C1.c",
+    ]
+
+
+def test_a_point_at_the_edge_of_the_provisional_band_comes_before_one_not() -> None:
+    def draw_the_point_not_at_the_edge_first(s: QuestionSet) -> None:
+        at_the_edge, not_at_it = the(s, "C2.b"), the(s, "C2.c")
+        i, j = s["questions"].index(at_the_edge), s["questions"].index(not_at_it)
+        s["questions"][i], s["questions"][j] = not_at_it, at_the_edge
+
+    result = checked(
+        "margaret-willow",
+        broken("margaret-willow", draw_the_point_not_at_the_edge_first),
+    )
+
+    assert [q["point"] for q in questions(result.question_set, "C2")] == [
+        "C2.a",
+        "C2.b",
+        "C2.c",
     ]
 
 

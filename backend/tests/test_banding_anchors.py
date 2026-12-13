@@ -3,7 +3,7 @@ import html
 import pytest
 from conftest import MakeClient, sign_in
 from courses_under_test import DEMO_COURSE, CourseFolder
-from validator_helpers import anchor_lines
+from validator_helpers import ANCHORS, anchor_lines
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def test_every_point_of_the_demo_course_has_its_banding_anchor() -> None:
         for p in c.content.for_group(group).points
     }
 
-    assert len(anchor_lines()) >= len(points)
+    assert points <= set(ANCHORS)
 
 
 def test_nothing_the_instance_loads_or_serves_holds_a_banding_anchor(
