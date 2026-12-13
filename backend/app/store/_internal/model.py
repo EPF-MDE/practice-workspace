@@ -7,6 +7,10 @@ from datetime import datetime
 from typing import Any, Protocol, cast
 
 from app.roster import Repository, Student
+from app.store._internal.copied_readings import (
+    CopiedReadingPayload,
+    StoredCopiedReading,
+)
 from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
@@ -343,10 +347,6 @@ def resting_on_frozen_readings(
     return sent.model_copy(update={"readings": readings})
 
 
-class StoreUnavailable(RuntimeError):
-    pass
-
-
 class Store(Protocol):
     def open_record(self, student: Student) -> None: ...
 
@@ -428,3 +428,11 @@ class Store(Protocol):
     ) -> Entry[EvidenceRecordPayload]: ...
 
     def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes: ...
+
+    def send_copied_reading(
+        self, student: Student, reading: CopiedReadingPayload
+    ) -> StoredCopiedReading: ...
+
+    def copied_reading(self, path: str) -> StoredCopiedReading | None: ...
+
+    def copied_readings(self, student: Student) -> list[StoredCopiedReading]: ...

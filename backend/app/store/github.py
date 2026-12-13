@@ -19,6 +19,11 @@ from app.store._internal.comments import (
     github_time,
     renumbered,
 )
+from app.store._internal.copied_readings import (
+    CopiedReadingPayload,
+    CopiedReadings,
+    StoredCopiedReading,
+)
 from app.store._internal.data_branch import DataBranch
 from app.store._internal.github_api import GitHubApi
 from app.store._internal.issue_index import IssueIndex
@@ -94,6 +99,7 @@ class GitHubStore:
         self._api = GitHubApi(http, repository)
         self._issues = IssueIndex(self._api, label)
         self._data_branch = DataBranch(self._api, data_branch, sleep)
+        self._copied_readings = CopiedReadings(self._data_branch, sleep)
         self._bot_login = f"{store_app_slug}[bot]"
         self._student_locks_lock = threading.Lock()
         self._records: dict[int, list[Entry[Payload]]] = {}
@@ -341,3 +347,14 @@ class GitHubStore:
 
     def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
         return self._data_branch.read(frozen.path, frozen.commit)
+
+    def send_copied_reading(
+        self, student: Student, reading: CopiedReadingPayload
+    ) -> StoredCopiedReading:
+        return self._copied_readings.send(student, reading)
+
+    def copied_reading(self, path: str) -> StoredCopiedReading | None:
+        return self._copied_readings.at(path)
+
+    def copied_readings(self, student: Student) -> list[StoredCopiedReading]:
+        return self._copied_readings.current(student)
