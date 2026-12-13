@@ -123,6 +123,7 @@ class InMemoryStore:
     _entries: dict[int, list[Entry[Payload]]] = field(default_factory=dict)
     _drawings: dict[tuple[int, str, str], DrawingFiles] = field(default_factory=dict)
     _frozen: dict[str, bytes] = field(default_factory=dict)
+    _written_at: list[datetime] = field(default_factory=list)
     _lock: threading.RLock = field(default_factory=threading.RLock)
 
     def open_record(self, student: Student) -> None:
@@ -137,6 +138,10 @@ class InMemoryStore:
 
     def read_again(self, students: list[Student]) -> list[Record]:
         return self.records(students)
+
+    def writes_since(self, instant: datetime) -> int:
+        with self._lock:
+            return sum(1 for at in self._written_at if at > instant)
 
     def _append[P: Payload](
         self,
@@ -157,6 +162,7 @@ class InMemoryStore:
             entry = Entry(competency, step_or_drawing, payload, version, self.clock())
             entries.append(entry)
             self.writes += 1
+            self._written_at.append(entry.at)
             return entry
 
     def send_answer(

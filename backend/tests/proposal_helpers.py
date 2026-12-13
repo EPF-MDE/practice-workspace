@@ -1,0 +1,111 @@
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+
+from courses_under_test import DEMO_COURSE
+from eval_path_helpers import ROSTER, Clock, fixture_set
+
+from app.proposals import (
+    AnswerKey,
+    FakeProposer,
+    Proposals,
+    Proposed,
+    Proposer,
+    ProposerFailed,
+    ToPropose,
+)
+from app.roster import Student
+from app.settings import Settings
+from app.store import (
+    DefocusPayload,
+    Entry,
+    EvalAnswerPayload,
+    InMemoryStore,
+    ProposalPayload,
+    Store,
+)
+
+SCALE = DEMO_COURSE.course.scale
+LEVELS = [level.id for level in SCALE.levels]
+INTERVAL = 30
+BY_LOGIN = {student.github_login: student for student in ROSTER}
+
+
+def proposer_settings(settings: Settings, **update: object) -> Settings:
+    return settings.model_copy(
+        update={"proposer_minimum_interval_seconds": INTERVAL, **update}
+    )
+
+
+@dataclass
+class Call:
+    at: datetime
+    batch: list[ToPropose]
+
+
+@dataclass
+class Recording:
+    clock: Clock
+    failing: int = 0
+    dropping: set[AnswerKey] = field(default_factory=set)
+    quoting: str | None = None
+    calls: list[Call] = field(default_factory=list)
+
+    def propose(self, batch: Sequence[ToPropose]) -> Proposed:
+        self.calls.append(Call(self.clock(), list(batch)))
+        if self.failing:
+            self.failing -= 1
+            raise ProposerFailed("the provider answered 503")
+        proposed = FakeProposer(LEVELS).propose(batch)
+        answers = [a for a in proposed.answers if a.key not in self.dropping]
+        self.dropping = set()
+        if self.quoting is not None:
+            answers = [replace(a, quote=self.quoting) for a in answers]
+        return Proposed(answers, proposed.summaries)
+
+
+def proposals_on(
+    store: Store, clock: Clock, proposer: Proposer | None, settings: Settings
+) -> Proposals:
+    return Proposals(store, lambda: ROSTER, proposer, SCALE, settings, clock)
+
+
+def run(proposals: Proposals, clock: Clock, seconds: int) -> None:
+    for _ in range(seconds):
+        clock.advance(1)
+        proposals.tick()
+
+
+def proposals_of(store: Store, student: Student) -> list[ProposalPayload]:
+    return [p.payload for p in store.record(student).all(ProposalPayload)]
+
+
+def stored_answer(
+    store: InMemoryStore,
+    clock: Clock,
+    login: str,
+    question: int,
+    text: str = "My answer.",
+    defocus_seconds: int = 0,
+    follow_up: bool = False,
+    link: str | None = None,
+) -> Entry[EvalAnswerPayload]:
+    competency = next(
+        q["competency"]
+        for q in fixture_set(login)["questions"]
+        if q["number"] == question
+    )
+    answer = EvalAnswerPayload(
+        question_set_version=1,
+        question=question,
+        follow_up=follow_up,
+        text=text,
+        link=link,
+        dont_know=not text,
+        defocus=[DefocusPayload(seconds=defocus_seconds)] if defocus_seconds else [],
+        shown_at=clock(),
+        sent_at=clock(),
+    )
+    entry = store.send_eval_answer(BY_LOGIN[login], competency, answer)
+    clock.advance(1)
+    return entry

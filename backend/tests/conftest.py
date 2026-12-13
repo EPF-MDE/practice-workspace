@@ -18,6 +18,7 @@ from app.evidence_panel import (
     RepositoryReadingSource,
 )
 from app.main import create_app
+from app.proposals import Proposals
 from app.repository_reading import RepositoryReading, StudentToRead
 from app.roster import RosterSource
 from app.settings import Settings
@@ -89,6 +90,7 @@ class MakeClient(Protocol):
         access_check: AccessCheck | None = None,
         now: datetime = BEFORE_THE_CLOSE,
         clock: Callable[[], datetime] | None = None,
+        proposals: Proposals | None = None,
     ) -> TestClient: ...
 
 
@@ -103,6 +105,7 @@ def make_client(test_settings: Settings, store: InMemoryStore) -> MakeClient:
         access_check: AccessCheck | None = None,
         now: datetime = BEFORE_THE_CLOSE,
         clock: Callable[[], datetime] | None = None,
+        proposals: Proposals | None = None,
     ) -> TestClient:
         read_clock = clock or (lambda: now)
         if isinstance(store, InMemoryStore):
@@ -115,6 +118,7 @@ def make_client(test_settings: Settings, store: InMemoryStore) -> MakeClient:
             repository_reading=repository_reading,
             access_check=access_check,
             clock=read_clock,
+            proposals=proposals,
         )
         return TestClient(app)
 

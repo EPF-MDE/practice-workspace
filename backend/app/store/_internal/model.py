@@ -26,7 +26,6 @@ from app.store._internal.payloads import (
     ProposalPayload,
     QuestionPayload,
     QuestionSetPayload,
-    QuestionType,
     SelfAssessmentPayload,
     Standing,
     WithdrawalPayload,
@@ -249,9 +248,6 @@ class NotWhatItsQuestionAsks(ValueError):
     pass
 
 
-_ANSWERED_YES_OR_NOT_YET = {QuestionType.JUSTIFICATION, QuestionType.CHANGED_CONSTRAINT}
-
-
 def check_its_question(
     record: Record, competency: str | None, payload: Payload
 ) -> None:
@@ -278,14 +274,10 @@ def check_its_question(
 def _check_it_reads_its_question(
     proposal: ProposalPayload, question: EvalQuestionPayload
 ) -> None:
-    if (proposal.verdict is not None) != (question.type in _ANSWERED_YES_OR_NOT_YET):
+    if (proposal.verdict is not None) != question.type.takes_a_verdict:
         raise NotWhatItsQuestionAsks(
             f"a {question.type} question takes "
-            + (
-                "a verdict"
-                if question.type in _ANSWERED_YES_OR_NOT_YET
-                else "a level of the Scale"
-            )
+            + ("a verdict" if question.type.takes_a_verdict else "a level of the Scale")
         )
     if question.point is not None and proposal.point != question.point:
         raise NotWhatItsQuestionAsks(
@@ -355,6 +347,8 @@ class Store(Protocol):
     def records(self, students: list[Student]) -> list[Record]: ...
 
     def read_again(self, students: list[Student]) -> list[Record]: ...
+
+    def writes_since(self, instant: datetime) -> int: ...
 
     def send_answer(
         self, student: Student, competency: str, step: str, fields: dict[str, str]

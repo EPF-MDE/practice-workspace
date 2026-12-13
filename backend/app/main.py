@@ -38,6 +38,7 @@ from app.evidence_panel import (
 )
 from app.evidence_reading import EvidenceReading, NoEvidenceReading, RecordFiles
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
+from app.proposals import FakeProposer, Proposals, Proposer
 from app.repository_reading import (
     DirectoryReadings,
     GitHubWorkspaceData,
@@ -117,7 +118,7 @@ def default_store(settings: Settings, clock: Callable[[], datetime]) -> Store:
                 "WORKSPACE_STORE=memory: every send is lost when the app restarts"
             )
         return InMemoryStore(clock=clock)
-    return GitHubStore.from_settings(settings)
+    return GitHubStore.from_settings(settings, clock)
 
 
 def _fake_repository_reading(settings: Settings) -> bool:
@@ -144,6 +145,31 @@ def with_fake_question_sets(
     for line in report.lines():
         logger.info("Fake question sets: %s", line)
     return store
+
+
+def default_proposer(settings: Settings, course: Course) -> Proposer | None:
+    if settings.proposer == "fake" or (
+        settings.proposer == "auto" and settings.sign_in == "fake"
+    ):
+        return FakeProposer([level.id for level in course.scale.levels])
+    return None
+
+
+def default_proposals(
+    settings: Settings,
+    course: Course,
+    store: Store,
+    roster: RosterSource,
+    clock: Callable[[], datetime],
+) -> Proposals:
+    return Proposals(
+        store,
+        lambda: list(roster.current()),
+        default_proposer(settings, course),
+        course.scale,
+        settings,
+        clock,
+    )
 
 
 def default_evidence_reading(settings: Settings) -> EvidenceReading:
@@ -197,6 +223,7 @@ def create_app(
     evidence_reading: EvidenceReading | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     posthog_client: posthog.Posthog | None = None,
+    proposals: Proposals | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     if _on_azure():
@@ -225,7 +252,15 @@ def create_app(
         )
         logging.getLogger("app").setLevel(logging.INFO)
         logger.info("%s %s started", ENGINE, revision)
+        stop_proposing = (
+            app.state.proposals.tick_in_background()
+            if proposals is None
+            and default_proposer(settings, app.state.course) is not None
+            else None
+        )
         yield
+        if stop_proposing is not None:
+            stop_proposing()
         app.state.signals.shutdown()
 
     app = FastAPI(
@@ -263,6 +298,9 @@ def create_app(
     app.state.confirmations = Confirmations()
     app.state.group_sessions = group_session.GroupSessions()
     app.state.eval_paths = eval_path.EvalPaths()
+    app.state.proposals = proposals or default_proposals(
+        settings, app.state.course, app.state.store, app.state.roster, clock
+    )
     app.state.signals = observability.Signals()
 
     @app.middleware("http")

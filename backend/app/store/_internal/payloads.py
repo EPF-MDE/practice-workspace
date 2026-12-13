@@ -122,6 +122,10 @@ class QuestionType(StrEnum):
     JUSTIFICATION = "justification"
     CHANGED_CONSTRAINT = "changed-constraint"
 
+    @property
+    def takes_a_verdict(self) -> bool:
+        return self in (QuestionType.JUSTIFICATION, QuestionType.CHANGED_CONSTRAINT)
+
 
 class EvalQuestionPayload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
