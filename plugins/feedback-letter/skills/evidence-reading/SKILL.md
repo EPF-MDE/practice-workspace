@@ -35,13 +35,13 @@ For each Student, read their issues in the Store as [stored-evidence.md](./store
 | A latest `evidence-record` marked `validated` | **already validated**: left untouched, and the report says so |
 | No Evidence Project for any Competency, no link for any point, and no stored or Copied reading | **nothing to read** |
 | An Evidence Project that is not a GitHub repository, or a link for a point at the top level outside the repositories with a stored reading, with no Copied reading made since the Reading Day | **waiting for their Copied reading**, unless the Instructor said, for that link, to go on without it |
-| No record yet, no Copied reading made since the Reading Day, and a GitHub Evidence Project with no stored reading, or one last checked before the Reading Day | **waiting for the Repository reading**: its batch has to run first |
+| No record yet, no Copied reading made since the Reading Day, and a GitHub Evidence Project with no stored reading, or one last checked before the Reading Day | **waiting for the Repository reading**: `python -m app read-repositories` has to run first |
 | Anything else | **to propose** |
 
 - **Waiting gets no record.** The first record fixes the Repository readings every later one rests on, and one made without the Copied reading lowers points for want of a proof that is there. The `copy-evidence` skill makes it: its report says whether a video is still to transcribe or a link does not open. When a link still does not open once the Student's 24 hours are over, ask the Instructor whether to go on without it: its points then say so. With no reading of any kind to rest on, the Engine takes no record with levels: they are **nothing to read**, if the Instructor agrees.
 - **A link inside a copied folder** is covered by that folder's Copied reading.
 - **Nothing to read is a record too**, with no level: write `proposed/<login>.json` yourself, as [stored-evidence.md](./stored-evidence.md) gives it, with no subagent.
-- **A Student with a Copied reading and a repository that could not be read** is proposed: the Engine writes the record, and its line names the repository after `left unread:`, which goes in the report. If the repository's batch can still run, it comes first: a repository read after the first record never joins it.
+- **A Student with a Copied reading and a repository that could not be read** is proposed: the Engine writes the record, and its line names the repository after `left unread:`, which goes in the report. If `read-repositories` can still read it, that comes first: a repository read after the first record never joins it.
 
 A Student whose Store you could not read is **failed**, with the error. Go on with the others.
 

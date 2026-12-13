@@ -102,9 +102,9 @@ Run it from the Course repository, just after the Reading Day. `propose` compare
 
 It needs:
 
-- **the Engine after version 0.2.2**, the first with `python -m app.posting records`: a checkout of this repository on the Instructor's machine, set up as for the Repository reading's batch. The skill posts with that command, never with `gh`.
+- **the Engine after version 0.2.2**, the first with `python -m app.posting records`: a checkout of this repository on the Instructor's machine, set up as for `python -m app read-repositories`. The skill posts with that command, never with `gh`.
 - the Course folder, with each point's Banding Anchor somewhere in the Course repository. A point without one is still proposed, and named in the report.
-- the Repository reading's batch run after the Reading Day: a Student's first record freezes the readings it rests on.
+- `python -m app read-repositories` run after the Reading Day: a Student's first record freezes the readings it rests on.
 - `gh` signed in with read access to the Instance's Store repository and to the Students' repositories.
 
 A Student whose evidence is not a GitHub repository is proposed once their Copied reading is posted. One still waiting for it, or whose Course has a Competency the Band rule does not apply to, gets no proposed record, and the report says why. One who gave nothing to read gets a record that says so. The working files hold Students' personal data: the skill keeps them outside any repository and gives their path, to delete once the grades are final.
