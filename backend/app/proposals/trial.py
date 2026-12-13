@@ -36,11 +36,11 @@ ANSWERS.json holds {"levels": [...], "answers": [...]}, each answer with its
 "answer", and optionally "asked", "link", "link_content", "first_answer",
 "follow_up" and "defocus". Use fictional answers only.
 """
-PEAK_ANSWERS_PER_MINUTE = 4.0
-CALLS_PER_ANSWER_AT_MOST = 4
+_PEAK_ANSWERS_PER_MINUTE = 4.0
+_CALLS_PER_ANSWER_AT_MOST = 4
 
-Clock = Callable[[], float]
-Sleep = Callable[[float], None]
+_Clock = Callable[[], float]
+_Sleep = Callable[[float], None]
 
 
 class _TrialAnswer(BaseModel):
@@ -129,13 +129,13 @@ class Rhythm:
     token_budget: int
 
 
-def replay(
+def _replay(
     proposer: Proposer,
     answers: Sequence[ToPropose],
     rhythm: Rhythm,
     batched: bool,
-    clock: Clock = time.monotonic,
-    sleep: Sleep = time.sleep,
+    clock: _Clock = time.monotonic,
+    sleep: _Sleep = time.sleep,
 ) -> Run:
     run = Run()
     start = clock()
@@ -143,7 +143,7 @@ def replay(
     pending: deque[int] = deque()
     arrived = 0
     while len(run.read) < len(answers):
-        if len(run.calls) >= CALLS_PER_ANSWER_AT_MOST * len(answers):
+        if len(run.calls) >= _CALLS_PER_ANSWER_AT_MOST * len(answers):
             break
         now = clock()
         while arrived < len(answers) and arrivals[arrived] <= now:
@@ -195,12 +195,12 @@ def try_the_provider(
     proposer: Proposer,
     answers: Sequence[ToPropose],
     rhythm: Rhythm,
-    clock: Clock = time.monotonic,
-    sleep: Sleep = time.sleep,
+    clock: _Clock = time.monotonic,
+    sleep: _Sleep = time.sleep,
 ) -> Trial:
     return Trial(
-        replay(proposer, answers, rhythm, True, clock, sleep),
-        replay(proposer, answers, rhythm, False, clock, sleep),
+        _replay(proposer, answers, rhythm, True, clock, sleep),
+        _replay(proposer, answers, rhythm, False, clock, sleep),
     )
 
 
@@ -209,7 +209,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--per-minute",
         type=float,
-        default=PEAK_ANSWERS_PER_MINUTE,
+        default=_PEAK_ANSWERS_PER_MINUTE,
         help="answers sent a minute (default: a common question's peak, 4)",
     )
 
@@ -230,7 +230,7 @@ def main(arguments: argparse.Namespace, settings: Settings) -> int:
     )
     trial = try_the_provider(proposer, answers.items, rhythm)
     for name, run in (("Batched", trial.batched), ("One by one", trial.one_by_one)):
-        print(report(name, run, answers.items))
+        print(_report(name, run, answers.items))
     print(
         f"The two agree on {trial.agreeing} of {trial.compared} answers"
         f" ({trial.agreeing / max(trial.compared, 1):.0%})"
@@ -238,7 +238,7 @@ def main(arguments: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
-def report(name: str, run: Run, answers: Sequence[ToPropose]) -> str:
+def _report(name: str, run: Run, answers: Sequence[ToPropose]) -> str:
     lines = [f"{name}: {len(run.calls)} calls, {run.failed_calls} failed"]
     for index, item in enumerate(answers, start=1):
         delay = run.delays.get(item.key)
