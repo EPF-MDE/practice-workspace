@@ -279,6 +279,7 @@ def test_a_later_batch_and_instance_refresh_leave_the_frozen_reading_as_it_was(
     written = latest(store_on(github), joan)
     assert written is not None
     frozen = store_on(github).frozen_reading(written.readings[0])
+    assert frozen is not None
     read_commits = decode(frozen).refs["branches"]
     assert read_commits
     assert all(len(sha) == 40 for sha in read_commits.values())

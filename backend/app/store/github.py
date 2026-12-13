@@ -355,8 +355,8 @@ class GitHubStore:
             )
             return self._append(student, EVERY_COMPETENCY, None, to_append)
 
-    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
-        return self._data_branch.read(frozen.path, frozen.commit)
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes | None:
+        return self._data_branch.read_if_there(frozen.path, frozen.commit)
 
     def send_copied_reading(
         self, student: Student, reading: CopiedReadingPayload

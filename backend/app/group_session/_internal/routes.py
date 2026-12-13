@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.auth import current_instructor, current_student
 from app.course import Course, Eval
+from app.evidence_reading import EvidenceReading, without_its_facts
 from app.proposals import Proposals
 from app.roster import RosterSource, Student
 from app.store import EvalAnswerPayload, Record, Store
@@ -37,6 +38,7 @@ class GroupSessionOut(BaseModel):
 
 class InstructorGroupSessionOut(GroupSessionOut):
     without_question_set: list[str]
+    without_evidence_record: list[str]
 
 
 class GroupSessionsOut(BaseModel):
@@ -91,13 +93,21 @@ def _instructor_group_session(
     request: Request, group: str
 ) -> InstructorGroupSessionOut:
     session = _sessions(request).session(group)
+    students = (
+        [] if session.state == SessionState.NOT_OPEN else _students_of(request, group)
+    )
+    evidence_reading: EvidenceReading = request.app.state.evidence_reading
     return InstructorGroupSessionOut(
         **_group_session(request, group).model_dump(),
         without_question_set=[
             student.name
-            for student in _students_of(request, group)
-            if session.state != SessionState.NOT_OPEN
-            and session.question_set_version(student.github_id) is None
+            for student in students
+            if session.question_set_version(student.github_id) is None
+        ],
+        without_evidence_record=[
+            student.name
+            for student in students
+            if without_its_facts(evidence_reading.record(student.github_login))
         ],
     )
 

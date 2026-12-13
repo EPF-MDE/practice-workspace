@@ -99,6 +99,15 @@ function GroupLine({ session }: { session: InstructorGroupSessionOut }) {
           {session.without_question_set.join(", ")}
         </output>
       )}
+      {session.without_evidence_record.length > 0 && (
+        <output
+          className="w-full text-sm"
+          data-testid="without-evidence-record"
+        >
+          Without an Evidence reading record, or with its facts lost:{" "}
+          {session.without_evidence_record.join(", ")}
+        </output>
+      )}
       {session.state !== "not-open" && <Dashboard group={session.group} />}
     </li>
   );

@@ -45,12 +45,12 @@ class DataBranch:
             headers={"Accept": "application/vnd.github.raw+json"},
         ).content
 
-    def read_if_there(self, path: str) -> bytes | None:
+    def read_if_there(self, path: str, ref: str | None = None) -> bytes | None:
         response = self._api.call(
             "GET",
             f"contents/{path}",
             handled=frozenset({404}),
-            params={"ref": self._branch},
+            params={"ref": ref or self._branch},
             headers={"Accept": "application/vnd.github.raw+json"},
         )
         return None if response.status_code == 404 else response.content

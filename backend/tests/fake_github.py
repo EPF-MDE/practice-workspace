@@ -57,6 +57,10 @@ class FakeGitHub:
         with self._lock:
             self._commit(branch, path, data, "by hand")
 
+    def keep_only_the_latest_commit(self, branch: str = "workspace-data") -> None:
+        with self._lock:
+            self.branches[branch] = self.branches[branch][-1:]
+
     def files(
         self, branch: str = "workspace-data", at: str | None = None
     ) -> dict[str, bytes]:
