@@ -12,7 +12,7 @@ from app.roster import RosterSource, Student
 from app.store import DefocusPayload, EvalAnswerPayload, Store
 
 from .memory import EvalPaths, OpenInAnotherPage
-from .path import Current, Screen, Span, time_outside, waiting_for_reason
+from .path import Current, Screen, Span, time_not_covered, waiting_for_reason
 from .routes import now_of, paths_of, place_of
 
 LONGEST_AWAY_SECONDS = 24 * 60 * 60
@@ -96,7 +96,7 @@ def _count(
     current, session = _shown(request, student)
     if current is not None:
         suspended: list[Span] = [*session.pauses, *paths.desk_spans(student)]
-        away = time_outside(since, now, suspended, now)
+        away = time_not_covered(since, now, suspended, now)
         seconds = math.ceil(away.total_seconds())
         if seconds > 0:
             paths.add_defocus(student, current, DefocusPayload(seconds=seconds))
