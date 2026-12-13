@@ -325,6 +325,35 @@ describeWhereBashRunsTheStep(
   }
 );
 
+describeWhereBashRunsTheStep("the review's spec: each part once", () => {
+  it("gives each linked issue once, and neither the ticket nor its spec again", () => {
+    const { status, headings, calls } = collect(
+      `Closes #${TICKET}`,
+      aTicketWithItsSpec(
+        {
+          body: `See #157, #157 again, ${REPO}#157, #${TICKET} and #${SPEC}.`,
+          comments: [
+            {
+              author: "OWNER",
+              body: `https://github.com/${REPO}/issues/157#issuecomment-11 and #${SPEC}.`,
+            },
+          ],
+        },
+        issueAnswers({ 157: { body: "Issue 157's text." } })
+      )
+    );
+
+    expect(status).toBe(0);
+    expect(headings.filter((h) => h.includes("#157"))).toHaveLength(1);
+    expect(headings.filter((h) => h.includes(`#${TICKET}`))).toHaveLength(1);
+    expect(
+      headings.filter((h) => new RegExp(`#${SPEC}(?!\\d)`).test(h))
+    ).toHaveLength(2);
+    expect(calls).not.toContain("issues/comments/11");
+    expect(calls.match(/issues\/157$/gm)).toHaveLength(1);
+  });
+});
+
 describeWhereBashRunsTheStep(
   "the review's spec: a ticket with no parent, and a linked issue it cannot read",
   () => {
