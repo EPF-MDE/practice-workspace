@@ -95,10 +95,8 @@ def test_proposals_keep_every_write_under_githubs_limits_with_a_margin(
     )
     for login in EVERY_SET:
         for question in fixture_set(login)["questions"]:
-            proposals.queue(
-                BY_LOGIN[login],
-                stored_answer(store, clock, login, question["number"], TEXT),
-            )
+            stored_answer(store, clock, login, question["number"], TEXT)
+            proposals.queue_unproposed([BY_LOGIN[login]])
             clock.now -= timedelta(milliseconds=500)
             proposals.tick()
 

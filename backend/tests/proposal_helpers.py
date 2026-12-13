@@ -17,7 +17,6 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import (
     DefocusPayload,
-    Entry,
     EvalAnswerPayload,
     InMemoryStore,
     ProposalPayload,
@@ -88,7 +87,7 @@ def stored_answer(
     defocus_seconds: int = 0,
     follow_up: bool = False,
     link: str | None = None,
-) -> Entry[EvalAnswerPayload]:
+) -> None:
     competency = next(
         q["competency"]
         for q in fixture_set(login)["questions"]
@@ -105,6 +104,5 @@ def stored_answer(
         shown_at=clock(),
         sent_at=clock(),
     )
-    entry = store.send_eval_answer(BY_LOGIN[login], competency, answer)
+    store.send_eval_answer(BY_LOGIN[login], competency, answer)
     clock.advance(1)
-    return entry
