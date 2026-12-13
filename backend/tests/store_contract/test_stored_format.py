@@ -113,6 +113,8 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
     },
 }
 
+_ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE}
+
 
 def _payloads(github: FakeGitHub) -> list[dict[str, Any]]:
     return [
@@ -129,7 +131,8 @@ def test_each_kind_is_written_as_the_json_it_always_was(
 ) -> None:
     SENDS[kind](github_store(github), ADA_OF_WILLOW)
 
-    assert _payloads(github)[-1] == WRITTEN[kind]
+    its_question_set = [WRITTEN[Kind.QUESTION_SET]] if kind in _ABOUT_AN_ANSWER else []
+    assert _payloads(github) == [*its_question_set, WRITTEN[kind]]
 
 
 def test_a_field_left_at_its_default_is_not_written(github: FakeGitHub) -> None:
