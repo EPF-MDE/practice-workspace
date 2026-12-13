@@ -37,7 +37,7 @@ Write `facts/<login>.json` in the working folder:
 - `copied_readings`: the path of each Copied reading taken, even one with no fact, or an empty list.
 - `what_to_read`: the links found in the declarations' text, or an empty list.
 - `link_state`: `read`, a link a Copied reading stands for included; `does not open`, with the error in `not_seen`; `cannot be read`, for what opens but that you cannot read, such as a video; or null without a link.
-- `from`: `reading`, `copied reading`, or `link` for what you saw yourself. A copied fact's `link` is its Copied reading's.
+- `from`: `reading`, `copied reading`, or `link` for what you saw yourself. A copied fact's `link` is the link that was copied.
 - `dated`: null when no date can be established.
 - `not_seen`: what stays out of sight for this point, the reading's `not_visible` included, and why when there is nothing to look at: no link, no Evidence Project for the Competency, an empty repository, a Copied reading with no fact for this point.
 
