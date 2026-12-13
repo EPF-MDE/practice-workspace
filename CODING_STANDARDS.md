@@ -92,7 +92,7 @@ Name and extract until the code needs no comment. A comment holding a decision g
 
 ### A split the token check forced is in scope
 
-`npm run check` and the pre-commit hook refuse any file over 5000 tokens, so a one-line fix to a large file arrives with a split. The split belongs to the change. Review it as a move: the code arrives unchanged in its new place, and the new files follow every rule here.
+`npm run check` and the pre-commit hook refuse any file over 5000 tokens (`GLOSSARY.md`: 10,000), so a one-line fix to a large file arrives with a split. The split belongs to the change. Review it as a move: the code arrives unchanged in its new place, and the new files follow every rule here.
 
 ### Front end: no side effect in the render path
 

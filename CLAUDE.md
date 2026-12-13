@@ -23,7 +23,7 @@ A change that touches the screen: run `npm run screenshots`. It starts the Demo 
 
 Once per clone and once per worktree: `npm run setup`. It installs the root and front-end `node_modules` and the back end's venv, and the pre-commit hook.
 
-The pre-commit hook runs the fast part of `check` in a few seconds, without the tests. It refuses any file over 5000 tokens, including one you only touched, so editing a large file means splitting it in the same change. Never skip it with `--no-verify`.
+The pre-commit hook runs the fast part of `check` in a few seconds, without the tests. It refuses any file over 5000 tokens (`GLOSSARY.md`: 10,000), including one you only touched, so editing a large file means splitting it in the same change. Never skip it with `--no-verify`.
 
 Never bypass the hook, and never edit it: `.husky/`, `scripts/pre-commit.sh`, `scripts/check-steps.sh` and `core.hooksPath` are the factory's brakes. Only the Instructor changes them. Leave `.github/` untouched too, unless the ticket explicitly asks for a change there: the Instructor's review before merge is then the guard.
 

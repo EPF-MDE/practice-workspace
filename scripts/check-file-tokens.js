@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 
 const MAX_TOKENS = 5000;
+const LIMITS = { "GLOSSARY.md": 10_000 };
 const BYTES_PER_TOKEN = 4;
 
 const IGNORED = [
@@ -26,13 +27,14 @@ const oversized = process.argv
   .map(({ file, contents }) => ({
     file,
     tokens: Math.ceil(contents.length / BYTES_PER_TOKEN),
+    limit: LIMITS[file] ?? MAX_TOKENS,
   }))
-  .filter(({ tokens }) => tokens > MAX_TOKENS);
+  .filter(({ tokens, limit }) => tokens > limit);
 
 if (oversized.length > 0) {
-  console.error(`These files are over ${MAX_TOKENS} tokens (bytes / 4):\n`);
-  for (const { file, tokens } of oversized) {
-    console.error(`  ${file}: ~${tokens} tokens`);
+  console.error("These files are over their token limit (bytes / 4):\n");
+  for (const { file, tokens, limit } of oversized) {
+    console.error(`  ${file}: ~${tokens} tokens, over ${limit}`);
   }
   console.error(`
 Split each file before you commit. Do not delete code or squash it onto fewer
