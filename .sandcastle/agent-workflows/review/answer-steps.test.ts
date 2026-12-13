@@ -17,58 +17,11 @@ import {
 } from "../shared/fake-github-write";
 import { replayJob } from "../shared/replay-job";
 import { writeExecutable } from "../shared/test-shell";
-import { repliesToAnswers, reviewThreads } from "./threads";
+import { answer, appliedBy, type Comment, finding, SHA } from "./fake-threads";
 
 const REPOSITORY = join(import.meta.dirname, "../../..");
-const people = { reviewer: "factory", author: "author", writers: ["writer"] };
-
-type Comment = {
-  id: number;
-  in_reply_to_id?: number;
-  user: { login: string; type: string };
-  path: string;
-  line: number;
-  body: string;
-  created_at: string;
-};
-
-const comment = ({
-  id,
-  login,
-  body,
-  to,
-}: {
-  id: number;
-  login: string;
-  body: string;
-  to?: number;
-}) => ({
-  id,
-  ...(to === undefined ? {} : { in_reply_to_id: to }),
-  user: { login, type: "User" },
-  path: "src/stop.ts",
-  line: 12,
-  body,
-  created_at: "2026-12-13T12:00:00Z",
-});
-const finding = (id: number) =>
-  comment({ id, login: "factory", body: "Which stop first?" });
-const answer = (id: number, to: number, login = "author") =>
-  comment({ id, login, body: "Keep it as it is.", to });
-const applied = (comments: Comment[], thread: number, id: number) => {
-  const sha = "abcdef0123456789abcdef0123456789abcdef01";
-  const { replies } = repliesToAnswers(
-    [{ thread, commit: "abcdef0", summary: "Done." }],
-    reviewThreads(comments, people),
-    [sha]
-  );
-  return comment({
-    id,
-    login: "factory",
-    body: replies[0]?.body ?? "",
-    to: thread,
-  });
-};
+const applied = (comments: Comment[], thread: number, id: number) =>
+  appliedBy(comments, { thread, id, commit: SHA });
 
 const aRunner = (comments: Comment[], labels: string[]) => {
   const dir = mkdtempSync(join(tmpdir(), "answer-steps-"));
