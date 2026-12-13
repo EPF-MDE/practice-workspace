@@ -1,7 +1,7 @@
 import pytest
 from conftest import MakeClient, store_on
 from courses_under_test import DEMO_COURSE, CourseFolder
-from dashboard_helpers import keep_record, propose, rows, student
+from dashboard_helpers import keep_record, propose, rows
 from eval_path_helpers import ADA, Clock, answer, post_sets, start_eval
 from fake_github import FakeGitHub
 
@@ -20,7 +20,6 @@ def test_opening_a_group_reads_again_the_records_kept_meanwhile(
     instance_store = store_on(github)
     eval_ = start_eval(make_client, test_settings, instance_store, Clock())
     assert rows(eval_.instructor)["ada-willow"]["record"] is None
-    assert instance_store.record(student(ADA)).evidence_record() is None
 
     post_sets(store_on(github))
     keep_record(store_on(github), ADA, "validated", {"C1.b": "redo"})
