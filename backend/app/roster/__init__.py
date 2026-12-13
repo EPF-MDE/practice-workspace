@@ -10,6 +10,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, NewType, Protocol
 
+from app.github_app import installation_client, read_file
+from app.settings import Settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -157,3 +160,25 @@ class RefreshingRoster:
                     )
                     self._read_at = now
             return self._roster
+
+
+def roster_from_settings(
+    settings: Settings, groups: Collection[str], names_evidence_projects: bool
+) -> RosterSource:
+    if settings.roster_file:
+        return StaticRoster.from_file(
+            settings.roster_file, groups, names_evidence_projects
+        )
+    settings.require("Reading the roster from the Store's repository", "repository")
+    client = installation_client(
+        settings.store_app_id,
+        settings.store_app_private_key_base64,
+        settings.store_app_installation_id,
+    )
+    return RefreshingRoster(
+        lambda: read_file(
+            client, settings.repository, settings.data_branch, "roster.csv"
+        ),
+        groups,
+        names_evidence_projects,
+    )

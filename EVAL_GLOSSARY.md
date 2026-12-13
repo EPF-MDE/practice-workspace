@@ -12,7 +12,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Question type**: What an Eval question asks for, one of six: _show_, _apply to the Evidence Project_, _on the course material_, _common_ (a Common question), _justification_ and _changed constraint_ (the Changed constraint). The Course folder maps only the first three, one to each level of the Scale. A _justification_ question comes last in a Competency whose Provisional Band is "Solid, to be justified", and asks the Student to justify the Basic point: with the justification the Band is Solid, without it Needs Work. Its Proposal says "yes" or "not yet".
 
-**Question set**: One Student's generated questions for the Eval, for every Competency, kept as one Store entry. Each question holds its point, type, wording, the course-material section it cites, its expectation per level of the Scale and its follow-up, written ahead. A newer set supersedes the older one as a whole, never mixed with it, and is made only before the Group's Eval. Nothing generates or serves one yet. _Avoid_: exam paper, quiz
+**Question set**: One Student's generated questions for the Eval, for every Competency, kept as one Store entry. Each question holds its point, type, wording, the course-material section it cites, its expectation per level of the Scale and its follow-up, written ahead. A newer set supersedes the older one as a whole, never mixed with it, and is made only before the Group's Eval. The Instructor posts one per Student with an Engine command, from a file; nothing generates or serves one yet. _Avoid_: exam paper, quiz
 
 ### Its sessions and answers
 

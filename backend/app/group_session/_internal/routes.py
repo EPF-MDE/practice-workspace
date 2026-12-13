@@ -5,7 +5,8 @@ from pydantic import BaseModel
 
 from app.auth import current_instructor, current_student
 from app.course import Course
-from app.roster import Student
+from app.roster import RosterSource, Student
+from app.store import Store
 
 from .states import Change, ChangeRefused, GroupSessions, SessionState, changes_from
 
@@ -109,8 +110,18 @@ def change_group_session(
     group: str, change: Change, request: Request
 ) -> GroupSessionOut:
     _group_session(request, group)
+    if change == Change.OPEN and change in changes_from(
+        _sessions(request).state(group)
+    ):
+        _read_the_group_again(request, group)
     try:
         _sessions(request).change(group, change)
     except ChangeRefused as refused:
         raise HTTPException(409, str(refused)) from refused
     return _group_session(request, group)
+
+
+def _read_the_group_again(request: Request, group: str) -> None:
+    roster: RosterSource = request.app.state.roster
+    store: Store = request.app.state.store
+    store.read_again([s for s in roster.current() if s.group == group])
