@@ -24,11 +24,9 @@ from app.store._internal.model import (
     ValidatedRecordStands,
     check_its_question,
     check_size,
-    check_something_to_freeze,
     drawing_paths,
     drawing_payload,
-    frozen_reading_path,
-    readings_it_rests_on,
+    resting_on_frozen_readings,
     snapshot_file,
 )
 from app.store._internal.payloads import (
@@ -263,22 +261,13 @@ class InMemoryStore:
     ) -> Entry[EvidenceRecordPayload]:
         check_size(record)
         with self._lock:
-            readings = readings_it_rests_on(self.record(student), record)
-            if readings is None:
-                check_something_to_freeze(student, to_freeze)
-                readings = []
-                for reading in to_freeze:
-                    path = frozen_reading_path(student, reading.repository)
-                    self._frozen[path] = reading.data
-                    readings.append(
-                        FrozenReadingPayload(repository=reading.repository, path=path)
-                    )
-            return self._append(
-                student,
-                EVERY_COMPETENCY,
-                None,
-                record.model_copy(update={"readings": readings}),
+            to_append = resting_on_frozen_readings(
+                self.record(student), record, to_freeze, self._freeze
             )
+            return self._append(student, EVERY_COMPETENCY, None, to_append)
+
+    def _freeze(self, files: dict[str, bytes]) -> None:
+        self._frozen.update(files)
 
     def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
         with self._lock:
