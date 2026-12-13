@@ -28,6 +28,8 @@ Settings come from `app.settings` (this repository's `.env`, or the environment)
 Course folder, the roster from `WORKSPACE_ROSTER_FILE` or else the data branch, and
 the Store from `WORKSPACE_STORE_APP_*`, as for the Repository reading's batch.
 It prints who was done and who failed, with the reason, and exits with 1 if any did.
+It paces its writes under GitHub's limits within one run only: after a run for
+more than about 200 Students, wait an hour before the next large one.
 """
 
 KINDS: dict[str, EntryKind[Any]] = {"question-sets": QUESTION_SETS}
