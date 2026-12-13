@@ -16,6 +16,8 @@ from app.store._internal.payloads import (
     EvalQuestionPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
+    FrozenReadingPayload,
     Host,
     Kind,
     OnAnEvalQuestion,
@@ -25,6 +27,7 @@ from app.store._internal.payloads import (
     QuestionSetPayload,
     QuestionType,
     SelfAssessmentPayload,
+    Standing,
     WithdrawalPayload,
 )
 
@@ -115,6 +118,19 @@ def drawing_payload(
     )
 
 
+FROZEN_READINGS_FOLDER = "frozen-readings"
+
+
+@dataclass(frozen=True)
+class ReadingToFreeze:
+    repository: Repository
+    data: bytes
+
+
+def frozen_reading_path(student: Student, repository: Repository) -> str:
+    return f"{FROZEN_READINGS_FOLDER}/{student.github_login}/{repository.lower()}.json"
+
+
 @dataclass(frozen=True)
 class Record:
     student: Student
@@ -157,6 +173,14 @@ class Record:
         if version is None:
             return sets[-1] if sets else None
         return next((s for s in sets if s.version == version), None)
+
+    def evidence_record(
+        self, version: int | None = None
+    ) -> Entry[EvidenceRecordPayload] | None:
+        records = self.history(EvidenceRecordPayload, EVERY_COMPETENCY)
+        if version is None:
+            return records[-1] if records else None
+        return next((r for r in records if r.version == version), None)
 
     def declaration(self, competency: str) -> StoredDeclaration | None:
         found: dict[str | None, StoredDeclaration | None] = {}
@@ -266,6 +290,41 @@ def _check_it_reads_its_question(
         )
 
 
+class ValidatedRecordStands(ValueError):
+    pass
+
+
+class NoReadingToFreeze(ValueError):
+    pass
+
+
+def readings_it_rests_on(
+    record: Record, sent: EvidenceRecordPayload
+) -> list[FrozenReadingPayload] | None:
+    earlier = record.evidence_record()
+    if earlier is None:
+        return None
+    if (earlier.payload.standing, sent.standing) == (
+        Standing.VALIDATED,
+        Standing.PROPOSED,
+    ):
+        raise ValidatedRecordStands(
+            f"{record.student.github_login}'s record version {earlier.version} is "
+            "validated by the Instructor: a proposed record does not supersede it"
+        )
+    return earlier.payload.readings
+
+
+def check_something_to_freeze(
+    student: Student, to_freeze: list[ReadingToFreeze]
+) -> None:
+    if not to_freeze:
+        raise NoReadingToFreeze(
+            f"{student.github_login} has no stored reading for a first record "
+            "to rest on"
+        )
+
+
 class StoreUnavailable(RuntimeError):
     pass
 
@@ -342,3 +401,12 @@ class Store(Protocol):
     def send_desk_note(
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]: ...
+
+    def send_evidence_record(
+        self,
+        student: Student,
+        record: EvidenceRecordPayload,
+        to_freeze: list[ReadingToFreeze],
+    ) -> Entry[EvidenceRecordPayload]: ...
+
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes: ...

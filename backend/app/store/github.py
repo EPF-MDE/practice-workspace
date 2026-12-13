@@ -27,12 +27,16 @@ from app.store._internal.model import (
     GITHUB_COMMENT_LIMIT,
     DrawingFiles,
     Entry,
+    ReadingToFreeze,
     Record,
     SendTooLarge,
     check_its_question,
     check_size,
+    check_something_to_freeze,
     drawing_paths,
     drawing_payload,
+    frozen_reading_path,
+    readings_it_rests_on,
     snapshot_file,
 )
 from app.store._internal.payloads import (
@@ -44,6 +48,8 @@ from app.store._internal.payloads import (
     EvalAnswerPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
+    FrozenReadingPayload,
     Payload,
     ProposalPayload,
     QuestionPayload,
@@ -315,3 +321,40 @@ class GitHubStore:
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]:
         return self._append(student, competency, None, note)
+
+    def send_evidence_record(
+        self,
+        student: Student,
+        record: EvidenceRecordPayload,
+        to_freeze: list[ReadingToFreeze],
+    ) -> Entry[EvidenceRecordPayload]:
+        check_size(record)
+        with self._student_lock(student):
+            readings = readings_it_rests_on(
+                Record(student, tuple(self._entries(student))), record
+            )
+            if readings is None:
+                check_something_to_freeze(student, to_freeze)
+                paths = {
+                    r.repository: frozen_reading_path(student, r.repository)
+                    for r in to_freeze
+                }
+                commit = self._data_branch.write(
+                    {paths[r.repository]: r.data for r in to_freeze},
+                    f"data: freeze {student.github_login}'s readings for their record",
+                )
+                readings = [
+                    FrozenReadingPayload(
+                        repository=repository, path=path, commit=commit
+                    )
+                    for repository, path in paths.items()
+                ]
+            return self._append(
+                student,
+                EVERY_COMPETENCY,
+                None,
+                record.model_copy(update={"readings": readings}),
+            )
+
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
+        return self._data_branch.read(frozen.path, frozen.commit)

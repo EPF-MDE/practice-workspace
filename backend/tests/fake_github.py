@@ -36,6 +36,8 @@ class FakeGitHub:
         self.branches: dict[str, list[Commit]] = {"workspace-data": []}
         self.refuse_next_file_writes = 0
         self.unlisted: set[int] = set()
+        self._trees: dict[str, dict[str, bytes]] = {}
+        self._loose: dict[str, tuple[str, Commit]] = {}
         self._time = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
         self._lock = threading.Lock()
 
@@ -92,6 +94,9 @@ class FakeGitHub:
         contents = f"/repos/{self.repository}/contents/"
         if request.url.path.startswith(contents):
             return self._contents(request, request.url.path[len(contents) :])
+        git = f"/repos/{self.repository}/git/"
+        if request.url.path.startswith(git):
+            return self._git(request, request.url.path[len(git) :])
         prefix = f"/repos/{self.repository}/issues"
         path = request.url.path
         if not path.startswith(prefix):
@@ -274,3 +279,36 @@ class FakeGitHub:
                 },
             )
         return httpx.Response(405, json={"message": "Method not allowed"})
+
+    def _git(self, request: httpx.Request, rest: str) -> httpx.Response:
+        body = json.loads(request.content) if request.content else {}
+        kind, _, name = rest.partition("/")
+        if request.method == "GET" and kind == "ref":
+            commits = self.branches.get(name.removeprefix("heads/"))
+            if not commits:
+                return httpx.Response(404, json={"message": "Not Found"})
+            return httpx.Response(200, json={"object": {"sha": commits[-1].sha}})
+        if request.method == "GET" and kind == "commits":
+            return httpx.Response(200, json={"sha": name, "tree": {"sha": name}})
+        if request.method == "POST" and kind == "trees":
+            files = {
+                **(self._at(body["base_tree"]) or {}),
+                **{t["path"]: t["content"].encode() for t in body["tree"]},
+            }
+            sha = f"tree-{len(self._trees)}"
+            self._trees[sha] = files
+            return httpx.Response(201, json={"sha": sha})
+        if request.method == "POST" and kind == "commits":
+            sha = hashlib.sha1(f"loose{len(self._loose)}".encode()).hexdigest()
+            commit = Commit(sha, body["message"], self._trees[body["tree"]])
+            self._loose[sha] = (body["parents"][0], commit)
+            return httpx.Response(201, json={"sha": sha})
+        if request.method == "PATCH" and kind == "refs":
+            parent, commit = self._loose[body["sha"]]
+            commits = self.branches[name.removeprefix("heads/")]
+            if commits[-1].sha != parent:
+                return httpx.Response(422, json={"message": "not a fast forward"})
+            commits.append(commit)
+            self._tick()
+            return httpx.Response(200, json={"object": {"sha": commit.sha}})
+        return httpx.Response(404, json={"message": "Not Found"})

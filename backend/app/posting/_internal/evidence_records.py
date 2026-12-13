@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from pydantic import ValidationError
+
+from app.course import COMPETENCIES, Course
+from app.roster import Repository, Student
+from app.store import (
+    Entry,
+    EvidenceRecordPayload,
+    NoReadingToFreeze,
+    ReadingToFreeze,
+    Store,
+    ValidatedRecordStands,
+)
+
+from .kinds import ONE_ENTRY, Refused
+
+
+@dataclass(frozen=True)
+class StoredReading:
+    repository: Repository
+    last_checked_at: datetime
+    data: bytes
+
+
+class StoredReadings(Protocol):
+    def of(self, student: Student) -> dict[Repository, StoredReading | None]: ...
+
+
+def _once(items: Iterable[str]) -> tuple[set[str], set[str]]:
+    seen: set[str] = set()
+    twice: set[str] = set()
+    for item in items:
+        (twice if item in seen else seen).add(item)
+    return seen, twice
+
+
+def _differs(what: str, given: Iterable[str], expected: Iterable[str]) -> None:
+    seen, twice = _once(given)
+    expected = set(expected)
+    problems = [
+        f"{what} {', '.join(sorted(found))} {problem}"
+        for problem, found in (
+            ("missing", expected - seen),
+            ("unknown", seen - expected),
+            ("given twice", twice),
+        )
+        if found
+    ]
+    if problems:
+        raise Refused(f"not a record: {'; '.join(problems)}")
+
+
+@dataclass(frozen=True)
+class EvidenceRecords:
+    course: Course
+    readings: StoredReadings
+    name: str = "record"
+    writes: int = ONE_ENTRY + len(COMPETENCIES)
+
+    @property
+    def _scale(self) -> tuple[str, ...]:
+        return tuple(level.id for level in self.course.scale.levels)
+
+    def parse(self, text: str, student: Student) -> EvidenceRecordPayload:
+        try:
+            record = EvidenceRecordPayload.model_validate(json.loads(text))
+        except (json.JSONDecodeError, ValidationError) as error:
+            raise Refused(f"not a record: {error}") from error
+        _differs(
+            "Competency", (c.competency for c in record.competencies), COMPETENCIES
+        )
+        for competency in record.competencies:
+            points = self.course.competencies[competency.competency].content
+            _differs(
+                f"in {competency.competency}, point",
+                (p.point for p in competency.points),
+                (p.id for p in points.for_group(student.group).points),
+            )
+            for point in competency.points:
+                if point.level not in self._scale:
+                    raise Refused(
+                        f"not a record: {point.point}'s level {point.level} is not "
+                        f"on the Scale, {', '.join(self._scale)}"
+                    )
+        return record
+
+    def send(
+        self, store: Store, student: Student, entry: EvidenceRecordPayload
+    ) -> Entry[EvidenceRecordPayload]:
+        to_freeze = (
+            []
+            if store.record(student).evidence_record() is not None
+            else self._to_freeze(student)
+        )
+        try:
+            return store.send_evidence_record(student, entry, to_freeze)
+        except (ValidatedRecordStands, NoReadingToFreeze) as refused:
+            raise Refused(str(refused)) from refused
+
+    def _to_freeze(self, student: Student) -> list[ReadingToFreeze]:
+        stored = self.readings.of(student)
+        if not stored:
+            raise Refused(f"{student.github_login} has no stored reading to rest on")
+        reading_day = self.course.calendar.reading_day_at
+        for repository, reading in stored.items():
+            if reading is None:
+                raise Refused(
+                    f"{student.github_login} has no stored reading of {repository}"
+                )
+            if reading.last_checked_at < reading_day:
+                raise Refused(
+                    f"{student.github_login}'s reading of {reading.repository} was "
+                    f"last checked on {reading.last_checked_at.isoformat()}, before "
+                    "the Reading Day"
+                )
+        return [
+            ReadingToFreeze(r.repository, r.data)
+            for r in stored.values()
+            if r is not None
+        ]
+
+    def describe(self, entry: EvidenceRecordPayload) -> str:
+        bands = ", ".join(
+            f"{c.competency} {c.provisional_band}" for c in entry.competencies
+        )
+        return f"{entry.standing}, {bands}"

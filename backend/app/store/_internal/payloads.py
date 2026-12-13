@@ -29,6 +29,7 @@ class Kind(StrEnum):
     EVAL_ANSWER = "eval-answer"
     PROPOSAL = "proposal"
     DESK_NOTE = "desk-note"
+    EVIDENCE_RECORD = "evidence-record"
 
 
 Host = Literal["github", "gitlab"]
@@ -208,6 +209,54 @@ class DeskNotePayload(OnAnEvalQuestion):
     settled_by: str
 
 
+class Verification(StrEnum):
+    PROVEN = "proven"
+    DECLARED_NOT_VERIFIED = "declared, not verified"
+
+
+class Standing(StrEnum):
+    PROPOSED = "proposed"
+    VALIDATED = "validated"
+
+
+class ProvisionalBand(StrEnum):
+    RESIT_NOT_EVALUABLE = "Resit/Not Evaluable"
+    NEEDS_WORK = "Needs Work"
+    BASIC = "Basic"
+    SOLID_TO_BE_JUSTIFIED = "Solid, to be justified"
+    SOLID = "Solid"
+    OUTSTANDING = "Outstanding"
+
+
+class ReadingDayLevelPayload(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    point: str
+    level: str
+    reason: str = Field(pattern=r"\S")
+    verification: Verification
+
+
+class CompetencyBandPayload(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    competency: str
+    points: list[ReadingDayLevelPayload]
+    provisional_band: ProvisionalBand
+
+
+class FrozenReadingPayload(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    repository: Repository
+    path: str
+    commit: str | None = None
+
+
+class EvidenceRecordPayload(Payload):
+    KIND = Kind.EVIDENCE_RECORD
+    standing: Standing
+    competencies: list[CompetencyBandPayload]
+    readings: list[FrozenReadingPayload] = Field(default_factory=list)
+
+
 _PAYLOADS: dict[Kind, type[Payload]] = {
     model.KIND: model
     for model in (
@@ -223,6 +272,7 @@ _PAYLOADS: dict[Kind, type[Payload]] = {
         EvalAnswerPayload,
         ProposalPayload,
         DeskNotePayload,
+        EvidenceRecordPayload,
     )
 }
 

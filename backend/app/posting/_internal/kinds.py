@@ -10,6 +10,8 @@ from app.course import COMPETENCIES
 from app.roster import Student
 from app.store import Entry, Payload, QuestionSetPayload, Store
 
+ONE_ENTRY = 2
+
 
 class Refused(ValueError):
     pass
@@ -19,7 +21,10 @@ class EntryKind[P: Payload](Protocol):
     @property
     def name(self) -> str: ...
 
-    def parse(self, text: str) -> P: ...
+    @property
+    def writes(self) -> int: ...
+
+    def parse(self, text: str, student: Student) -> P: ...
 
     def send(self, store: Store, student: Student, entry: P) -> Entry[P]: ...
 
@@ -29,8 +34,9 @@ class EntryKind[P: Payload](Protocol):
 @dataclass(frozen=True)
 class QuestionSets:
     name: str = "question set"
+    writes: int = ONE_ENTRY
 
-    def parse(self, text: str) -> QuestionSetPayload:
+    def parse(self, text: str, student: Student) -> QuestionSetPayload:
         try:
             question_set = QuestionSetPayload.model_validate(json.loads(text))
         except (json.JSONDecodeError, ValidationError) as error:
