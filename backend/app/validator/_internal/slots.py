@@ -40,6 +40,7 @@ class Slot:
                     self._word_for_word,
                     self._warning,
                     _missing_field,
+                    _written_without_a_link,
                     _section,
                     _leak,
                     _project,
@@ -106,6 +107,17 @@ def _missing_field(q: EvalQuestionPayload, facts: Facts) -> str | None:
     if q.type in WITH_A_SECTION and not (q.section or "").strip():
         missing.append("the section it cites")
     return f"it lacks {', '.join(missing)}" if missing else None
+
+
+def _written_without_a_link(q: EvalQuestionPayload, facts: Facts) -> str | None:
+    if q.type != QuestionType.SHOW or q.point not in facts.without_a_link:
+        return None
+    if (q.follow_up or "").strip() or (q.follow_up_link or "").strip():
+        return (
+            "it carries a written follow-up, though the Self-assessment gives "
+            f"no link for {q.point}"
+        )
+    return None
 
 
 def _section(q: EvalQuestionPayload, facts: Facts) -> str | None:

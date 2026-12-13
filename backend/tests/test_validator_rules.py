@@ -126,3 +126,18 @@ def test_the_command_reports_each_student_whose_set_cannot_be_built(
     assert "ada-willow: FAILED, there is no Evidence reading record" in report
     assert "nobody: FAILED, nobody is not on the Roster" in report
     assert not (out / "ada-willow.json").exists()
+
+
+def test_a_show_question_without_a_link_carries_its_fallback_wording_only() -> None:
+    def says_so_but_keeps_its_written_follow_up(s: QuestionSet) -> None:
+        s["without_a_link"] = ["C1.a"]
+
+    result = checked(
+        "margaret-willow",
+        broken("margaret-willow", says_so_but_keeps_its_written_follow_up),
+    )
+
+    assert len(result.replaced) == 1
+    show = the(result.question_set, "C1.a", "show")
+    assert "follow_up" not in show and "follow_up_link" not in show
+    assert show["follow_up_fallback"]
