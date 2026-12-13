@@ -9,7 +9,6 @@ from courses_under_test import DEMO_COURSE
 from fastapi.testclient import TestClient
 
 from app.posting import QUESTION_SETS, post
-from app.roster import Student
 from app.settings import Settings
 from app.store import Store
 
@@ -64,9 +63,6 @@ class Eval:
             sign_in(client, github_id)
             self.students[github_id] = client
         return self.students[github_id]
-
-    def roster_student(self, github_id: int) -> Student:
-        return next(s for s in ROSTER if s.github_id == github_id)
 
     def change(self, group: str, what: str, back_at: str = "10:30") -> int:
         status: int = self.instructor.post(

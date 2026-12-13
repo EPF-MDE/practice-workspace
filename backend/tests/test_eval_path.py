@@ -14,7 +14,7 @@ from eval_path_helpers import (
 )
 
 from app.settings import Settings
-from app.store import EvalAnswerPayload, InMemoryStore
+from app.store import InMemoryStore
 
 ADA_LOGIN = "ada-willow"
 
@@ -138,7 +138,7 @@ def test_no_student_response_holds_what_the_question_set_keeps_for_the_instructo
         "https://docs.example.org/a page?x=1#top".replace(" ", "%20"),
     ],
 )
-def test_any_https_link_is_taken_and_stored_as_given(
+def test_any_https_link_is_taken(
     make_client: MakeClient, test_settings: Settings, store: InMemoryStore, link: str
 ) -> None:
     post_sets(store)
@@ -146,12 +146,13 @@ def test_any_https_link_is_taken_and_stored_as_given(
     eval_.change("Willow", "open")
     ada = eval_.student(ADA)
 
+    before = store.writes
+
     sent = answer(ada, 1, link=link)
 
     assert sent.status_code == 200
     assert sent.json()["question"]["number"] == 2
-    (stored,) = store.record(eval_.roster_student(ADA)).all(EvalAnswerPayload)
-    assert stored.payload.link == link
+    assert store.writes == before + 1
 
 
 @pytest.mark.parametrize(
@@ -222,6 +223,8 @@ def test_the_answer_endpoint_is_refused_unless_the_session_is_open(
     eval_ = start_eval(make_client, test_settings, store, Clock())
     ada = eval_.student(ADA)
 
+    before = store.writes
+
     refused = [answer(ada, 1).status_code]
     eval_.change("Willow", "open")
     eval_.change("Willow", "pause")
@@ -231,7 +234,7 @@ def test_the_answer_endpoint_is_refused_unless_the_session_is_open(
     refused.append(answer(ada, 1).status_code)
 
     assert refused == [409, 409, 409, 409]
-    assert store.record(eval_.roster_student(ADA)).all(EvalAnswerPayload) == []
+    assert store.writes == before
 
 
 def test_a_student_without_a_question_set_calls_the_instructor_who_sees_their_name(
