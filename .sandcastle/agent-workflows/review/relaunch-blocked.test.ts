@@ -245,6 +245,24 @@ describe("relaunching blocked reviews when main turns green", () => {
     ).toEqual([1, 2]);
   });
 
+  it("still reads the verdict under the tell job's comment, which is not the factory's", () => {
+    const told: Comment = {
+      at: T2,
+      author: "github-actions[bot]",
+      body: "**It is blocked:** `npm run check` failed after the review.",
+    };
+
+    expect(
+      relaunched([
+        {
+          number: 3,
+          comments: [verdict(T1, "PASS", "PASS"), told],
+          status: CHECK_FAILED,
+        },
+      ])
+    ).toEqual([3]);
+  });
+
   it("relaunches a passing review that failed only on check", () => {
     expect(
       relaunched([

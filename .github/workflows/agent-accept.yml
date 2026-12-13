@@ -33,6 +33,17 @@ name: Agent — Accept The Review's Findings
 #   As in agent-review.yml, which does the same once a review passes
 #   (ADR-0019).
 #
+# WHO IS TOLD, AND WHEN (#292)
+#   When it leaves `merge:by-hand` on, the `tell` job tells the person the
+#   pull request waits for, as agent-review.yml does: one comment by
+#   github-actions[bot] that mentions its author, read from the pull
+#   request, and nobody when the author is a bot, with why a person merges
+#   it and the command. The comment above goes out with FACTORY_PAT, the
+#   account that opens the pull requests, and GitHub notifies no account of
+#   its own activity. The accept job hands the stop over as its output, and
+#   the `tell` job posts it with the GITHUB_TOKEN through
+#   `github-write tell`.
+#
 # WHO MAY ADD THE LABEL, AND WHY THE WORKFLOW CHECKS IT ITSELF
 #   The label stands in for a passing review, and `agent-review` is a
 #   required check: the only thing between the pull request and the merge
@@ -58,6 +69,8 @@ name: Agent — Accept The Review's Findings
 #   statuses: write for the status, Pull requests: write for the comment
 #   and the label, as
 #   `queue-only-agent-review` in agent-review.yml posts `agent-review` too.
+#   In the `tell` job, Contents: read and Pull requests: write, for its
+#   comment.
 #   secrets.FACTORY_PAT for the door only: it reads the rule, labels,
 #   comments and enables auto-merge (Contents and Pull requests: write).
 #   Not the GITHUB_TOKEN, because GitHub starts no workflow from what that
@@ -94,6 +107,10 @@ jobs:
       statuses: write
       pull-requests: write
 
+    # The merge:by-hand stop, for the `tell` job.
+    outputs:
+      stop: ${{ steps.accept.outputs.stop }}
+
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -123,6 +140,7 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Accept the findings
+        id: accept
         run: |
           set -euo pipefail
           findings_left="Both axes pass, and the review left findings for a person: resolve the threads, then add agent:accept."
@@ -208,5 +226,50 @@ jobs:
           gh label create "merge:by-hand" --color D93F0B \
             --description "A one-way door: a person merges this pull request" || true
           github-write label "$PR_NUMBER" --add "merge:by-hand"
+          # shellcheck disable=SC2016 # The backticks are Markdown.
+          printf '**It waits for you to merge it.** `agent-review` passed on `%s`, and the factory left auto-merge off: %s. Once you have read it, put it in the merge queue:\n\n```sh\ngh pr merge %s\n```\n' \
+            "${head:0:7}" "$reason" "$PR_NUMBER" | jq -Rsr '"stop=\(tojson)"' >> "$GITHUB_OUTPUT"
           github-write comment "$PR_NUMBER" --body "\`agent-review\` passed on \`${head:0:7}\`, and the factory left auto-merge off: $reason. A person merges it."
           echo "Auto-merge stays off: $reason."
+
+  tell:
+    # Tells the person the pull request waits for, in one comment from
+    # github-actions[bot]: see the header, "WHO IS TOLD, AND WHEN".
+    needs: accept
+    if: >-
+      needs.accept.outputs.stop != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # github-write may try a write for 11 minutes
+    permissions:
+      contents: read # to fetch github-write
+      pull-requests: write # the comment, and nothing else
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      STOP: ${{ needs.accept.outputs.stop }}
+
+    steps:
+      - name: Fetch github-write
+        # Every write to GitHub goes through it (ADR-0020), from this run's
+        # own workflow commit, so it matches the steps that call it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 20 --retry-all-errors --retry-max-time 900 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+            -o "$RUNNER_TEMP/bin/github-write" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.sandcastle/agent-workflows/shared/github-write.sh?ref=$GITHUB_WORKFLOW_SHA"
+          chmod +x "$RUNNER_TEMP/bin/github-write"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Tell the person the pull request waits for
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jq -r . <<<"$STOP" > "$RUNNER_TEMP/merge-by-hand.md"
+          github-write tell "$PR_NUMBER" "$RUNNER_TEMP/merge-by-hand.md"
