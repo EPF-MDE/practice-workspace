@@ -98,6 +98,19 @@ def test_with_no_link_sent_the_self_assessments_link_brings_the_written_follow_u
     assert sent["link"] == WRITTEN_FROM
 
 
+def test_with_no_link_sent_another_self_assessment_link_brings_the_fallback(
+    make_client: MakeClient, test_settings: Settings, store: InMemoryStore
+) -> None:
+    eval_ = on_question_2(make_client, test_settings, store, Clock())
+    self_assessed(make_client, store, ANOTHER_LINK)
+
+    sent = answer(eval_.student(ADA), SHOW).json()["question"]
+
+    assert sent["asked"] == "follow-up"
+    assert sent["wording"] == the_question(SHOW)["follow_up_fallback"]
+    assert sent["link"] == ANOTHER_LINK
+
+
 def test_no_follow_up_without_a_link_nor_after_i_dont_know(
     make_client: MakeClient, test_settings: Settings, store: InMemoryStore
 ) -> None:
