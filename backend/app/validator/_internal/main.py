@@ -35,16 +35,16 @@ the reason, and exits with 1 if any cannot.
 
 
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
-    p = argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(
         prog="python -m app.validator",
         description=USAGE,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("sets", type=Path)
-    p.add_argument("--records", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--only", help="comma-separated logins; default: every file")
-    args = p.parse_args(argv)
+    parser.add_argument("sets", type=Path)
+    parser.add_argument("--records", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--only", help="comma-separated logins; default: every file")
+    args = parser.parse_args(argv)
     settings = settings or Settings()
     loading = load_course(settings.course_folder)
     if loading.course is None:
