@@ -13,6 +13,7 @@ from dashboard_helpers import (
     rows,
     student,
 )
+from defocus_helpers import came_back
 from eval_path_helpers import (
     ADA,
     IDA_WITHOUT_A_SET,
@@ -207,7 +208,7 @@ def test_a_student_without_a_record_shows_levels_with_no_comparison(
     assert points(row)[1]["against_reading_day"] is None
 
 
-def test_the_total_defocus_adds_up_the_stored_answers(
+def test_the_total_defocus_adds_the_current_questions_to_the_stored_answers(
     make_client: MakeClient, test_settings: Settings, store: InMemoryStore
 ) -> None:
     post_sets(store)
@@ -227,7 +228,11 @@ def test_the_total_defocus_adds_up_the_stored_answers(
             ),
         )
 
-    assert rows(eval_.instructor)["ada-willow"]["defocus_seconds"] == 90
+    ada = eval_.student(ADA)
+    screen(ada)
+    came_back(ada, 20)
+
+    assert rows(eval_.instructor)["ada-willow"]["defocus_seconds"] == 110
 
 
 def test_students_not_started_finished_or_without_a_set_are_told_apart(

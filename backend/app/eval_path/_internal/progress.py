@@ -17,6 +17,7 @@ class Progress:
     started: bool
     current: Current | None = None
     seconds_spent: int = 0
+    defocus_seconds: int = 0
 
 
 def progress(
@@ -46,4 +47,5 @@ def progress(
             now,
             session.pauses,
         ),
+        defocus_seconds=sum(d.seconds for d in paths.defocus(record.student, current)),
     )
