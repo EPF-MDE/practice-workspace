@@ -9,12 +9,9 @@ from typing import Any
 
 from app.roster import Student
 from app.store._internal.copied_readings import (
-    CopiedFactPayload,
-    CopiedFilePayload,
     CopiedReadingPayload,
     CopiedReadings,
     StoredCopiedReading,
-    Tie,
 )
 from app.store._internal.model import (
     EVERY_COMPETENCY,
@@ -81,8 +78,6 @@ __all__ = [
     "OTHER",
     "AnswerPayload",
     "CompetencyBandPayload",
-    "CopiedFactPayload",
-    "CopiedFilePayload",
     "CopiedReadingPayload",
     "DeclarationPayload",
     "DefocusPayload",
@@ -119,7 +114,6 @@ __all__ = [
     "Standing",
     "StoredCopiedReading",
     "StoredDeclaration",
-    "Tie",
     "ValidatedRecordStands",
     "Verdict",
     "Verification",
