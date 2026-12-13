@@ -73,18 +73,27 @@ def test_a_second_note_on_the_same_answer_keeps_the_first(eval_: Eval) -> None:
 
 
 @pytest.mark.parametrize(
-    ("question", "fields"),
-    [(3, {}), (1, {"follow_up": True}), (1, {"asked": " "}), (1, {"settled_by": ""})],
+    ("question", "fields", "status"),
+    [
+        (3, {}, 404),
+        (1, {"follow_up": True}, 404),
+        (1, {"asked": " "}, 422),
+        (1, {"settled_by": ""}, 422),
+    ],
 )
 def test_a_note_on_no_answer_or_left_empty_is_refused_and_writes_nothing(
-    eval_: Eval, store: InMemoryStore, question: int, fields: dict[str, Any]
+    eval_: Eval,
+    store: InMemoryStore,
+    question: int,
+    fields: dict[str, Any],
+    status: int,
 ) -> None:
     answer(eval_.student(ADA), 1)
     before = store.writes
 
     refused = note(eval_.instructor, ADA, question, **fields)
 
-    assert refused.status_code in (404, 422)
+    assert refused.status_code == status
     assert store.writes == before
 
 

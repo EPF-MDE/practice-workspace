@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from app.auth import current_instructor
 from app.course import Course
@@ -67,14 +68,16 @@ def dashboard(group: str, request: Request) -> DashboardOut:
 
 NOT_IN_THE_GROUP = "No Student of this Group has this GitHub id."
 NO_SUCH_ANSWER = "This Student sent no such answer: a desk note is tied to one."
-NOTE_LEFT_EMPTY = "Say what you asked and what settled it."
+
+
+NoteText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class DeskNoteIn(BaseModel):
     question: int
     follow_up: bool = False
-    asked: str
-    settled_by: str
+    asked: NoteText
+    settled_by: NoteText
 
 
 def _student_of(request: Request, group: str, github_id: int) -> Student:
@@ -117,9 +120,6 @@ def save_desk_note(
     group: str, github_id: int, note: DeskNoteIn, request: Request
 ) -> StudentDetailOut:
     student = _student_of(request, group, github_id)
-    asked, settled_by = note.asked.strip(), note.settled_by.strip()
-    if not asked or not settled_by:
-        raise HTTPException(422, NOTE_LEFT_EMPTY)
     store: Store = request.app.state.store
     sessions: GroupSessions = request.app.state.group_sessions
     version = sessions.session(group).question_set_version(github_id)
@@ -142,8 +142,8 @@ def save_desk_note(
             question_set_version=version,
             question=note.question,
             follow_up=note.follow_up,
-            asked=asked,
-            settled_by=settled_by,
+            asked=note.asked,
+            settled_by=note.settled_by,
         ),
     )
     return _detail(request, group, student)
