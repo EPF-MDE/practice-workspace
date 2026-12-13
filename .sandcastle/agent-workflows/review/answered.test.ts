@@ -176,7 +176,11 @@ const UNANSWERED: [string, Head][] = [
   [
     "no verdict after the request",
     {
-      status: verdict(AFTER, reviewStatus(undefined, 0).description, "failure"),
+      status: verdict(
+        AFTER,
+        reviewStatus(undefined, []).description,
+        "failure"
+      ),
     },
   ],
   [

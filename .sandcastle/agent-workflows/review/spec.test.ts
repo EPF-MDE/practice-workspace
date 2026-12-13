@@ -65,7 +65,7 @@ case "$1" in
     case "$path" in
       user) echo reviewer ;;
       */collaborators) ;;
-      */pulls/*/comments) echo '[]' ;;
+      */pulls/*/comments | */issues/*/timeline) echo '[]' ;;
       *)
         key=$(printf '%s' "\${path#repos/${REPO}/}" | tr / _)
         if [ -f "${dir}/api/$key.error" ]; then cat "${dir}/api/$key.error" >&2; exit 1; fi

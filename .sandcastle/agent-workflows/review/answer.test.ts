@@ -83,7 +83,7 @@ describe("an answer that asks for no change", () => {
 
     expect(reviewThreads(comments, people)[0]?.state).toBe("applied");
     expect(
-      reviewStatus("## Standards: PASS\nFine.\n\n## Spec: PASS\nMet.\n", 0)
+      reviewStatus("## Standards: PASS\nFine.\n\n## Spec: PASS\nMet.\n", [])
         .state
     ).toBe("success");
   });

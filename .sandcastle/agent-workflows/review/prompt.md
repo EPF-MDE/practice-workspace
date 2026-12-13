@@ -21,7 +21,14 @@ A changeset that is missing, or untrue to the diff, against `CLAUDE.md`'s "Chang
 
 An ADR the change adds that fails the test in CODING_STANDARDS.md's "A decision lives in an ADR, not a comment" (hard to reverse, surprising without context, the result of a real trade-off) is a fix, not a finding: delete it, or fold it into the ADR on the same subject, and say its why in the verdict, for the pull request.
 
-Every finding you leave becomes an inline comment on the first line it concerns, one comment per finding. You will be asked for them as structured output. Its body says what decision it needs.
+You will be asked for the findings you leave as structured output, each with its **kind**, which decides what happens to it:
+
+- `stored-format`, `security` and `student-facing` (what a Student sees) block the pull request. Each becomes an inline comment on the first line it concerns, one comment per finding. Its body says what decision it needs.
+- `other` is everything else. Each becomes an issue, and the pull request goes on without it. Its body says what to do, for someone who has not read this pull request.
+
+A wrong `**Door:**` line always blocks, since the pull request would merge without a person: `stored-format` when stored data makes it one-way, else `security`.
+
+/tmp/review-issues.md lists the issues earlier reviews of this pull request opened, open or closed. Each is settled here: do not leave its finding again, even worded another way.
 
 ## Apply what the human already answered
 
@@ -51,7 +58,7 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
     ## Rules this review wanted and could not find
     Anything you wanted to fail the change for that no standard covers. The retro reads this list.
 
-The workflow adds the findings you left to each section, from your structured output. They appear there once, not in your text.
+An axis is CHANGES REQUESTED only for a finding you left, never for one you fixed and committed. The workflow adds the findings you left, from your structured output. They appear there once, not in your text.
 
 ## Evidence
 

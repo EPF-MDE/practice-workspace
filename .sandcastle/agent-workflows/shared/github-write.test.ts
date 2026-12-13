@@ -170,6 +170,24 @@ describe("github-write, on labels and reviews", () => {
     ]);
   });
 
+  it("opens an issue with no label, and prints only its address", () => {
+    const dir = mkdtempSync(join(tmpdir(), "issue-"));
+    const file = join(dir, "issue.md");
+    writeFileSync(file, "The finding.");
+
+    const { status, calls, body, stdout } = githubWrite(
+      ["issue", "Merge the two modules", file],
+      { fails: 1 }
+    );
+
+    expect(status).toBe(0);
+    expect(calls.at(-1)).toBe(
+      `api --method POST repos/R/issues -f title=Merge the two modules -F body=@${file} --jq .html_url`
+    );
+    expect(body).toBe("The finding.");
+    expect(stdout).toBe("");
+  });
+
   it("refuses a call it does not know, writing nothing", () => {
     const { status, calls } = githubWrite(["label", "7", "--toggle", "x"], {});
 

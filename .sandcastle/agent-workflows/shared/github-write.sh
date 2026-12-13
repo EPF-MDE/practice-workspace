@@ -11,6 +11,7 @@ Usage:
   github-write label <number> (--add <label> | --remove <label>)...
   github-write comment <number> (--body <text> | --body-file <file>) [--attach <file>]...
   github-write review <pull request number> <review JSON file>
+  github-write issue <title> <Markdown file>
   github-write tell <pull request number> <Markdown file>...
   github-write read-labels <number>
 EOF
@@ -190,6 +191,13 @@ read_labels() {
   cat "$scratch/answer"
 }
 
+issue() {
+  [ $# -eq 2 ] || usage
+  write "Open the issue \"$1\"" "" \
+    gh api --method POST "repos/$GH_REPO/issues" -f "title=$1" -F "body=@$2" --jq .html_url >&2 || return 1
+  cat "$scratch/answer"
+}
+
 review() {
   [ $# -eq 2 ] || usage
   write "Review #$1" "" \
@@ -203,7 +211,7 @@ trap 'rm -rf "$scratch"' EXIT
 command=$1
 shift
 case $command in
-  label | comment | review | tell) "$command" "$@" ;;
+  label | comment | issue | review | tell) "$command" "$@" ;;
   read-labels) read_labels "$@" ;;
   *) usage ;;
 esac
