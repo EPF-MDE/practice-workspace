@@ -10,10 +10,17 @@ from pydantic import BaseModel
 
 from app.auth import current_student
 from app.closing import Level, Phase, Scale
-from app.content import IMAGES_URL, CompetencyContent, Image, load_content
+from app.content import IMAGES_URL, CompetencyContent, Image, Point, load_content
 from app.roster import Repository, Student
 
 from ._internal.competencies import COMPETENCIES, competency_problems
+from ._internal.eval_file import (
+    CourseFacts,
+    Eval,
+    QuestionType,
+    eval_problems,
+    read_eval,
+)
 from ._internal.settings_file import WhenNoneDeclared, read_settings
 
 __all__ = [
@@ -21,8 +28,10 @@ __all__ = [
     "Calendar",
     "Competency",
     "Course",
+    "Eval",
     "Group",
     "Loading",
+    "QuestionType",
     "WhenNoneDeclared",
     "load_course",
     "router",
@@ -71,6 +80,7 @@ class Course:
     calendar: Calendar
     read_when_none_declared: WhenNoneDeclared
     images: dict[str, Image]
+    eval: Eval | None
 
     @property
     def roster_names_evidence_projects(self) -> bool:
@@ -111,6 +121,22 @@ def load_course(folder: str | Path) -> Loading:
         lambda c: f"{c.lower()}.md: missing, so {c} has no content",
         lambda c: f"content for {c}, which is no Competency of the Engine",
     )
+    described, eval_reading = read_eval(folder)
+    problems += eval_reading
+    if described is not None:
+        problems += eval_problems(
+            described,
+            None
+            if settings is None or scale is None
+            else CourseFacts(
+                tuple(groups),
+                tuple(level.id for level in scale.levels),
+                settings.calendar.reading_day_at.date(),
+                lambda competency, group: _point_ids(
+                    content.competencies.get(competency), group
+                ),
+            ),
+        )
     if settings is None or scale is None or problems:
         return Loading(None, problems)
     competencies = {
@@ -136,9 +162,17 @@ def load_course(folder: str | Path) -> Loading:
             calendar,
             settings.read_when_none_declared,
             content.images,
+            described,
         ),
         [],
     )
+
+
+def _point_ids(content: CompetencyContent | None, group: str) -> set[str] | None:
+    if content is None or group not in content.group_block_ids:
+        return None
+    page = content.for_group(group)
+    return {b.id for step in page.steps for b in step.blocks if isinstance(b, Point)}
 
 
 class LevelOut(BaseModel):

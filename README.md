@@ -42,7 +42,7 @@ flowchart LR
     instance --> students
 ```
 
-- **Course folder**, named by `WORKSPACE_COURSE_FOLDER`: `course.toml` gives the Course's name, its Groups (name, Group block, Upstream repository), C1–C3's titles and minutes, the Scale, the Close and the Reading Day, and what is read when a Student declares no Evidence Project. Beside it: `c1.md`, `c2.md`, `c3.md`, the drawings and the images.
+- **Course folder**, named by `WORKSPACE_COURSE_FOLDER`: `course.toml` gives the Course's name, its Groups (name, Group block, Upstream repository), C1–C3's titles and minutes, the Scale, the Close and the Reading Day, and what is read when a Student declares no Evidence Project. Beside it: `c1.md`, `c2.md`, `c3.md`, the drawings and the images, and, optionally, `eval.toml`, which describes the Eval: per Group its common question for each Competency and its changed constraint, the question type for each level of the Scale, each Competency's minutes, where the break falls, the rules screen, the date and each Group's session time.
 - **Instance settings**, in the environment: everything that is not the Course's material. Secrets, the GitHub Apps, the Store's repository, PostHog, the public URL and the tldraw licence key.
 
 [`demo-course/`](./demo-course/) is a complete Course folder and shows the format. The Engine refuses to start on a Course folder it cannot serve, and names every problem. To check a folder before an Instance starts on it, run this from `backend/`:
