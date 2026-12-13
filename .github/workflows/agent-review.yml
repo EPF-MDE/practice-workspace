@@ -483,10 +483,9 @@ jobs:
             work=$(mktemp -d)
             # shellcheck disable=SC2016 # $repo is jq's variable, not the shell's.
             defs='
-              def kept: (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                and ((.body // "") | contains("<!-- factory:status -->") | not);
-              def left_out: if (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))
-                then "it is a factory status line" else "its author has no write access" end;
+              def writer: .author_association | IN("OWNER", "MEMBER", "COLLABORATOR");
+              def kept: writer and ((.body // "") | contains("<!-- factory:status -->") | not);
+              def left_out: if writer then "it is a factory status line" else "its author has no write access" end;
               def comment: "\n### \(.user.login) (\(.created_at))\n\n\(.body // "")\n";
               def links($repo):
                 [scan("https://github\\.com/([\\w.-]+/[\\w.-]+)/(?:issues|pull)/([0-9]+)(?:#issuecomment-([0-9]+))?|(?:^|[^\\w/.#-])(?:([\\w.-]+/[\\w.-]+))?#([0-9]+)(?![\\w-])"; "i")]
