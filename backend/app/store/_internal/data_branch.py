@@ -2,13 +2,25 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Callable
-from typing import Any
+
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from app.github_app import data_branch_lock
 from app.store._internal.github_api import GitHubApi
 from app.store._internal.unavailable import StoreUnavailable
 
 DATA_RETRIES = 5
+
+
+class _ContentItem(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    name: str
+    path: str
+    sha: str
+
+
+_FOLDER = TypeAdapter(list[_ContentItem])
 
 
 class DataBranch:
@@ -44,7 +56,7 @@ class DataBranch:
         return None if response.status_code == 404 else response.content
 
     def names(self, folder: str) -> list[str]:
-        return [item["name"] for item in self._inside(folder)]
+        return [item.name for item in self._inside(folder)]
 
     def create(self, path: str, data: bytes, message: str) -> bool:
         with self._data_branch_lock:
@@ -83,11 +95,11 @@ class DataBranch:
     def _file_sha(self, path: str) -> str | None:
         folder = path.rsplit("/", 1)[0]
         return next(
-            (item["sha"] for item in self._inside(folder) if item["path"] == path),
+            (item.sha for item in self._inside(folder) if item.path == path),
             None,
         )
 
-    def _inside(self, folder: str) -> list[dict[str, Any]]:
+    def _inside(self, folder: str) -> list[_ContentItem]:
         response = self._api.call(
             "GET",
             f"contents/{folder}",
@@ -96,5 +108,4 @@ class DataBranch:
         )
         if response.status_code == 404:
             return []
-        found: list[dict[str, Any]] = response.json()
-        return found
+        return _FOLDER.validate_json(response.content)
