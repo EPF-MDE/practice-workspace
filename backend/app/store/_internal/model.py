@@ -181,6 +181,11 @@ class Record:
     ) -> Entry[EvidenceRecordPayload] | None:
         return self._of_every_competency(EvidenceRecordPayload, version)
 
+    @property
+    def evidence_is_frozen(self) -> bool:
+        latest = self.evidence_record()
+        return latest is not None and not latest.payload.nothing_to_read
+
     def _of_every_competency[P: Payload](
         self, payload: type[P], version: int | None
     ) -> Entry[P] | None:
@@ -327,6 +332,9 @@ def resting_on_frozen_readings(
     earlier = record.evidence_record()
     if earlier is not None:
         _refuse_a_proposal_over(earlier, sent, record.student.github_login)
+    if sent.nothing_to_read:
+        return sent.model_copy(update={"readings": []})
+    if earlier is not None and record.evidence_is_frozen:
         return sent.model_copy(
             update={
                 "readings": earlier.payload.readings,

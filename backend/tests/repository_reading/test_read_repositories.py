@@ -193,6 +193,15 @@ def test_a_named_student_with_a_record_is_refused_on_the_rosters_projects_too() 
     assert not roster.asked_for(ADA)
 
 
+def test_a_named_student_whose_record_says_nothing_to_read_is_read() -> None:
+    roster = RosterOnGitHub(AFTER, [ADA])
+    roster.has_nothing_to_read(ADA)
+
+    assert roster.read_repositories("--only", ADA.github_login) == 0
+
+    assert roster.asked_for(ADA)
+
+
 def test_a_login_that_is_not_on_the_roster_is_refused_by_name_and_the_others_are_read(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

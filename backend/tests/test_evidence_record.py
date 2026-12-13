@@ -27,6 +27,7 @@ FICTIONAL_STUDENTS = [
     "grace-cedar",
     "alan-willow",
     "katherine-cedar",
+    "hedy-cedar",
     "mary-cedar",
 ]
 DEMO_POINT_BANDS = {
@@ -188,6 +189,27 @@ def test_solid_with_the_basic_point_at_the_lowest_level_is_to_be_justified(
 
     assert c1.provisional_band == ProvisionalBand.SOLID_TO_BE_JUSTIFIED
     assert c1.point("C1.a").reading_day_level == scale[0]
+
+
+def test_a_fact_from_a_copied_reading_carries_its_file_and_its_minute_in_a_video(
+    evidence_reading: EvidenceReading, scale: list[str]
+) -> None:
+    record = record_of(evidence_reading, "hedy-cedar")
+    facts = [f for c in record.competencies for p in c.points for f in p.facts]
+
+    assert facts
+    assert all(f.link is None and f.file for f in facts)
+    assert ("talk/redraw.mp4", 12) in [(f.file, f.minute) for f in facts]
+    assert ("report.pdf", None) in [(f.file, f.minute) for f in facts]
+
+
+def test_a_fact_of_a_repository_carries_its_link_and_no_file(
+    evidence_reading: EvidenceReading,
+) -> None:
+    record = record_of(evidence_reading, "margaret-willow")
+    facts = [f for c in record.competencies for p in c.points for f in p.facts]
+
+    assert all(f.link and f.file is None and f.minute is None for f in facts)
 
 
 def test_a_point_or_competency_the_record_lacks_is_a_key_error(

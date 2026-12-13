@@ -154,7 +154,7 @@ def test_no_practice_response_shows_or_counts_the_evidence_readings_record(
     assert _practice_responses(client) == before
 
 
-def test_no_practice_response_shows_or_counts_a_copied_reading(
+def test_no_practice_response_shows_or_counts_a_copied_reading_or_a_record_on_it(
     counted_store: CountedStore,
     make_client: MakeClient,
     course: CourseFolder,
@@ -165,7 +165,7 @@ def test_no_practice_response_shows_or_counts_a_copied_reading(
     sign_in(client, student.github_id)
     before = _practice_responses(client)
 
-    store.send_copied_reading(
+    copied = store.send_copied_reading(
         course.on_the_roster(student),
         CopiedReadingPayload.model_validate(
             {
@@ -176,6 +176,16 @@ def test_no_practice_response_shows_or_counts_a_copied_reading(
                 "facts": [],
             }
         ),
+    )
+
+    assert _practice_responses(client) == before
+
+    store.send_evidence_record(
+        course.on_the_roster(student),
+        _the_evidence_readings_record(course, student).model_copy(
+            update={"copied_readings": [copied.path]}
+        ),
+        [],
     )
 
     assert _practice_responses(client) == before

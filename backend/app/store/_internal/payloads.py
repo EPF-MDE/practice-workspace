@@ -260,9 +260,18 @@ class FrozenReadingPayload(BaseModel):
 class EvidenceRecordPayload(Payload):
     KIND = Kind.EVIDENCE_RECORD
     standing: Standing
-    competencies: list[CompetencyBandPayload]
+    nothing_to_read: bool = False
+    competencies: list[CompetencyBandPayload] = Field(default_factory=list)
     readings: list[FrozenReadingPayload] = Field(default_factory=list)
     copied_readings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _nothing_to_read_stands_alone(self) -> EvidenceRecordPayload:
+        if self.nothing_to_read and (self.competencies or self.copied_readings):
+            raise ValueError(
+                "a record with nothing to read holds no Competency and no reading"
+            )
+        return self
 
 
 _PAYLOADS: dict[Kind, type[Payload]] = {

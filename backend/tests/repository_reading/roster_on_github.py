@@ -111,6 +111,12 @@ class RosterOnGitHub:
             [ReadingToFreeze(repository, b"{}")],
         )
 
+    def has_nothing_to_read(self, student: Student) -> None:
+        record = {"standing": Standing.PROPOSED, "nothing_to_read": True}
+        self.store.send_evidence_record(
+            student, EvidenceRecordPayload.model_validate(record), []
+        )
+
     @property
     def store(self) -> GitHubStore:
         return store_on(self.course_repository)

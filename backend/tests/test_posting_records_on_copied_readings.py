@@ -132,17 +132,21 @@ def test_a_student_whose_repository_was_never_read_rests_on_a_copied_reading_of_
     assert (written.readings, written.copied_readings) == ([], [path])
 
 
-def test_a_student_who_declared_no_repository_rests_on_copied_readings_alone(
-    tmp_path: Path, github: FakeGitHub
-) -> None:
+def declares_another_link(github: FakeGitHub, student: Student) -> None:
     declaration = {"url": VIDEOS, "what_to_read": "The talk", "host": "other"}
     store_on(github).send_declaration(
-        ADA,
+        student,
         None,
         DeclarationPayload.model_validate(
             declaration | {"repository_path": None, "access_when_declared": "other"}
         ),
     )
+
+
+def test_a_student_who_declared_no_repository_rests_on_copied_readings_alone(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    declares_another_link(github, ADA)
     path = copy_of(github, ADA)
 
     refused = posted(tmp_path, github, ADA, record(ADA) | {"copied_readings": [path]})
@@ -230,3 +234,82 @@ def test_a_validation_that_names_no_copied_reading_keeps_the_proposals(
     assert validated is not None
     assert validated.standing == "validated"
     assert (validated.readings, validated.copied_readings) == ([], [path])
+
+
+NOTHING_TO_READ = {"standing": "proposed", "nothing_to_read": True}
+
+
+def test_a_student_who_gave_nothing_to_read_has_a_record_that_says_so(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    assert posted(tmp_path, github, ADA, NOTHING_TO_READ) is None
+    validated = NOTHING_TO_READ | {"standing": "validated"}
+
+    assert posted(tmp_path, github, ADA, validated) is None
+
+    written = latest(store_on(github), ADA)
+    assert written is not None
+    assert (written.standing, written.nothing_to_read) == ("validated", True)
+
+
+def test_nothing_to_read_is_refused_for_a_student_with_a_stored_reading(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, BEFORE_THE_READING_DAY)
+
+    refused = posted(tmp_path, github, ADA, NOTHING_TO_READ)
+
+    assert refused == (
+        "ada-willow has something to read: a stored reading of ada-willow/lendly"
+    )
+    assert latest(store_on(github), ADA) is None
+
+
+def test_nothing_to_read_is_refused_for_a_student_with_a_copied_reading(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    path = copy_of(github, ADA)
+
+    refused = posted(tmp_path, github, ADA, NOTHING_TO_READ)
+
+    assert refused == f"ada-willow has something to read: {path}"
+    assert latest(store_on(github), ADA) is None
+
+
+def test_nothing_to_read_is_refused_once_a_record_rests_on_frozen_readings(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    store_reading(github, ADA, AFTER_THE_READING_DAY)
+    posted(tmp_path, github, ADA, record(ADA))
+    declares_another_link(github, ADA)
+
+    refused = posted(tmp_path, github, ADA, NOTHING_TO_READ)
+
+    assert refused == "ada-willow has something to read: what their record rests on"
+
+
+def test_once_access_is_restored_a_record_with_levels_freezes_the_reading(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    posted(tmp_path, github, ADA, NOTHING_TO_READ)
+    stored = store_reading(github, ADA, AFTER_THE_READING_DAY)
+
+    assert posted(tmp_path, github, ADA, record(ADA)) is None
+
+    separate = store_on(github)
+    written = latest(separate, ADA)
+    assert written is not None
+    assert not written.nothing_to_read
+    assert separate.frozen_reading(written.readings[0]) == stored
+
+
+def test_a_dry_run_says_that_there_is_nothing_to_read(
+    tmp_path: Path, github: FakeGitHub
+) -> None:
+    write(tmp_path, ADA.github_login, NOTHING_TO_READ)
+
+    report = post(tmp_path, records_on(github), ROSTER, None)
+
+    assert report.done == {
+        ADA.github_login: "would write a record, proposed, nothing to read"
+    }

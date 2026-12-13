@@ -1,0 +1,117 @@
+{
+  "login": "hedy-cedar",
+  "standing": "proposed",
+  "competencies": [
+    {
+      "competency": "C1",
+      "points": [
+        {
+          "point": "C1.a",
+          "facts": [
+            {
+              "text": "Redraws the request's path and names each queue.",
+              "file": "talk/redraw.mp4",
+              "minute": 12,
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "Their own voice explains the drawing.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "Rated above the lowest level, and nothing in the copied files shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "Rated above the lowest level, and nothing in the copied files shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.d",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing found, and not rated.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    },
+    {
+      "competency": "C2",
+      "points": [
+        {
+          "point": "C2.a",
+          "facts": [
+            {
+              "text": "A table of the measures, before and after the change.",
+              "file": "report.pdf",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "understand",
+          "reason": "The report's table shows it, signed with their account.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing found, and not rated.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C2.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing found, and not rated.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    },
+    {
+      "competency": "C3",
+      "points": [
+        {
+          "point": "C3.a",
+          "facts": [],
+          "not_seen": "The last third of the video has no sound.",
+          "reading_day_level": "not-yet",
+          "reason": "Nothing found, and not rated.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing found, and not rated.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing found, and not rated.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Resit/Not Evaluable"
+    }
+  ]
+}

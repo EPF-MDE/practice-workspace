@@ -82,6 +82,8 @@ class EvidenceRecords:
             record = EvidenceRecordPayload.model_validate(json.loads(text))
         except (json.JSONDecodeError, ValidationError) as error:
             raise Refused(f"not a record: {error}") from error
+        if record.nothing_to_read:
+            return record
         _differs(
             "Competency", (c.competency for c in record.competencies), COMPETENCIES
         )
@@ -104,9 +106,11 @@ class EvidenceRecords:
         copied = [
             self._copied_reading(store, student, path) for path in entry.copied_readings
         ]
+        if entry.nothing_to_read:
+            self._refuse_if_something_to_read(store, student)
         to_freeze = (
             []
-            if store.record(student).evidence_record() is not None
+            if entry.nothing_to_read or store.record(student).evidence_is_frozen
             else self._to_freeze(student, copied)
         )
         try:
@@ -117,6 +121,19 @@ class EvidenceRecords:
 
     def would_write(self, entry: EvidenceRecordPayload) -> str:
         return "a record"
+
+    def _refuse_if_something_to_read(self, store: Store, student: Student) -> None:
+        found = [
+            f"a stored reading of {repository}"
+            for repository, reading in self.readings.of(student).items()
+            if reading is not None
+        ] + [stored.path for stored in store.copied_readings(student)]
+        if store.record(student).evidence_is_frozen:
+            found.append("what their record rests on")
+        if found:
+            raise Refused(
+                f"{student.github_login} has something to read: {', '.join(found)}"
+            )
 
     def _copied_reading(
         self, store: Store, student: Student, path: str
@@ -165,6 +182,8 @@ class EvidenceRecords:
         return None
 
     def describe(self, entry: EvidenceRecordPayload) -> str:
+        if entry.nothing_to_read:
+            return f"{entry.standing}, nothing to read"
         bands = ", ".join(
             f"{c.competency} {c.provisional_band}" for c in entry.competencies
         )

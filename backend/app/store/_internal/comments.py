@@ -112,6 +112,11 @@ def _line(
             return (
                 f"**Desk note** on the Eval answer to {_answered(competency, payload)}"
             )
+        case EvidenceRecordPayload(nothing_to_read=True):
+            return (
+                f"**Evidence reading's record**, {payload.standing} {v}: "
+                "nothing to read"
+            )
         case EvidenceRecordPayload():
             return (
                 f"**Evidence reading's record**, {payload.standing} {v}: "
@@ -119,6 +124,7 @@ def _line(
                     f"{c.competency} {c.provisional_band}" for c in payload.competencies
                 )
                 + f"; on {len(payload.readings)} frozen readings"
+                + f" and {len(payload.copied_readings)} copied readings"
             )
     raise ValueError(payload)
 

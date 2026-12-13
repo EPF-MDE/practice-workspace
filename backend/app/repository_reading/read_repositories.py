@@ -154,7 +154,7 @@ def _with_a_record(store: Store, students: list[Student]) -> list[Student]:
     return [
         student
         for student, record in zip(students, records, strict=True)
-        if record.evidence_record() is not None
+        if record.evidence_is_frozen
     ]
 
 
