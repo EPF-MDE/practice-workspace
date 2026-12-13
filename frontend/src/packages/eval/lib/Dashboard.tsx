@@ -5,6 +5,7 @@ import {
   type PointOut,
   type RowOut,
   type Stage,
+  type Standing,
   type Verdict,
 } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
@@ -82,7 +83,7 @@ function minutesAndSeconds(seconds: number) {
   return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-const RECORD_IN_WORDS = {
+const RECORD_IN_WORDS: Record<Standing, string> = {
   proposed: "Record proposed",
   validated: "Record validated",
 };
