@@ -1,6 +1,6 @@
 # Practice workspace
 
-The engine a course runs so that each Student practises its Competencies on their own, one Path at a time, and then sits its Eval on the same kind of Path. This glossary holds the engine's language only. A course's own words stay in that course's glossary, which points here. The Eval's own words are in [EVAL_GLOSSARY.md](./EVAL_GLOSSARY.md), the Repository reading's in [REPOSITORY_READING_GLOSSARY.md](./REPOSITORY_READING_GLOSSARY.md), and the Software Factory's, which build the engine, in [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md): [GLOSSARY-MAP.md](./GLOSSARY-MAP.md) says which to open.
+The engine a course runs so that each Student practises its Competencies on their own, one Path at a time, and then sits its Eval on the same kind of Path. This glossary holds the engine's language only. A course's own words stay in that course's glossary, which points here. The Eval's own words are in [EVAL_GLOSSARY.md](./EVAL_GLOSSARY.md), the Repository reading's in [READING_GLOSSARY.md](./READING_GLOSSARY.md), and the Software Factory's, which build the engine, in [FACTORY_GLOSSARY.md](./FACTORY_GLOSSARY.md): [GLOSSARY-MAP.md](./GLOSSARY-MAP.md) says which to open.
 
 ## Language
 
