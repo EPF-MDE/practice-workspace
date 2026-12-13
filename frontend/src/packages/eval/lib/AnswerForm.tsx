@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { type Asked, EvalService, type EvalScreenOut } from "@/client";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/packages/shared/errorMessage";
+import { ErrorAlert } from "./ErrorAlert";
 
 type Answer = { text: string; link: string; dont_know: boolean };
 type Fields = Omit<Answer, "dont_know">;
@@ -84,17 +84,8 @@ export function AnswerForm({
           }
         />
       )}
-      <SendError error={sending.error} />
+      <ErrorAlert error={sending.error} />
     </form>
-  );
-}
-
-function SendError({ error }: { error: Error | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {errorMessage(error)}
-    </p>
   );
 }
 
