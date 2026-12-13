@@ -7,6 +7,7 @@ import pytest
 from courses_under_test import READS_NOTHING_FIXTURE
 from workspace_data_in_memory import WorkspaceDataInMemory
 
+from app.__main__ import main
 from app.repository_reading import (
     GitHubWorkspaceData,
     InMemoryReadings,
@@ -17,7 +18,6 @@ from app.repository_reading import (
 from app.repository_reading.batch import (
     BatchResult,
     evidence_projects,
-    main,
     run_batch,
     summary,
 )
@@ -383,4 +383,4 @@ def test_the_batch_without_a_repository_refuses_before_asking_github(
     roster.write_text(ROSTER, encoding="utf-8")
 
     with pytest.raises(ConfigurationError, match=r"WORKSPACE_REPOSITORY\b"):
-        main(["--roster", str(roster)])
+        main(["read-repositories", "--roster", str(roster)])

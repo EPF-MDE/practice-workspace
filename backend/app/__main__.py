@@ -4,24 +4,45 @@ import argparse
 import sys
 
 from app.course import load_course
+from app.repository_reading import read_repositories
+from app.settings import Settings
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    settings: Settings | None = None,
+    connections: read_repositories.Connections | None = None,
+) -> int:
     parser = argparse.ArgumentParser(prog="python -m app")
     commands = parser.add_subparsers(dest="command", required=True)
     verify = commands.add_parser(
         "verify", help="load a Course folder as the Engine does at start"
     )
     verify.add_argument("folder", help="the Course folder")
+    read_repositories.add_arguments(
+        commands.add_parser(
+            read_repositories.NAME,
+            help=read_repositories.HELP,
+            description=read_repositories.USAGE,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
+    )
     arguments = parser.parse_args(argv)
+    if arguments.command == read_repositories.NAME:
+        return read_repositories.read_repositories(
+            arguments, settings or Settings(), connections
+        )
+    return _verify(arguments.folder)
 
-    problems = load_course(arguments.folder).problems
+
+def _verify(folder: str) -> int:
+    problems = load_course(folder).problems
     for problem in problems:
         print(f"✖ {problem}")
     if problems:
-        print(f"{arguments.folder}: {len(problems)} problem(s)", file=sys.stderr)
+        print(f"{folder}: {len(problems)} problem(s)", file=sys.stderr)
         return 1
-    print(f"✔ {arguments.folder}: the Course folder can be served")
+    print(f"✔ {folder}: the Course folder can be served")
     return 0
 
 

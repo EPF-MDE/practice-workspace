@@ -57,6 +57,11 @@ INSTALLED_TTL = 15 * 60
 TokenFor = Callable[[Repository], str]
 
 
+@dataclass(frozen=True)
+class Retries:
+    waits_after_a_failure: tuple[float, ...] = ()
+
+
 class HttpGitHub:
     def __init__(
         self,
@@ -64,14 +69,21 @@ class HttpGitHub:
         client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
         now: Callable[[], float] = time.time,
+        retries: Retries = Retries(),
     ):
         self._token = token
         self._client = client or httpx.Client(base_url=API, timeout=30)
         self._sleep = sleep
         self._now = now
+        self._retries = retries
 
     def get(self, path: str) -> Response:
         r = self._send(path)
+        for wait_after_failure in self._retries.waits_after_a_failure:
+            if r.status_code < 500:
+                break
+            self._sleep(wait_after_failure)
+            r = self._send(path)
         wait = self._log_refusal_and_wait(path, r)
         if wait is not None:
             self._sleep(wait)
