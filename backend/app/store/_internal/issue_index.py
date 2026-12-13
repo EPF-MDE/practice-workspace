@@ -47,6 +47,10 @@ class IssueIndex:
             issues[student.github_id] = [number]
             return number
 
+    def read_again(self) -> None:
+        with self._index_lock:
+            self._issues = None
+
     def _loaded(self) -> IssuesByGitHubId:
         if self._issues is None:
             found = self._api.all_pages(

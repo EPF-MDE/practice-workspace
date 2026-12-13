@@ -10,13 +10,17 @@ from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
+    DeskNotePayload,
     DrawingPayload,
+    EvalAnswerPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
     Host,
     Kind,
     Payload,
+    ProposalPayload,
     QuestionPayload,
+    QuestionSetPayload,
     SelfAssessmentPayload,
     WithdrawalPayload,
 )
@@ -143,6 +147,14 @@ class Record:
             if isinstance(e.payload, payload) and competency in (None, e.competency)
         ]
 
+    def question_set(
+        self, version: int | None = None
+    ) -> Entry[QuestionSetPayload] | None:
+        sets = self.history(QuestionSetPayload, EVERY_COMPETENCY)
+        if version is None:
+            return sets[-1] if sets else None
+        return next((s for s in sets if s.version == version), None)
+
     def declaration(self, competency: str) -> StoredDeclaration | None:
         found: dict[str | None, StoredDeclaration | None] = {}
         for entry in self.entries:
@@ -210,6 +222,8 @@ class Store(Protocol):
 
     def records(self, students: list[Student]) -> list[Record]: ...
 
+    def read_again(self, students: list[Student]) -> list[Record]: ...
+
     def send_answer(
         self, student: Student, competency: str, step: str, fields: dict[str, str]
     ) -> Entry[AnswerPayload]: ...
@@ -257,3 +271,19 @@ class Store(Protocol):
     def send_evidence_panel_snapshot(
         self, student: Student, competency: str, snapshot: dict[str, Any]
     ) -> Entry[EvidencePanelSnapshotPayload]: ...
+
+    def send_question_set(
+        self, student: Student, question_set: QuestionSetPayload
+    ) -> Entry[QuestionSetPayload]: ...
+
+    def send_eval_answer(
+        self, student: Student, competency: str, answer: EvalAnswerPayload
+    ) -> Entry[EvalAnswerPayload]: ...
+
+    def send_proposal(
+        self, student: Student, competency: str, proposal: ProposalPayload
+    ) -> Entry[ProposalPayload]: ...
+
+    def send_desk_note(
+        self, student: Student, competency: str, note: DeskNotePayload
+    ) -> Entry[DeskNotePayload]: ...

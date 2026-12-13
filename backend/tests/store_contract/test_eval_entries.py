@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from fake_github import FakeGitHub
+
+from app.store import (
+    MAX_SEND_CHARS,
+    EvalQuestionPayload,
+    Kind,
+    ProposalPayload,
+    QuestionPayload,
+    QuestionSetPayload,
+    QuestionType,
+    SendTooLarge,
+    Store,
+    Verdict,
+)
+
+from .conftest import ADA_OF_WILLOW, GRACE_OF_CEDAR, SENDS, github_store, question_set
+
+EVAL_KINDS = [Kind.QUESTION_SET, Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE]
+
+
+def _wordings(payload: QuestionSetPayload) -> list[str]:
+    return [q.wording for q in payload.questions]
+
+
+def test_a_newer_question_set_supersedes_the_older_whole_and_each_reads_by_version(
+    store: Store,
+) -> None:
+    store.send_question_set(ADA_OF_WILLOW, question_set("First wording"))
+    newer = QuestionSetPayload(questions=question_set("Second wording").questions[:1])
+    store.send_question_set(ADA_OF_WILLOW, newer)
+
+    record = store.record(ADA_OF_WILLOW)
+
+    latest = record.question_set()
+    first = record.question_set(1)
+    assert latest is not None
+    assert first is not None
+    assert (latest.version, _wordings(latest.payload)) == (2, ["Second wording"])
+    assert record.question_set(2) == latest
+    assert (first.version, _wordings(first.payload)) == (
+        1,
+        ["First wording", "Show where you retry, côté file"],
+    )
+    assert record.question_set(3) is None
+
+
+def test_a_record_has_no_question_set_before_one_is_sent(store: Store) -> None:
+    assert store.record(ADA_OF_WILLOW).question_set() is None
+
+
+def test_a_question_set_too_large_for_one_entry_is_refused_and_stores_nothing(
+    store: Store,
+) -> None:
+    store.send_question_set(ADA_OF_WILLOW, question_set())
+    too_large = QuestionSetPayload(
+        questions=[
+            EvalQuestionPayload(
+                number=n,
+                competency="C1",
+                type=QuestionType.COURSE_MATERIAL,
+                wording="w" * 2_000,
+                expectation={"done": "e" * 2_000},
+            )
+            for n in range(MAX_SEND_CHARS // 4_000 + 1)
+        ]
+    )
+
+    with pytest.raises(SendTooLarge):
+        store.send_question_set(ADA_OF_WILLOW, too_large)
+
+    record = store.record(ADA_OF_WILLOW)
+    assert len(record.entries) == 1
+    latest = record.question_set()
+    assert latest is not None
+    assert latest.version == 1
+
+
+def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
+    about = {"question_set_version": 1, "question": 1, "summary": "s"}
+
+    with pytest.raises(ValueError, match="a level of the Scale or a verdict"):
+        ProposalPayload.model_validate(about)
+    with pytest.raises(ValueError, match="a level of the Scale or a verdict"):
+        ProposalPayload.model_validate(about | {"level": "done", "verdict": "yes"})
+    assert ProposalPayload.model_validate(about | {"verdict": "yes"}).verdict == (
+        Verdict.YES
+    )
+
+
+def test_the_eval_entries_are_the_same_after_a_restart(github: FakeGitHub) -> None:
+    before = github_store(github)
+    for kind in EVAL_KINDS:
+        SENDS[kind](before, ADA_OF_WILLOW)
+    before.send_question_set(ADA_OF_WILLOW, question_set("Regenerated"))
+
+    after = github_store(github).record(ADA_OF_WILLOW)
+
+    assert after == before.record(ADA_OF_WILLOW)
+    assert [e.kind for e in after.entries] == [*EVAL_KINDS, Kind.QUESTION_SET]
+    newest = after.question_set()
+    assert newest is not None
+    assert newest.version == 2
+
+
+def test_an_entry_another_process_wrote_is_seen_once_the_record_is_read_again(
+    github: FakeGitHub,
+) -> None:
+    instance = github_store(github)
+    instance.send_question(ADA_OF_WILLOW, "C1", "read-the-chain", "Why?")
+    assert instance.record(GRACE_OF_CEDAR).question_set() is None
+    command = github_store(github)
+    command.send_question_set(ADA_OF_WILLOW, question_set("From the command"))
+    command.send_question_set(GRACE_OF_CEDAR, question_set("Grace's"))
+    assert instance.record(ADA_OF_WILLOW).question_set() is None
+
+    ada, grace = instance.read_again([ADA_OF_WILLOW, GRACE_OF_CEDAR])
+
+    for record, wording in ((ada, "From the command"), (grace, "Grace's")):
+        latest = record.question_set()
+        assert latest is not None
+        assert _wordings(latest.payload)[0] == wording
+    assert instance.record(ADA_OF_WILLOW) == ada
+    assert instance.record(GRACE_OF_CEDAR) == grace
+    assert [e.kind for e in ada.entries] == [Kind.QUESTION, Kind.QUESTION_SET]
+
+
+def test_reading_again_while_the_same_student_sends_loses_nothing(
+    store: Store,
+) -> None:
+    def send(n: int) -> None:
+        store.send_question(ADA_OF_WILLOW, "C1", "read-the-chain", f"q{n}")
+
+    def read_again(n: int) -> None:
+        store.read_again([ADA_OF_WILLOW])
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: (send if n % 2 else read_again)(n), range(40)))
+
+    questions = store.record(ADA_OF_WILLOW).all(QuestionPayload)
+    assert sorted(q.version for q in questions) == list(range(1, 21))
+    assert store.read_again([ADA_OF_WILLOW])[0] == store.record(ADA_OF_WILLOW)

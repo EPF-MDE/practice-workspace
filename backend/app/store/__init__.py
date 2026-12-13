@@ -28,15 +28,23 @@ from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
+    DefocusPayload,
+    DeskNotePayload,
     DrawingPayload,
+    EvalAnswerPayload,
+    EvalQuestionPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
     Host,
     Kind,
     Payload,
     PointLevelPayload,
+    ProposalPayload,
     QuestionPayload,
+    QuestionSetPayload,
+    QuestionType,
     SelfAssessmentPayload,
+    Verdict,
     WithdrawalPayload,
 )
 from app.store.github import GitHubStore
@@ -48,9 +56,13 @@ __all__ = [
     "MAX_SEND_CHARS",
     "AnswerPayload",
     "DeclarationPayload",
+    "DefocusPayload",
+    "DeskNotePayload",
     "DrawingFiles",
     "DrawingPayload",
     "Entry",
+    "EvalAnswerPayload",
+    "EvalQuestionPayload",
     "EvidencePlanPayload",
     "GitHubStore",
     "Host",
@@ -58,13 +70,17 @@ __all__ = [
     "Kind",
     "Payload",
     "PointLevelPayload",
+    "ProposalPayload",
     "QuestionPayload",
+    "QuestionSetPayload",
+    "QuestionType",
     "Record",
     "SelfAssessmentPayload",
     "SendTooLarge",
     "Store",
-    "StoredDeclaration",
     "StoreUnavailable",
+    "StoredDeclaration",
+    "Verdict",
     "WithdrawalPayload",
     "drawing_paths",
 ]
@@ -91,6 +107,9 @@ class InMemoryStore:
 
     def records(self, students: list[Student]) -> list[Record]:
         return [self.record(student) for student in students]
+
+    def read_again(self, students: list[Student]) -> list[Record]:
+        return self.records(students)
 
     def _append[P: Payload](
         self,
@@ -185,3 +204,23 @@ class InMemoryStore:
             None,
             EvidencePanelSnapshotPayload.model_validate(snapshot),
         )
+
+    def send_question_set(
+        self, student: Student, question_set: QuestionSetPayload
+    ) -> Entry[QuestionSetPayload]:
+        return self._append(student, EVERY_COMPETENCY, None, question_set)
+
+    def send_eval_answer(
+        self, student: Student, competency: str, answer: EvalAnswerPayload
+    ) -> Entry[EvalAnswerPayload]:
+        return self._append(student, competency, None, answer)
+
+    def send_proposal(
+        self, student: Student, competency: str, proposal: ProposalPayload
+    ) -> Entry[ProposalPayload]:
+        return self._append(student, competency, None, proposal)
+
+    def send_desk_note(
+        self, student: Student, competency: str, note: DeskNotePayload
+    ) -> Entry[DeskNotePayload]:
+        return self._append(student, competency, None, note)

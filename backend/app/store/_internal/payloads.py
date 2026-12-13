@@ -1,9 +1,17 @@
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, ClassVar, Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 
 from app.roster import Repository
 
@@ -17,6 +25,10 @@ class Kind(StrEnum):
     DECLARATION = "declaration"
     QUESTION = "question"
     EVIDENCE_PANEL_SNAPSHOT = "evidence-panel-snapshot"
+    QUESTION_SET = "question-set"
+    EVAL_ANSWER = "eval-answer"
+    PROPOSAL = "proposal"
+    DESK_NOTE = "desk-note"
 
 
 Host = Literal["github", "gitlab"]
@@ -101,6 +113,101 @@ class EvidencePanelSnapshotPayload(Payload):
     KIND = Kind.EVIDENCE_PANEL_SNAPSHOT
 
 
+class QuestionType(StrEnum):
+    SHOW = "show"
+    APPLY = "apply"
+    COURSE_MATERIAL = "course-material"
+    COMMON = "common"
+    JUSTIFICATION = "justification"
+    CHANGED_CONSTRAINT = "changed-constraint"
+
+
+class EvalQuestionPayload(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    number: int
+    competency: str
+    point: str | None = None
+    reading_day_level: str | None = None
+    type: QuestionType
+    section: str | None = None
+    wording: str
+    expectation: dict[str, str]
+    follow_up: str | None = None
+    follow_up_fallback: str | None = None
+    follow_up_link: str | None = None
+
+
+class QuestionSetPayload(Payload):
+    KIND = Kind.QUESTION_SET
+    questions: list[EvalQuestionPayload]
+
+
+class AboutAnEvalAnswer(Payload):
+    question_set_version: int
+    question: int
+    follow_up: bool = False
+
+    @property
+    def eval_answer(self) -> tuple[int, int, bool]:
+        return (self.question_set_version, self.question, self.follow_up)
+
+
+class DefocusPayload(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    seconds: int
+    reason: str = ""
+
+
+class EvalAnswerPayload(AboutAnEvalAnswer):
+    KIND = Kind.EVAL_ANSWER
+    text: str = ""
+    link: str | None = None
+    dont_know: bool = False
+    defocus: list[DefocusPayload] = Field(default_factory=list)
+    shown_at: datetime
+    sent_at: datetime
+
+
+class Verdict(StrEnum):
+    YES = "yes"
+    NOT_YET = "not-yet"
+
+
+type ByAI = Literal["AI"]
+AI: ByAI = "AI"
+
+
+class ProposalPayload(AboutAnEvalAnswer):
+    KIND = Kind.PROPOSAL
+    by: ByAI = AI
+    point: str | None = None
+    level: str | None = None
+    verdict: Verdict | None = None
+    quote: str | None = None
+    quote_dropped: bool = False
+    borderline: bool = False
+    strong_after_defocus: bool = False
+    link_read: bool = False
+    summary: str
+
+    @model_validator(mode="after")
+    def _a_level_or_a_verdict(self) -> ProposalPayload:
+        if (self.level is None) == (self.verdict is None):
+            raise ValueError("a proposal holds a level of the Scale or a verdict")
+        if self.quote_dropped and self.quote is not None:
+            raise ValueError("a dropped quote is not kept")
+        return self
+
+    def stored(self) -> dict[str, Any]:
+        return {"by": self.by} | super().stored()
+
+
+class DeskNotePayload(AboutAnEvalAnswer):
+    KIND = Kind.DESK_NOTE
+    asked: str
+    settled_by: str
+
+
 _PAYLOADS: dict[Kind, type[Payload]] = {
     model.KIND: model
     for model in (
@@ -112,6 +219,10 @@ _PAYLOADS: dict[Kind, type[Payload]] = {
         DeclarationPayload,
         QuestionPayload,
         EvidencePanelSnapshotPayload,
+        QuestionSetPayload,
+        EvalAnswerPayload,
+        ProposalPayload,
+        DeskNotePayload,
     )
 }
 

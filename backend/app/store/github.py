@@ -4,6 +4,7 @@ import json
 import threading
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from typing import Any
 
 import httpx
@@ -22,6 +23,7 @@ from app.store._internal.data_branch import DataBranch
 from app.store._internal.github_api import GitHubApi
 from app.store._internal.issue_index import IssueIndex
 from app.store._internal.model import (
+    EVERY_COMPETENCY,
     GITHUB_COMMENT_LIMIT,
     DrawingFiles,
     Entry,
@@ -36,11 +38,15 @@ from app.store._internal.payloads import (
     AnswerPayload,
     CheckPointsPayload,
     DeclarationPayload,
+    DeskNotePayload,
     DrawingPayload,
+    EvalAnswerPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
     Payload,
+    ProposalPayload,
     QuestionPayload,
+    QuestionSetPayload,
     SelfAssessmentPayload,
     WithdrawalPayload,
 )
@@ -90,8 +96,11 @@ class GitHubStore:
         self._drawings: dict[tuple[int, str, str], DrawingFiles] = {}
 
     def _student_lock(self, student: Student) -> threading.RLock:
+        return self._student_lock_of(student.github_id)
+
+    def _student_lock_of(self, github_id: int) -> threading.RLock:
         with self._student_locks_lock:
-            return self._student_locks.setdefault(student.github_id, threading.RLock())
+            return self._student_locks.setdefault(github_id, threading.RLock())
 
     def _entries(self, student: Student) -> list[Entry[Payload]]:
         with self._student_lock(student):
@@ -136,6 +145,16 @@ class GitHubStore:
             )
             for student in students
         ]
+
+    def read_again(self, students: list[Student]) -> list[Record]:
+        with ExitStack() as held:
+            for github_id in sorted({s.github_id for s in students}):
+                held.enter_context(self._student_lock_of(github_id))
+            self._issues.read_again()
+            records = self.records(students)
+            for record in records:
+                self._records[record.student.github_id] = list(record.entries)
+            return records
 
     def _append[P: Payload](
         self,
@@ -274,3 +293,23 @@ class GitHubStore:
             None,
             EvidencePanelSnapshotPayload.model_validate(snapshot),
         )
+
+    def send_question_set(
+        self, student: Student, question_set: QuestionSetPayload
+    ) -> Entry[QuestionSetPayload]:
+        return self._append(student, EVERY_COMPETENCY, None, question_set)
+
+    def send_eval_answer(
+        self, student: Student, competency: str, answer: EvalAnswerPayload
+    ) -> Entry[EvalAnswerPayload]:
+        return self._append(student, competency, None, answer)
+
+    def send_proposal(
+        self, student: Student, competency: str, proposal: ProposalPayload
+    ) -> Entry[ProposalPayload]:
+        return self._append(student, competency, None, proposal)
+
+    def send_desk_note(
+        self, student: Student, competency: str, note: DeskNotePayload
+    ) -> Entry[DeskNotePayload]:
+        return self._append(student, competency, None, note)
