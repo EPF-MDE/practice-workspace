@@ -1,0 +1,164 @@
+{
+  "login": "margaret-willow",
+  "standing": "validated",
+  "competencies": [
+    {
+      "competency": "C1",
+      "points": [
+        {
+          "point": "C1.a",
+          "facts": [
+            {
+              "text": "Pull request #1 shows C1.a and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/1",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C1.a is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.b",
+          "facts": [
+            {
+              "text": "Pull request #2 shows C1.b and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/2",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C1.b is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.c",
+          "facts": [
+            {
+              "text": "Pull request #3 shows C1.c and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/3",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C1.c is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.d",
+          "facts": [
+            {
+              "text": "Pull request #4 shows C1.d and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/4",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C1.d is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        }
+      ],
+      "provisional_band": "Outstanding"
+    },
+    {
+      "competency": "C2",
+      "points": [
+        {
+          "point": "C2.a",
+          "facts": [
+            {
+              "text": "Pull request #1 shows C2.a and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/1",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C2.a is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.b",
+          "facts": [
+            {
+              "text": "Pull request #2 shows C2.b and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/2",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C2.b is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.c",
+          "facts": [
+            {
+              "text": "Pull request #3 shows C2.c and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/3",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C2.c is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        }
+      ],
+      "provisional_band": "Outstanding"
+    },
+    {
+      "competency": "C3",
+      "points": [
+        {
+          "point": "C3.a",
+          "facts": [
+            {
+              "text": "Pull request #1 shows C3.a and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/1",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
+          "reading_day_level": "done",
+          "reason": "The pull request for C3.a is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C3.b",
+          "facts": [
+            {
+              "text": "Pull request #2 shows C3.b and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/2",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C3.b is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        },
+        {
+          "point": "C3.c",
+          "facts": [
+            {
+              "text": "Pull request #3 shows C3.c and was merged on `main`.",
+              "link": "https://github.com/margaret-willow/lendly/pull/3",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The pull request for C3.c is the Student's own, merged before the Reading Day, and gives the point's proof.",
+          "verification": "proven"
+        }
+      ],
+      "provisional_band": "Outstanding"
+    }
+  ]
+}

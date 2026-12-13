@@ -1,0 +1,122 @@
+{
+  "login": "ida-willow",
+  "standing": "proposed",
+  "competencies": [
+    {
+      "competency": "C1",
+      "points": [
+        {
+          "point": "C1.a",
+          "facts": [
+            {
+              "text": "`main` holds no commit of the Student's own.",
+              "link": "https://github.com/ida-willow/lendly",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.d",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        }
+      ],
+      "provisional_band": "Needs Work"
+    },
+    {
+      "competency": "C2",
+      "points": [
+        {
+          "point": "C2.a",
+          "facts": [
+            {
+              "text": "`main` holds no commit of the Student's own.",
+              "link": "https://github.com/ida-willow/lendly",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        }
+      ],
+      "provisional_band": "Needs Work"
+    },
+    {
+      "competency": "C3",
+      "points": [
+        {
+          "point": "C3.a",
+          "facts": [
+            {
+              "text": "`main` holds no commit of the Student's own.",
+              "link": "https://github.com/ida-willow/lendly",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C3.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        },
+        {
+          "point": "C3.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
+          "verification": "proven"
+        }
+      ],
+      "provisional_band": "Needs Work"
+    }
+  ]
+}

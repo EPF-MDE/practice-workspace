@@ -112,7 +112,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 ### What the Instructor sends
 
-**Evidence reading**: The chain from a Student's evidence to what the Eval and their Feedback Letter read: the facts found, a Reading Day level for each point and a Provisional Band for each Competency. The evidence is their Evidence Project or, when it cannot be shown, a folder of videos, text and screenshots. Only the Repository reading, one case of it, is built yet.
+**Evidence reading**: The chain from a Student's evidence to its **record**, read by the Eval and their Feedback Letter, never the Student: the facts found, a Reading Day level for each point and a Provisional Band for each Competency, proposed or validated; or that there is nothing to read. The evidence is their Evidence Project or, when it cannot be shown, a folder of videos, text and screenshots. Only the Repository reading, one case of it, and a fake record are built yet.
 
 **Reading Day level**: The level of the Scale the Evidence reading proposes, and the Instructor approves, for one point of a Student, with its reason, marked proven, or declared and not verified. It can be lower than the Student's own rating: the top level needs a valid proof of their own work. It is not built yet.
 
