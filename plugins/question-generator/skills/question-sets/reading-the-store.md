@@ -37,7 +37,7 @@ With no cut-off:
 
 ## The record, as the validator reads it
 
-`records/<login>.json` joins the record and its facts, in the shape `python -m app.validator` reads. Any other field, or one missing, makes it refuse the file.
+`records/<login>.json` joins the record and its facts, in the shape `python -m app.validator` reads. Any other field makes it refuse the file; a field it gives a default to (`not_seen`, and a fact's `link`, `file`, `minute` and `credited_to`) may be left out.
 
 ```json
 {
