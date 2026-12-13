@@ -20,14 +20,16 @@ gh api --paginate "repos/$REPOSITORY/issues/$NUMBER/comments" \
 
 The Student's gist is the one the latest mark names. When two marks name different gists, ask the Instructor which one the Student reads, and revise that one.
 
-## Before drafting: a gist or a question for every Student
+## Before drafting: a gist or a question for every Student who gets a letter
+
+Leave out the Students who get no letter: look for nothing and ask nothing for them.
 
 1. Look for each Student's marks.
 2. A Student whose marks already hold the version asked for: tell the Instructor, and ask whether to write it again.
 3. For the Students with no mark, ask the Instructor whether a letter was already sent to each, and if so for its link, its version and its date. Say that you will mark each link they give. One question can list them all; a Student the answer does not cover is asked about again.
 4. For each link given, check that it is a gist the Instructor can revise: `gh api "gists/<gist id>" --jq '{owner: .owner.login, public, files: (.files | keys)}'` answers, its owner is the login `gh api user --jq .login` gives, and it is secret. Then post its mark, with the version and date they gave: it is now the Student's gist. Otherwise say what is wrong with it, and ask whether to start a new gist.
 
-Done when every Student has a gist, or the Instructor's word that this letter starts one.
+Done when every Student who gets a letter has a gist, or the Instructor's word that this letter starts one.
 
 ## Once a letter is approved
 

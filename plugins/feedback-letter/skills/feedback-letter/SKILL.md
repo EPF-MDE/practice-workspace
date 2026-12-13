@@ -32,7 +32,7 @@ Do this once, before any letter.
 1. **Version 2 only: whose record gives a letter.** Read each Student's latest record, as [reading-the-store.md](./reading-the-store.md) says. Only a `validated` one gives a letter, one that says there was nothing to read included. For a latest record still `proposed`, or no record at all, there is **no letter**: note the Student and that reason for the report.
 2. **Each Student's gist.** For those who get a letter, do [publishing.md](./publishing.md)'s "Before drafting".
 
-Tell the Instructor who gets a letter and who does not, with why, then go on.
+Tell the Instructor who gets a letter and who does not, with why. Draft a Student's letter only once their questions from "Before drafting" are answered; the others need not wait.
 
 ## 3. Draft one letter per Student, in subagents
 
@@ -70,7 +70,7 @@ Done when every Student of the list has exactly one line, under one of:
 
 - **published**, with the version and the gist's link;
 - **published but not marked**, with the link and why: the Instructor keeps it, as the next version will ask for it;
-- **skipped**;
+- **skipped**: in step 4, or before drafting, when the Instructor did not want a version already sent written again;
 - **no letter**, with the reason: the record is only proposed, there is no record, or what failed.
 
 Name too each link the Instructor gave that you marked. Sending the links to the Students is the Instructor's.

@@ -1,6 +1,6 @@
 # Reading a Student's Store
 
-The Store keeps each Student's record as issues of the Instance's repository, and each Send as one comment on them (the Engine's ADR-0005). You only read it: never edit, label or close a Store issue, nor comment on one, but for the mark the Instructor's approval of a Feedback Letter covers ([publishing.md](./publishing.md)).
+The Store keeps each Student's record as issues of the Instance's repository, and each Send as one comment on them (the Engine's ADR-0005). You only read it: never edit, label or close a Store issue, nor comment on one, but for a Feedback Letter's mark: of a letter the Instructor approved, or of a link they gave ([publishing.md](./publishing.md)).
 
 ## Find the Student's issues
 
