@@ -33,11 +33,10 @@ NOT_READ = (
     "The Repository reading has no rule for this point: your Evidence Plan can say "
     "where it shows, and you show it at the Eval."
 )
-_NOT_A_ZERO = "This says nothing about your work: the Reading Day will read it."
-UNAVAILABLE = (
-    f"Your Evidence Project could not be read just now. {_NOT_A_ZERO} "
-    "Press Refresh later."
+_NOT_A_ZERO = (
+    "This says nothing about your work: what counts is what is read on the Reading Day."
 )
+UNAVAILABLE = f"Your Evidence Project could not be read just now. {_NOT_A_ZERO}"
 NOT_READ_YET = f"Your Evidence Project has not been read yet. {_NOT_A_ZERO}"
 UNDECLARED = (
     "You have not declared your Evidence Project yet, and this Course reads nothing "
@@ -100,9 +99,9 @@ def empty_text(branches: int, pulls: int) -> str:
         "On your Evidence Project, no branch or pull request changes a file "
         "beyond the course's code "
         f"({_looked(branches, pulls)} read). "
-        "What to do next: push your work to any branch of your Evidence Project, "
-        "or open a pull request, then press Refresh; "
-        "or change your Evidence Project in a closing step. "
+        "What to do next, until the Reading Day: push your work to any branch of your "
+        "Evidence Project, open a pull request, or change your Evidence Project in a "
+        "closing step. "
         "This is a provisional reading, not a zero."
     )
 
