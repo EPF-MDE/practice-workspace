@@ -59,6 +59,7 @@ function EvidenceFound({ studentId, competency, page }: Props) {
           </StepLink>
         ),
       }}
+      over={page.data?.reading_day_passed ?? false}
       onMyWorkMissing={() => setAsking(!asking)}
     >
       {asking && page.data && step && (

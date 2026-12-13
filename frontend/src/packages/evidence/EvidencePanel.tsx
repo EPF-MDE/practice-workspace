@@ -35,19 +35,23 @@ function useRefresh(competency: string) {
   });
 }
 
+type PanelViewProps = {
+  competency: string;
+  points: ReadPoint[];
+  shows: Shows;
+  over: boolean;
+  onMyWorkMissing: () => void;
+  children?: ReactNode;
+};
+
 export function EvidencePanelView({
   competency,
   points,
   shows,
+  over,
   onMyWorkMissing,
   children,
-}: {
-  competency: string;
-  points: ReadPoint[];
-  shows: Shows;
-  onMyWorkMissing: () => void;
-  children?: ReactNode;
-}) {
+}: PanelViewProps) {
   const panel = useEvidencePanel(competency);
   const refresh = useRefresh(competency);
 
@@ -71,6 +75,7 @@ export function EvidencePanelView({
           panel={panel.data}
           points={points}
           shows={shows}
+          over={over}
           onMyWorkMissing={onMyWorkMissing}
           refreshing={refresh.isPending}
           onRefresh={() => refresh.mutate()}
@@ -122,27 +127,35 @@ type PanelBodyProps = {
   panel: EvidencePanel;
   points: ReadPoint[];
   shows: Shows;
+  over: boolean;
   onMyWorkMissing: () => void;
   refreshing: boolean;
   onRefresh: () => void;
 };
 
 function PanelActions({
+  over,
   onMyWorkMissing,
   refreshing,
   onRefresh,
 }: Omit<PanelBodyProps, "panel" | "points" | "shows">) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={refreshing}
-        onClick={onRefresh}
-      >
-        <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
-        Refresh
-      </Button>
+      {over ? (
+        <p data-testid="evidence-panel-over">
+          The Reading Day has passed: you can no longer refresh this reading.
+        </p>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={refreshing}
+          onClick={onRefresh}
+        >
+          <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
+          Refresh
+        </Button>
+      )}
       <button type="button" className="underline" onClick={onMyWorkMissing}>
         My work doesn't show here
       </button>
