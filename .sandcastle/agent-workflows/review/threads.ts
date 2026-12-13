@@ -59,10 +59,15 @@ export const canAnswer =
     );
   };
 
-const coveredBy = (reply: GitHubComment): number => {
-  const named = ANSWER_MARKER.exec(reply.body)?.[1];
-  return named === undefined ? reply.id - 1 : Number(named);
-};
+const appliesAnswer =
+  (answer: GitHubComment) =>
+  (reply: GitHubComment): boolean => {
+    const namedAnswer = ANSWER_MARKER.exec(reply.body)?.[1];
+    const appliesEveryAnswerBeforeIt = namedAnswer === undefined;
+    return appliesEveryAnswerBeforeIt
+      ? reply.id > answer.id
+      : Number(namedAnswer) >= answer.id;
+  };
 
 const stateOf = (
   answers: GitHubComment[],
@@ -70,9 +75,7 @@ const stateOf = (
 ): ThreadState => {
   const lastAnswer = answers.at(-1);
   if (!lastAnswer) return "open";
-  return applied.some((reply) => coveredBy(reply) >= lastAnswer.id)
-    ? "applied"
-    : "answered";
+  return applied.some(appliesAnswer(lastAnswer)) ? "applied" : "answered";
 };
 
 const parseComments = (comments: unknown): GitHubComment[] =>
