@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 import pytest
@@ -62,7 +63,8 @@ def test_a_link_sent_with_a_show_question_brings_its_follow_up_in_the_response(
 
     sent = answer(ada, SHOW, link=WRITTEN_FROM).json()
 
-    assert "follow_up" not in before["question"]["wording"]
+    assert the_question(SHOW)["follow_up"] not in json.dumps(before)
+    assert the_question(SHOW)["follow_up_fallback"] not in json.dumps(before)
     assert before["question"]["asked"] == "question"
     assert sent["screen"] == "question"
     assert sent["question"]["asked"] == "follow-up"
