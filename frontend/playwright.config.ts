@@ -34,6 +34,7 @@ const readingNothing = resolve(
   "../backend/tests/fixtures/courses/reads-nothing"
 );
 const READS_NOTHING = /reads-nothing\.spec\.ts/;
+const EVAL_PATH = /eval-path\.spec\.ts/;
 const DRAWS_WITH_THE_MOUSE = new RegExp(DRAWING_WITH_THE_MOUSE);
 const DRAWING_TEST_TIMEOUT = 120_000;
 
@@ -87,6 +88,7 @@ const nothing = instance(
   readingNothing,
   "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT"
 );
+const evalPath = instance(demoCourse, "PRACTICE_WORKSPACE_EVAL_PATH_TEST_PORT");
 
 export default defineConfig({
   testDir: "./tests",
@@ -99,13 +101,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: READS_NOTHING,
+      testIgnore: [READS_NOTHING, EVAL_PATH],
       grepInvert: DRAWS_WITH_THE_MOUSE,
       use: { ...devices["Desktop Chrome"], baseURL: demo.baseURL },
     },
     {
       name: "chromium, drawing with the mouse",
-      testIgnore: READS_NOTHING,
+      testIgnore: [READS_NOTHING, EVAL_PATH],
       grep: DRAWS_WITH_THE_MOUSE,
       timeout: DRAWING_TEST_TIMEOUT,
       use: { ...devices["Desktop Chrome"], baseURL: demo.baseURL },
@@ -115,6 +117,11 @@ export default defineConfig({
       testMatch: READS_NOTHING,
       use: { ...devices["Desktop Chrome"], baseURL: nothing.baseURL },
     },
+    {
+      name: "chromium, the Eval's Path on the Demo course's question sets",
+      testMatch: EVAL_PATH,
+      use: { ...devices["Desktop Chrome"], baseURL: evalPath.baseURL },
+    },
   ],
-  webServer: [demo.webServer, nothing.webServer],
+  webServer: [demo.webServer, nothing.webServer, evalPath.webServer],
 });

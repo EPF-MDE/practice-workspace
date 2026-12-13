@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from threading import Lock
 
@@ -49,20 +52,68 @@ class ChangeRefused(Exception):
         )
 
 
+@dataclass(frozen=True)
+class Pause:
+    started: datetime
+    ended: datetime | None = None
+
+
+@dataclass(frozen=True)
+class GroupSession:
+    state: SessionState = SessionState.NOT_OPEN
+    pauses: tuple[Pause, ...] = ()
+    back_at: str | None = None
+    question_sets: Mapping[int, int | None] = field(default_factory=dict)
+
+    def question_set_version(self, github_id: int) -> int | None:
+        return self.question_sets.get(github_id)
+
+
 class GroupSessions:
     def __init__(self) -> None:
-        self._states: dict[str, SessionState] = {}
+        self._sessions: dict[str, GroupSession] = {}
         self._lock = Lock()
 
-    def state(self, group: str) -> SessionState:
+    def session(self, group: str) -> GroupSession:
         with self._lock:
-            return self._states.get(group, SessionState.NOT_OPEN)
+            return self._sessions.get(group, GroupSession())
 
-    def change(self, group: str, change: Change) -> SessionState:
+    def change(
+        self,
+        group: str,
+        change: Change,
+        at: datetime,
+        back_at: str | None = None,
+        question_sets: Mapping[int, int | None] | None = None,
+    ) -> SessionState:
         with self._lock:
-            now = self._states.get(group, SessionState.NOT_OPEN)
-            after = _ALLOWED[change].get(now)
+            now = self._sessions.get(group, GroupSession())
+            after = _ALLOWED[change].get(now.state)
             if after is None:
-                raise ChangeRefused(group, now, change)
-            self._states[group] = after
+                raise ChangeRefused(group, now.state, change)
+            self._sessions[group] = _changed(
+                now, change, after, at, back_at, question_sets
+            )
             return after
+
+
+def _changed(
+    session: GroupSession,
+    change: Change,
+    after: SessionState,
+    at: datetime,
+    back_at: str | None,
+    question_sets: Mapping[int, int | None] | None,
+) -> GroupSession:
+    if change == Change.OPEN:
+        return GroupSession(after, question_sets=dict(question_sets or {}))
+    if change == Change.PAUSE:
+        return GroupSession(
+            after, (*session.pauses, Pause(at)), back_at, session.question_sets
+        )
+    if session.pauses and session.pauses[-1].ended is None:
+        ended = Pause(session.pauses[-1].started, at)
+        return GroupSession(
+            after, (*session.pauses[:-1], ended), None, session.question_sets
+        )
+    return GroupSession(after, session.pauses, None, session.question_sets)

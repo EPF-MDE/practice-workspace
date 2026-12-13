@@ -50,7 +50,10 @@ def make_signed_in(instructor: TestClient) -> SignedIn:
 
 
 def change(client: TestClient, group: str, what: str) -> int:
-    status: int = client.post(f"/api/instructor/groups/{group}/{what}").status_code
+    status: int = client.post(
+        f"/api/instructor/groups/{group}/{what}",
+        json={"back_at": "15:30"} if what == "pause" else None,
+    ).status_code
     return status
 
 
@@ -68,20 +71,25 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
     assert landed.url.path == "/instructor"
     assert client.get("/api/instructor").json() == {"github_id": INSTRUCTOR}
     assert client.get("/api/instructor/groups").json() == {
+        "break_after": "C2",
         "groups": [
             {
                 "group": "Willow",
                 "state": "not-open",
                 "opens_at": WILLOW_OPENS,
                 "changes": ["open"],
+                "back_at": None,
+                "without_question_set": [],
             },
             {
                 "group": "Cedar",
                 "state": "not-open",
                 "opens_at": CEDAR_OPENS,
                 "changes": ["open"],
+                "back_at": None,
+                "without_question_set": [],
             },
-        ]
+        ],
     }
 
 
@@ -187,7 +195,9 @@ def test_any_other_change_is_refused(
         assert change(instructor, "Willow", what) == 200
     held = instructor.get("/api/instructor/groups").json()
 
-    response = instructor.post(f"/api/instructor/groups/Willow/{refused}")
+    response = instructor.post(
+        f"/api/instructor/groups/Willow/{refused}", json={"back_at": "15:30"}
+    )
 
     assert response.status_code == 409
     assert "Willow" in response.json()["detail"]
@@ -236,6 +246,7 @@ def test_a_students_page_says_when_their_group_opens_in_the_courses_time(
             "state": "not-open",
             "opens_at": opens_at,
             "changes": ["open"],
+            "back_at": None,
         }
 
 
@@ -285,3 +296,22 @@ def test_a_course_without_an_eval_shows_no_eval_page(
     sign_in(client, INSTRUCTOR)
     assert client.get("/api/instructor/groups").status_code == 404
     assert change(client, "Willow", "open") == 404
+
+
+def test_a_pause_says_when_the_group_is_back(
+    instructor: TestClient, make_signed_in: SignedIn
+) -> None:
+    willow = make_signed_in(WILLOW_STUDENT)
+    change(instructor, "Willow", "open")
+
+    no_time = instructor.post("/api/instructor/groups/Willow/pause")
+    paused = instructor.post(
+        "/api/instructor/groups/Willow/pause", json={"back_at": "10:45"}
+    )
+    while_paused = willow.get("/api/eval/session").json()["back_at"]
+    change(instructor, "Willow", "resume")
+
+    assert no_time.status_code == 422
+    assert paused.json()["back_at"] == "10:45"
+    assert while_paused == "10:45"
+    assert willow.get("/api/eval/session").json()["back_at"] is None

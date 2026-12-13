@@ -1,0 +1,164 @@
+{
+  "questions": [
+    {
+      "number": 1,
+      "competency": "C1",
+      "point": "C1.b",
+      "type": "common",
+      "wording": "On a school holiday, Lendly's readers send twice as many loans in the first hour. Derive the new number Lendly must keep, step by step.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 2,
+      "competency": "C1",
+      "point": "C1.a",
+      "reading_day_level": "done",
+      "type": "show",
+      "section": "estimate-the-load",
+      "wording": "Show where your Evidence Project works out how many loans Lendly keeps at once.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
+      "follow_up_fallback": "In the link you just gave, show the line that does it.",
+      "follow_up_link": "https://github.com/ada-willow/lendly"
+    },
+    {
+      "number": 3,
+      "competency": "C1",
+      "point": "C1.c",
+      "reading_day_level": "understand",
+      "type": "course-material",
+      "section": "the-number-changes",
+      "wording": "From the course material: why does the number change when the readers' habits change?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
+      "follow_up_fallback": "In the link you just gave, show the line that does it."
+    },
+    {
+      "number": 4,
+      "competency": "C2",
+      "point": "C2.a",
+      "type": "common",
+      "wording": "A pull request breaks the loan page's layout, and Lendly's three required jobs all pass. Which job could have stopped it, and what would it check?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 5,
+      "competency": "C2",
+      "point": "C2.b",
+      "reading_day_level": "redo",
+      "type": "apply",
+      "section": "read-the-pipeline",
+      "wording": "Apply to your Evidence Project: which required job would you add first, and what would it check?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
+      "follow_up_fallback": "In the link you just gave, show the line that does it."
+    },
+    {
+      "number": 6,
+      "competency": "C2",
+      "point": "C2.c",
+      "reading_day_level": "understand",
+      "type": "course-material",
+      "section": "read-the-pipeline",
+      "wording": "From the course material: what makes a required job worth its minutes?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
+      "follow_up_fallback": "In the link you just gave, show the line that does it."
+    },
+    {
+      "number": 7,
+      "competency": "C3",
+      "point": "C3.a",
+      "type": "common",
+      "wording": "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Which do you read first, and why?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 8,
+      "competency": "C3",
+      "point": "C3.b",
+      "reading_day_level": "done",
+      "type": "show",
+      "section": "read-the-errors",
+      "wording": "Show where your Evidence Project ranks the errors it logs.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
+      "follow_up_fallback": "In the link you just gave, show the line that does it.",
+      "follow_up_link": "https://github.com/ada-willow/lendly"
+    },
+    {
+      "number": 9,
+      "competency": "C3",
+      "point": "C3.c",
+      "reading_day_level": "not-yet",
+      "type": "course-material",
+      "section": "read-the-errors",
+      "wording": "From the course material: how would you tell a rare error from a harmful one?",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
+      "follow_up_fallback": "In the link you just gave, show the line that does it."
+    },
+    {
+      "number": 10,
+      "competency": "C1",
+      "type": "changed-constraint",
+      "wording": "The library now promises every reader an answer within 1 second, not 5. What in your Evidence Project's design stops holding, and what would you change first?",
+      "expectation": {
+        "yes": "Names what stops holding and what to change first."
+      },
+      "follow_up": "At the desk: what would you measure to know it holds?",
+      "follow_up_fallback": "At the desk: what would you measure to know it holds?"
+    }
+  ]
+}

@@ -44,7 +44,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Proof**: What proves a point, in one text of the Course folder that also says which forms give that proof, such as a pull request or a video that shows it, whatever the evidence comes in. A fact the Repository reading finds is only a lead towards a Band: it counts once compared with the point's proof. Naming the forms, and comparing a fact with a proof, are not built yet: today a proof is one optional sentence of its point, which the closing step quotes.
 
-**Path**: The steps one Student follows through one Competency: material to read, fields to fill and Competency Checks, the Instructor's answer to a step showing only once the Student's own is stored. The Practice and the Eval follow the same kind of Path and differ only in how it ends. Every Path has a closing step, never optional: the Engine designs nothing for a Path without one, such as a home page with no closing step to link to. On a wide screen every part of a Path, its closing step included, has one width, split in two columns: the Student reads and acts on the left (a Step's text, its questions and answers, the Self-assessment's points, the Evidence Plan and Evidence Project forms, the buttons) and looks things up on the right (a Schema, code, the Repository reading, help on what to declare). A part with nothing to look up takes the whole width; on a narrow screen what is on the right comes under what it goes with. _Avoid_: journey, course, parcours
+**Path**: The steps one Student follows through one Competency: material to read, fields to fill and Competency Checks, the Instructor's answer to a step showing only once the Student's own is stored. The Practice and the Eval follow the same kind of Path and differ only in how it ends. Every Path of the Practice has a closing step, never optional: the Engine designs nothing for one without it, such as a home page with no closing step to link to. The Eval has no closing step: it ends on an end screen. On a wide screen every part of a Path, its closing step included, has one width, split in two columns: the Student reads and acts on the left (a Step's text, its questions and answers, the Self-assessment's points, the Evidence Plan and Evidence Project forms, the buttons) and looks things up on the right (a Schema, code, the Repository reading, help on what to declare). A part with nothing to look up takes the whole width; on a narrow screen what is on the right comes under what it goes with. _Avoid_: journey, course, parcours
 
 **Step**: One position on a Path, with what it gives the Student to read and what it asks them to send. _Avoid_: page, lesson
 
@@ -68,7 +68,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Practice**: A Student's Paths through a Course's Competencies before the Eval, each ending on their Self-assessment and Evidence Plan. It is not graded. _Avoid_: review, revision, training
 
-**Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. _Avoid_: exam, oral, test
+**Eval**: The Path a Student follows at the end of a Course, where they answer the Instructor's questions on each Competency, one at a time, with concrete examples from their Evidence Project. It has no closing step: it ends on an end screen, which says their answers are stored. _Avoid_: exam, oral, test
 
 ### What a Student sends
 

@@ -1,4 +1,10 @@
 from ._internal.routes import router, student_in_open_session
-from ._internal.states import GroupSessions
+from ._internal.states import GroupSession, GroupSessions, Pause
 
-__all__ = ["GroupSessions", "router", "student_in_open_session"]
+__all__ = [
+    "GroupSession",
+    "GroupSessions",
+    "Pause",
+    "router",
+    "student_in_open_session",
+]

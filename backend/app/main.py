@@ -16,7 +16,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import auth, course, group_session, observability, practice
+from app import (
+    auth,
+    course,
+    eval_path,
+    group_session,
+    observability,
+    posting,
+    practice,
+)
 from app.auth import FakeIdentity, GitHubIdentity, Identity
 from app.closing.confirmations import Confirmations
 from app.course import Course, load_course
@@ -54,6 +62,7 @@ STATIC_CANDIDATES = (BACKEND / "static", BACKEND.parent / "frontend" / "dist")
 REVISION_FILE = BACKEND / "REVISION"
 FAKE_REPOSITORY_READINGS = BACKEND / "tests" / "fixtures"
 FAKE_EVIDENCE_RECORDS = "evidence-records"
+FAKE_QUESTION_SETS = "question-sets"
 
 
 def _on_azure() -> bool:
@@ -121,6 +130,20 @@ def _fake_readings_folder(settings: Settings) -> Path:
     if settings.repository_readings_dir:
         return Path(settings.repository_readings_dir)
     return FAKE_REPOSITORY_READINGS
+
+
+def with_fake_question_sets(
+    store: Store, settings: Settings, roster: RosterSource
+) -> Store:
+    folder = _fake_readings_folder(settings) / FAKE_QUESTION_SETS
+    if settings.store != "memory" or not _fake_repository_reading(settings):
+        return store
+    if not folder.is_dir():
+        return store
+    report = posting.post(folder, posting.QUESTION_SETS, roster.current(), store)
+    for line in report.lines():
+        logger.info("Fake question sets: %s", line)
+    return store
 
 
 def default_evidence_reading(settings: Settings) -> EvidenceReading:
@@ -216,7 +239,13 @@ def create_app(
     app.state.course = default_course(settings)
     app.state.roster = started_roster(roster, settings, app.state.course)
     app.state.identity = identity or default_identity(settings)
-    app.state.store = store if store is not None else default_store(settings, clock)
+    app.state.store = (
+        store
+        if store is not None
+        else with_fake_question_sets(
+            default_store(settings, clock), settings, app.state.roster
+        )
+    )
     app.state.repository_reading = (
         repository_reading
         if repository_reading is not None
@@ -233,6 +262,7 @@ def create_app(
     app.state.clock = clock
     app.state.confirmations = Confirmations()
     app.state.group_sessions = group_session.GroupSessions()
+    app.state.eval_paths = eval_path.EvalPaths()
     app.state.signals = observability.Signals()
 
     @app.middleware("http")
@@ -286,6 +316,7 @@ def create_app(
     app.include_router(course.router)
     app.include_router(practice.router)
     app.include_router(group_session.router)
+    app.include_router(eval_path.router)
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, Any]:
