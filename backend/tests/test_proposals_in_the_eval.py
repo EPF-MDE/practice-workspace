@@ -229,3 +229,23 @@ def test_with_no_proposer_an_eval_writes_its_answers_and_nothing_more(
 
     assert proposals_of(store, ADA_OF_WILLOW) == []
     assert store.writes - before == ANSWERS
+
+
+def test_without_an_ai_provider_the_eval_runs_and_its_answers_wait(
+    make_client: MakeClient, test_settings: Settings
+) -> None:
+    clock = Clock()
+    store = InMemoryStore(clock=clock)
+    post_sets(store)
+    no_provider = test_settings.model_copy(
+        update={"sign_in": "github", "repository_reading": "fake"}
+    )
+    eval_ = start_eval(make_client, no_provider, store, clock)
+    eval_.change("Willow", "open")
+    ada = eval_.student(ADA)
+
+    sent = answer(ada, screen(ada)["question"]["number"], text=TEXT)
+
+    assert sent.status_code == 200
+    assert sent.json()["screen"] == "question"
+    assert proposals_of(store, ADA_OF_WILLOW) == []

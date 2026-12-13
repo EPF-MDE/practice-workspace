@@ -6,6 +6,7 @@ from ._internal.proposer import (
     Proposer,
     ToPropose,
 )
+from ._internal.provider import ProviderFailed, ProviderProposer, proposer_for
 from ._internal.scheduler import Proposals
 
 __all__ = [
@@ -15,5 +16,8 @@ __all__ = [
     "Proposed",
     "ProposedAnswer",
     "Proposer",
+    "ProviderFailed",
+    "ProviderProposer",
     "ToPropose",
+    "proposer_for",
 ]

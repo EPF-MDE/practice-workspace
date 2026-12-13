@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 
 from app.course import COMPETENCIES
+from app.follow_up import FollowUp, follow_up
 from app.group_session import GroupSession, Pause
 from app.store import (
     Entry,
@@ -13,7 +14,6 @@ from app.store import (
     EvalQuestionPayload,
     QuestionType,
     Record,
-    SelfAssessmentPayload,
 )
 
 
@@ -34,12 +34,6 @@ class Asked(StrEnum):
     QUESTION = "question"
     FOLLOW_UP = "follow-up"
     CHANGED_CONSTRAINT = "changed-constraint"
-
-
-@dataclass(frozen=True)
-class FollowUp:
-    wording: str
-    link: str
 
 
 @dataclass(frozen=True)
@@ -105,11 +99,9 @@ def place(
             ):
                 return Place(Screen.BREAK_NEXT, current, answers)
             return Place(Screen.QUESTION, current, answers)
-        follow_up = _follow_up(question, sent, record)
-        if follow_up is not None and question.number not in followed:
-            return Place(
-                Screen.QUESTION, replace(current, follow_up=follow_up), answers
-            )
+        shown = follow_up(question, sent, record)
+        if shown is not None and question.number not in followed:
+            return Place(Screen.QUESTION, replace(current, follow_up=shown), answers)
     changed = next(
         (
             q
@@ -124,27 +116,6 @@ def place(
         current = Current(changed, len(questions) + 1, len(questions), version)
         return Place(Screen.QUESTION, current, answers)
     return Place(Screen.CHANGED_CONSTRAINT_OR_FINISH, None, answers)
-
-
-def _follow_up(
-    question: EvalQuestionPayload, sent: EvalAnswerPayload, record: Record
-) -> FollowUp | None:
-    if question.type != QuestionType.SHOW or sent.dont_know:
-        return None
-    link = sent.link or _self_assessment_link(record, question)
-    if link is None:
-        return None
-    written = question.follow_up if link == question.follow_up_link else None
-    wording = written or question.follow_up_fallback
-    return None if wording is None else FollowUp(wording, link)
-
-
-def _self_assessment_link(record: Record, question: EvalQuestionPayload) -> str | None:
-    assessment = record.latest(SelfAssessmentPayload, question.competency)
-    if assessment is None or question.point is None:
-        return None
-    rated = assessment.payload.levels.get(question.point)
-    return None if rated is None else rated.link
 
 
 def _after_the_break(competency: str, break_after: str) -> bool:

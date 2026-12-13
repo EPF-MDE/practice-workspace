@@ -4,6 +4,7 @@ import argparse
 import sys
 
 from app.course import load_course
+from app.proposals import trial
 from app.repository_reading import read_repositories
 from app.settings import Settings
 
@@ -27,7 +28,17 @@ def main(
             formatter_class=argparse.RawDescriptionHelpFormatter,
         )
     )
+    trial.add_arguments(
+        commands.add_parser(
+            trial.NAME,
+            help=trial.HELP,
+            description=trial.USAGE,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
+    )
     arguments = parser.parse_args(argv)
+    if arguments.command == trial.NAME:
+        return trial.main(arguments, settings or Settings())
     if arguments.command == read_repositories.NAME:
         return read_repositories.read_repositories(
             arguments, settings or Settings(), connections
