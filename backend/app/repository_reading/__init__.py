@@ -9,6 +9,7 @@ from .github import (
 )
 from .reader import RepositoryReader
 from .reading import (
+    STUDENT,
     ChangedFile,
     CompetencyReading,
     Credit,
@@ -34,6 +35,7 @@ __all__ = [
     "PointId",
     "RepositoryReader",
     "RepositoryReading",
+    "STUDENT",
     "GitHub",
     "GitHubWorkspaceData",
     "HttpGitHub",

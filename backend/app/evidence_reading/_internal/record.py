@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-STUDENT = "student"
+from app.repository_reading import STUDENT, Credit
 
 
 class Verification(StrEnum):
@@ -34,7 +34,7 @@ class _Record(BaseModel):
 class Fact(_Record):
     text: str
     link: str | None = None
-    credited_to: str = STUDENT
+    credited_to: Credit = STUDENT
 
     @property
     def students_own(self) -> bool:
