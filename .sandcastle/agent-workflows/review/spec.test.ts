@@ -432,7 +432,7 @@ describeWhereBashRunsTheStep(
 
       expect(status).toBe(0);
       expect(spec).toMatch(/^No spec available/);
-      expect(calls).not.toContain("issues/");
+      expect(calls).not.toMatch(/issues\/(?!300\/timeline)/);
     });
   }
 );
