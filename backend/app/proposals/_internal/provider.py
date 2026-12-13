@@ -34,6 +34,15 @@ class ProviderProposer:
         self._levels = tuple(levels)
         self._client = client or httpx.Client(timeout=CALL_TIMEOUT_SECONDS)
 
+    @classmethod
+    def of(cls, settings: Settings, levels: Sequence[str]) -> ProviderProposer:
+        return cls(
+            settings.ai_provider_url,
+            settings.ai_provider_model,
+            settings.ai_provider_key,
+            levels,
+        )
+
     def propose(self, batch: Sequence[ToPropose]) -> Proposed:
         request = chat_request(self._model, self._levels, batch)
         try:
@@ -65,12 +74,7 @@ def proposer_for(settings: Settings, levels: Sequence[str]) -> Proposer | None:
     if settings.proposer == "off":
         return None
     if settings.proposer == "auto" and provider_named:
-        return ProviderProposer(
-            settings.ai_provider_url,
-            settings.ai_provider_model,
-            settings.ai_provider_key,
-            levels,
-        )
+        return ProviderProposer.of(settings, levels)
     if settings.proposer == "fake" or settings.sign_in == "fake":
         return FakeProposer(levels)
     return None

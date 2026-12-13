@@ -217,12 +217,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 def main(arguments: argparse.Namespace, settings: Settings) -> int:
     settings.require("Trying the AI provider", *PROVIDER_SETTINGS)
     answers = read_answers(arguments.answers)
-    proposer = ProviderProposer(
-        settings.ai_provider_url,
-        settings.ai_provider_model,
-        settings.ai_provider_key,
-        answers.levels,
-    )
+    proposer = ProviderProposer.of(settings, answers.levels)
     rhythm = Rhythm(
         arguments.per_minute,
         settings.proposer_minimum_interval_seconds,
