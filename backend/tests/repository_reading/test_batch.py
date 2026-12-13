@@ -103,6 +103,32 @@ def test_a_declared_evidence_project_is_read_instead_and_a_gitlab_one_is_named()
     assert found.to_read[0].evidence_project == "radia-willow/lendly"
 
 
+def test_another_link_is_named_among_those_not_read_and_never_as_not_declared() -> None:
+    _, radia, _ = parse_roster(ROSTER, UPSTREAMS, names_evidence_projects=True)
+    store = InMemoryStore()
+    store.send_declaration(
+        radia,
+        "C2",
+        DeclarationPayload(
+            url="https://drive.example/folder",
+            what_to_read="n",
+            host="other",
+            access_when_declared="not-checkable",
+        ),
+    )
+
+    found = evidence_projects([radia], store, UPSTREAMS)
+
+    assert found.other_links == {
+        ("radia-willow", "https://drive.example/folder"): ["C2"]
+    }
+    assert found.not_declared == {}
+    assert [s.evidence_project for s in found.to_read] == ["radia-willow/lendly"]
+    assert found.read_for[found.to_read[0].key] == ["C1", "C3"]
+    named = summary(BatchResult(), found)
+    assert "radia-willow, https://drive.example/folder for C2" in named
+
+
 def test_without_the_store_only_the_roster_is_read() -> None:
     dorothy, radia = list(
         parse_roster(ROSTER, UPSTREAMS, names_evidence_projects=True)

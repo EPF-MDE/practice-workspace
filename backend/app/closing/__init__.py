@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -8,6 +7,7 @@ from html.parser import HTMLParser
 from typing import Any
 
 from app.content import Point
+from app.links import LinkRefused, https_link
 from app.store import PointLevelPayload
 
 
@@ -23,9 +23,6 @@ class Phase(Enum):
     @property
     def after_the_reading_day(self) -> bool:
         return self is Phase.AFTER_THE_READING_DAY
-
-
-_LINK = re.compile(r"https://(github\.com|gitlab\.com)/[\w.-]+/[\w.-]+(/\S*)?")
 
 
 @dataclass(frozen=True)
@@ -63,12 +60,6 @@ class Refused(Exception):
         self.message = message
 
 
-def is_project_link(url: str | None) -> bool:
-    if not url:
-        return False
-    return _LINK.fullmatch(url.strip()) is not None
-
-
 def clean_levels(
     levels: dict[str, dict[str, Any]], point_ids: list[str], scale: Scale
 ) -> dict[str, PointLevelPayload]:
@@ -87,16 +78,16 @@ def clean_levels(
         if not scale.holds(level):
             labels = ", ".join(known.label for known in scale.levels)
             raise Refused(422, f"{point}: the level is one of {labels}")
-        link = (levels[point].get("link") or "").strip() or None
+        link = None
         if level == scale.top.id:
-            if not is_project_link(link):
+            try:
+                link = https_link(levels[point].get("link") or "")
+            except LinkRefused as refused:
                 raise Refused(
                     422,
-                    f'{point}: "{scale.top.label}" needs a link to your work on '
-                    "GitHub or GitLab (https://...)",
-                )
-        else:
-            link = None
+                    f'{point}: "{scale.top.label}" needs a link to your work. '
+                    f"{refused}",
+                ) from refused
         clean[point] = PointLevelPayload(level=level, link=link)
     return clean
 

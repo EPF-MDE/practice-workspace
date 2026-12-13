@@ -24,6 +24,7 @@ from .panel import (
     CoursePoints,
     Declaration,
     EvidencePanel,
+    another_link_panel,
     build_panel,
     not_read_text,
     unavailable_panel,
@@ -57,15 +58,19 @@ def read_panel(
     reading: PanelReading = PanelReading.STORED_OR_LIVE,
 ) -> EvidencePanel:
     evidence_project = on_the_roster.evidence_project
-    if declaration is not None and not declaration.declares_roster_evidence_project:
-        if declaration.access.status != READABLE_ACCESS:
-            return unavailable_panel(
-                competency,
-                declaration.repository,
-                declaration,
-                not_read_text(declaration),
-            )
-        evidence_project = declaration.repository
+    if declaration is not None:
+        declared = declaration.repository
+        if declared is None:
+            return another_link_panel(competency, points, declaration)
+        if not declaration.declares_roster_evidence_project:
+            if declaration.access.status != READABLE_ACCESS:
+                return unavailable_panel(
+                    competency,
+                    declared,
+                    declaration,
+                    not_read_text(declaration.host, declared),
+                )
+            evidence_project = declared
     if evidence_project is None:
         return undeclared_panel(competency)
     student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)

@@ -42,7 +42,16 @@ NOT_READ_YET = f"Your Evidence Project has not been read yet. {_NOT_A_ZERO}"
 UNDECLARED = (
     "You have not declared your Evidence Project yet, and this Course reads nothing "
     "until you do: nothing of your work shows here, which is not a zero. "
-    "Declare the repository you put your evidence in, in a closing step."
+    "Declare the repository or the link that holds your evidence, in a closing step."
+)
+ANOTHER_LINK = (
+    "Your Evidence Project is a link that the Practice workspace does not open: it is "
+    "read on the Reading Day. Nothing of it shows here, which is not a zero. The "
+    "Practice workspace cannot check access to it: try it in a private window."
+)
+ANOTHER_LINK_POINT = (
+    "Not read here: your Evidence Project is a link that the Practice workspace does "
+    "not open. It is read on the Reading Day, and this is not a zero."
 )
 NOTICE = (
     "From the Reading Day, the Instructor reads the project you declare with an AI "
@@ -108,11 +117,11 @@ def c1_point_text(changed: int) -> str:
     )
 
 
-def not_read_text(declaration: Declaration) -> str:
-    if declaration.host == GITLAB:
-        return not_read_on_gitlab(declaration.repository)
+def not_read_text(host: Host, repository: Repository) -> str:
+    if host == GITLAB:
+        return not_read_on_gitlab(repository)
     return (
-        f"The course GitHub App cannot read `{declaration.repository}` yet: nothing of "
+        f"The course GitHub App cannot read `{repository}` yet: nothing of "
         "it shows here, which is not a zero. Grant read-only access, or show your "
         "evidence at the Eval."
     )
@@ -160,10 +169,11 @@ class NotVisible(BaseModel):
     text: str
 
 
-AccessStatus = Literal["readable", "not-readable", "gitlab"]
+AccessStatus = Literal["readable", "not-readable", "gitlab", "not-checkable"]
 READABLE_ACCESS: AccessStatus = "readable"
 NOT_READABLE_ACCESS: AccessStatus = "not-readable"
 GITLAB_ACCESS: AccessStatus = "gitlab"
+NOT_CHECKABLE_ACCESS: AccessStatus = "not-checkable"
 
 
 class Access(BaseModel):
@@ -175,7 +185,7 @@ class Access(BaseModel):
 class Declaration(BaseModel):
     url: str
     what_to_read: str
-    repository: Repository
+    repository: Repository | None
     host: Host
     declares_roster_evidence_project: bool
     declared_at: datetime
@@ -371,6 +381,17 @@ def unavailable_panel(
         declaration=declaration,
         help=DeclarationHelp(),
     )
+
+
+def another_link_panel(
+    competency: str, points: CoursePoints, declaration: Declaration
+) -> EvidencePanel:
+    panel = unavailable_panel(competency, None, declaration, ANOTHER_LINK)
+    panel.not_visible = [
+        NotVisible(point=p, statement=points.statement(p), text=ANOTHER_LINK_POINT)
+        for p in points.ids()
+    ]
+    return panel
 
 
 def snapshot(panel: EvidencePanel) -> dict[str, Any]:

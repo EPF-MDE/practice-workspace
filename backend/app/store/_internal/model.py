@@ -56,7 +56,7 @@ class Entry[P: Payload]:
 class StoredDeclaration:
     url: str
     what_to_read: str
-    repository_path: Repository
+    repository_path: Repository | None
     host: Host
     access_when_declared: str
     at: datetime

@@ -32,6 +32,7 @@ from app.store._internal.model import (
 from app.store._internal.payloads import (
     GITHUB,
     GITLAB,
+    OTHER,
     AnswerPayload,
     CheckPointsPayload,
     CompetencyBandPayload,
@@ -68,6 +69,7 @@ __all__ = [
     "GITHUB",
     "GITLAB",
     "MAX_SEND_CHARS",
+    "OTHER",
     "AnswerPayload",
     "CompetencyBandPayload",
     "DeclarationPayload",

@@ -21,8 +21,9 @@ written to, `workspace-data` with the Store App's token (`WORKSPACE_STORE_APP_*`
 unless `--roster` and `--out` are given. A Student's Evidence Project for a Competency
 is the GitHub repository they declared for it, else the one they declared for every
 Competency, read from the Store with the Store App's token, else the roster's when the
-Course folder reads it (`read_when_none_declared = "roster"`); a GitLab project is
-named, not read, and a Competency with none is listed as not declared for them.
+Course folder reads it (`read_when_none_declared = "roster"`); a GitLab project or
+another link is named, not read, and a Competency with none is listed as not
+declared for them.
 About 3,700 requests for 37 repositories; a repository that fails is named and the
 others are still written.
 """
@@ -60,6 +61,7 @@ from .storage import (
 )
 
 Upstreams = Mapping[str, Repository | None]
+OTHER_LINK = "not a repository: the Repository reading does not read this link"
 NOT_DECLARED = "not declared: no Evidence Project to read"
 
 
@@ -68,6 +70,7 @@ class EvidenceProjects:
     to_read: list[StudentToRead] = field(default_factory=list)
     read_for: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     gitlab: dict[tuple[str, Repository], list[str]] = field(default_factory=dict)
+    other_links: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     not_declared: dict[str, list[str]] = field(default_factory=dict)
 
     def add(
@@ -90,6 +93,9 @@ class EvidenceProjects:
     ) -> None:
         self.gitlab.setdefault((student.github_login, project), []).append(competency)
 
+    def add_other_link(self, student: Student, competency: str, link: str) -> None:
+        self.other_links.setdefault((student.github_login, link), []).append(competency)
+
 
 def evidence_projects(
     students: list[Student], store: Store | None, upstreams: Upstreams
@@ -102,6 +108,8 @@ def evidence_projects(
             declared = None if record is None else record.declaration(competency)
             if declared is None:
                 found.add(student, competency, student.evidence_project, upstream)
+            elif declared.repository_path is None:
+                found.add_other_link(student, competency, declared.url)
             elif declared.host == GITLAB:
                 found.add_gitlab(student, competency, declared.repository_path)
             else:
@@ -176,6 +184,10 @@ def summary(result: BatchResult, found: EvidenceProjects) -> str:
         + "".join(
             f"\n  {login}, {project} {_for(cs)}: {not_read_on_gitlab(project)}"
             for (login, project), cs in found.gitlab.items()
+        )
+        + "".join(
+            f"\n  {login}, {link} {_for(cs)}: {OTHER_LINK}"
+            for (login, link), cs in found.other_links.items()
         )
         + "".join(
             f"\n  {login} {_for(cs)}: {NOT_DECLARED}"

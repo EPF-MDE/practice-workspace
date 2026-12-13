@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app import evidence_panel
 from app.auth import current_student
-from app.evidence_panel import Declaration, EvidencePanel, NotAProject
+from app.evidence_panel import Declaration, EvidencePanel
+from app.links import LinkRefused
 from app.roster import Student
 from app.settings import Settings
 from app.store import StoredDeclaration
@@ -81,7 +82,7 @@ def check_project_access(
     _competency(request, competency, student)
     try:
         project = evidence_panel.parse_project(sent.url)
-    except NotAProject as error:
+    except LinkRefused as error:
         raise HTTPException(422, str(error)) from error
     settings: Settings = request.app.state.settings
     return evidence_panel.access(

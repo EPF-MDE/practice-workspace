@@ -11,7 +11,7 @@ export type Access = {
     /**
      * Status
      */
-    status: 'readable' | 'not-readable' | 'gitlab';
+    status: 'readable' | 'not-readable' | 'gitlab' | 'not-checkable';
     /**
      * Message
      */
@@ -303,11 +303,11 @@ export type Declaration = {
     /**
      * Repository
      */
-    repository: string;
+    repository: string | null;
     /**
      * Host
      */
-    host: 'github' | 'gitlab';
+    host: 'github' | 'gitlab' | 'other';
     /**
      * Declares Roster Evidence Project
      */
