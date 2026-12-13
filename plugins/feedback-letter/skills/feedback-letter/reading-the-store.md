@@ -37,3 +37,18 @@ A Student's current state of one kind, for one Competency (and one Step or drawi
 - **`declaration`**, per Competency, or with `competency` null for every Competency: `payload.url`, the Evidence Project the Student declared. An empty `payload` withdraws it.
 
 The Evidence Project for a Competency is the latest one declared for that Competency, else the latest declared for every Competency, else the one the Roster names. A declaration counts here whether it came in a `declaration` Send or with an `evidence-plan`, and a withdrawal undoes only the declarations before it for the same Competency, or for every Competency. A Course whose settings read nothing when a Student declares none has none for them.
+
+## What the copies read
+
+The `copy-evidence` skill reads, besides `self-assessment` above, each declaration, the `payload` of a `declaration` Send or the `payload.declaration` of an `evidence-plan`:
+
+- **`url`**: the link declared.
+- **`host`**: `github` or `gitlab` for a repository, whose `repository_path` (`repository` in older Sends) is its `owner/name`; `other` for any other link, which has no path.
+- **`what_to_read`** (`note` in older Sends): the "What to read" text, which can hold more links.
+
+A **Repository reading** the Practice workspace stored is a file of the Store's repository, on its `workspace-data` branch: `repository-readings/<login>/<owner>/<name>.json`, with `<owner>/<name>` in lower case, or `repository-readings/<login>.json` in older Stores, for the repository its `student` names. Its `last_checked_at` says when the repository was last opened. A repository with no such file was never read.
+
+```sh
+gh api "repos/$REPOSITORY/git/trees/workspace-data?recursive=1" \
+  --jq '.tree[].path | select(startswith("repository-readings/"))'
+```
