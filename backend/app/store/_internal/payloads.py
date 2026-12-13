@@ -190,8 +190,8 @@ class ProposalPayload(AboutAnEvalAnswer):
     def _a_level_or_a_verdict(self) -> ProposalPayload:
         if (self.level is None) == (self.verdict is None):
             raise ValueError("a proposal holds a level of the Scale or a verdict")
-        if self.quote_dropped and self.quote is not None:
-            raise ValueError("a dropped quote is not kept")
+        if self.quote_dropped == (self.quote is not None):
+            raise ValueError("a proposal holds a quote or says it was dropped")
         return self
 
     def stored(self) -> dict[str, Any]:

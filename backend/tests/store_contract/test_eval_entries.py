@@ -81,7 +81,12 @@ def test_a_question_set_too_large_for_one_entry_is_refused_and_stores_nothing(
 
 
 def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
-    about = {"question_set_version": 1, "question": 1, "summary": "s"}
+    about = {
+        "question_set_version": 1,
+        "question": 1,
+        "summary": "s",
+        "quote_dropped": True,
+    }
 
     with pytest.raises(ValueError, match="a level of the Scale or a verdict"):
         ProposalPayload.model_validate(about)
@@ -90,6 +95,16 @@ def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
     assert ProposalPayload.model_validate(about | {"verdict": "yes"}).verdict == (
         Verdict.YES
     )
+
+
+def test_a_proposal_holds_a_quote_or_says_it_was_dropped_but_not_both() -> None:
+    about = {"question_set_version": 1, "question": 1, "summary": "s", "level": "done"}
+
+    with pytest.raises(ValueError, match="a quote or says it was dropped"):
+        ProposalPayload.model_validate(about)
+    with pytest.raises(ValueError, match="a quote or says it was dropped"):
+        ProposalPayload.model_validate(about | {"quote": "q", "quote_dropped": True})
+    assert ProposalPayload.model_validate(about | {"quote": "q"}).quote == "q"
 
 
 def test_the_eval_entries_are_the_same_after_a_restart(github: FakeGitHub) -> None:
