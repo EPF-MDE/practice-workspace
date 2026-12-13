@@ -47,7 +47,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it, and the Evidence Plan promises nothing for it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Basic"
@@ -89,7 +89,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Basic"
@@ -111,7 +111,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it; the Evidence Plan promises an error table.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C3.c",
@@ -119,7 +119,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Basic"

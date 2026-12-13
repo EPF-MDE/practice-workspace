@@ -31,7 +31,7 @@
           "not_seen": null,
           "reading_day_level": "redo",
           "reason": "The queue is the Fallback Branch's, not the Student's: below the top level.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C1.c",
@@ -45,7 +45,7 @@
           "not_seen": null,
           "reading_day_level": "understand",
           "reason": "Only the Fallback Branch's code shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C1.d",
@@ -53,7 +53,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Basic"
@@ -73,7 +73,7 @@
           "not_seen": null,
           "reading_day_level": "redo",
           "reason": "The pipeline is the Fallback Branch's; the Student added no gate.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C2.b",
@@ -95,7 +95,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Solid"
@@ -109,7 +109,7 @@
           "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C3.b",
@@ -117,7 +117,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C3.c",
@@ -125,7 +125,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing shows it.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Resit/Not Evaluable"

@@ -17,7 +17,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C1.b",
@@ -25,7 +25,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C1.c",
@@ -33,7 +33,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C1.d",
@@ -41,7 +41,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Resit/Not Evaluable"
@@ -61,7 +61,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C2.b",
@@ -69,7 +69,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C2.c",
@@ -77,7 +77,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Resit/Not Evaluable"
@@ -97,7 +97,7 @@
           "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C3.b",
@@ -105,7 +105,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         },
         {
           "point": "C3.c",
@@ -113,7 +113,7 @@
           "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "The Evidence Project holds no commit beyond the Upstream repository's: nothing shows this point.",
-          "verification": "proven"
+          "verification": "declared, not verified"
         }
       ],
       "provisional_band": "Resit/Not Evaluable"

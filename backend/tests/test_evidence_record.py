@@ -115,6 +115,22 @@ def test_a_record_rates_every_point_of_the_course_on_its_scale(
     ]
 
 
+@pytest.mark.parametrize("login", FICTIONAL_STUDENTS[:-1])
+def test_a_proven_point_is_above_the_lowest_level_with_a_fact_of_the_students_own(
+    evidence_reading: EvidenceReading, scale: list[str], login: str
+) -> None:
+    record = record_of(evidence_reading, login)
+    proven = [
+        p
+        for c in record.competencies
+        for p in c.points
+        if p.verification == Verification.PROVEN
+    ]
+
+    assert all(p.reading_day_level != scale[0] for p in proven)
+    assert all(any(f.students_own for f in p.facts) for p in proven)
+
+
 def test_an_empty_evidence_project_puts_every_point_at_the_lowest_level(
     evidence_reading: EvidenceReading, scale: list[str]
 ) -> None:
