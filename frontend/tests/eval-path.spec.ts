@@ -93,6 +93,19 @@ async function defocus(student: Page) {
   await reloadCountsADefocus(student);
 }
 
+async function sendAfterALinkRefused(student: Page) {
+  await student.getByLabel("Your answer").fill("Not a link, then.");
+  await student.getByLabel("Link (optional)").fill("github.com/me");
+  await student.getByRole("button", { name: "Send", exact: true }).click();
+  await student.getByRole("button", { name: "Yes, send it" }).click();
+  await expect(student.getByRole("alert")).toContainText("https");
+  await expect(student.getByLabel("Your answer")).toHaveValue(
+    "Not a link, then."
+  );
+  await student.getByLabel("Link (optional)").fill("https://example.org/me");
+  await sendAnswer(student, {});
+}
+
 async function openTheGroup(line: Locator) {
   const state = line.getByTestId("group-session-state");
   await expect(state).not.toHaveText("");
@@ -171,16 +184,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     );
     await defocus(student);
 
-    await student.getByLabel("Your answer").fill("Not a link, then.");
-    await student.getByLabel("Link (optional)").fill("github.com/me");
-    await student.getByRole("button", { name: "Send", exact: true }).click();
-    await student.getByRole("button", { name: "Yes, send it" }).click();
-    await expect(student.getByRole("alert")).toContainText("https");
-    await expect(student.getByLabel("Your answer")).toHaveValue(
-      "Not a link, then."
-    );
-    await student.getByLabel("Link (optional)").fill("https://example.org/me");
-    await sendAnswer(student, {});
+    await sendAfterALinkRefused(student);
     await sendAnswer(student, { dontKnow: "yes" });
     const proof = "https://example.org/my-proof";
     const followUps = await answerUntil(student, "eval-break-next", {

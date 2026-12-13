@@ -195,3 +195,23 @@ def test_each_defocus_stays_with_the_question_it_interrupted(eval_: Eval) -> Non
             [{"seconds": 2, "reason": ""}, {"seconds": 30, "reason": "a call"}],
         ),
     ]
+
+
+def test_a_follow_up_keeps_its_own_defocus_apart_from_its_question(
+    eval_: Eval,
+) -> None:
+    ada = eval_.student(ADA)
+    answer(ada, 1)
+    came_back(ada, 3)
+    asked = answer(ada, 2, link="https://github.com/ada-willow/lendly")
+    on_the_follow_up = came_back(ada, 2)
+    answer(ada, 2, follow_up=True)
+
+    stored = stored_defocus(eval_, ADA)
+
+    assert asked.json()["question"]["asked"] == "follow-up"
+    assert on_the_follow_up == {"asks_why_seconds": None, "seconds_away": 2}
+    assert [(a["question"], a["follow_up"], a["defocus"]) for a in stored][1:] == [
+        (2, False, [{"seconds": 3, "reason": ""}]),
+        (2, True, [{"seconds": 2, "reason": ""}]),
+    ]
