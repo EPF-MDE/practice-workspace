@@ -110,7 +110,9 @@ def change_group_session(
     group: str, change: Change, request: Request
 ) -> GroupSessionOut:
     _group_session(request, group)
-    if change == Change.OPEN:
+    if change == Change.OPEN and change in changes_from(
+        _sessions(request).state(group)
+    ):
         _read_the_group_again(request, group)
     try:
         _sessions(request).change(group, change)

@@ -73,3 +73,29 @@ def test_opening_a_group_reads_again_what_the_command_posted_meanwhile(
         f"Posted for {s.github_login}" for s in willow
     ]
     assert all(wording(instance_store, s) is None for s in cedar)
+
+
+def test_opening_a_group_already_open_reads_nothing_again(
+    make_client: MakeClient, test_settings: Settings, tmp_path: Path
+) -> None:
+    github = FakeGitHub()
+    instance_store = store_on(github)
+    instructor = make_client(
+        settings=test_settings.model_copy(update={"instructor_github_id": INSTRUCTOR}),
+        store=instance_store,
+    )
+    sign_in(instructor, INSTRUCTOR)
+    roster = list(instructor.app.state.roster.current())  # type: ignore[attr-defined]
+    willow = [s for s in roster if s.group == "Willow"]
+    for wording_now in ("Before the session", "During the session"):
+        for student in willow:
+            (tmp_path / f"{student.github_login}.json").write_text(
+                question_set(wording_now), encoding="utf-8"
+            )
+        post(tmp_path, QUESTION_SETS, willow, store_on(github))
+        instructor.post("/api/instructor/groups/Willow/open")
+
+    assert instructor.post("/api/instructor/groups/Willow/open").status_code == 409
+    assert [wording(instance_store, s) for s in willow] == [
+        "Before the session" for _ in willow
+    ]
