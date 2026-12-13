@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app.auth import current_student
 from app.closing import Level, Phase, Scale
-from app.content import IMAGES_URL, CompetencyContent, Image, Point, load_content
+from app.content import IMAGES_URL, CompetencyContent, Image, load_content
 from app.roster import Repository, Student
 
 from ._internal.competencies import COMPETENCIES, competency_problems
@@ -171,8 +171,7 @@ def load_course(folder: str | Path) -> Loading:
 def _point_ids(content: CompetencyContent | None, group: str) -> set[str] | None:
     if content is None or group not in content.group_block_ids:
         return None
-    page = content.for_group(group)
-    return {b.id for step in page.steps for b in step.blocks if isinstance(b, Point)}
+    return {point.id for point in content.for_group(group).points}
 
 
 class LevelOut(BaseModel):

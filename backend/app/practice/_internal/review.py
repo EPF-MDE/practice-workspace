@@ -5,10 +5,7 @@ from datetime import datetime
 from fastapi import HTTPException
 
 from app import closing, evidence_panel
-from app.content import (
-    Page,
-    Point,
-)
+from app.content import Page
 from app.store import (
     AnswerPayload,
     DrawingPayload,
@@ -29,16 +26,12 @@ from .models import (
 )
 
 
-def _points(page: Page) -> list[Point]:
-    return [b for step in page.steps for b in step.blocks if isinstance(b, Point)]
-
-
 def _course_points(
     page: Page, record: Record, scale: closing.Scale
 ) -> evidence_panel.CoursePoints:
     levels = _levels_now(record, page.competency)
     return evidence_panel.CoursePoints(
-        _points(page), scale, {point: rated.level for point, rated in levels.items()}
+        page.points, scale, {point: rated.level for point, rated in levels.items()}
     )
 
 
@@ -141,7 +134,7 @@ def _draft(
     scale: closing.Scale,
 ) -> str:
     return closing.draft(
-        _points(page),
+        page.points,
         levels,
         scale,
         _transfer(page, record),
@@ -162,7 +155,7 @@ def _levels(
     try:
         return closing.clean_levels(
             {p: v.model_dump() for p, v in levels.items()},
-            [p.id for p in _points(page)],
+            [p.id for p in page.points],
             scale,
         )
     except closing.Refused as refused:
