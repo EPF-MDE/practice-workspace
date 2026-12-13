@@ -1,0 +1,128 @@
+{
+  "login": "katherine-cedar",
+  "standing": "proposed",
+  "competencies": [
+    {
+      "competency": "C1",
+      "points": [
+        {
+          "point": "C1.a",
+          "facts": [
+            {
+              "text": "The Student's pull requests change the gateway only.",
+              "link": "https://github.com/katherine-cedar/skywatch/pulls",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing on the Evidence Project sizes the service from its one number.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.b",
+          "facts": [
+            {
+              "text": "Pull request #5 adds the queue in front of the worker.",
+              "link": "https://github.com/katherine-cedar/skywatch/pull/5",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The Student's pull request adds the queue, merged before the Reading Day.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.c",
+          "facts": [
+            {
+              "text": "Pull request #6 runs two senders.",
+              "link": "https://github.com/katherine-cedar/skywatch/pull/6",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The Student's pull request runs two senders against the gateway.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.d",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "understand",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Solid, to be justified"
+    },
+    {
+      "competency": "C2",
+      "points": [
+        {
+          "point": "C2.a",
+          "facts": [
+            {
+              "text": "The ruleset on `main` requires `test`.",
+              "link": "https://github.com/katherine-cedar/skywatch/settings/rules",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The ruleset on `main` requires `test`.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "One gate is there, the other is declared.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C2.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    },
+    {
+      "competency": "C3",
+      "points": [
+        {
+          "point": "C3.a",
+          "facts": [],
+          "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Resit/Not Evaluable"
+    }
+  ]
+}

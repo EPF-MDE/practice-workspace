@@ -1,0 +1,128 @@
+{
+  "login": "grace-cedar",
+  "standing": "proposed",
+  "competencies": [
+    {
+      "competency": "C1",
+      "points": [
+        {
+          "point": "C1.a",
+          "facts": [
+            {
+              "text": "Pull request #3 sizes the queue from the peak rate.",
+              "link": "https://github.com/grace-cedar/skywatch/pull/3",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The Student's pull request sizes the queue from the one number, before the Reading Day.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.b",
+          "facts": [
+            {
+              "text": "The linked commit is not on the Evidence Project.",
+              "link": "https://github.com/grace-cedar/skywatch/commit/4b1d",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "The Self-assessment links a commit that sizes the queue, but the reading cannot open it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "understand",
+          "reason": "Nothing on the Evidence Project shows it yet; the Evidence Plan promises a load test.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.d",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it, and the Evidence Plan promises nothing for it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    },
+    {
+      "competency": "C2",
+      "points": [
+        {
+          "point": "C2.a",
+          "facts": [
+            {
+              "text": "The ruleset on `main` requires `test`.",
+              "link": "https://github.com/grace-cedar/skywatch/settings/rules",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The ruleset on `main` requires the test gate, set by the Student.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.b",
+          "facts": [
+            {
+              "text": "The last run on `main`, `test`, ended success.",
+              "link": "https://github.com/grace-cedar/skywatch/actions/runs/21",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "The Evidence Plan promises a second gate; one gate is there.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C2.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    },
+    {
+      "competency": "C3",
+      "points": [
+        {
+          "point": "C3.a",
+          "facts": [],
+          "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
+          "reading_day_level": "redo",
+          "reason": "The Self-assessment says the Student ranked errors in a document the reading does not see.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it; the Evidence Plan promises an error table.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    }
+  ]
+}

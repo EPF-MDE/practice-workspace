@@ -1,0 +1,134 @@
+{
+  "login": "alan-willow",
+  "standing": "proposed",
+  "competencies": [
+    {
+      "competency": "C1",
+      "points": [
+        {
+          "point": "C1.a",
+          "facts": [
+            {
+              "text": "`feature/order-timeout` changes 3 files beyond `course-2026-fallback-ci`.",
+              "link": "https://github.com/alan-willow/lendly/compare/course-2026-fallback-ci...feature/order-timeout",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The Student's own branch sizes the queue beyond the Fallback Branch.",
+          "verification": "proven"
+        },
+        {
+          "point": "C1.b",
+          "facts": [
+            {
+              "text": "`main` contains the Clean Bench Fallback Branch.",
+              "link": null,
+              "credited_to": "course-2026-fallback-clean-bench"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "The queue is the Fallback Branch's, not the Student's: below the top level.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.c",
+          "facts": [
+            {
+              "text": "The worker pool comes from the Fallback Branch.",
+              "link": null,
+              "credited_to": "course-2026-fallback-clean-bench"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "understand",
+          "reason": "Only the Fallback Branch's code shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C1.d",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Basic"
+    },
+    {
+      "competency": "C2",
+      "points": [
+        {
+          "point": "C2.a",
+          "facts": [
+            {
+              "text": "`main` contains the Clean Bench Fallback Branch (it is built on `course-2026-fallback-ci`).",
+              "link": null,
+              "credited_to": "course-2026-fallback-clean-bench"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "redo",
+          "reason": "The pipeline is the Fallback Branch's; the Student added no gate.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C2.b",
+          "facts": [
+            {
+              "text": "The ruleset on `main` requires `architecture` and `test`.",
+              "link": "https://github.com/alan-willow/lendly/settings/rules",
+              "credited_to": "student"
+            }
+          ],
+          "not_seen": null,
+          "reading_day_level": "done",
+          "reason": "The Student's ruleset on `main` requires two gates.",
+          "verification": "proven"
+        },
+        {
+          "point": "C2.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Solid"
+    },
+    {
+      "competency": "C3",
+      "points": [
+        {
+          "point": "C3.a",
+          "facts": [],
+          "not_seen": "The reading does not see how the Student ranks errors outside the repository: they show it at the Eval.",
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.b",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        },
+        {
+          "point": "C3.c",
+          "facts": [],
+          "not_seen": null,
+          "reading_day_level": "not-yet",
+          "reason": "Nothing shows it.",
+          "verification": "declared, not verified"
+        }
+      ],
+      "provisional_band": "Resit/Not Evaluable"
+    }
+  ]
+}

@@ -28,6 +28,7 @@ from app.evidence_panel import (
     OfflineRepositoryReading,
     RepositoryReadingSource,
 )
+from app.evidence_reading import EvidenceReading, NoEvidenceReading, RecordFiles
 from app.github_app import installation_client, read_file
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
 from app.repository_reading import (
@@ -53,6 +54,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 STATIC_CANDIDATES = (BACKEND / "static", BACKEND.parent / "frontend" / "dist")
 REVISION_FILE = BACKEND / "REVISION"
 FAKE_REPOSITORY_READINGS = BACKEND / "tests" / "fixtures"
+FAKE_EVIDENCE_RECORDS = "evidence-records"
 
 
 def _on_azure() -> bool:
@@ -130,13 +132,21 @@ def _fake_repository_reading(settings: Settings) -> bool:
     return settings.repository_reading == "fake"
 
 
+def _fake_readings_folder(settings: Settings) -> Path:
+    if settings.repository_readings_dir:
+        return Path(settings.repository_readings_dir)
+    return FAKE_REPOSITORY_READINGS
+
+
+def default_evidence_reading(settings: Settings) -> EvidenceReading:
+    if _fake_repository_reading(settings):
+        return RecordFiles(_fake_readings_folder(settings) / FAKE_EVIDENCE_RECORDS)
+    return NoEvidenceReading()
+
+
 def default_repository_reading(settings: Settings) -> RepositoryReadingSource:
     if _fake_repository_reading(settings):
-        folder = (
-            Path(settings.repository_readings_dir)
-            if settings.repository_readings_dir
-            else FAKE_REPOSITORY_READINGS
-        )
+        folder = _fake_readings_folder(settings)
         return OfflineRepositoryReading(
             DirectoryReadings(folder) if folder.is_dir() else None
         )
@@ -176,6 +186,7 @@ def create_app(
     store: Store | None = None,
     repository_reading: RepositoryReadingSource | None = None,
     access_check: AccessCheck | None = None,
+    evidence_reading: EvidenceReading | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     posthog_client: posthog.Posthog | None = None,
 ) -> FastAPI:
@@ -228,6 +239,11 @@ def create_app(
     )
     app.state.access_check = (
         access_check if access_check is not None else default_access_check(settings)
+    )
+    app.state.evidence_reading = (
+        evidence_reading
+        if evidence_reading is not None
+        else default_evidence_reading(settings)
     )
     app.state.clock = clock
     app.state.confirmations = Confirmations()
