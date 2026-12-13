@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.course import load_course
-from app.github_app import installation_client, read_file
-from app.roster import parse_roster
+from app.roster import roster_from_settings
 from app.settings import Settings
 from app.store import GitHubStore
 
@@ -34,18 +33,6 @@ It prints who was done and who failed, with the reason, and exits with 1 if any 
 KINDS: dict[str, EntryKind[Any]] = {"question-sets": QUESTION_SETS}
 
 
-def _roster_csv(settings: Settings) -> str:
-    if settings.roster_file:
-        return Path(settings.roster_file).read_text(encoding="utf-8")
-    settings.require("Reading the roster from the Store's repository", "repository")
-    client = installation_client(
-        settings.store_app_id,
-        settings.store_app_private_key_base64,
-        settings.store_app_installation_id,
-    )
-    return read_file(client, settings.repository, settings.data_branch, "roster.csv")
-
-
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="python -m app.posting",
@@ -64,11 +51,11 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
     if loading.course is None:
         print("\n".join(loading.problems), file=sys.stderr)
         return 1
-    roster = parse_roster(
-        _roster_csv(settings),
-        loading.course.groups,
+    roster = roster_from_settings(
+        settings,
+        set(loading.course.groups),
         loading.course.roster_names_evidence_projects,
-    )
+    ).current()
     report = post(
         args.folder,
         KINDS[args.kind],

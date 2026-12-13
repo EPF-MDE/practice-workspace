@@ -29,7 +29,6 @@ from app.evidence_panel import (
     RepositoryReadingSource,
 )
 from app.evidence_reading import EvidenceReading, NoEvidenceReading, RecordFiles
-from app.github_app import installation_client, read_file
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
 from app.repository_reading import (
     DirectoryReadings,
@@ -40,7 +39,7 @@ from app.repository_reading import (
     installation_token,
     repository_tokens,
 )
-from app.roster import RefreshingRoster, RosterError, RosterSource, StaticRoster
+from app.roster import RosterError, RosterSource, roster_from_settings
 from app.settings import ConfigurationError, Settings, get_settings
 from app.store import GitHubStore, InMemoryStore, SendTooLarge, Store, StoreUnavailable
 
@@ -66,22 +65,8 @@ def _revision() -> str:
 
 
 def default_roster(settings: Settings, course: Course) -> RosterSource:
-    groups = set(course.groups)
-    names = course.roster_names_evidence_projects
-    if settings.roster_file:
-        return StaticRoster.from_file(settings.roster_file, groups, names)
-    settings.require("Reading the roster from the Store's repository", "repository")
-    client = installation_client(
-        settings.store_app_id,
-        settings.store_app_private_key_base64,
-        settings.store_app_installation_id,
-    )
-    return RefreshingRoster(
-        lambda: read_file(
-            client, settings.repository, settings.data_branch, "roster.csv"
-        ),
-        groups,
-        names,
+    return roster_from_settings(
+        settings, set(course.groups), course.roster_names_evidence_projects
     )
 
 
