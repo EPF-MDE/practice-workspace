@@ -12,6 +12,7 @@ from app.settings import Settings
 from app.store import GitHubStore
 
 INSTRUCTOR = 9001
+ROSTER = list(DEMO_COURSE.roster(DEMO_COURSE.roster_csv))
 
 
 @pytest.fixture
@@ -55,19 +56,18 @@ def test_opening_a_group_reads_again_what_the_command_posted_meanwhile(
         store=instance_store,
     )
     sign_in(instructor, INSTRUCTOR)
-    roster = list(instructor.app.state.roster.current())  # type: ignore[attr-defined]
-    willow = [s for s in roster if s.group == "Willow"]
-    cedar = [s for s in roster if s.group == "Cedar"]
-    for student in roster:
+    willow = [s for s in ROSTER if s.group == "Willow"]
+    cedar = [s for s in ROSTER if s.group == "Cedar"]
+    for student in ROSTER:
         assert wording(instance_store, student) is None
         (tmp_path / f"{student.github_login}.json").write_text(
             question_set(f"Posted for {student.github_login}"), encoding="utf-8"
         )
 
-    posted = post(tmp_path, QUESTION_SETS, roster, store_on(github))
+    posted = post(tmp_path, QUESTION_SETS, ROSTER, store_on(github))
 
     assert posted.exit_code == 0
-    assert all(wording(instance_store, s) is None for s in roster)
+    assert all(wording(instance_store, s) is None for s in ROSTER)
     assert instructor.post("/api/instructor/groups/Willow/open").status_code == 200
     assert [wording(instance_store, s) for s in willow] == [
         f"Posted for {s.github_login}" for s in willow
@@ -85,8 +85,7 @@ def test_opening_a_group_already_open_reads_nothing_again(
         store=instance_store,
     )
     sign_in(instructor, INSTRUCTOR)
-    roster = list(instructor.app.state.roster.current())  # type: ignore[attr-defined]
-    willow = [s for s in roster if s.group == "Willow"]
+    willow = [s for s in ROSTER if s.group == "Willow"]
     for wording_now in ("Before the session", "During the session"):
         for student in willow:
             (tmp_path / f"{student.github_login}.json").write_text(
