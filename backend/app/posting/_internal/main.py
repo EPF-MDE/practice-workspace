@@ -5,13 +5,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from app.course import load_course
-from app.roster import roster_from_settings
+from app.course import Course, load_course
+from app.repository_reading import GitHubWorkspaceData, installation_token
+from app.roster import Student, roster_from_settings
 from app.settings import Settings
 from app.store import GitHubStore
 
+from .evidence_records import EvidenceRecords
 from .kinds import QUESTION_SETS, EntryKind
 from .post import post
+from .readings import NoReadings, evidence_records
 
 USAGE = """Writes one Store entry per Student, from one file each, as the Store's App
 with that App's key, from the Instructor's machine (ADR-0002).
@@ -23,6 +26,9 @@ with that App's key, from the Instructor's machine (ADR-0002).
     uv run python -m app.posting question-sets FOLDER --only ada,grace
     # writes nothing and says what it would write
     uv run python -m app.posting question-sets FOLDER --dry-run
+    # one Evidence reading's record per Student, FOLDER/<login>.json; a Student's
+    # first record freezes the readings of workspace-data it rests on
+    uv run python -m app.posting records FOLDER
 
 Settings come from `app.settings` (this repository's `.env`, or the environment): the
 Course folder, the roster from `WORKSPACE_ROSTER_FILE` or else the data branch, and
@@ -32,7 +38,30 @@ It paces its writes under GitHub's limits within one run only: after a run for
 more than about 200 Students, wait an hour before the next large one.
 """
 
-KINDS: dict[str, EntryKind[Any]] = {"question-sets": QUESTION_SETS}
+QUESTION_SETS_KIND, RECORDS_KIND = "question-sets", "records"
+
+
+def _kind(
+    name: str,
+    settings: Settings,
+    course: Course,
+    roster: list[Student],
+    store: GitHubStore | None,
+) -> EntryKind[Any]:
+    if name == QUESTION_SETS_KIND:
+        return QUESTION_SETS
+    if store is None:
+        return EvidenceRecords(course, NoReadings())
+    data = GitHubWorkspaceData(
+        settings.repository,
+        installation_token(
+            settings.store_app_id,
+            settings.store_app_private_key_base64,
+            settings.store_app_installation_id,
+        ),
+        branch=settings.data_branch,
+    )
+    return evidence_records(course, store, data, roster)
 
 
 def main(argv: list[str] | None = None, settings: Settings | None = None) -> int:
@@ -41,7 +70,7 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
         description=USAGE,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("kind", choices=sorted(KINDS))
+    p.add_argument("kind", choices=[QUESTION_SETS_KIND, RECORDS_KIND])
     p.add_argument("folder", type=Path)
     p.add_argument("--only", help="comma-separated logins; default: every file")
     p.add_argument(
@@ -53,16 +82,19 @@ def main(argv: list[str] | None = None, settings: Settings | None = None) -> int
     if loading.course is None:
         print("\n".join(loading.problems), file=sys.stderr)
         return 1
-    roster = roster_from_settings(
-        settings,
-        set(loading.course.groups),
-        loading.course.roster_names_evidence_projects,
-    ).current()
+    roster = list(
+        roster_from_settings(
+            settings,
+            set(loading.course.groups),
+            loading.course.roster_names_evidence_projects,
+        ).current()
+    )
+    store = None if args.dry_run else GitHubStore.from_settings(settings)
     report = post(
         args.folder,
-        KINDS[args.kind],
+        _kind(args.kind, settings, loading.course, roster, store),
         roster,
-        None if args.dry_run else GitHubStore.from_settings(settings),
+        store,
         only=args.only.split(",") if args.only else None,
     )
     print("\n".join(report.lines()))

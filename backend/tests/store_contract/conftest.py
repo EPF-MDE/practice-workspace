@@ -16,6 +16,7 @@ from app.store import (
     EvalAnswerPayload,
     EvalQuestionPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
     GitHubStore,
     InMemoryStore,
     Kind,
@@ -24,7 +25,9 @@ from app.store import (
     ProposalPayload,
     QuestionSetPayload,
     QuestionType,
+    ReadingToFreeze,
     SelfAssessmentPayload,
+    Standing,
     Store,
 )
 
@@ -111,6 +114,43 @@ def with_question_set(store: Store, who: Student) -> Store:
     return store
 
 
+def evidence_record(
+    standing: Standing = Standing.PROPOSED, reason: str = "A pull request, été"
+) -> EvidenceRecordPayload:
+    return EvidenceRecordPayload.model_validate(
+        {
+            "standing": standing,
+            "competencies": [
+                {
+                    "competency": "C1",
+                    "points": [
+                        {
+                            "point": "C1.a",
+                            "level": "done",
+                            "reason": reason,
+                            "verification": "proven",
+                        },
+                        {
+                            "point": "C1.b",
+                            "level": "redo",
+                            "reason": "Rated, nothing found",
+                            "verification": "declared, not verified",
+                        },
+                    ],
+                    "provisional_band": "Solid, to be justified",
+                }
+            ],
+        }
+    )
+
+
+LENDLY = Repository("Ada-Willow/Lendly")
+NOTES = Repository("ada-willow/notes")
+READING = (
+    b'{\n "refs": {"branches": {"main": "a1b2c3"}},\n "x": "\xc3\xa9t\xc3\xa9"\n}\n'
+)
+TO_FREEZE = [ReadingToFreeze(LENDLY, READING), ReadingToFreeze(NOTES, b"{}\n")]
+
 SHOWN = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)
 ANSWERED = datetime(2026, 6, 1, 9, 7, 30, tzinfo=UTC)
 
@@ -188,6 +228,9 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
             link_read=True,
             summary="Shows the retry.\nJustifies no bound yet.",
         ),
+    ),
+    Kind.EVIDENCE_RECORD: lambda s, who: s.send_evidence_record(
+        who, evidence_record(), TO_FREEZE
     ),
     Kind.DESK_NOTE: lambda s, who: with_question_set(s, who).send_desk_note(
         who,

@@ -12,17 +12,21 @@ from app.store._internal.model import (
     MAX_SEND_CHARS,
     DrawingFiles,
     Entry,
+    NoReadingToFreeze,
     NotInTheQuestionSet,
     NotWhatItsQuestionAsks,
+    ReadingToFreeze,
     Record,
     SendTooLarge,
     Store,
     StoredDeclaration,
     StoreUnavailable,
+    ValidatedRecordStands,
     check_its_question,
     check_size,
     drawing_paths,
     drawing_payload,
+    resting_on_frozen_readings,
     snapshot_file,
 )
 from app.store._internal.payloads import (
@@ -30,6 +34,7 @@ from app.store._internal.payloads import (
     GITLAB,
     AnswerPayload,
     CheckPointsPayload,
+    CompetencyBandPayload,
     DeclarationPayload,
     DefocusPayload,
     DeskNotePayload,
@@ -38,16 +43,22 @@ from app.store._internal.payloads import (
     EvalQuestionPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
+    FrozenReadingPayload,
     Host,
     Kind,
     Payload,
     PointLevelPayload,
     ProposalPayload,
+    ProvisionalBand,
     QuestionPayload,
     QuestionSetPayload,
     QuestionType,
+    ReadingDayLevelPayload,
     SelfAssessmentPayload,
+    Standing,
     Verdict,
+    Verification,
     WithdrawalPayload,
 )
 from app.store.github import GitHubStore
@@ -58,6 +69,7 @@ __all__ = [
     "GITLAB",
     "MAX_SEND_CHARS",
     "AnswerPayload",
+    "CompetencyBandPayload",
     "DeclarationPayload",
     "DefocusPayload",
     "DeskNotePayload",
@@ -67,25 +79,34 @@ __all__ = [
     "EvalAnswerPayload",
     "EvalQuestionPayload",
     "EvidencePlanPayload",
+    "EvidenceRecordPayload",
+    "FrozenReadingPayload",
     "GitHubStore",
     "Host",
     "InMemoryStore",
     "Kind",
+    "NoReadingToFreeze",
     "NotInTheQuestionSet",
     "NotWhatItsQuestionAsks",
     "Payload",
     "PointLevelPayload",
     "ProposalPayload",
+    "ProvisionalBand",
     "QuestionPayload",
     "QuestionSetPayload",
     "QuestionType",
+    "ReadingDayLevelPayload",
+    "ReadingToFreeze",
     "Record",
     "SelfAssessmentPayload",
     "SendTooLarge",
     "Store",
     "StoreUnavailable",
+    "Standing",
     "StoredDeclaration",
+    "ValidatedRecordStands",
     "Verdict",
+    "Verification",
     "WithdrawalPayload",
     "drawing_paths",
 ]
@@ -101,7 +122,8 @@ class InMemoryStore:
     writes: int = 0
     _entries: dict[int, list[Entry[Payload]]] = field(default_factory=dict)
     _drawings: dict[tuple[int, str, str], DrawingFiles] = field(default_factory=dict)
-    _lock: threading.Lock = field(default_factory=threading.Lock)
+    _frozen: dict[str, bytes] = field(default_factory=dict)
+    _lock: threading.RLock = field(default_factory=threading.RLock)
 
     def open_record(self, student: Student) -> None:
         pass
@@ -230,3 +252,23 @@ class InMemoryStore:
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]:
         return self._append(student, competency, None, note)
+
+    def send_evidence_record(
+        self,
+        student: Student,
+        record: EvidenceRecordPayload,
+        to_freeze: list[ReadingToFreeze],
+    ) -> Entry[EvidenceRecordPayload]:
+        check_size(record)
+        with self._lock:
+            to_append = resting_on_frozen_readings(
+                self.record(student), record, to_freeze, self._freeze
+            )
+            return self._append(student, EVERY_COMPETENCY, None, to_append)
+
+    def _freeze(self, files: dict[str, bytes]) -> None:
+        self._frozen.update(files)
+
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
+        with self._lock:
+            return self._frozen[frozen.path]

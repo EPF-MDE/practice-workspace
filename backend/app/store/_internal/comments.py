@@ -17,6 +17,7 @@ from app.store._internal.payloads import (
     EvalAnswerPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
     Kind,
     OnAnEvalQuestion,
     Payload,
@@ -110,6 +111,14 @@ def _line(
         case DeskNotePayload():
             return (
                 f"**Desk note** on the Eval answer to {_answered(competency, payload)}"
+            )
+        case EvidenceRecordPayload():
+            return (
+                f"**Evidence reading's record**, {payload.standing} {v}: "
+                + "; ".join(
+                    f"{c.competency} {c.provisional_band}" for c in payload.competencies
+                )
+                + f"; on {len(payload.readings)} frozen readings"
             )
     raise ValueError(payload)
 

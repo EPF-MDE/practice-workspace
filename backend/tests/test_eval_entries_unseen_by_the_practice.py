@@ -7,14 +7,17 @@ from conftest import CountedStore, MakeClient, c1_levels, sign_in
 from courses_under_test import CourseFolder, OnTheRoster
 from fastapi.testclient import TestClient
 
+from app.roster import Repository
 from app.store import (
     DefocusPayload,
     DeskNotePayload,
     EvalAnswerPayload,
     EvalQuestionPayload,
+    EvidenceRecordPayload,
     ProposalPayload,
     QuestionSetPayload,
     QuestionType,
+    ReadingToFreeze,
     Store,
 )
 
@@ -95,5 +98,56 @@ def test_no_practice_response_shows_or_counts_the_evals_entries(
     before = _practice_responses(client)
 
     _sit_the_eval(store, course, student)
+
+    assert _practice_responses(client) == before
+
+
+def _the_evidence_readings_record(
+    course: CourseFolder, student: OnTheRoster
+) -> EvidenceRecordPayload:
+    return EvidenceRecordPayload.model_validate(
+        {
+            "standing": "validated",
+            "competencies": [
+                {
+                    "competency": competency,
+                    "points": [
+                        {
+                            "point": point.id,
+                            "level": course.course.scale.top.id,
+                            "reason": "A pull request",
+                            "verification": "proven",
+                        }
+                        for point in course.course.competencies[competency]
+                        .content.for_group(student.group)
+                        .points
+                    ],
+                    "provisional_band": "Solid, to be justified",
+                }
+                for competency in COMPETENCIES
+            ],
+        }
+    )
+
+
+def test_no_practice_response_shows_or_counts_the_evidence_readings_record(
+    counted_store: CountedStore,
+    make_client: MakeClient,
+    course: CourseFolder,
+    student: OnTheRoster,
+) -> None:
+    store = counted_store.store
+    client = make_client(store=store)
+    sign_in(client, student.github_id)
+    assert client.post(
+        "/api/competencies/C1/self-assessment", json=c1_levels(a="not-yet")
+    ).is_success
+    before = _practice_responses(client)
+
+    store.send_evidence_record(
+        course.on_the_roster(student),
+        _the_evidence_readings_record(course, student),
+        [ReadingToFreeze(Repository("ada/notes"), b"{}")],
+    )
 
     assert _practice_responses(client) == before

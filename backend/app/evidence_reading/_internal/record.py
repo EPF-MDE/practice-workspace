@@ -1,30 +1,11 @@
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
 from app.repository_reading import STUDENT, Credit
-
-
-class Verification(StrEnum):
-    PROVEN = "proven"
-    DECLARED_NOT_VERIFIED = "declared, not verified"
-
-
-class Standing(StrEnum):
-    PROPOSED = "proposed"
-    VALIDATED = "validated"
-
-
-class ProvisionalBand(StrEnum):
-    RESIT_NOT_EVALUABLE = "Resit/Not Evaluable"
-    NEEDS_WORK = "Needs Work"
-    BASIC = "Basic"
-    SOLID_TO_BE_JUSTIFIED = "Solid, to be justified"
-    SOLID = "Solid"
-    OUTSTANDING = "Outstanding"
+from app.store import ProvisionalBand, Standing, Verification
 
 
 class _Record(BaseModel):

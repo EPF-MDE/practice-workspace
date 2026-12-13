@@ -18,7 +18,7 @@ from app.store import (
     WithdrawalPayload,
 )
 
-from .conftest import ADA_OF_WILLOW, PNG, SENDS, SNAPSHOT, github_store
+from .conftest import ADA_OF_WILLOW, PNG, READING, SENDS, SNAPSHOT, github_store
 
 WRITTEN: dict[Kind, dict[str, Any]] = {
     Kind.ANSWER: {"fields": {"sentence": "D ≤ 2 h", "unit": "h"}},
@@ -114,6 +114,7 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
 }
 
 _ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE}
+_WRITTEN_WITH_A_COMMIT = {Kind.EVIDENCE_RECORD}
 
 
 def _payloads(github: FakeGitHub) -> list[dict[str, Any]]:
@@ -125,7 +126,7 @@ def _payloads(github: FakeGitHub) -> list[dict[str, Any]]:
     ]
 
 
-@pytest.mark.parametrize("kind", SENDS)
+@pytest.mark.parametrize("kind", [k for k in SENDS if k not in _WRITTEN_WITH_A_COMMIT])
 def test_each_kind_is_written_as_the_json_it_always_was(
     github: FakeGitHub, kind: Kind
 ) -> None:
@@ -133,6 +134,54 @@ def test_each_kind_is_written_as_the_json_it_always_was(
 
     its_question_set = [WRITTEN[Kind.QUESTION_SET]] if kind in _ABOUT_AN_ANSWER else []
     assert _payloads(github) == [*its_question_set, WRITTEN[kind]]
+
+
+def test_a_record_is_written_with_the_commit_holding_its_frozen_readings(
+    github: FakeGitHub,
+) -> None:
+    SENDS[Kind.EVIDENCE_RECORD](github_store(github), ADA_OF_WILLOW)
+
+    commit = github.branches["workspace-data"][-1][0]
+    assert _payloads(github) == [
+        {
+            "standing": "proposed",
+            "competencies": [
+                {
+                    "competency": "C1",
+                    "points": [
+                        {
+                            "point": "C1.a",
+                            "level": "done",
+                            "reason": "A pull request, été",
+                            "verification": "proven",
+                        },
+                        {
+                            "point": "C1.b",
+                            "level": "redo",
+                            "reason": "Rated, nothing found",
+                            "verification": "declared, not verified",
+                        },
+                    ],
+                    "provisional_band": "Solid, to be justified",
+                }
+            ],
+            "readings": [
+                {
+                    "repository": "Ada-Willow/Lendly",
+                    "path": "frozen-readings/ada-willow/ada-willow/lendly.json",
+                    "commit": commit,
+                },
+                {
+                    "repository": "ada-willow/notes",
+                    "path": "frozen-readings/ada-willow/ada-willow/notes.json",
+                    "commit": commit,
+                },
+            ],
+        }
+    ]
+    assert github.files(at=commit)[
+        "frozen-readings/ada-willow/ada-willow/lendly.json"
+    ] == (READING)
 
 
 def test_a_field_left_at_its_default_is_not_written(github: FakeGitHub) -> None:

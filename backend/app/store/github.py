@@ -27,12 +27,14 @@ from app.store._internal.model import (
     GITHUB_COMMENT_LIMIT,
     DrawingFiles,
     Entry,
+    ReadingToFreeze,
     Record,
     SendTooLarge,
     check_its_question,
     check_size,
     drawing_paths,
     drawing_payload,
+    resting_on_frozen_readings,
     snapshot_file,
 )
 from app.store._internal.payloads import (
@@ -44,6 +46,8 @@ from app.store._internal.payloads import (
     EvalAnswerPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
+    FrozenReadingPayload,
     Payload,
     ProposalPayload,
     QuestionPayload,
@@ -315,3 +319,25 @@ class GitHubStore:
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]:
         return self._append(student, competency, None, note)
+
+    def send_evidence_record(
+        self,
+        student: Student,
+        record: EvidenceRecordPayload,
+        to_freeze: list[ReadingToFreeze],
+    ) -> Entry[EvidenceRecordPayload]:
+        check_size(record)
+        with self._student_lock(student):
+            to_append = resting_on_frozen_readings(
+                Record(student, tuple(self._entries(student))),
+                record,
+                to_freeze,
+                lambda files: self._data_branch.write(
+                    files,
+                    f"data: freeze {student.github_login}'s readings for their record",
+                ),
+            )
+            return self._append(student, EVERY_COMPETENCY, None, to_append)
+
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
+        return self._data_branch.read(frozen.path, frozen.commit)

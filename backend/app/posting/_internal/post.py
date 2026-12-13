@@ -10,7 +10,6 @@ from app.store import Payload, Store
 from .kinds import EntryKind, Refused
 from .pace import Pace
 
-WRITES_PER_STUDENT = 2
 SUFFIX = ".json"
 
 
@@ -49,7 +48,7 @@ def _prepare[P: Payload](
     student = roster.get(login)
     if student is None:
         raise Refused(f"{file.name} names nobody on the Roster")
-    return _Ready(student, kind.parse(file.read_text(encoding="utf-8")))
+    return _Ready(student, kind.parse(file.read_text(encoding="utf-8"), student))
 
 
 def post[P: Payload](
@@ -75,9 +74,12 @@ def post[P: Payload](
         if store is None:
             report.done[login] = f"would write a {kind.name}, {described}"
             continue
-        pace.before(WRITES_PER_STUDENT)
+        pace.before(kind.writes)
         try:
             written = kind.send(store, one.student, one.entry)
+        except Refused as refused:
+            report.failed[login] = str(refused)
+            continue
         except Exception as error:
             report.failed[login] = f"{type(error).__name__}: {error}"
             continue

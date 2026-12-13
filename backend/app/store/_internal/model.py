@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol, cast
@@ -16,6 +17,8 @@ from app.store._internal.payloads import (
     EvalQuestionPayload,
     EvidencePanelSnapshotPayload,
     EvidencePlanPayload,
+    EvidenceRecordPayload,
+    FrozenReadingPayload,
     Host,
     Kind,
     OnAnEvalQuestion,
@@ -25,6 +28,7 @@ from app.store._internal.payloads import (
     QuestionSetPayload,
     QuestionType,
     SelfAssessmentPayload,
+    Standing,
     WithdrawalPayload,
 )
 
@@ -115,6 +119,19 @@ def drawing_payload(
     )
 
 
+FROZEN_READINGS_FOLDER = "frozen-readings"
+
+
+@dataclass(frozen=True)
+class ReadingToFreeze:
+    repository: Repository
+    data: bytes
+
+
+def frozen_reading_path(student: Student, repository: Repository) -> str:
+    return f"{FROZEN_READINGS_FOLDER}/{student.github_login}/{repository.lower()}.json"
+
+
 @dataclass(frozen=True)
 class Record:
     student: Student
@@ -153,10 +170,20 @@ class Record:
     def question_set(
         self, version: int | None = None
     ) -> Entry[QuestionSetPayload] | None:
-        sets = self.history(QuestionSetPayload, EVERY_COMPETENCY)
+        return self._of_every_competency(QuestionSetPayload, version)
+
+    def evidence_record(
+        self, version: int | None = None
+    ) -> Entry[EvidenceRecordPayload] | None:
+        return self._of_every_competency(EvidenceRecordPayload, version)
+
+    def _of_every_competency[P: Payload](
+        self, payload: type[P], version: int | None
+    ) -> Entry[P] | None:
+        versions = self.history(payload, EVERY_COMPETENCY)
         if version is None:
-            return sets[-1] if sets else None
-        return next((s for s in sets if s.version == version), None)
+            return versions[-1] if versions else None
+        return next((v for v in versions if v.version == version), None)
 
     def declaration(self, competency: str) -> StoredDeclaration | None:
         found: dict[str | None, StoredDeclaration | None] = {}
@@ -266,6 +293,56 @@ def _check_it_reads_its_question(
         )
 
 
+class ValidatedRecordStands(ValueError):
+    pass
+
+
+class NoReadingToFreeze(ValueError):
+    pass
+
+
+def _readings_it_rests_on(
+    record: Record, sent: EvidenceRecordPayload
+) -> list[FrozenReadingPayload] | None:
+    earlier = record.evidence_record()
+    if earlier is None:
+        return None
+    if (earlier.payload.standing, sent.standing) == (
+        Standing.VALIDATED,
+        Standing.PROPOSED,
+    ):
+        raise ValidatedRecordStands(
+            f"{record.student.github_login}'s record version {earlier.version} is "
+            "validated by the Instructor: a proposed record does not supersede it"
+        )
+    return earlier.payload.readings
+
+
+def resting_on_frozen_readings(
+    record: Record,
+    sent: EvidenceRecordPayload,
+    to_freeze: list[ReadingToFreeze],
+    freeze: Callable[[dict[str, bytes]], str | None],
+) -> EvidenceRecordPayload:
+    readings = _readings_it_rests_on(record, sent)
+    if readings is None:
+        if not to_freeze:
+            raise NoReadingToFreeze(
+                f"{record.student.github_login} has no stored reading for a first "
+                "record to rest on"
+            )
+        paths = {
+            r.repository: frozen_reading_path(record.student, r.repository)
+            for r in to_freeze
+        }
+        commit = freeze({paths[r.repository]: r.data for r in to_freeze})
+        readings = [
+            FrozenReadingPayload(repository=repository, path=path, commit=commit)
+            for repository, path in paths.items()
+        ]
+    return sent.model_copy(update={"readings": readings})
+
+
 class StoreUnavailable(RuntimeError):
     pass
 
@@ -342,3 +419,12 @@ class Store(Protocol):
     def send_desk_note(
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]: ...
+
+    def send_evidence_record(
+        self,
+        student: Student,
+        record: EvidenceRecordPayload,
+        to_freeze: list[ReadingToFreeze],
+    ) -> Entry[EvidenceRecordPayload]: ...
+
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes: ...
