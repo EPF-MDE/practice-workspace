@@ -30,6 +30,14 @@ from .reading import (
 logger = logging.getLogger(__name__)
 TICK_SECONDS = 1.0
 LINKS_READ_AT_ONCE = 4
+READ_DEADLINE = timedelta(seconds=30)
+
+
+@dataclass(frozen=True)
+class _BeingRead:
+    future: Future[Waiting]
+    waiting: Waiting
+    given_up_at: datetime
 
 
 @dataclass(frozen=True)
@@ -56,7 +64,7 @@ class Proposals:
         self._links = links
         self._reading_day_at = reading_day_at
         self._reads = reads
-        self._being_read: list[Future[Waiting]] = []
+        self._being_read: list[_BeingRead] = []
         self._proposer = proposer
         self._scale = scale
         self._clock = clock
@@ -90,7 +98,7 @@ class Proposals:
     def tick(self) -> None:
         now = self._clock()
         self._read_what_was_asked()
-        self._take_what_was_read()
+        self._take_what_was_read(now)
         self._write_one(now)
         self._call_if_due(now)
 
@@ -116,10 +124,11 @@ class Proposals:
             self._held.update(w.item.key for w in new)
         to_read = [w for w in new if self._links and reads_its_link(w.item)]
         self._join_the_queue([w for w in new if w not in to_read])
+        given_up_at = self._clock() + READ_DEADLINE
         for waiting in to_read:
             future = self._link_reads().submit(self._read_the_link, waiting)
             with self._lock:
-                self._being_read.append(future)
+                self._being_read.append(_BeingRead(future, waiting, given_up_at))
 
     def _join_the_queue(self, waiting: Iterable[Waiting]) -> None:
         with self._lock:
@@ -146,12 +155,18 @@ class Proposals:
             content = None
         return with_link_content(waiting, content, self._reading_day_at)
 
-    def _take_what_was_read(self) -> None:
+    def _take_what_was_read(self, now: datetime) -> None:
         with self._lock:
             reading, self._being_read = self._being_read, []
-            done = [future for future in reading if future.done()]
-            self._being_read = [future for future in reading if future not in done]
-        self._join_the_queue(future.result() for future in done)
+            done = [r for r in reading if r.future.done()]
+            late = [r for r in reading if not r.future.done() and now >= r.given_up_at]
+            self._being_read = [r for r in reading if r not in done and r not in late]
+        for read in late:
+            read.future.cancel()
+            logger.warning("A link was not read within %s", READ_DEADLINE)
+        self._join_the_queue(
+            [*(r.future.result() for r in done), *(r.waiting for r in late)]
+        )
 
     def _read_what_was_asked(self) -> None:
         with self._lock:

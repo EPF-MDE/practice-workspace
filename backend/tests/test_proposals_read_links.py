@@ -21,7 +21,7 @@ from proposal_helpers import (
 )
 
 from app.link_content import HostedLinkReader, LinkContent
-from app.proposals import FakeProposer
+from app.proposals import FakeProposer, Proposals
 from app.repository_reading import HttpGitHub, static_token
 from app.settings import Settings
 from app.store import InMemoryStore, ProposalPayload
@@ -117,9 +117,7 @@ def test_only_a_show_or_apply_answers_link_or_a_follow_ups_is_read(
     assert len(proposals_of(store, ADA_OF_WILLOW)) == len(sent)
 
 
-def test_a_slow_read_delays_no_other_answer_and_is_proposed_once_it_ends(
-    test_settings: Settings,
-) -> None:
+def slow(settings: Settings) -> tuple[InMemoryStore, Proposals, Reads, Clock]:
     clock = Clock()
     store = InMemoryStore(clock=clock)
     post_sets(store)
@@ -130,12 +128,19 @@ def test_a_slow_read_delays_no_other_answer_and_is_proposed_once_it_ends(
         store,
         clock,
         FakeProposer(LEVELS),
-        proposer_settings(test_settings),
+        proposer_settings(settings),
         Links({LENDLY: PROOF}),
         reads,
     )
+    return store, proposals, reads, clock
 
-    run(proposals, clock, 90)
+
+def test_a_slow_read_delays_no_other_answer_and_is_proposed_once_it_ends(
+    test_settings: Settings,
+) -> None:
+    store, proposals, reads, clock = slow(test_settings)
+
+    run(proposals, clock, 20)
     before = [p.question for p in proposals_of(store, ADA_OF_WILLOW)]
     reads.finish()
     run(proposals, clock, 90)
@@ -143,6 +148,19 @@ def test_a_slow_read_delays_no_other_answer_and_is_proposed_once_it_ends(
     assert before == [COURSE_MATERIAL]
     [late] = [p for p in proposals_of(store, ADA_OF_WILLOW) if p.question == SHOW]
     assert late.link_read
+
+
+def test_a_read_that_never_ends_leaves_its_link_not_read_and_its_answer_proposed(
+    test_settings: Settings,
+) -> None:
+    store, proposals, reads, clock = slow(test_settings)
+
+    run(proposals, clock, 90)
+    reads.finish()
+    run(proposals, clock, 90)
+
+    [shown] = [p for p in proposals_of(store, ADA_OF_WILLOW) if p.question == SHOW]
+    assert not shown.link_read
 
 
 @pytest.mark.parametrize(

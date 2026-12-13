@@ -111,7 +111,8 @@ class Reads(Executor):
     def finish(self) -> None:
         held, self.held = self.held, []
         for future, read in held:
-            future.set_result(read())
+            if not future.cancelled():
+                future.set_result(read())
 
 
 def proposals_on(
