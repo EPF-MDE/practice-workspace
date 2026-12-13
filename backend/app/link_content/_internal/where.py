@@ -28,12 +28,7 @@ class Where:
 
 
 _SEGMENT = re.compile(r"^[\w.-]+$")
-_HOSTS = {
-    "github.com": Host.GITHUB,
-    "www.github.com": Host.GITHUB,
-    "gitlab.com": Host.GITLAB,
-    "www.gitlab.com": Host.GITLAB,
-}
+_HOSTS = {name: host for host in Host for name in (host.value, f"www.{host.value}")}
 
 
 def where(link: str) -> Where | None:
