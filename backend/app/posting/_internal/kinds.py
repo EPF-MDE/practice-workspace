@@ -10,7 +10,7 @@ from app.course import COMPETENCIES
 from app.roster import Student
 from app.store import Entry, Payload, QuestionSetPayload, Store
 
-ONE_ENTRY = 2
+WRITES_PER_ENTRY = 2
 
 
 class Refused(ValueError):
@@ -34,7 +34,7 @@ class EntryKind[P: Payload](Protocol):
 @dataclass(frozen=True)
 class QuestionSets:
     name: str = "question set"
-    writes: int = ONE_ENTRY
+    writes: int = WRITES_PER_ENTRY
 
     def parse(self, text: str, student: Student) -> QuestionSetPayload:
         try:

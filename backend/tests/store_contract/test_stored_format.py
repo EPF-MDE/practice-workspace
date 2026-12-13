@@ -114,7 +114,7 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
 }
 
 _ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE}
-_WRITTEN_WITH_A_COMMIT = Kind.EVIDENCE_RECORD
+_WRITTEN_WITH_A_COMMIT = {Kind.EVIDENCE_RECORD}
 
 
 def _payloads(github: FakeGitHub) -> list[dict[str, Any]]:
@@ -126,7 +126,7 @@ def _payloads(github: FakeGitHub) -> list[dict[str, Any]]:
     ]
 
 
-@pytest.mark.parametrize("kind", [k for k in SENDS if k != _WRITTEN_WITH_A_COMMIT])
+@pytest.mark.parametrize("kind", [k for k in SENDS if k not in _WRITTEN_WITH_A_COMMIT])
 def test_each_kind_is_written_as_the_json_it_always_was(
     github: FakeGitHub, kind: Kind
 ) -> None:

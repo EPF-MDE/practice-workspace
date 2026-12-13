@@ -19,7 +19,9 @@ from app.store import (
     ValidatedRecordStands,
 )
 
-from .kinds import ONE_ENTRY, Refused
+from .kinds import WRITES_PER_ENTRY, Refused
+
+AT_MOST_ONE_FROZEN_READING_PER_COMPETENCY = len(COMPETENCIES)
 
 
 @dataclass(frozen=True)
@@ -62,7 +64,7 @@ class EvidenceRecords:
     course: Course
     readings: StoredReadings
     name: str = "record"
-    writes: int = ONE_ENTRY + len(COMPETENCIES)
+    writes: int = WRITES_PER_ENTRY + AT_MOST_ONE_FROZEN_READING_PER_COMPETENCY
 
     @property
     def _scale(self) -> tuple[str, ...]:
