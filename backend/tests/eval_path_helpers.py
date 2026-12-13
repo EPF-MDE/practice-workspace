@@ -103,6 +103,10 @@ def answer(student: TestClient, number: int, **sent: Any) -> Any:
     )
 
 
+def choose(student: TestClient, choice: str) -> Any:
+    return student.post("/api/eval/choice", json={"choice": choice})
+
+
 def answer_until(student: TestClient, stop: str) -> dict[str, Any]:
     shown = screen(student)
     while shown["screen"] == "question" and shown["question"]["competency"] != stop:
@@ -110,3 +114,26 @@ def answer_until(student: TestClient, stop: str) -> dict[str, Any]:
         assert response.status_code == 200, response.text
         shown = response.json()
     return shown
+
+
+def answer_to_the_choice(
+    eval_: Eval, student: TestClient, **sent: Any
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    shown: list[dict[str, Any]] = []
+    current = screen(student)
+    while current["screen"] in ("question", "break-next"):
+        if current["screen"] == "break-next":
+            eval_.change("Willow", "pause")
+            eval_.change("Willow", "resume")
+            current = screen(student)
+        question = current["question"]
+        shown.append(question)
+        response = answer(
+            student,
+            question["number"],
+            follow_up=question["asked"] == "follow-up",
+            **sent,
+        )
+        assert response.status_code == 200, response.text
+        current = response.json()
+    return shown, current

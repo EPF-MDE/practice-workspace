@@ -71,6 +71,11 @@ export type AnswerSent = {
 };
 
 /**
+ * Asked
+ */
+export type Asked = 'question' | 'follow-up' | 'changed-constraint';
+
+/**
  * CanvasBlock
  */
 export type CanvasBlock = {
@@ -162,6 +167,11 @@ export type CheckPointsSent = {
      */
     sent_at: string;
 };
+
+/**
+ * Choice
+ */
+export type Choice = 'changed-constraint' | 'finish';
 
 /**
  * ClosingIn
@@ -447,6 +457,10 @@ export type EvalAnswerIn = {
      */
     number: number;
     /**
+     * Follow Up
+     */
+    follow_up?: boolean;
+    /**
      * Text
      */
     text?: string;
@@ -458,6 +472,13 @@ export type EvalAnswerIn = {
      * Dont Know
      */
     dont_know?: boolean;
+};
+
+/**
+ * EvalChoiceIn
+ */
+export type EvalChoiceIn = {
+    choice: Choice;
 };
 
 /**
@@ -1022,10 +1043,15 @@ export type QuestionOut = {
      * Total
      */
     total: number;
+    asked: Asked;
     /**
      * Wording
      */
     wording: string;
+    /**
+     * Link
+     */
+    link?: string | null;
     /**
      * Competency
      */
@@ -1108,7 +1134,7 @@ export type Refusal = {
 /**
  * Screen
  */
-export type Screen = 'question' | 'break-next' | 'end' | 'no-question-set';
+export type Screen = 'question' | 'break-next' | 'changed-constraint-or-finish' | 'end' | 'no-question-set';
 
 /**
  * SelfAssessment
@@ -2055,6 +2081,31 @@ export type evalSendEvalAnswerResponses = {
 };
 
 export type evalSendEvalAnswerResponse = evalSendEvalAnswerResponses[keyof evalSendEvalAnswerResponses];
+
+export type evalChooseChangedConstraintOrFinishData = {
+    body: EvalChoiceIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/choice';
+};
+
+export type evalChooseChangedConstraintOrFinishErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalChooseChangedConstraintOrFinishError = evalChooseChangedConstraintOrFinishErrors[keyof evalChooseChangedConstraintOrFinishErrors];
+
+export type evalChooseChangedConstraintOrFinishResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalScreenOut;
+};
+
+export type evalChooseChangedConstraintOrFinishResponse = evalChooseChangedConstraintOrFinishResponses[keyof evalChooseChangedConstraintOrFinishResponses];
 
 export type healthHealthData = {
     body?: never;

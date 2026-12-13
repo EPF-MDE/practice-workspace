@@ -30,9 +30,9 @@ async function change(line: Locator, button: string) {
 }
 
 async function sendAnswer(student: Page, answer: Record<string, string>) {
-  const number = await student
-    .getByTestId("eval-question")
-    .getAttribute("data-number");
+  const shown = student.getByTestId("eval-question");
+  const number = await shown.getAttribute("data-number");
+  const asked = await shown.getAttribute("data-asked");
   if (answer.dontKnow) {
     await student.getByRole("button", { name: "I don't know" }).click();
   } else {
@@ -44,7 +44,9 @@ async function sendAnswer(student: Page, answer: Record<string, string>) {
   await student.getByRole("button", { name: "Yes, send it" }).click();
   await expect(student.getByText("Answer saved.")).toBeVisible();
   await expect(
-    student.locator(`[data-testid="eval-question"][data-number="${number}"]`)
+    student.locator(
+      `[data-testid="eval-question"][data-number="${number}"][data-asked="${asked}"]`
+    )
   ).toHaveCount(0);
 }
 
@@ -65,19 +67,45 @@ async function pauseWhileWriting(student: Page, line: Locator) {
   await expect(yourAnswer).toHaveValue("Half an answer");
 }
 
-async function answerUntil(student: Page, screen: string, text: string) {
+async function answerUntil(
+  student: Page,
+  screen: string,
+  answer: Record<string, string>
+) {
   const reached = student.getByTestId(screen);
+  const followUps: string[] = [];
   while ((await reached.count()) === 0) {
     await expect(
       student.getByTestId("eval-question").or(reached)
     ).toBeVisible();
     if (await reached.count()) break;
-    await sendAnswer(student, { text });
+    const asked = await student
+      .getByTestId("eval-question")
+      .getAttribute("data-asked");
+    if (asked === "follow-up")
+      followUps.push(
+        (await student.getByTestId("eval-follow-up-link").textContent()) ?? ""
+      );
+    await sendAnswer(student, answer);
   }
+  return followUps;
+}
+
+async function takeTheChangedConstraintToTheEnd(student: Page) {
+  const choice = student.getByTestId("eval-changed-constraint-or-finish");
+  await expect(choice).toContainText("never counts against you");
+  await choice
+    .getByRole("button", { name: "Take the changed constraint" })
+    .click();
+  await expect(student.getByTestId("eval-question-number")).toHaveText(
+    "Changed constraint"
+  );
+  await sendAnswer(student, { text: "I would add a second queue." });
+  await expect(student.getByTestId("eval-end")).toBeVisible();
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question to the end screen, with a pause and a resume`, async ({
+  test(`a Student of ${group} goes from the first question, through a follow-up, a pause and the changed constraint, to the end screen`, async ({
     browser,
   }, testInfo) => {
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
@@ -103,11 +131,11 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     await student.getByLabel("Link (optional)").fill("https://example.org/me");
     await sendAnswer(student, {});
     await sendAnswer(student, { dontKnow: "yes" });
-    await answerUntil(
-      student,
-      "eval-break-next",
-      "Because the queue holds them."
-    );
+    const proof = "https://example.org/my-proof";
+    const followUps = await answerUntil(student, "eval-break-next", {
+      text: "Because the queue holds them.",
+      link: proof,
+    });
 
     await line.getByLabel("Back at").fill("11:15");
     await change(line, "Pause");
@@ -122,11 +150,13 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     );
     await pauseWhileWriting(student, line);
 
-    await answerUntil(
-      student,
-      "eval-end",
-      "I would read the one that harms most."
+    followUps.push(
+      ...(await answerUntil(student, "eval-changed-constraint-or-finish", {
+        text: "I would read the one that harms most.",
+        link: proof,
+      }))
     );
-    await expect(student.getByTestId("eval-end")).toBeVisible();
+    expect(new Set(followUps)).toEqual(new Set([proof]));
+    await takeTheChangedConstraintToTheEnd(student);
   });
 }
