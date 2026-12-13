@@ -11,8 +11,8 @@ from .states import Change, ChangeRefused, GroupSessions, SessionState
 
 NO_EVAL = "This Course has no Eval."
 NO_SUCH_GROUP = "This Course has no such Group."
-PAUSED = "Your Group's Eval session is paused: it resumes when the Instructor says so."
-CLOSED = "Your Group's Eval session is closed."
+PAUSED = "Your Group's session is paused: it resumes when the Instructor says so."
+CLOSED = "Your Group's session is closed."
 
 
 class GroupSessionOut(BaseModel):
@@ -59,7 +59,7 @@ def student_in_open_session(
     group_session = _group_session(request, student.group)
     if group_session.state == SessionState.NOT_OPEN:
         raise HTTPException(
-            409, f"Your Group's Eval session opens on {group_session.opens_at}."
+            409, f"Your Group's session opens on {group_session.opens_at}."
         )
     if group_session.state == SessionState.PAUSED:
         raise HTTPException(409, PAUSED)

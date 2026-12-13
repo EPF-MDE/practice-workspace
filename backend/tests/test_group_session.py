@@ -237,7 +237,7 @@ def test_the_eval_is_refused_before_opening_while_paused_and_after_closing(
 
     assert refused_before == (
         409,
-        f"Your Group's Eval session opens on {WILLOW_OPENS}.",
+        f"Your Group's session opens on {WILLOW_OPENS}.",
     )
     assert while_open[0] == 200
     assert refused_paused[0] == 409
