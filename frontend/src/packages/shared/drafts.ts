@@ -129,3 +129,17 @@ export const lastPath = {
   set: ({ studentId, competency }: DraftScope) =>
     writeIfRoom(lastPathKey(studentId), competency),
 };
+
+export type EvalDraft = { text: string; link: string };
+
+const evalDraftKey = (studentId: number, question: string) =>
+  ["practice-workspace", studentId, "eval", question].join(":");
+
+export const evalDrafts = {
+  get: (studentId: number, question: string) =>
+    read<EvalDraft | null>(evalDraftKey(studentId, question), null),
+  set: (studentId: number, question: string, draft: EvalDraft) =>
+    writeIfRoom(evalDraftKey(studentId, question), draft),
+  forget: (studentId: number, question: string) =>
+    localStorage.removeItem(evalDraftKey(studentId, question)),
+};

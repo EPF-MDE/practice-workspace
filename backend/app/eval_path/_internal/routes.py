@@ -17,6 +17,7 @@ from .memory import EvalPaths
 from .path import (
     Asked,
     Choice,
+    Current,
     Place,
     Screen,
     place,
@@ -37,6 +38,11 @@ NOT_A_LINK = (
 )
 
 
+class DraftOut(BaseModel):
+    text: str
+    link: str
+
+
 class QuestionOut(BaseModel):
     number: int
     total: int
@@ -47,6 +53,7 @@ class QuestionOut(BaseModel):
     competency_title: str
     budget_minutes: int
     seconds_spent: int
+    draft: DraftOut | None = None
 
 
 class EvalScreenOut(BaseModel):
@@ -102,12 +109,28 @@ def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     return place(record, session, _eval(request).break_after, choice), session
 
 
+def asked_now(
+    request: Request, student: Student, number: int, follow_up: bool
+) -> Current:
+    found, _ = place_of(request, student)
+    current = found.current
+    if (
+        found.screen != Screen.QUESTION
+        or current is None
+        or current.number != number
+        or (current.asked == Asked.FOLLOW_UP) != follow_up
+    ):
+        raise HTTPException(409, NOT_THE_CURRENT_QUESTION)
+    return current
+
+
 def _screen(request: Request, student: Student) -> EvalScreenOut:
     found, session = place_of(request, student)
     if found.screen != Screen.QUESTION or found.current is None:
         return EvalScreenOut(screen=found.screen)
     current, now = found.current, now_of(request)
     shown_at = paths_of(request).shown_at(student, current, now)
+    draft = paths_of(request).draft(student, current)
     competency = current.question.competency
     return EvalScreenOut(
         screen=Screen.QUESTION,
@@ -123,6 +146,7 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
             seconds_spent=seconds_spent(
                 competency, found.answers, shown_at, now, session.pauses
             ),
+            draft=None if draft is None else DraftOut(text=draft.text, link=draft.link),
         ),
     )
 
@@ -143,15 +167,7 @@ def send_eval_answer(
     link = _checked(answer)
     store: Store = request.app.state.store
     with paths_of(request).sending(student):
-        found, _ = place_of(request, student)
-        current = found.current
-        if (
-            found.screen != Screen.QUESTION
-            or current is None
-            or current.number != answer.number
-            or (current.asked == Asked.FOLLOW_UP) != answer.follow_up
-        ):
-            raise HTTPException(409, NOT_THE_CURRENT_QUESTION)
+        current = asked_now(request, student, answer.number, answer.follow_up)
         defocus = paths_of(request).defocus(student, current)
         if waiting_for_reason(defocus) is not None:
             raise HTTPException(409, SAY_WHY_FIRST)
@@ -171,6 +187,7 @@ def send_eval_answer(
                 sent_at=now,
             ),
         )
+        paths_of(request).drop_draft(student, current)
     proposals: Proposals = request.app.state.proposals
     proposals.queue(student, sent)
     return _screen(request, student)

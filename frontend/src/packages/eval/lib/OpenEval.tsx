@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { EvalService, type EvalScreenOut } from "@/client";
+import { EvalService, type EvalScreenOut, type QuestionOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
-import { AnswerForm, type Drafting } from "./AnswerForm";
+import { AnswerForm } from "./AnswerForm";
+import { useCopyToast } from "./clipboard";
 import { DefocusSoFar, interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
 import { ChangedConstraintOrFinish } from "./ChangedConstraintOrFinish";
@@ -11,7 +12,7 @@ import { useDefocus } from "./useDefocus";
 
 const QUESTION_KEY = ["eval", "question"];
 
-export function OpenEval({ drafting }: { drafting: Drafting }) {
+export function OpenEval({ studentId }: { studentId: number }) {
   const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
   const current = useQuery({
@@ -49,7 +50,7 @@ export function OpenEval({ drafting }: { drafting: Drafting }) {
         shownAt={current.dataUpdatedAt}
         onSent={onSent}
         onChosen={onChosen}
-        drafting={drafting}
+        studentId={studentId}
       />
       <DefocusSoFar seconds={watched.defocus.seconds_away} />
     </>
@@ -61,13 +62,13 @@ function Shown({
   shownAt,
   onSent,
   onChosen,
-  drafting,
+  studentId,
 }: {
   shown: EvalScreenOut;
   shownAt: number;
   onSent: (next: EvalScreenOut) => void;
   onChosen: (next: EvalScreenOut) => void;
-  drafting: Drafting;
+  studentId: number;
 }) {
   if (shown.screen === "end") return <EndScreen />;
   if (shown.screen === "changed-constraint-or-finish")
@@ -75,22 +76,49 @@ function Shown({
   if (shown.screen === "break-next") return <BreakNext />;
   if (shown.screen === "no-question-set" || !shown.question)
     return <NoQuestionSet />;
-  const question = shown.question;
+  return (
+    <Question
+      question={shown.question}
+      shownAt={shownAt}
+      onSent={onSent}
+      studentId={studentId}
+    />
+  );
+}
+
+function Question({
+  question,
+  shownAt,
+  onSent,
+  studentId,
+}: {
+  question: QuestionOut;
+  shownAt: number;
+  onSent: (next: EvalScreenOut) => void;
+  studentId: number;
+}) {
+  const { onCopy, toast } = useCopyToast();
   return (
     <div
       className="flex flex-col gap-6"
       data-testid="eval-question"
       data-number={question.number}
       data-asked={question.asked}
+      onCopy={onCopy}
+      onCut={onCopy}
     >
       <QuestionView question={question} shownAt={shownAt} />
       <AnswerForm
         key={`${question.number}-${question.asked}`}
-        number={question.number}
-        asked={question.asked}
-        drafting={drafting}
+        question={{
+          studentId,
+          number: question.number,
+          asked: question.asked,
+          kept: question.draft,
+        }}
         onSent={onSent}
       />
+      {toast}
     </div>
   );
 }

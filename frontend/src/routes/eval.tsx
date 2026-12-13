@@ -6,5 +6,10 @@ export const Route = createFileRoute("/eval")({
   beforeLoad: async ({ context }) => ({
     student: await requireStudent(context.queryClient),
   }),
-  component: EvalPage,
+  component: StudentEval,
 });
+
+function StudentEval() {
+  const { student } = Route.useRouteContext();
+  return <EvalPage studentId={student.github_id} />;
+}

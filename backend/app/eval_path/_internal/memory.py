@@ -25,6 +25,12 @@ class _Heartbeat:
 
 
 @dataclass(frozen=True)
+class Draft:
+    text: str
+    link: str
+
+
+@dataclass(frozen=True)
 class AtTheDesk:
     started: datetime
     ended: datetime | None = None
@@ -51,6 +57,7 @@ class EvalPaths:
         self._heartbeat: dict[int, _Heartbeat] = {}
         self._desk: dict[int, tuple[AtTheDesk, ...]] = {}
         self._defocus: dict[_QuestionKey, tuple[DefocusPayload, ...]] = {}
+        self._drafts: dict[_QuestionKey, Draft] = {}
         self._lock = Lock()
 
     def shown_at(self, student: Student, current: Current, now: datetime) -> datetime:
@@ -121,3 +128,15 @@ class EvalPaths:
             held = list(self._defocus.get(key, ()))
             held[index] = held[index].model_copy(update={"reason": reason})
             self._defocus[key] = tuple(held)
+
+    def draft(self, student: Student, current: Current) -> Draft | None:
+        with self._lock:
+            return self._drafts.get(_question_key(student, current))
+
+    def keep_draft(self, student: Student, current: Current, draft: Draft) -> None:
+        with self._lock:
+            self._drafts[_question_key(student, current)] = draft
+
+    def drop_draft(self, student: Student, current: Current) -> None:
+        with self._lock:
+            self._drafts.pop(_question_key(student, current), None)

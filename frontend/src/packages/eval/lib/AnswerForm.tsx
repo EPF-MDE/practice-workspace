@@ -1,20 +1,16 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { type Asked, EvalService, type EvalScreenOut } from "@/client";
+import { useCallback, useRef, useState } from "react";
+import { EvalService, type EvalScreenOut } from "@/client";
 import { Button } from "@/components/ui/button";
+import { useNoPasteNorDrop } from "./clipboard";
 import { ErrorAlert } from "./ErrorAlert";
+import { type DraftOf, useDraft } from "./useDraft";
 
 type Answer = { text: string; link: string; dont_know: boolean };
 type Fields = Omit<Answer, "dont_know">;
-export type Draft = Fields & { number: number; asked: Asked };
-export type Drafting = {
-  draft: Draft | null;
-  onDraft: (draft: Draft) => void;
-};
 
 function useSending(
-  number: number,
-  asked: Asked,
+  { number, asked }: DraftOf,
   onSent: (next: EvalScreenOut) => void
 ) {
   return useMutation({
@@ -34,26 +30,19 @@ function useSending(
   });
 }
 
-function draftOf(kept: Draft | null, number: number, asked: Asked): Draft {
-  return kept?.number === number && kept.asked === asked
-    ? kept
-    : { number, asked, text: "", link: "" };
-}
-
 export function AnswerForm({
-  number,
-  asked,
-  drafting: { draft: kept, onDraft },
+  question,
   onSent,
 }: {
-  number: number;
-  asked: Asked;
-  drafting: Drafting;
+  question: DraftOf;
   onSent: (next: EvalScreenOut) => void;
 }) {
-  const draft = draftOf(kept, number, asked);
+  const { draft, change, forget } = useDraft(question);
   const [confirming, setConfirming] = useState<Answer | null>(null);
-  const sending = useSending(number, asked, onSent);
+  const sending = useSending(question, (next) => {
+    forget();
+    onSent(next);
+  });
   return (
     <form
       className="flex flex-col gap-3"
@@ -65,7 +54,7 @@ export function AnswerForm({
       <FieldInputs
         draft={draft}
         locked={confirming !== null}
-        onChange={(fields) => onDraft({ ...fields, number, asked })}
+        onChange={change}
       />
       {confirming ? (
         <Confirm
@@ -117,18 +106,32 @@ function FieldInputs({
   locked: boolean;
   onChange: (fields: Fields) => void;
 }) {
+  const textField = useRef<HTMLTextAreaElement>(null);
+  const [refused, setRefused] = useState(false);
+  useNoPasteNorDrop(
+    textField,
+    useCallback(() => setRefused(true), [])
+  );
   return (
     <>
       <label className="flex flex-col gap-1">
         <span className="font-medium">Your answer</span>
         <textarea
+          ref={textField}
           rows={10}
+          spellCheck
           className="rounded-md border p-2"
           value={draft.text}
           disabled={locked}
           onChange={(event) => onChange({ ...draft, text: event.target.value })}
         />
       </label>
+      {refused && (
+        <output data-testid="eval-paste-refused" className="text-sm">
+          Pasting and dropping text are blocked in your answer: type it in your
+          own words. The link field below accepts a paste.
+        </output>
+      )}
       <label className="flex flex-col gap-1">
         <span className="font-medium">Link (optional)</span>
         <input
