@@ -78,11 +78,11 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Question type**: What an Eval question on a point asks for: _show_, _apply to the Evidence Project_ or _on the course material_. The Course folder gives one for each level of the Scale.
 
-**Question set**: One Student's generated questions for the Eval, for every Competency, kept as one Store entry. Each question holds its point, type, wording, the course-material section it cites, its expectation per level of the Scale and its follow-up, written ahead. A newer set supersedes the older one as a whole, never mixed with it, and is made only before the Group's Eval; an Eval answer names the version of the set it answers. Only the Store's entry is built yet: nothing generates or serves a set. _Avoid_: exam paper, quiz
+**Question set**: One Student's generated questions for the Eval, for every Competency, kept as one Store entry. Each question holds its point, type, wording, the course-material section it cites, its expectation per level of the Scale and its follow-up, written ahead. A newer set supersedes the older one as a whole, never mixed with it, and is made only before the Group's Eval. Nothing generates or serves one yet. _Avoid_: exam paper, quiz
 
-**Eval answer**: A Student's answer to one question of their Question set, or to its follow-up, kept as one Store entry: its text, an optional link or "I don't know", its Defocus, when the question was shown and the answer sent, and the version of the Question set it answers. It is never reopened. Only the Store's entry is built yet. _Avoid_: submission
+**Eval answer**: A Student's answer to one question of their Question set or its follow-up, kept as one Store entry: its text, an optional link or "I don't know", its Defocus, when the question was shown and the answer sent, and the version of the Question set it answers. It is never reopened. Only the Store's entry is built yet. _Avoid_: submission
 
-**Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. It never lowers a Band by itself. Only the Store's entry is built yet.
+**Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. It never lowers a Band by itself.
 
 ### What a Student sends
 
@@ -122,7 +122,7 @@ A Check's choice field may also name the point of the Competency it checks, with
 
 **Feedback Letter**: What the Instructor sends each Student about their evidence, one section per Competency. Version 1, before the Reading Day, names each Competency's Provisional Band, from their Self-assessment as the letter corrects it, and gives hints on their Evidence Plan; it names no Banding Anchor, Locked answer or Eval question. Later versions are not built yet. The Engine's `feedback-letter` plugin, not an Instance, drafts it from the Student's Store in the Instructor's Course repository and publishes it where the Course's rules say, once the Instructor approves. _Avoid_: report, feedback, review
 
-**Proposal**: AI's reading of one Eval answer, for the Instructor only, kept as its own Store entry marked as AI's: the point, a level of the Scale or, for a _justification_ question and the Changed constraint, a verdict, "yes" or "not yet", a verbatim quote or that it was dropped, the flags _borderline_ and _strong after Defocus_, whether the link was read, and the Student's refreshed summary. Never a Band. Only the Store's entry is built yet. _Avoid_: grade, mark, score
+**Proposal**: AI's reading of one Eval answer, for the Instructor only, kept as a Store entry marked as AI's: the point, a level of the Scale or, for a _justification_ question and the Changed constraint, a verdict, "yes" or "not yet", a verbatim quote or that it was dropped, the flags _borderline_ and _strong after Defocus_, whether the link was read, and the Student's refreshed summary. Never a Band. Only the Store's entry is built yet. _Avoid_: grade, mark, score
 
 **Desk note**: What the Instructor asked a Student at the desk during the Eval and what settled it, kept as a Store entry tied to the Eval answer it is about, so that the Feedback Letter can cite it. Only the Store's entry is built yet.
 
