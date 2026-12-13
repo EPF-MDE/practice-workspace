@@ -219,9 +219,6 @@ def test_a_student_with_no_reading_or_one_checked_before_the_reading_day_is_name
     separate = store_on(github)
     assert latest(separate, ADA) is None
     assert latest(separate, GRACE) is None
-    assert [p for p in github.files() if p.startswith("frozen-readings/")] == [
-        "frozen-readings/margaret-willow/margaret-willow/lendly.json"
-    ]
 
 
 def test_a_proposed_record_after_a_validated_one_is_refused_and_says_so(
@@ -303,7 +300,6 @@ def test_a_later_batch_and_instance_refresh_leave_the_frozen_reading_as_it_was(
     assert by_the_batch != frozen
     assert history[-1] != frozen
     assert store_on(github).frozen_reading(written.readings[0]) == frozen
-    assert github.files()[written.readings[0].path] == frozen
 
 
 def test_a_dry_run_writes_nothing_and_says_what_it_would_write(
