@@ -49,6 +49,12 @@ class Scale:
     def label(self, level: str) -> str:
         return next((known.label for known in self.levels if known.id == level), level)
 
+    def compare(self, level: str, other: str) -> int | None:
+        order = [known.id for known in self.levels]
+        if level not in order or other not in order:
+            return None
+        return order.index(level) - order.index(other)
+
     def just_below_top(self, level: str) -> bool:
         return len(self.levels) > 1 and self.levels[-2].id == level
 

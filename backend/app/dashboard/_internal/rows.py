@@ -142,7 +142,6 @@ class _Reading:
         self._competencies: dict[str, CompetencyBandPayload] = (
             {} if record is None else {c.competency: c for c in record.competencies}
         )
-        self._order = [level.id for level in scale.levels]
         self._scale = scale
 
     def label(self, level: str) -> str:
@@ -157,9 +156,9 @@ class _Reading:
         )
 
     def against(self, proposed: str, reading_day: str) -> AgainstReadingDay | None:
-        if proposed not in self._order or reading_day not in self._order:
+        difference = self._scale.compare(proposed, reading_day)
+        if difference is None:
             return None
-        difference = self._order.index(proposed) - self._order.index(reading_day)
         if difference > 0:
             return AgainstReadingDay.ABOVE
         if difference < 0:
