@@ -32,6 +32,7 @@ SCENE_CHANGE = 0.3
 FRAMES_PER_HOUR = 30
 FRAME_WIDTH = 1280
 SECONDS_BETWEEN_FRAMES = 2
+CUES_IN_A_LOOP = 3
 
 POINTING = {
     "en": r"\b(you can see|as you see|here(?:'s| is| are| we| you)|look at"
@@ -209,14 +210,15 @@ def collapse(cues: list[Cue]) -> tuple[list[Cue], list[str]]:
     collapsed = []
     unreadable = []
     for _, same in itertools.groupby(cues, key=same_words):
-        first, *rest = same
-        if rest:
-            first = Cue(first.start, rest[-1].end, first.text)
-            unreadable.append(
-                f"{first.start} --> {first.end} "
-                f"repeated {len(rest) + 1} times: {first.text}"
-            )
-        collapsed.append(first)
+        said = list(same)
+        if len(said) < CUES_IN_A_LOOP:
+            collapsed.extend(said)
+            continue
+        loop = Cue(said[0].start, said[-1].end, said[0].text)
+        collapsed.append(loop)
+        unreadable.append(
+            f"{loop.start} --> {loop.end} repeated {len(said)} times: {loop.text}"
+        )
     return collapsed, unreadable
 
 
@@ -306,7 +308,7 @@ def transcribe(
             extract_sound(recording, work)
             cues, unreadable = collapse(whisper(spoken, models, work))
             if unreadable:
-                say(f"  {len(unreadable)} repeats: made again")
+                say(f"  {len(unreadable)} loops: made again")
                 cues, unreadable = collapse(
                     whisper(spoken, models, work, *AGAINST_LOOPS)
                 )
