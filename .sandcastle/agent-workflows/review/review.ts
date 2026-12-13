@@ -18,7 +18,7 @@ const BASE_REF = required("BASE_REF");
 const FIX_IS_DONE_WHEN =
   process.env.DOCS_ONLY === "true"
     ? "This pull request only changes docs, so this run installed no browser: do not run `npm run check`, whose browser tests cannot start here. The `check` workflow runs it on the pull request. A fix is done when the hook accepts its commit."
-    : "A fix is done when `npm run check` passes and the hook accepts its commit.";
+    : "Before you write your verdict, run `npm run check`, even with no finding of your own, and fix each failure as a finding. A fix is done when `npm run check` passes and the hook accepts its commit.";
 const VERDICT = "/tmp/review-verdict.md";
 const choice = readChoice(CHOICE_FILE);
 const SCOPE =
