@@ -24,7 +24,11 @@ def sentences(text: str, names: Collection[str]) -> Iterator[str]:
 
 def leaked(wordings: Iterable[str], held: Iterable[str]) -> str | None:
     read = [normal(w) for w in wordings]
-    return next((s for s in held if any(s in w for w in read)), None)
+    return next((s for s in held if any(_holds(w, s) for w in read)), None)
+
+
+def _holds(wording: str, sentence: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(sentence)}(?!\w)", wording) is not None
 
 
 def names_a_project(wordings: Iterable[str], projects: Iterable[str]) -> str | None:

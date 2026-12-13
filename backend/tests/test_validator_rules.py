@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -141,3 +142,18 @@ def test_a_show_question_without_a_link_carries_its_fallback_wording_only() -> N
     show = the(result.question_set, "C1.a", "show")
     assert "follow_up" not in show and "follow_up_link" not in show
     assert show["follow_up_fallback"]
+
+
+def _expect(sentence: str) -> Callable[[QuestionSet], None]:
+    def change(s: QuestionSet) -> None:
+        q = the(s, "C1.a", "show")
+        q["expectation"]["done"] = sentence
+        q["wording"] += " Look at the eyes."
+
+    return change
+
+
+def test_a_sentence_of_the_expectation_leaks_only_as_whole_words() -> None:
+    assert checked("margaret-willow", broken("margaret-willow", _expect("Eye."))).passes
+    leaking = checked("margaret-willow", broken("margaret-willow", _expect("Eyes.")))
+    assert len(leaking.replaced) == 1
