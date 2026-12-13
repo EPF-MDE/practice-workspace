@@ -17,58 +17,17 @@ import {
 } from "../shared/fake-github-write";
 import { replayJob } from "../shared/replay-job";
 import { writeExecutable } from "../shared/test-shell";
-import { repliesToAnswers, reviewThreads } from "./threads";
+import {
+  answer,
+  appliedBy,
+  type Comment,
+  finding,
+  REVIEWER,
+  SHA,
+} from "./fake-review-threads";
 
 const REPOSITORY = join(import.meta.dirname, "../../..");
-const people = { reviewer: "factory", author: "author", writers: ["writer"] };
-
-type Comment = {
-  id: number;
-  in_reply_to_id?: number;
-  user: { login: string; type: string };
-  path: string;
-  line: number;
-  body: string;
-  created_at: string;
-};
-
-const comment = ({
-  id,
-  login,
-  body,
-  to,
-}: {
-  id: number;
-  login: string;
-  body: string;
-  to?: number;
-}) => ({
-  id,
-  ...(to === undefined ? {} : { in_reply_to_id: to }),
-  user: { login, type: "User" },
-  path: "src/stop.ts",
-  line: 12,
-  body,
-  created_at: "2026-12-13T12:00:00Z",
-});
-const finding = (id: number) =>
-  comment({ id, login: "factory", body: "Which stop first?" });
-const answer = (id: number, to: number, login = "author") =>
-  comment({ id, login, body: "Keep it as it is.", to });
-const applied = (comments: Comment[], thread: number, id: number) => {
-  const sha = "abcdef0123456789abcdef0123456789abcdef01";
-  const { replies } = repliesToAnswers(
-    [{ thread, commit: "abcdef0", summary: "Done." }],
-    reviewThreads(comments, people),
-    [sha]
-  );
-  return comment({
-    id,
-    login: "factory",
-    body: replies[0]?.body ?? "",
-    to: thread,
-  });
-};
+const people = { reviewer: REVIEWER, author: "author", writers: ["writer"] };
 
 const aRunner = (comments: Comment[], labels: string[]) => {
   const dir = mkdtempSync(join(tmpdir(), "answer-steps-"));
@@ -149,7 +108,10 @@ describeWhereBashRunsTheStep(
     const answered = [finding(1), finding(2), answer(3, 1), answer(4, 2)];
 
     it("adds nothing on the review's applied reply", () => {
-      const withApplied = [...answered, applied(answered, 1, 5)];
+      const withApplied = [
+        ...answered,
+        appliedBy(answered, people, { thread: 1, id: 5, commit: SHA }),
+      ];
 
       expect(anAnswerRun(withApplied, 5)).toEqual([]);
     });
@@ -218,7 +180,11 @@ describeWhereBashRunsTheStep(
 
     it("asks again when an answer replaced the one it was applying", () => {
       const read = [finding(1), answer(2, 1)];
-      const now = [...read, answer(3, 1), applied(read, 1, 4)];
+      const now = [
+        ...read,
+        answer(3, 1),
+        appliedBy(read, people, { thread: 1, id: 4, commit: SHA }),
+      ];
 
       expect(aReviewEnding(read, now)).toHaveLength(2);
     });
@@ -226,7 +192,12 @@ describeWhereBashRunsTheStep(
     it("asks for nothing when it read every answer", () => {
       const read = [finding(1), answer(2, 1)];
 
-      expect(aReviewEnding(read, [...read, applied(read, 1, 3)])).toEqual([]);
+      expect(
+        aReviewEnding(read, [
+          ...read,
+          appliedBy(read, people, { thread: 1, id: 3, commit: SHA }),
+        ])
+      ).toEqual([]);
     });
   }
 );
