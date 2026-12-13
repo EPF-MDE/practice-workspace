@@ -48,7 +48,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Step**: One position on a Path, with what it gives the Student to read and what it asks them to send. _Avoid_: page, lesson
 
-**Home page**: The page a Student signs in to. It lists the Course's Competencies, each with what the Student has sent in one line, and opens one at a time: the way to its Path, its Evidence panel, the Transfer sent and the Evidence Plan. _Avoid_: dashboard, opening screen
+**Home page**: The page a Student signs in to. It lists the Course's Competencies, each with what the Student has sent in one line, and opens one at a time: the way to its Path, its Evidence panel, the Transfer sent and the Evidence Plan. _Avoid_: dashboard (that is the Instructor's, in EVAL_GLOSSARY.md), opening screen
 
 **Transfer**: A Step where a Student plans what a Competency asks for on a project of their own. What they send there becomes the _to get there_ of the point it fills, in their Evidence Plan. _Avoid_: homework
 
