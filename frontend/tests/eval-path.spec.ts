@@ -296,6 +296,14 @@ async function settleAtTheDesk(
   await expect(atTheDesk).toHaveAttribute("aria-pressed", "false");
 }
 
+async function expectADebriefNamingNoStudent(line: Locator, studentId: number) {
+  const debrief = line.getByRole("region", {
+    name: "Most missed points, for the debrief",
+  });
+  await expect(debrief).toBeVisible();
+  await expect(debrief).not.toContainText(NAMES[studentId] ?? "");
+}
+
 async function expectTheRowAt(row: Locator, question: string) {
   await expect(row.getByTestId("dashboard-question")).toHaveText(
     question,
@@ -304,7 +312,7 @@ async function expectTheRowAt(row: Locator, question: string) {
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk`, async ({
+  test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
@@ -350,5 +358,6 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     expect(new Set(followUps)).toEqual(new Set([proof]));
     await takeTheChangedConstraintToTheEnd(student);
     await settleAtTheDesk(instructor, row, studentId);
+    await expectADebriefNamingNoStudent(line, studentId);
   });
 }

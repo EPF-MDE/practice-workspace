@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from enum import StrEnum
+from typing import NamedTuple
 
 from pydantic import BaseModel
 
@@ -190,19 +191,34 @@ def _latest(
     return found[-1] if found else None
 
 
+class Deciding(NamedTuple):
+    proposal: ProposalPayload | None
+    follow_up_pending: bool
+
+
+def deciding(
+    question: EvalQuestionPayload,
+    answers: Sequence[Entry[EvalAnswerPayload]],
+    proposals: Sequence[Entry[ProposalPayload]],
+) -> Deciding:
+    followed_up = any(
+        a.payload.question == question.number and a.payload.follow_up for a in answers
+    )
+    after_follow_up = _latest(proposals, question.number, follow_up=True)
+    return Deciding(
+        (followed_up and after_follow_up)
+        or _latest(proposals, question.number, follow_up=False),
+        followed_up and after_follow_up is None,
+    )
+
+
 def point_of(
     question: EvalQuestionPayload,
     answers: Sequence[Entry[EvalAnswerPayload]],
     proposals: Sequence[Entry[ProposalPayload]],
     reading: Reading,
 ) -> PointOut:
-    followed_up = any(
-        a.payload.question == question.number and a.payload.follow_up for a in answers
-    )
-    after_follow_up = _latest(proposals, question.number, follow_up=True)
-    proposal = (followed_up and after_follow_up) or _latest(
-        proposals, question.number, follow_up=False
-    )
+    proposal, follow_up_pending = deciding(question, answers, proposals)
     reading_day = None if question.type.takes_a_verdict else reading.level_of(question)
     point = PointOut(
         question=question.number,
@@ -211,7 +227,7 @@ def point_of(
         type=question.type,
         pending=proposal is None,
         reading_day_level=None if reading_day is None else reading.label(reading_day),
-        follow_up_pending=followed_up and after_follow_up is None,
+        follow_up_pending=follow_up_pending,
     )
     if proposal is None:
         return point

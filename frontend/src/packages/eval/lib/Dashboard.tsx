@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AtTheDesk } from "./AtTheDesk";
+import { Debrief } from "./Debrief";
 import { REFRESH_EVERY_MS, dashboardKey } from "./instructorKeys";
 import { minutesAndSeconds } from "./minutesAndSeconds";
 import { proposed } from "./proposed";
@@ -70,6 +71,7 @@ export function Dashboard({ group }: { group: string }) {
           ))}
         </tbody>
       </table>
+      {dashboard.data.debrief && <Debrief debrief={dashboard.data.debrief} />}
       {opened !== null && (
         <StudentDetail
           key={opened}

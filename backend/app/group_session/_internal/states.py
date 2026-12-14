@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from enum import StrEnum
 from threading import Lock
 
@@ -64,9 +64,16 @@ class GroupSession:
     pauses: tuple[Pause, ...] = ()
     back_at: str | None = None
     question_sets: Mapping[int, int | None] = field(default_factory=dict)
+    opened_at: datetime | None = None
 
     def question_set_version(self, github_id: int) -> int | None:
         return self.question_sets.get(github_id)
+
+    def ends_at(self, length: timedelta, now: datetime) -> datetime | None:
+        if self.opened_at is None:
+            return None
+        paused = sum(((p.ended or now) - p.started for p in self.pauses), timedelta())
+        return self.opened_at + length + paused
 
 
 class GroupSessions:
@@ -106,14 +113,19 @@ def _changed(
     question_sets: Mapping[int, int | None] | None,
 ) -> GroupSession:
     if change == Change.OPEN:
-        return GroupSession(after, question_sets=dict(question_sets or {}))
-    if change == Change.PAUSE:
         return GroupSession(
-            after, (*session.pauses, Pause(at)), back_at, session.question_sets
+            after, question_sets=dict(question_sets or {}), opened_at=at
+        )
+    if change == Change.PAUSE:
+        return replace(
+            session, state=after, pauses=(*session.pauses, Pause(at)), back_at=back_at
         )
     if session.pauses and session.pauses[-1].ended is None:
         ended = Pause(session.pauses[-1].started, at)
-        return GroupSession(
-            after, (*session.pauses[:-1], ended), None, session.question_sets
+        return replace(
+            session,
+            state=after,
+            pauses=(*session.pauses[:-1], ended),
+            back_at=None,
         )
-    return GroupSession(after, session.pauses, None, session.question_sets)
+    return replace(session, state=after, back_at=None)
