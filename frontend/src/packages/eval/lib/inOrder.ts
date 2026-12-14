@@ -12,7 +12,8 @@ const answeredOrGivenUp = (sent: Promise<unknown>) =>
   ]);
 
 export function inOrder<T>(send: () => Promise<T>): Promise<T> {
-  const sent = lastSent.then(send);
-  lastSent = answeredOrGivenUp(sent);
+  const previous = lastSent;
+  const sent = previous.then(send);
+  lastSent = previous.then(() => answeredOrGivenUp(sent));
   return sent;
 }
