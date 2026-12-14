@@ -14,6 +14,7 @@ import {
 } from "@/packages/shared/drafts";
 import { whatToCorrect } from "./httpsLink";
 import { pathKey } from "@/packages/shared/pathKeys";
+import { evidencePanelsKey } from "@/packages/evidence/EvidencePanel";
 
 function ticks(studentId: number, page: CompetencyPage) {
   const out: Record<string, { local: boolean; missed: string[] }> = {};
@@ -148,6 +149,7 @@ export function useSendLevels(
     },
     onSuccess: () => {
       for (const s of page.steps) closingDrafts.clearTicks(scope, s.id);
+      void queryClient.invalidateQueries({ queryKey: evidencePanelsKey });
       return queryClient.invalidateQueries({
         queryKey: pathKey(scope.competency),
       });

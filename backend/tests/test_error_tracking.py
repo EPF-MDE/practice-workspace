@@ -8,7 +8,7 @@ from courses_under_test import OnTheRoster
 from fastapi.testclient import TestClient
 
 from app.auth import FakeIdentity
-from app.evidence_panel import FakeAccessCheck
+from app.evidence_panel import FakeAccessCheck, OfflineRepositoryReading
 from app.main import create_app
 from app.repository_reading import RepositoryReading, StudentToRead
 from app.repository_reading.github import GitHubError
@@ -27,7 +27,7 @@ class FakePostHog(posthog.Posthog):
         return "captured"
 
 
-class Down:
+class Down(OfflineRepositoryReading):
     def read(self, student: StudentToRead) -> RepositoryReading:
         raise GitHubError("GET repos/someone/project: 502", 502)
 

@@ -22,6 +22,16 @@ class _Upstream(BaseModel):
     default_branch: str
 
 
+class _Blob(BaseModel):
+    sha: str
+
+
+def _blob_sha(r: Response) -> str | None:
+    if r.status != 200 or not isinstance(r.body, dict):
+        return None
+    return _Blob.model_validate(r.body).sha
+
+
 class _ComparisonKey(NamedTuple):
     repository: Repository
     base: str
@@ -38,6 +48,7 @@ class _CachedGitHub:
     def __init__(self, github: GitHub):
         self._github = github
         self._comparisons: dict[_ComparisonKey, dict[str, Any] | None] = {}
+        self._blobs: dict[tuple[Repository, str, str], str | None] = {}
         self._upstream: dict[tuple[Repository, CourseBranches], _BranchHeadsAsked] = {}
         self._calls = threading.local()
 
@@ -107,6 +118,18 @@ class _CachedGitHub:
             r = self.get(f"repos/{repository}/compare/{base}...{head}?per_page=100")
             self._comparisons[key] = r.body if r.status == 200 else None
         return self._comparisons[key]
+
+    def blob_sha(self, repository: Repository, sha: str, path: str) -> str | None:
+        key = (repository, sha, path)
+        if key not in self._blobs:
+            self._blobs[key] = _blob_sha(self.contents(repository, sha, path))
+        return self._blobs[key]
+
+    def contents(self, repository: Repository, ref: str, path: str) -> Response:
+        r = self.get(f"repos/{repository}/contents/{quote(path)}?ref={quote(ref)}")
+        if r.status not in (200, 404):
+            raise GitHubError(f"GET repos/{repository}/contents: {r.status}", r.status)
+        return r
 
     def file_at(self, repository: Repository, sha: str, path: str) -> str | None:
         r = self.get(f"repos/{repository}/contents/{quote(path)}?ref={sha}")

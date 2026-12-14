@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from enum import Enum
@@ -11,6 +11,7 @@ from typing import Protocol
 from app.course import Group
 from app.repository_reading import (
     CompetencyReading,
+    LinkCheck,
     ReadingStore,
     RepositoryReading,
     StudentToRead,
@@ -42,6 +43,10 @@ class RepositoryReadingSource(Protocol):
 
     def stored(self, student: StudentToRead) -> RepositoryReading | None: ...
 
+    def check_links(
+        self, student: StudentToRead, links: Mapping[str, str], reading_day: datetime
+    ) -> list[LinkCheck]: ...
+
 
 class PanelReading(Enum):
     STORED = "stored"
@@ -57,12 +62,54 @@ def read_panel(
     group: Group,
     declaration: Declaration | None,
     reading: PanelReading = PanelReading.STORED_OR_LIVE,
+    links_checked_against: datetime | None = None,
 ) -> EvidencePanel:
+    panel, read = _panel(
+        competency, points, source, on_the_roster, group, declaration, reading
+    )
+    if links_checked_against is not None:
+        panel.link_checks = _link_checks(
+            source, read, points.top_level_links(), links_checked_against
+        )
+    return panel
+
+
+def _link_checks(
+    source: RepositoryReadingSource,
+    read: StudentToRead | None,
+    links: Mapping[str, str],
+    reading_day: datetime,
+) -> list[LinkCheck]:
+    if read is not None and links:
+        try:
+            return source.check_links(read, links, reading_day)
+        except Exception as error:
+            logger.warning(
+                "The links of %s could not be checked",
+                read.login,
+                extra={
+                    "event": "link_check_failed",
+                    "login": read.login,
+                    "error": type(error).__name__,
+                },
+            )
+    return [LinkCheck.not_verified(point, link) for point, link in links.items()]
+
+
+def _panel(
+    competency: str,
+    points: CoursePoints,
+    source: RepositoryReadingSource,
+    on_the_roster: Student,
+    group: Group,
+    declaration: Declaration | None,
+    reading: PanelReading,
+) -> tuple[EvidencePanel, StudentToRead | None]:
     evidence_project = on_the_roster.evidence_project
     if declaration is not None:
         declared = declaration.repository
         if declared is None:
-            return another_link_panel(competency, points, declaration)
+            return another_link_panel(competency, points, declaration), None
         if not declaration.declares_roster_evidence_project:
             if declaration.access.status != READABLE_ACCESS:
                 return unavailable_panel(
@@ -70,10 +117,10 @@ def read_panel(
                     declared,
                     declaration,
                     not_read_text(declaration.host, declared),
-                )
+                ), None
             evidence_project = declared
     if evidence_project is None:
-        return undeclared_panel(competency)
+        return undeclared_panel(competency), None
     student = StudentToRead.for_student(on_the_roster, evidence_project, group)
     try:
         found = _repository_reading(source, student, reading)
@@ -91,12 +138,14 @@ def read_panel(
                 ),
             },
         )
-        return unavailable_panel(competency, student.evidence_project, declaration)
+        return unavailable_panel(
+            competency, student.evidence_project, declaration
+        ), student
     if found is None:
         return unavailable_panel(
             competency, student.evidence_project, declaration, NOT_READ_YET
-        )
-    return build_panel(competency, points, found, declaration)
+        ), student
+    return build_panel(competency, points, found, declaration), student
 
 
 def _repository_reading(
@@ -142,6 +191,11 @@ class OfflineRepositoryReading:
         self._readings[student.key] = fresh
         return fresh
 
+    def check_links(
+        self, student: StudentToRead, links: Mapping[str, str], reading_day: datetime
+    ) -> list[LinkCheck]:
+        return [LinkCheck.not_verified(point, link) for point, link in links.items()]
+
     def _empty(self, student: StudentToRead) -> RepositoryReading:
         now = self._now()
         return RepositoryReading(
@@ -179,3 +233,8 @@ class LazyRepositoryReadingSource:
 
     def stored(self, student: StudentToRead) -> RepositoryReading | None:
         return self._get().stored(student)
+
+    def check_links(
+        self, student: StudentToRead, links: Mapping[str, str], reading_day: datetime
+    ) -> list[LinkCheck]:
+        return self._get().check_links(student, links, reading_day)

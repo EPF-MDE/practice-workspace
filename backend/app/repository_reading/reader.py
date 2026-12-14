@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 
 from ._internal.cached_github import _CachedGitHub
+from ._internal.link_check import LinkChecks
 from ._internal.one_reading import _Reading
 from ._internal.rules import _ref_shas
 from .github import GitHub
+from .link_check import LinkCheck
 from .reading import (
     RepositoryReading,
     StudentToRead,
@@ -69,3 +71,8 @@ class RepositoryReader:
             },
         )
         return reading
+
+    def check_links(
+        self, student: StudentToRead, links: Mapping[str, str], reading_day: datetime
+    ) -> list[LinkCheck]:
+        return LinkChecks(self._github, student, reading_day).check(links)
