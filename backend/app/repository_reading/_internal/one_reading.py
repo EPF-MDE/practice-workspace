@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 from pydantic import BaseModel
 
@@ -95,19 +96,13 @@ class _Reading(_Analysis, _ChangedFiles, _PipelineReadings, _ProductionReadings)
     def _competency(
         self, competency: str, points: Mapping[str, NamedReading]
     ) -> CompetencyReading:
-        facts: list[Fact] = []
-        nothing_found: list[PointId] = []
-        not_visible: list[PointId] = []
-        for id, named in points.items():
-            point = PointId(id)
-            if not named.looks_in_repository:
-                not_visible.append(point)
-                continue
-            found = self._facts(point, named)
-            facts += found
-            if not found:
-                nothing_found.append(point)
-        return CompetencyReading(competency, facts, nothing_found, not_visible)
+        unread = CompetencyReading.nothing_read_yet(competency, points)
+        found = {p: self._facts(p, points[p]) for p in unread.nothing_found}
+        return replace(
+            unread,
+            facts=[f for facts in found.values() for f in facts],
+            nothing_found=[p for p, facts in found.items() if not facts],
+        )
 
     def _facts(self, point: PointId, named: NamedReading) -> list[Fact]:
         given = named.parameters
