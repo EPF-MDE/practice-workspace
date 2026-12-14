@@ -65,10 +65,12 @@ def _of_one(
     levels: dict[tuple[str, str], bool] = {}
     pending = 0
     for question in question_set.payload.questions:
-        if question.number not in answered or question.type.takes_a_verdict:
+        if question.number not in answered:
             continue
         proposal, follow_up_pending = deciding(question, answers, proposals)
         pending += (proposal is None) + follow_up_pending
+        if question.type.takes_a_verdict:
+            continue
         if proposal is None or proposal.level is None or question.point is None:
             continue
         reading_day = reading.level_of(question)

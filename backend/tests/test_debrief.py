@@ -259,3 +259,22 @@ def test_a_student_or_a_visitor_is_refused_the_debrief(
 
     assert response.status_code == (403 if who else 401)
     assert "debrief" not in response.json()
+
+
+def test_an_answer_waiting_for_its_yes_or_not_yet_counts_as_pending(
+    make_client: MakeClient,
+    test_settings: Settings,
+    store: InMemoryStore,
+    tmp_path: Path,
+) -> None:
+    post_set(
+        store,
+        tmp_path / "sets",
+        "ada-willow",
+        {"questions": [_question(1, "justification")]},
+    )
+    eval_ = opened(make_client, test_settings, store)
+    answer(eval_.student(ADA), 1)
+    eval_.change("Willow", "close")
+
+    assert debrief(eval_) == {"points": [], "pending": 1}
