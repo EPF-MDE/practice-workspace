@@ -64,39 +64,39 @@ def read_panel(
     reading: PanelReading = PanelReading.STORED_OR_LIVE,
     links_checked_against: datetime | None = None,
 ) -> EvidencePanel:
-    panel, read = _panel(
+    panel, student = _panel_and_student_read(
         competency, points, source, on_the_roster, group, declaration, reading
     )
     if links_checked_against is not None:
         panel.link_checks = _link_checks(
-            source, read, points.top_level_links(), links_checked_against
+            source, student, points.top_level_links(), links_checked_against
         )
     return panel
 
 
 def _link_checks(
     source: RepositoryReadingSource,
-    read: StudentToRead | None,
+    student: StudentToRead | None,
     links: Mapping[str, str],
     reading_day: datetime,
 ) -> list[LinkCheck]:
-    if read is not None and links:
+    if student is not None and links:
         try:
-            return source.check_links(read, links, reading_day)
+            return source.check_links(student, links, reading_day)
         except Exception as error:
             logger.warning(
                 "The links of %s could not be checked",
-                read.login,
+                student.login,
                 extra={
                     "event": "link_check_failed",
-                    "login": read.login,
+                    "login": student.login,
                     "error": type(error).__name__,
                 },
             )
     return [LinkCheck.not_verified(point, link) for point, link in links.items()]
 
 
-def _panel(
+def _panel_and_student_read(
     competency: str,
     points: CoursePoints,
     source: RepositoryReadingSource,

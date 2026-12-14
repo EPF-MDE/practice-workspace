@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from app.roster import Repository
 
 from ..github import GitHubError
-from ..link_check import LinkCheck, LinkVerification, verified_if
+from ..link_check import LinkCheck, LinkVerification
 from ..reading import StudentToRead
 from .cached_github import _CachedGitHub, _fingerprint
 
@@ -73,6 +73,10 @@ class _Found:
     path: str = ""
 
 
+def _verified_if(holds: bool) -> LinkVerification:
+    return LinkVerification.VERIFIED if holds else LinkVerification.NOT_VERIFIED
+
+
 def linked_work(link: str, student: StudentToRead) -> _LinkedWork | None:
     m = _ON_GITHUB.match(link.strip())
     if m is None:
@@ -110,8 +114,8 @@ class LinkChecks:
             link=link,
             exists=LinkVerification.VERIFIED,
             on_the_evidence_project=LinkVerification.VERIFIED,
-            own_work=verified_if(self._own_work(found)),
-            before_the_reading_day=verified_if(
+            own_work=_verified_if(self._own_work(found)),
+            before_the_reading_day=_verified_if(
                 commit.commit.committer.date < self._reading_day
             ),
         )
@@ -119,12 +123,15 @@ class LinkChecks:
     def _found(self, work: _LinkedWork) -> _Found | None:
         match work.kind:
             case _Kind.COMMIT:
-                commit = self._commit(work.rest.split("/", 1)[0])
-                return None if commit is None else _Found(commit)
+                return self._at_a_commit(work.rest.split("/", 1)[0])
             case _Kind.PULL:
                 return self._pull(work.rest.split("/", 1)[0])
             case _Kind.BLOB | _Kind.TREE:
                 return self._at_a_ref(work.rest)
+
+    def _at_a_commit(self, ref: str) -> _Found | None:
+        commit = self._commit(ref)
+        return None if commit is None else _Found(commit)
 
     def _commit(self, ref: str) -> _Commit | None:
         r = self._github.get(f"repos/{self._project}/commits/{quote(ref)}")
@@ -140,14 +147,12 @@ class LinkChecks:
         if r.status == 404:
             return None
         self._answered(r.status, "pulls")
-        commit = self._commit(_Pull.model_validate(r.body).head.sha)
-        return None if commit is None else _Found(commit)
+        return self._at_a_commit(_Pull.model_validate(r.body).head.sha)
 
     def _at_a_ref(self, rest: str) -> _Found | None:
         ref, path = self._split(rest)
         if not path:
-            commit = self._commit(ref)
-            return None if commit is None else _Found(commit)
+            return self._at_a_commit(ref)
         contents = self._github.contents(self._project, ref, path)
         if contents.status == 404:
             return None

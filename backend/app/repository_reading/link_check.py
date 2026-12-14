@@ -10,10 +10,6 @@ class LinkVerification(StrEnum):
     NOT_VERIFIED = "not-verified"
 
 
-def verified_if(holds: bool) -> LinkVerification:
-    return LinkVerification.VERIFIED if holds else LinkVerification.NOT_VERIFIED
-
-
 class LinkCheck(BaseModel):
     point: str
     link: str
