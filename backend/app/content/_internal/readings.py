@@ -41,6 +41,10 @@ class NamedReading:
     name: ReadingName
     parameters: Mapping[str, str] = field(default_factory=dict)
 
+    @property
+    def looks_in_repository(self) -> bool:
+        return self.name is not ReadingName.DECLARED_LINK
+
 
 def reading_problems(where: str, attrs: Mapping[str, str]) -> list[str]:
     known = ", ".join(ReadingName)
@@ -70,9 +74,15 @@ def reading_problems(where: str, attrs: Mapping[str, str]) -> list[str]:
     return problems
 
 
+def environment_names(value: str) -> list[str]:
+    return [
+        name.strip() for name in value.split(ENVIRONMENTS_SEPARATOR) if name.strip()
+    ]
+
+
 def _empty(name: str, value: str) -> bool:
     if name == ReadingName.ENVIRONMENTS:
-        return not any(part.strip() for part in value.split(ENVIRONMENTS_SEPARATOR))
+        return not environment_names(value)
     return not value.strip()
 
 

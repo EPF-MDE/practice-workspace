@@ -2,7 +2,7 @@
 
 The Engine holds no Course (ADR-0001), yet the Repository reading still holds one Course's values in its code: the prefix of its course branches, its Fallback Branches, which of its points are looked for or cannot be seen, and the name of one of its tools. **So the Engine keeps the ways of reading, and the Course folder says which point uses which and which branches are the Course's: nothing in the Repository reading names a Course's point, branch or tool.**
 
-Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspace/issues/35#issuecomment-7656449486). **What is built**: the Course folder names each point's reading and the course branches, `verify` and an Instance's start refuse what is below, the Repository reading takes its course branches and Fallback Branches from the settings and holds none in its code, and the link check below runs in the Evidence panel. **Not built yet** ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)): the readings themselves. Until then, the Repository reading still looks on each point for what it looked for before, whatever `reading=` names.
+Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspace/issues/35#issuecomment-7656449486). **What is built**: the Course folder names each point's reading and the course branches, `verify` and an Instance's start refuse what is below, the Repository reading runs, for each point, the reading the Course folder names, with its parameters, and holds no point, branch or tool of a Course in its code ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)), and the link check below runs in the Evidence panel.
 
 ## On each point
 
@@ -26,7 +26,7 @@ Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspa
 ## In `course.toml`
 
 - **Per Group, beside `upstream`: `course_branch_prefix`, the prefix of the course branches, and `fallback_branches`, the ordered list of the Fallback Branches**, the first being the one the others are built on. The list is ordered because the reading relies on that order: ADR-0009 stands, and only its values move. Both are optional: without them the reading compares with the upstream's default branch only, and an Evidence Project built on the upstream stays readable.
-- **Per Competency: `show_changed_files`, whether the files the Student changed are shown**, as information tied to no point, false by default. It is read once the readings are built ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)).
+- **Per Competency: `show_changed_files`, whether the files the Student changed are shown**, as information tied to no point, false by default.
 
 ## What follows
 
@@ -35,6 +35,6 @@ Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspa
 - **`verify` refuses** a missing or unknown `reading=`, an unknown, missing or empty parameter, a point with no proof, a Competency without exactly one Basic point, at least one Solid point and exactly one Outstanding point, `fallback_branches` without `course_branch_prefix` or `upstream`, and a Fallback Branch that does not start with the prefix, each problem at once and naming the Competency and the point. An Instance refuses to start on the same. It does not call GitHub, so it does not say whether a branch exists. A Competency with no point at all is not refused: it has nothing to read.
 - **The tests' recordings stay as they are** (ADR-0012): the tests pass their branch names as settings. The Demo course gets fictional names.
 
-## Left to the spec
+## Stored readings
 
-The version of the stored readings, whose list of points is closed today, comes with the readings ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)). The spec is the one [#153](https://github.com/EPF-MDE/practice-workspace/issues/153) leads to.
+**A stored Repository reading of version 3 holds any point id of the Course folder, and names the readings and parameters it was made for** ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)), with the files the Student changed tied to no point. A stored reading of an earlier version still reads as it always did, the earlier swap of two C2 ids included, its changed files read from its former `C1` point, and none is rewritten. A live Evidence panel treats a stored reading made for other readings or parameters than the Course folder now names, or one of an earlier version, which says nothing of what it was made for, as not read yet, and reads again before the Reading Day. A record that rests on a frozen reading still reads it, whatever its version. The spec is the one [#153](https://github.com/EPF-MDE/practice-workspace/issues/153) leads to.

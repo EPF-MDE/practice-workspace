@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from base64 import b64encode
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from conftest import CountedReading, MakeClient, sign_in
-from courses_under_test import OnTheRoster
+from courses_under_test import CourseFolder, OnTheRoster
 from fastapi.testclient import TestClient
 from workspace_data_in_memory import WorkspaceDataInMemory
 
@@ -57,11 +58,11 @@ def reading_of(
         pull_requests_read=0,
         empty=False,
         competencies={
-            "C1": CompetencyReading("C1", [], [PointId.CHANGED_FILES], []),
+            "C1": CompetencyReading("C1", [], [], []),
             "C2": CompetencyReading(
-                "C2", [Fact(PointId.C2_C, f"The ruleset `{ruleset}`.")], [], []
+                "C2", [Fact(PointId("C2.c"), f"The ruleset `{ruleset}`.")], [], []
             ),
-            "C3": CompetencyReading("C3", [], [PointId.C3_B, PointId.C3_E], []),
+            "C3": CompetencyReading("C3", [], [PointId("C3.b"), PointId("C3.e")], []),
         },
     )
 
@@ -201,7 +202,7 @@ def test_a_repository_of_its_own_history_is_read_and_a_change_reads_the_new_one(
 
     assert bakery["unavailable"] is None
     assert bakery["empty"] is False
-    assert [f["path"] for f in bakery["found"][0]["facts"][0]["files"]] == [
+    assert [f["path"] for f in bakery["changed_files"][0]["files"]] == [
         "README.md",
         "src/oven.py",
     ]
@@ -210,7 +211,7 @@ def test_a_repository_of_its_own_history_is_read_and_a_change_reads_the_new_one(
     mill = panel(client, "C1")
 
     assert mill["evidence_project"] == "ada/mill"
-    assert [f["path"] for f in mill["found"][0]["facts"][0]["files"]] == ["README.md"]
+    assert [f["path"] for f in mill["changed_files"][0]["files"]] == ["README.md"]
 
 
 def test_a_repository_linked_to_the_upstream_it_cannot_be_compared_with_shows_no_files(
@@ -229,19 +230,19 @@ def test_a_repository_linked_to_the_upstream_it_cannot_be_compared_with_shows_no
 
     declare(client, "https://github.com/ada/linked-fork")
 
-    assert panel(client, "C1")["found"] == []
+    assert panel(client, "C1")["changed_files"] == []
 
 
-ARCHITECTURE_JOB = "jobs:\n  architecture:\n    runs-on: ubuntu-latest\n"
+NAMED_JOB = "jobs:\n  FIXTURE-JOB:\n    runs-on: ubuntu-latest\n"
 TEST_JOB = "jobs:\n  test:\n    runs-on: ubuntu-latest\n"
 
 
 @pytest.mark.parametrize(
     ("top_level", "nested", "shown"),
-    [(ARCHITECTURE_JOB, TEST_JOB, True), (TEST_JOB, ARCHITECTURE_JOB, False)],
+    [(NAMED_JOB, TEST_JOB, True), (TEST_JOB, NAMED_JOB, False)],
     ids=["a workflow GitHub runs", "a file in a folder GitHub never runs"],
 )
-def test_the_architecture_check_is_found_only_in_a_workflow_github_runs(
+def test_the_named_job_is_found_only_in_a_workflow_github_runs(
     make_client: MakeClient,
     student: OnTheRoster,
     top_level: str,
@@ -270,12 +271,12 @@ def test_the_architecture_check_is_found_only_in_a_workflow_github_runs(
     declare(client, "https://github.com/ada/bakery")
 
     found = [
-        f["text"]
+        f["link"]
         for point in panel(client, "C2")["found"]
+        if point["point"] == "C2.a"
         for f in point["facts"]
-        if f["text"].startswith("The Architecture Check runs from")
     ]
-    assert found == ([f"The Architecture Check runs from `{ci}` on `main`."] * shown)
+    assert found == ([f"https://github.com/ada/bakery/blob/main/{ci}"] * shown)
 
 
 class CountedRepositories(UnforkedRepositories):
@@ -314,15 +315,18 @@ def test_the_readings_of_two_projects_of_one_student_are_both_kept(
         "ada/bakery",
         "ada/mill",
     )
-    assert bakery["found"][0]["facts"][0]["files"][0]["path"] == "README.md"
+    assert bakery["changed_files"][0]["files"][0]["path"] == "README.md"
 
 
 def test_a_reading_stored_under_the_students_login_alone_is_still_served(
-    make_client: MakeClient, student: OnTheRoster
+    make_client: MakeClient, student: OnTheRoster, course: CourseFolder
 ) -> None:
     data = WorkspaceDataInMemory()
     data.files[f"repository-readings/{student.github_login}.json"] = encode(
-        reading_of(student, "ada/bakery", "kept from before")
+        replace(
+            reading_of(student, "ada/bakery", "kept from before"),
+            made_for=course.course.groups[student.group].readings,
+        )
     )
     github = CountedRepositories(student.upstream, {})
     client = make_client(

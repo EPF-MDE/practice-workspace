@@ -14,8 +14,7 @@ LOCKFILES = {
 }
 
 FIX_PR = re.compile(r"fix|correct|corrig|bug|repair|répar", re.I)
-POSTHOG = re.compile(r"posthog", re.I)
-IDENTITY = re.compile(r"identify|distinct_id", re.I)
+IDENTITY = re.compile(r"identify|distinct_id|set_?user", re.I)
 RUNS_PAGES = 3
 UPSTREAM_TTL = 15 * 60
 

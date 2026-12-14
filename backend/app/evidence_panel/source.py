@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Protocol
 
-from app.course import Group
+from app.course import COMPETENCIES, Group
 from app.repository_reading import (
     CompetencyReading,
     LinkCheck,
@@ -17,7 +17,6 @@ from app.repository_reading import (
     StudentToRead,
 )
 from app.repository_reading.github import GitHubError
-from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
 from app.roster import Student
 
 from .panel import (
@@ -207,9 +206,10 @@ class OfflineRepositoryReading:
             pull_requests_read=0,
             empty=True,
             competencies={
-                c: CompetencyReading(c, [], list(LOOKED_FOR[c]), list(NOT_VISIBLE[c]))
-                for c in LOOKED_FOR
+                c: CompetencyReading.nothing_read_yet(c, student.points.get(c, {}))
+                for c in COMPETENCIES
             },
+            made_for=student.points,
         )
 
 

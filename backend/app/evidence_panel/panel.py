@@ -8,7 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from app.closing import Scale, plain
-from app.content import Point
+from app.content import NamedReading, Point, ReadingName
 from app.repository_reading import (
     ChangedFile,
     CompetencyReading,
@@ -18,14 +18,14 @@ from app.repository_reading import (
     PointId,
     RepositoryReading,
     branch_name,
+    not_seen,
 )
 from app.repository_reading.reading import STUDENT, not_read_on_gitlab
 from app.roster import Repository
 from app.store import GITLAB, Host, PointLevelPayload
 
-NOT_VISIBLE = "Not visible from your Evidence Project: show it at the Eval"
-NOT_VISIBLE_C3 = "Not visible from your Evidence Project: show your PostHog at the Eval"
-C1_NOT_JUDGED = (
+NOT_VISIBLE = not_seen(NamedReading(ReadingName.DECLARED_LINK))
+CHANGED_FILES_NOT_JUDGED = (
     "These are the files you changed beyond the course's code, per branch and pull "
     "request. "
     "The workspace does not judge them: at the Eval, you explain what they do and why."
@@ -107,22 +107,6 @@ def empty_text(branches: int, pulls: int) -> str:
     )
 
 
-def c1_point_text(changed: int) -> str:
-    if changed == 0:
-        return (
-            "No branch or pull request changes a file beyond the course's code yet. "
-            "The Repository reading does not judge this point: your Evidence Plan "
-            "can say where it shows."
-        )
-    read = _count(changed, "branch or pull request", "branches or pull requests")
-    return (
-        f"The Repository reading read {read} with files changed beyond the course's "
-        "code, listed in your Evidence panel. "
-        "It does not judge this point: at the Eval, show where this point shows in "
-        "them."
-    )
-
-
 def not_read_text(host: Host, repository: Repository) -> str:
     if host == GITLAB:
         return not_read_on_gitlab(repository)
@@ -134,7 +118,7 @@ def not_read_text(host: Host, repository: Repository) -> str:
 
 
 class PanelFact(BaseModel):
-    point: PointId
+    point: PointId | None
     text: str
     credited_to: Credit
     link: str | None
@@ -146,12 +130,14 @@ class FoundPoint(BaseModel):
     point: PointId
     statement: str | None
     facts: list[PanelFact]
+    not_seen: str | None
 
 
 class NothingFound(BaseModel):
     point: PointId
     statement: str | None
     to_get_there: str | None
+    not_seen: str | None
 
 
 class ReceivedPoint(BaseModel):
@@ -159,6 +145,7 @@ class ReceivedPoint(BaseModel):
     statement: str | None
     text: str
     facts: list[PanelFact]
+    not_seen: str | None
 
 
 def received_text(credits: list[Credit]) -> str:
@@ -218,6 +205,7 @@ class EvidencePanel(BaseModel):
     pull_requests_read: int
     empty: bool
     empty_text: str | None
+    changed_files: list[PanelFact]
     found: list[FoundPoint]
     nothing_found: list[NothingFound]
     nothing_found_text: str | None
@@ -235,11 +223,13 @@ class CoursePoints:
         points: Sequence[Point],
         scale: Scale,
         levels: Mapping[str, PointLevelPayload],
+        show_changed_files: bool = False,
     ):
         self._points = {point.id: point for point in points}
         self._first = scale.levels[0].id
         self._top = scale.top.id
         self._levels = levels
+        self.show_changed_files = show_changed_files
 
     def ids(self) -> list[str]:
         return list(self._points)
@@ -257,6 +247,25 @@ class CoursePoints:
         course_point = self._points.get(point)
         return plain(course_point.statement_html) if course_point else None
 
+    def _reading(self, point: str) -> NamedReading | None:
+        course_point = self._points.get(point)
+        return course_point.reading if course_point else None
+
+    def not_seen(self, point: str) -> str | None:
+        reading = self._reading(point)
+        return None if reading is None else not_seen(reading)
+
+    def not_read(self, point: str) -> str:
+        reading = self._reading(point)
+        if reading is not None and not reading.looks_in_repository:
+            return self.not_visible(point)
+        return NOT_READ
+
+    def not_visible(self, point: str) -> str:
+        course_point = self._points.get(point)
+        proof = plain(course_point.proof_html) if course_point else ""
+        return f"{NOT_VISIBLE} What shows it: {proof}" if proof else NOT_VISIBLE
+
     def to_get_there(self, point: str) -> str | None:
         course_point = self._points.get(point)
         if course_point is None:
@@ -269,7 +278,7 @@ class CoursePoints:
 
 
 def _fact(fact: Fact) -> PanelFact:
-    files = fact.detail.get("files") if fact.point == PointId.CHANGED_FILES else None
+    files = fact.detail.get("files") if fact.point is None else None
     return PanelFact(
         point=fact.point,
         text=fact.text,
@@ -292,7 +301,7 @@ def build_panel(
 ) -> EvidencePanel:
     found = reading[competency]
     received = found.received()
-    nothing = [p for p in found.nothing_found if p != PointId.CHANGED_FILES]
+    nothing = found.nothing_found
     looked = _looked(reading.branches_read, reading.pull_requests_read)
     return EvidencePanel(
         competency=competency,
@@ -307,13 +316,17 @@ def build_panel(
         empty_text=empty_text(reading.branches_read, reading.pull_requests_read)
         if reading.empty
         else None,
+        changed_files=[_fact(f) for f in reading.changed_files]
+        if points.show_changed_files
+        else [],
         found=[
             FoundPoint(
                 point=p,
                 statement=points.statement(p),
                 facts=[_fact(f) for f in found.facts_for(p)],
+                not_seen=points.not_seen(p),
             )
-            for p in dict.fromkeys(f.point for f in found.facts)
+            for p in found.points_found()
             if p not in received
         ],
         nothing_found=[
@@ -321,6 +334,7 @@ def build_panel(
                 point=p,
                 statement=points.statement(p),
                 to_get_there=points.to_get_there(p),
+                not_seen=points.not_seen(p),
             )
             for p in nothing
         ],
@@ -336,38 +350,30 @@ def build_panel(
                 statement=points.statement(p),
                 text=received_text(credits),
                 facts=[_fact(f) for f in found.facts_for(p)],
+                not_seen=points.not_seen(p),
             )
             for p, credits in received.items()
         ],
         not_visible=[
             NotVisible(
-                point=p,
-                statement=points.statement(p),
-                text=NOT_VISIBLE_C3 if competency == "C3" else NOT_VISIBLE,
+                point=p, statement=points.statement(p), text=points.not_visible(p)
             )
             for p in found.not_visible
         ]
-        + _no_entry(competency, points, found),
-        not_judged=C1_NOT_JUDGED if competency == "C1" else None,
+        + _no_entry(points, found),
+        not_judged=CHANGED_FILES_NOT_JUDGED if points.show_changed_files else None,
         declaration=declaration,
         help=DeclarationHelp(),
     )
 
 
-def _no_entry(
-    competency: str, points: CoursePoints, found: CompetencyReading
-) -> list[NotVisible]:
+def _no_entry(points: CoursePoints, found: CompetencyReading) -> list[NotVisible]:
     entries = {f.point for f in found.facts} | {
         *found.nothing_found,
         *found.not_visible,
     }
-    text = (
-        c1_point_text(len(found.facts_for(PointId.CHANGED_FILES)))
-        if competency == "C1"
-        else NOT_READ
-    )
     return [
-        NotVisible(point=p, statement=points.statement(p), text=text)
+        NotVisible(point=p, statement=points.statement(p), text=points.not_read(p))
         for p in points.ids()
         if p not in entries
     ]
@@ -394,6 +400,7 @@ def unavailable_panel(
         pull_requests_read=0,
         empty=False,
         empty_text=None,
+        changed_files=[],
         found=[],
         nothing_found=[],
         nothing_found_text=None,
@@ -419,8 +426,7 @@ def another_link_panel(
 def snapshot(panel: EvidencePanel) -> dict[str, Any]:
     data = panel.model_dump(mode="json", exclude={"help"})
     if len(json.dumps(data, ensure_ascii=False)) > SNAPSHOT_MAX_CHARS:
-        for point in data["found"] + data["received"]:
-            for fact in point["facts"]:
-                fact["files"] = []
+        for fact in data["changed_files"]:
+            fact["files"] = []
         data["files_dropped"] = True
     return data

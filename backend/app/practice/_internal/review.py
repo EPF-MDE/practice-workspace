@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 from app import closing, evidence_panel
 from app.content import Page
+from app.course import Competency
 from app.store import (
     AnswerPayload,
     DrawingPayload,
@@ -27,10 +28,13 @@ from .models import (
 
 
 def _course_points(
-    page: Page, record: Record, scale: closing.Scale
+    page: Page, record: Record, scale: closing.Scale, competency: Competency
 ) -> evidence_panel.CoursePoints:
     return evidence_panel.CoursePoints(
-        page.points, scale, _levels_now(record, page.competency)
+        page.points,
+        scale,
+        _levels_now(record, page.competency),
+        competency.show_changed_files,
     )
 
 

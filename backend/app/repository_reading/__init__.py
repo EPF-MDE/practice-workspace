@@ -19,6 +19,7 @@ from .reading import (
     PointId,
     RepositoryReading,
     StudentToRead,
+    not_seen,
 )
 from .storage import (
     DirectoryReadings,
@@ -51,6 +52,7 @@ __all__ = [
     "WorkspaceDataReadings",
     "branch_name",
     "installation_token",
+    "not_seen",
     "repository_tokens",
     "static_token",
 ]

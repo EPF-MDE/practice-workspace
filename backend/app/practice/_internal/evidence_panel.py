@@ -29,6 +29,9 @@ from .steps import (
     _scale,
     _store,
 )
+from .steps import (
+    _competency as _course_competency,
+)
 
 router = APIRouter()
 
@@ -64,7 +67,12 @@ def _read_panel(
         reading = evidence_panel.PanelReading.STORED
     return evidence_panel.read_panel(
         c,
-        _course_points(_page(request, c, student), record, _scale(request)),
+        _course_points(
+            _page(request, c, student),
+            record,
+            _scale(request),
+            _course_competency(request, c),
+        ),
         request.app.state.repository_reading,
         student,
         _group(request, student),

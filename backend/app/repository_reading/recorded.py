@@ -3,9 +3,11 @@ from __future__ import annotations
 import gzip
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, overload
 
+from ._internal.rules import IDENTITY
 from .github import GitHub, Response
 
 
@@ -56,13 +58,16 @@ def save_recording(recording: dict[str, dict[str, Any]], path: Path) -> None:
 
 
 class RecordingGitHub:
-    def __init__(self, inner: GitHub) -> None:
+    def __init__(self, inner: GitHub, tools: Iterable[str] = ()) -> None:
         self.inner = inner
         self.recording: dict[str, dict[str, Any]] = {}
+        self._keep = re.compile(
+            "|".join([IDENTITY.pattern, *(re.escape(t) for t in tools)]), re.I
+        )
 
     def get(self, path: str) -> Response:
         r = self.inner.get(path)
-        body = trim(path, r.body)
+        body = trim(path, r.body, self._keep)
         self.recording[path] = {
             "status": r.status,
             "body": body,
@@ -71,7 +76,6 @@ class RecordingGitHub:
         return Response(r.status, body, r.next_page)
 
 
-_KEEP_PATCH = re.compile(r"posthog|identify|distinct_id", re.I)
 _KEEP_EMAIL = re.compile(r"claude|anthropic|exemple|example|noreply", re.I)
 
 
@@ -101,7 +105,7 @@ def _trim_commit(c: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _trim_file(f: dict[str, Any]) -> dict[str, Any]:
+def _trim_file(f: dict[str, Any], keep: re.Pattern[str]) -> dict[str, Any]:
     out = _pick(
         f,
         "filename",
@@ -116,19 +120,19 @@ def _trim_file(f: dict[str, Any]) -> dict[str, Any]:
         out["patch"] = "\n".join(
             line
             for line in patch.splitlines()
-            if line.startswith("+") and _KEEP_PATCH.search(line)
+            if line.startswith("+") and keep.search(line)
         )
     return out
 
 
-def trim(path: str, body: Any) -> Any:
+def trim(path: str, body: Any, keep: re.Pattern[str]) -> Any:
     route = path.split("?", 1)[0]
     if not isinstance(body, (dict, list)):
         return body
-    return _trim_body(route, body)
+    return _trim_body(route, body, keep)
 
 
-def _trim_body(route: str, body: Any) -> Any:
+def _trim_body(route: str, body: Any, keep: re.Pattern[str]) -> Any:
     if isinstance(body, dict) and "message" in body and len(body) <= 3:
         return _pick(body, "message")
     if re.search(r"/compare/", route):
@@ -138,7 +142,7 @@ def _trim_body(route: str, body: Any) -> Any:
             ),
             "merge_base_commit": _pick(body.get("merge_base_commit"), "sha"),
             "commits": [_trim_commit(c) for c in body.get("commits", [])],
-            "files": [_trim_file(f) for f in body.get("files", [])],
+            "files": [_trim_file(f, keep) for f in body.get("files", [])],
         }
     if re.search(r"/branches$", route):
         return [

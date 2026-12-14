@@ -30,6 +30,7 @@ fallback_branches = [
 [competencies.C1]
 title = "A fixture Competency with several Steps"
 minutes = 40
+show_changed_files = true
 
 [competencies.C2]
 title = "A fixture Competency with one Step"

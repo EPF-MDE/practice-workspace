@@ -27,7 +27,7 @@ def a_repository_with_very_many_files(student: OnTheRoster) -> RepositoryReading
         for i in range(3000)
     ]
     fact = Fact(
-        PointId.CHANGED_FILES,
+        None,
         "`feature/cache` changes 3000 files beyond `course-2026`; "
         "last change on 2026-10-13.",
         link=f"https://github.com/{student.evidence_project}/compare/a...b",
@@ -41,12 +41,13 @@ def a_repository_with_very_many_files(student: OnTheRoster) -> RepositoryReading
         branches_read=3,
         pull_requests_read=2,
         empty=False,
+        changed_files=[fact],
         competencies={
-            "C1": CompetencyReading("C1", [fact], [], []),
+            "C1": CompetencyReading("C1", [], [], []),
             "C2": CompetencyReading(
-                "C2", [], [PointId.C2_A], [PointId.C2_F, PointId.C2_G]
+                "C2", [], [PointId("C2.a")], [PointId("C2.f"), PointId("C2.g")]
             ),
-            "C3": CompetencyReading("C3", [], [PointId.C3_B], [PointId.C3_A]),
+            "C3": CompetencyReading("C3", [], [PointId("C3.b")], [PointId("C3.a")]),
         },
     )
 

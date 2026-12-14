@@ -38,9 +38,9 @@ The Course folder now says which branches are the Course's, which reading each p
   | C3.e  | `::: point {#C3.e band=… reading=fix-in-production environment=production}`      |
   | other | `reading=declared-link`, on every other point, C1's included                     |
 
-  Until the readings are built, the Repository reading still looks on each point for what it looked for before. `verify` also refuses a point with no `::: proof` block. It refuses a Competency with points that does not have exactly one Basic point, at least one Solid point and exactly one Outstanding point.
+  `verify` also refuses a point with no `::: proof` block. It refuses a Competency with points that does not have exactly one Basic point, at least one Solid point and exactly one Outstanding point.
 
-- **`show_changed_files`, per Competency** (`[competencies.C1]`, `show_changed_files = true`): whether the files the Student changed are shown, false by default. Set it on C1, whose changed files the Evidence panel shows today. It takes effect once the readings are built.
+- **`show_changed_files`, per Competency** (`[competencies.C1]`, `show_changed_files = true`): whether the files the Student changed are shown, false by default. Set it on C1, whose changed files the Evidence panel shows today.
 
 - **A Banding Anchor**, optional, in an `::: instructor` block inside its `::: point`, which an Instance never loads nor serves:
 

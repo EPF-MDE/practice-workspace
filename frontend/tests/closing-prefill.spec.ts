@@ -1,11 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
-import type {
-  CompetencyPage,
-  EvidencePanel,
-  PanelFact,
-  PointId,
-} from "../src/client";
+import type { CompetencyPage, EvidencePanel, PanelFact } from "../src/client";
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
 import { rewriteResponse } from "./helpers/rewrite";
@@ -15,7 +10,7 @@ const PANEL = "**/api/competencies/C2/evidence-panel";
 const RULESET = "https://github.com/me/lendly/settings/rules";
 const FALLBACK = "https://github.com/me/lendly/tree/course-fallback";
 
-const fact = (point: PointId, link: string | null): PanelFact => ({
+const fact = (point: string, link: string | null): PanelFact => ({
   point,
   text: `A fact on ${point}.`,
   credited_to: "student",
@@ -28,20 +23,25 @@ function readsC2(panel: EvidencePanel, link: string | null = RULESET) {
     unavailable: null,
     empty: false,
     empty_text: null,
+    changed_files: [],
     found: [
       {
         point: "C2.c",
         statement: null,
         facts: [fact("C2.c", null), fact("C2.c", link)],
+        not_seen: null,
       },
     ],
-    nothing_found: [{ point: "C2.a", statement: null, to_get_there: null }],
+    nothing_found: [
+      { point: "C2.a", statement: null, to_get_there: null, not_seen: null },
+    ],
     received: [
       {
         point: "C2.b",
         statement: null,
         text: "received from the course",
         facts: [fact("C2.b", FALLBACK)],
+        not_seen: null,
       },
     ],
     not_visible: [],

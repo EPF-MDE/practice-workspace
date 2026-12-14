@@ -45,7 +45,7 @@ class _FrozenCompetency(_Frozen):
 
 
 class _FrozenReading(_Frozen):
-    point_ids: Literal[2]
+    point_ids: Literal[2, 3]
     competencies: dict[str, _FrozenCompetency]
 
 

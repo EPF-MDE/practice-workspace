@@ -33,7 +33,7 @@ def reading(
         if empty
         else [
             Fact(
-                PointId.CHANGED_FILES,
+                None,
                 "`feature/cache` changes 2 files beyond `course-2026`, 40 lines added; "
                 "last change on 2026-10-13.",
                 link=f"https://github.com/{student.evidence_project}/compare/a...b",
@@ -49,12 +49,12 @@ def reading(
         if empty
         else [
             Fact(
-                PointId.C2_C,
+                PointId("C2.c"),
                 "The ruleset on `main` requires `architecture` and `test`.",
                 link="https://x/rules",
             ),
             Fact(
-                PointId.C2_B,
+                PointId("C2.b"),
                 "`main` contains the Clean Bench Fallback Branch.",
                 credited_to=Credit("course-2026-fallback-clean-bench"),
             ),
@@ -68,21 +68,20 @@ def reading(
         branches_read=branches,
         pull_requests_read=pulls,
         empty=empty,
+        changed_files=c1,
         competencies={
-            "C1": CompetencyReading(
-                "C1", c1, [] if c1 else [PointId.CHANGED_FILES], []
-            ),
+            "C1": CompetencyReading("C1", [], [], []),
             "C2": CompetencyReading(
                 "C2",
                 c2,
-                [PointId.C2_A, PointId.C2_D, PointId.C2_E],
-                [PointId.C2_F, PointId.C2_G],
+                [PointId("C2.a"), PointId("C2.d"), PointId("C2.e")],
+                [PointId("C2.f"), PointId("C2.g")],
             ),
             "C3": CompetencyReading(
                 "C3",
                 [],
-                [PointId.C3_B, PointId.C3_E],
-                [PointId.C3_A, PointId.C3_C, PointId.C3_D, PointId.C3_F],
+                [PointId("C3.b"), PointId("C3.e")],
+                [PointId("C3.a"), PointId("C3.c"), PointId("C3.d"), PointId("C3.f")],
             ),
         },
     )
@@ -122,7 +121,7 @@ def test_each_fact_names_the_point_it_supports(
     )
     received = c2["received"][0]["facts"][0]
     assert received["credited_to"] == "course-2026-fallback-clean-bench"
-    assert panel["found"][0]["facts"][0]["point"] == "C1"
+    assert panel["changed_files"][0]["point"] is None
 
 
 def test_a_point_the_repository_cannot_show_gives_its_statement_and_says_to_show_it_at_the_eval(  # noqa: E501
@@ -135,20 +134,17 @@ def test_a_point_the_repository_cannot_show_gives_its_statement_and_says_to_show
     c2 = panel_client.get("/api/competencies/C2/evidence-panel").json()
     c3 = panel_client.get("/api/competencies/C3/evidence-panel").json()
 
-    assert c2["not_visible"] == [
-        {
-            "point": "C2.f",
-            "statement": "DEPLOY-STATEMENT: a deployment rolled back.",
-            "text": "Not visible from your Evidence Project: show it at the Eval",
-        },
-        {
-            "point": "C2.g",
-            "statement": None,
-            "text": "Not visible from your Evidence Project: show it at the Eval",
-        },
-    ]
+    by_point = {n["point"]: n for n in c2["not_visible"]}
+    assert list(by_point) == ["C2.f", "C2.g"]
+    assert (
+        by_point["C2.f"]["statement"] == "DEPLOY-STATEMENT: a deployment rolled back."
+    )
+    assert by_point["C2.f"]["text"].endswith("PROOF-C2.f: what shows it.")
+    assert by_point["C2.g"]["statement"] is None
+    neutral = by_point["C2.g"]["text"]
+    assert by_point["C2.f"]["text"].startswith(neutral)
     assert {n["point"] for n in c3["not_visible"]} == {"C3.a", "C3.c", "C3.d", "C3.f"}
-    assert all("show your PostHog at the Eval" in n["text"] for n in c3["not_visible"])
+    assert all(n["text"].startswith(neutral) for n in c3["not_visible"])
 
 
 def test_a_point_not_found_yet_gives_its_statement_and_the_first_to_get_there(
@@ -164,14 +160,16 @@ def test_a_point_not_found_yet_gives_its_statement_and_the_first_to_get_there(
         "Looked for on your Evidence Project (3 branches, 2 pull requests read), "
         "nothing found yet on some points."
     )
-    assert c2["nothing_found"] == [
-        {
-            "point": "C2.a",
-            "statement": "JOB-STATEMENT: which job stops which mistake.",
-            "to_get_there": "JOB-NOT-YET: read the pipeline.",
-        },
-        {"point": "C2.d", "statement": None, "to_get_there": None},
-        {"point": "C2.e", "statement": None, "to_get_there": None},
+    assert [
+        (n["point"], n["statement"], n["to_get_there"]) for n in c2["nothing_found"]
+    ] == [
+        (
+            "C2.a",
+            "JOB-STATEMENT: which job stops which mistake.",
+            "JOB-NOT-YET: read the pipeline.",
+        ),
+        ("C2.d", None, None),
+        ("C2.e", None, None),
     ]
 
 
@@ -224,7 +222,7 @@ def test_a_fact_and_a_received_point_give_the_statement_of_the_point(
     ]
 
 
-def test_c1s_changed_files_come_with_a_sentence_saying_the_workspace_does_not_judge_them(  # noqa: E501
+def test_the_changed_files_show_tied_to_no_point_where_the_competency_shows_them(
     panel_client: TestClient,
     repositories: OfflineRepositoryReading,
     student: OnTheRoster,
@@ -233,17 +231,19 @@ def test_c1s_changed_files_come_with_a_sentence_saying_the_workspace_does_not_ju
 
     c1 = panel_client.get("/api/competencies/C1/evidence-panel").json()
 
-    assert "does not judge them" in c1["not_judged"]
-    assert c1["found"][0]["facts"][0]["files"] == [
+    c2 = panel_client.get("/api/competencies/C2/evidence-panel").json()
+    assert c1["not_judged"]
+    (changed,) = c1["changed_files"]
+    assert changed["point"] is None
+    assert changed["files"] == [
         {"path": "app/cache.py", "additions": 30, "changes": None}
     ]
-    assert c1["found"][0]["facts"][0]["link"] == (
+    assert changed["link"] == (
         f"https://github.com/{student.evidence_project}/compare/a...b"
     )
-    assert (
-        panel_client.get("/api/competencies/C2/evidence-panel").json()["not_judged"]
-        is None
-    )
+    assert c1["found"] == []
+    assert c2["changed_files"] == []
+    assert c2["not_judged"] is None
 
 
 def test_an_empty_repository_says_where_it_looked_what_to_do_and_that_it_is_not_a_zero(
@@ -263,7 +263,7 @@ def test_an_empty_repository_says_where_it_looked_what_to_do_and_that_it_is_not_
     )
     assert "What to do next" in text
     assert "a provisional reading, not a zero" in text
-    assert c1["found"] == []
+    assert c1["changed_files"] == []
 
 
 def test_the_panel_shows_when_the_repository_was_read_and_a_refresh_writes_nothing_to_the_record(  # noqa: E501

@@ -97,8 +97,8 @@ def read_all(
     for s in students:
         try:
             if skip_if_read_since is not None:
-                stored = reader.stored(s)
-                if stored is not None and stored.last_checked_at >= skip_if_read_since:
+                checked = reader.last_checked_at(s)
+                if checked is not None and checked >= skip_if_read_since:
                     result.skipped.append(_label(s))
                     log(f"{_label(s)}: {SKIPPED}")
                     continue

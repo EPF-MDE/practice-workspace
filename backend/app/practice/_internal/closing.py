@@ -37,6 +37,9 @@ from .review import (
     _ticks,
 )
 from .steps import (
+    _competency as _course_competency,
+)
+from .steps import (
     _confirmations,
     _group,
     _now,
@@ -182,7 +185,9 @@ def _close(
         current = StoredDeclaration.from_payload(changed, _now(request), competency)
     panel = evidence_panel.read_panel(
         competency,
-        _course_points(page, record, _scale(request)),
+        _course_points(
+            page, record, _scale(request), _course_competency(request, competency)
+        ),
         request.app.state.repository_reading,
         student,
         _group(request, student),

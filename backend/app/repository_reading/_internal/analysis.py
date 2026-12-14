@@ -10,7 +10,6 @@ from .ref_analysis import UNREADABLE, HowRead, RefAnalysis
 from .rules import (
     IDENTITY,
     LOCKFILES,
-    POSTHOG,
     _date,
 )
 from .state import _ReadingState
@@ -118,12 +117,20 @@ class _Analysis(_ReadingState):
             lines_added=sum(f["additions"] for f in files),
             last_change=self._last_change(c, sha, self.upstream[closest]),
             link=c.get("html_url"),
-            posthog_identity=any(POSTHOG.search(line) for line in added)
-            and any(IDENTITY.search(line) for line in added),
-            posthog_files=tuple(
-                f["path"] for f in files if IDENTITY.search(f["patch"])
-            ),
+            errors_with_identity=self._errors_with_identity(files, added),
         )
+
+    def _errors_with_identity(
+        self, files: list[dict[str, Any]], added: list[str]
+    ) -> dict[str, tuple[str, ...]]:
+        if not any(IDENTITY.search(line) for line in added):
+            return {}
+        with_identity = tuple(f["path"] for f in files if IDENTITY.search(f["patch"]))
+        return {
+            tool: with_identity
+            for tool in self.tools
+            if any(tool.lower() in line.lower() for line in added)
+        }
 
     def _own_history(self, sha: str) -> RefAnalysis:
         repo = self.s.evidence_project

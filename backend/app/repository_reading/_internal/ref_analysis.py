@@ -16,9 +16,16 @@ class HowRead(StrEnum):
     UNREADABLE = "unreadable"
 
 
+class Job(BaseModel, frozen=True):
+    name: str | None = None
+    needs: tuple[str, ...] = ()
+
+    def named(self, job_id: str, name: str) -> bool:
+        return name in (job_id, self.name)
+
+
 class Workflow(BaseModel, frozen=True):
-    architecture: bool = False
-    deploy_needs: dict[str, list[str]] = {}
+    jobs: dict[str, Job]
 
 
 class RefAnalysis(BaseModel, frozen=True):
@@ -28,8 +35,7 @@ class RefAnalysis(BaseModel, frozen=True):
     lines_added: int | None = None
     last_change: str | None = None
     link: str | None = None
-    posthog_identity: bool = False
-    posthog_files: tuple[str, ...] = ()
+    errors_with_identity: dict[str, tuple[str, ...]] = {}
     changed_workflows: dict[str, Workflow] = {}
     default_branch_workflows: dict[str, Workflow] = {}
     read_as_default_branch: bool = False

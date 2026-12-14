@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -10,7 +11,13 @@ from pydantic import BaseModel
 
 from app.auth import current_student
 from app.closing import Level, Phase, Scale
-from app.content import IMAGES_URL, CompetencyContent, Image, load_content
+from app.content import (
+    IMAGES_URL,
+    CompetencyContent,
+    Image,
+    NamedReading,
+    load_content,
+)
 from app.roster import Repository, Student
 
 from ._internal.branches import CourseBranches
@@ -35,11 +42,14 @@ __all__ = [
     "EvalGroup",
     "Group",
     "Loading",
+    "PointsToRead",
     "QuestionType",
     "WhenNoneDeclared",
     "load_course",
     "router",
 ]
+
+PointsToRead = Mapping[str, Mapping[str, NamedReading]]
 
 
 @dataclass(frozen=True)
@@ -57,6 +67,7 @@ class Group:
     block: str
     upstream: Repository | None
     branches: CourseBranches = CourseBranches()
+    readings: PointsToRead = field(default_factory=dict, compare=False)
 
 
 @dataclass(frozen=True)
@@ -156,6 +167,10 @@ def load_course(folder: str | Path) -> Loading:
         )
     if settings is None or scale is None or problems:
         return Loading(None, problems)
+    groups = {
+        name: replace(group, readings=_readings(content.competencies, name))
+        for name, group in groups.items()
+    }
     competencies = {
         id: Competency(
             id,
@@ -184,6 +199,20 @@ def load_course(folder: str | Path) -> Loading:
         ),
         [],
     )
+
+
+def _readings(
+    competencies: Mapping[str, CompetencyContent], group: str
+) -> dict[str, dict[str, NamedReading]]:
+    return {
+        competency: {
+            point.id: point.reading
+            for point in content.for_group(group).points
+            if point.reading is not None
+        }
+        for competency, content in competencies.items()
+        if group in content.group_block_ids
+    }
 
 
 def _point_ids(content: CompetencyContent | None, group: str) -> set[str] | None:
