@@ -5,15 +5,28 @@ read_when_none_declared = "roster"
 name = "Willow"
 block = "willow"
 upstream = "example-course/lendly"
+course_branch_prefix = "demo-2030"
+fallback_branches = [
+  "demo-2030",
+  "demo-2030-fallback-first-gate",
+  "demo-2030-fallback-tracking",
+]
 
 [[groups]]
 name = "Cedar"
 block = "cedar"
 upstream = "example-course/skywatch"
+course_branch_prefix = "demo-2030"
+fallback_branches = [
+  "demo-2030",
+  "demo-2030-fallback-first-gate",
+  "demo-2030-fallback-tracking",
+]
 
 [competencies.C1]
 title = "Size a service from the one number it must keep"
 minutes = 40
+show_changed_files = true
 
 [competencies.C2]
 title = "Build a pipeline whose gates each stop one mistake"

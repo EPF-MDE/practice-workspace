@@ -13,6 +13,7 @@ from app.closing import Level, Phase, Scale
 from app.content import IMAGES_URL, CompetencyContent, Image, load_content
 from app.roster import Repository, Student
 
+from ._internal.branches import CourseBranches
 from ._internal.competencies import COMPETENCIES, competency_problems
 from ._internal.eval_file import (
     CourseFacts,
@@ -29,6 +30,7 @@ __all__ = [
     "Calendar",
     "Competency",
     "Course",
+    "CourseBranches",
     "Eval",
     "EvalGroup",
     "Group",
@@ -46,6 +48,7 @@ class Competency:
     title: str
     minutes: int
     content: CompetencyContent
+    show_changed_files: bool = False
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,7 @@ class Group:
     name: str
     block: str
     upstream: Repository | None
+    branches: CourseBranches = CourseBranches()
 
 
 @dataclass(frozen=True)
@@ -120,6 +124,7 @@ def load_course(folder: str | Path) -> Loading:
             group.name,
             group.block,
             Repository(group.upstream) if group.upstream else None,
+            group.branches,
         )
         for group in (settings.groups if settings else ())
     }
@@ -157,6 +162,7 @@ def load_course(folder: str | Path) -> Loading:
             settings.competencies[id].title,
             settings.competencies[id].minutes,
             content.competencies[id],
+            settings.competencies[id].show_changed_files,
         )
         for id in COMPETENCIES
     }

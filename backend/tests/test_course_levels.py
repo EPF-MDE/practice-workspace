@@ -4,7 +4,14 @@ from typing import Any
 
 import pytest
 from conftest import AFTER_THE_CLOSE, BEFORE_THE_CLOSE, MakeClient, sign_in
-from course_folders import CALENDAR, ONE_STEP, TWO_GROUPS, front_matter, verify
+from course_folders import (
+    CALENDAR,
+    ONE_STEP,
+    TWO_GROUPS,
+    front_matter,
+    the_solid_and_outstanding_points,
+    verify,
+)
 from courses_under_test import FIXTURES, TWO_GROUP_FIXTURE, CourseFolder
 from fastapi.testclient import TestClient
 
@@ -30,8 +37,10 @@ TWO_LEVELS = (
 CLOSING_WITH = (
     "---\ncompetency: C1\n---\n\n"
     "## Close C1 {{#closing minutes=0 kind=closing}}\n\n"
-    "::: point {{#C1.a band=Basic}}\nA statement.\n\n"
+    "::: point {{#C1.a band=Basic reading=declared-link}}\nA statement.\n\n"
+    "::: proof\nWhat shows it.\n:::\n\n"
     "::: to-get-there {{level={level}}}\nA way there.\n:::\n:::\n"
+    + the_solid_and_outstanding_points("C1").replace("{", "{{").replace("}", "}}")
 )
 
 

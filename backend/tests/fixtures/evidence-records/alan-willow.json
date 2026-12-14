@@ -9,8 +9,8 @@
           "point": "C1.a",
           "facts": [
             {
-              "text": "`feature/order-timeout` changes 3 files beyond `course-2026-fallback-ci`.",
-              "link": "https://github.com/alan-willow/lendly/compare/course-2026-fallback-ci...feature/order-timeout",
+              "text": "`feature/order-timeout` changes 3 files beyond `demo-2030-fallback-tracking`.",
+              "link": "https://github.com/alan-willow/lendly/compare/demo-2030-fallback-tracking...feature/order-timeout",
               "credited_to": "student"
             }
           ],
@@ -23,9 +23,9 @@
           "point": "C1.b",
           "facts": [
             {
-              "text": "`main` contains the Clean Bench Fallback Branch.",
+              "text": "`main` is built on the Fallback Branch `demo-2030-fallback-first-gate`.",
               "link": null,
-              "credited_to": "course-2026-fallback-clean-bench"
+              "credited_to": "demo-2030-fallback-first-gate"
             }
           ],
           "not_seen": null,
@@ -39,7 +39,7 @@
             {
               "text": "The worker pool comes from the Fallback Branch.",
               "link": null,
-              "credited_to": "course-2026-fallback-clean-bench"
+              "credited_to": "demo-2030-fallback-first-gate"
             }
           ],
           "not_seen": null,
@@ -65,9 +65,9 @@
           "point": "C2.a",
           "facts": [
             {
-              "text": "`main` contains the Clean Bench Fallback Branch (it is built on `course-2026-fallback-ci`).",
+              "text": "`main` contains the Fallback Branch `demo-2030-fallback-first-gate` (it is built on `demo-2030-fallback-tracking`).",
               "link": null,
-              "credited_to": "course-2026-fallback-clean-bench"
+              "credited_to": "demo-2030-fallback-first-gate"
             }
           ],
           "not_seen": null,

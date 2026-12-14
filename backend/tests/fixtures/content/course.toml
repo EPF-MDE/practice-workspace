@@ -5,11 +5,27 @@ read_when_none_declared = "roster"
 name = "Willow"
 block = "willow"
 upstream = "example-course/lendly"
+course_branch_prefix = "course-2026"
+fallback_branches = [
+  "course-2026",
+  "course-2026-fallback-clean-bench",
+  "course-2026-fallback-ci",
+  "course-2026-fallback-ready-to-deploy",
+  "course-2026-fallback-posthog",
+]
 
 [[groups]]
 name = "Cedar"
 block = "cedar"
 upstream = "example-course/skywatch"
+course_branch_prefix = "course-2026"
+fallback_branches = [
+  "course-2026",
+  "course-2026-fallback-clean-bench",
+  "course-2026-fallback-ci",
+  "course-2026-fallback-ready-to-deploy",
+  "course-2026-fallback-posthog",
+]
 
 [competencies.C1]
 title = "A fixture Competency with several Steps"

@@ -65,11 +65,11 @@ def test_a_point_whose_only_facts_come_from_a_fallback_branch_is_received_from_t
     )
 
     assert [r["point"] for r in panel["received"]] == ["C2.b"]
-    assert "Clean Bench Fallback Branch" in panel["received"][0]["text"]
+    assert f"`{CLEAN_BENCH}`" in panel["received"][0]["text"]
     assert [n["point"] for n in panel["nothing_found"]] == ["C2.a"]
     assert panel["found"] == []
     received_fact = panel["received"][0]["facts"][0]
-    assert received_fact["received_from"] == "the Clean Bench Fallback Branch"
+    assert received_fact["received_from"] == f"the course's branch `{CLEAN_BENCH}`"
 
 
 def test_a_point_the_students_own_work_shows_is_found_not_received(
@@ -88,7 +88,7 @@ def test_a_point_the_students_own_work_shows_is_found_not_received(
     assert [f["point"] for f in panel["found"]] == ["C2.b"]
     assert [n["point"] for n in panel["nothing_found"]] == ["C2.a"]
     assert [f["received_from"] for f in panel["found"][0]["facts"]] == [
-        "the Clean Bench Fallback Branch",
+        f"the course's branch `{CLEAN_BENCH}`",
         None,
     ]
 
@@ -107,6 +107,6 @@ def test_a_point_received_from_two_branches_names_both(
     )
 
     by_point = {r["point"]: r["text"] for r in panel["received"]}
-    assert "Clean Bench Fallback Branch and the PostHog Fallback" in by_point["C2.b"]
+    assert f"`{CLEAN_BENCH}` and the course's branch `{POSTHOG}`" in by_point["C2.b"]
     assert "the course's branch `v2`" in by_point["C2.a"]
     assert panel["nothing_found"] == []

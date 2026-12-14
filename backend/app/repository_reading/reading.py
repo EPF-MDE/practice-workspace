@@ -8,6 +8,7 @@ from typing import Any, NewType
 
 from pydantic import BaseModel
 
+from app.course import CourseBranches, Group
 from app.roster import Repository, Student
 
 
@@ -63,12 +64,19 @@ class StudentToRead:
     group: str
     evidence_project: Repository
     upstream: Repository | None = field(default=None, compare=False)
+    course_branches: CourseBranches = field(default=CourseBranches(), compare=False)
 
     @classmethod
     def for_student(
-        cls, student: Student, evidence_project: Repository, upstream: Repository | None
+        cls, student: Student, evidence_project: Repository, group: Group
     ) -> StudentToRead:
-        return cls(student.github_login, student.group, evidence_project, upstream)
+        return cls(
+            student.github_login,
+            student.group,
+            evidence_project,
+            group.upstream,
+            group.branches,
+        )
 
     @property
     def key(self) -> tuple[str, str]:

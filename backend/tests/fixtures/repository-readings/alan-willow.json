@@ -8,7 +8,7 @@
           "credited_to": "student",
           "detail": {
             "branch": "feature/order-timeout",
-            "closest": "course-2026-fallback-ci",
+            "closest": "demo-2030-fallback-tracking",
             "files": [
               {
                 "additions": 80,
@@ -29,9 +29,9 @@
             "last_change": "2026-10-14",
             "lines_added": 120
           },
-          "link": "https://github.com/alan-willow/lendly/compare/course-2026-fallback-ci...feature/order-timeout",
+          "link": "https://github.com/alan-willow/lendly/compare/demo-2030-fallback-tracking...feature/order-timeout",
           "point": "C1",
-          "text": "`feature/order-timeout` changes 3 files beyond `course-2026-fallback-ci`, 120 lines added; last change on 2026-10-14."
+          "text": "`feature/order-timeout` changes 3 files beyond `demo-2030-fallback-tracking`, 120 lines added; last change on 2026-10-14."
         }
       ],
       "not_visible": [],
@@ -50,13 +50,13 @@
           "text": "The ruleset on `main` requires `architecture` and `test`; other rules: deletion, non fast forward."
         },
         {
-          "credited_to": "course-2026-fallback-clean-bench",
+          "credited_to": "demo-2030-fallback-first-gate",
           "detail": {
-            "fallback": "course-2026-fallback-clean-bench"
+            "fallback": "demo-2030-fallback-first-gate"
           },
           "link": null,
           "point": "C2.b",
-          "text": "`main` contains the Clean Bench Fallback Branch (it is built on `course-2026-fallback-clean-bench`)."
+          "text": "`main` is built on the Fallback Branch `demo-2030-fallback-first-gate`."
         },
         {
           "credited_to": "student",

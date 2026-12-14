@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from app.course import CourseBranches, Group
 from app.repository_reading import InMemoryReadings, RepositoryReader, StudentToRead
 from app.repository_reading.recorded import RecordedGitHub
 from app.roster import Repository
@@ -12,29 +13,40 @@ NOW = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
 
 WILLOW = Repository("example-course/lendly")
 CEDAR = Repository("example-course/skywatch")
+COURSE_BRANCHES = CourseBranches(
+    "course-2026",
+    (
+        "course-2026",
+        "course-2026-fallback-clean-bench",
+        "course-2026-fallback-ci",
+        "course-2026-fallback-ready-to-deploy",
+        "course-2026-fallback-posthog",
+    ),
+)
+GROUPS = {
+    "Willow": Group("Willow", "willow", WILLOW, COURSE_BRANCHES),
+    "Cedar": Group("Cedar", "cedar", CEDAR, COURSE_BRANCHES),
+}
+
+
+def to_read(login: str, group: str, evidence_project: str) -> StudentToRead:
+    return StudentToRead(
+        login,
+        group,
+        Repository(evidence_project),
+        GROUPS[group].upstream,
+        COURSE_BRANCHES,
+    )
+
 
 REPOSITORIES = {
-    "empty-repository": StudentToRead(
-        "dorothy-cedar", "Cedar", Repository("dorothy-cedar/skywatch"), CEDAR
-    ),
-    "work-off-default": StudentToRead(
-        "rosalind-willow", "Willow", Repository("rosalind-willow/lendly"), WILLOW
-    ),
-    "deleted-pr-branch": StudentToRead(
-        "barbara-willow", "Willow", Repository("barbara-willow/lendly"), WILLOW
-    ),
-    "placeholder-email": StudentToRead(
-        "frances-willow", "Willow", Repository("frances-willow/lendly"), WILLOW
-    ),
-    "claude-author": StudentToRead(
-        "joan-willow", "Willow", Repository("joan-willow/lendly"), WILLOW
-    ),
-    "fallback-default": StudentToRead(
-        "radia-willow", "Willow", Repository("radia-willow/lendly"), WILLOW
-    ),
-    "both-environments": StudentToRead(
-        "emmy-cedar", "Cedar", Repository("emmy-cedar/skywatch"), CEDAR
-    ),
+    "empty-repository": to_read("dorothy-cedar", "Cedar", "dorothy-cedar/skywatch"),
+    "work-off-default": to_read("rosalind-willow", "Willow", "rosalind-willow/lendly"),
+    "deleted-pr-branch": to_read("barbara-willow", "Willow", "barbara-willow/lendly"),
+    "placeholder-email": to_read("frances-willow", "Willow", "frances-willow/lendly"),
+    "claude-author": to_read("joan-willow", "Willow", "joan-willow/lendly"),
+    "fallback-default": to_read("radia-willow", "Willow", "radia-willow/lendly"),
+    "both-environments": to_read("emmy-cedar", "Cedar", "emmy-cedar/skywatch"),
 }
 
 

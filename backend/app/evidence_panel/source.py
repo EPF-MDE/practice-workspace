@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Protocol
 
+from app.course import Group
 from app.repository_reading import (
     CompetencyReading,
     ReadingStore,
@@ -16,7 +17,7 @@ from app.repository_reading import (
 )
 from app.repository_reading.github import GitHubError
 from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
-from app.roster import Repository, Student
+from app.roster import Student
 
 from .panel import (
     NOT_READ_YET,
@@ -53,7 +54,7 @@ def read_panel(
     points: CoursePoints,
     source: RepositoryReadingSource,
     on_the_roster: Student,
-    upstream: Repository | None,
+    group: Group,
     declaration: Declaration | None,
     reading: PanelReading = PanelReading.STORED_OR_LIVE,
 ) -> EvidencePanel:
@@ -73,7 +74,7 @@ def read_panel(
             evidence_project = declared
     if evidence_project is None:
         return undeclared_panel(competency)
-    student = StudentToRead.for_student(on_the_roster, evidence_project, upstream)
+    student = StudentToRead.for_student(on_the_roster, evidence_project, group)
     try:
         found = _repository_reading(source, student, reading)
     except Exception as error:

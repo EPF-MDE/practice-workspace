@@ -54,7 +54,11 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
             self.ref_names.setdefault(p["head"]["sha"], []).append(
                 f"pull request #{p['number']}"
             )
-        self.upstream = self.github.upstream_branches(s.upstream) if s.upstream else {}
+        self.upstream = (
+            self.github.upstream_branches(s.upstream, s.course_branches)
+            if s.upstream
+            else {}
+        )
         reusable = self._reusable_analyses()
         default_sha = branches_by_name.get(self.default)
         self.analyses = {
@@ -70,7 +74,7 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
         self._c2c(branch_list)
         self._c2d(runs)
         self._c2e(deployments)
-        self._c3b(default_sha)
+        self._c3b()
         self._c3e(pull_list, deployments)
 
         now = self.now()

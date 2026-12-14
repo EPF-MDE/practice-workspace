@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-import re
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from typing import NamedTuple
 
 from .model import (
-    BANDS,
     CHECK_POINTS_PER_REFERENCE_DRAWING,
     DRAWING_DIRECTIVES,
     FIELD_KINDS,
     INSTRUCTOR_MARKERS,
+    POINT,
     STEP_KINDS,
     UNVALIDATED_MARKER,
     Answer,
@@ -18,6 +17,7 @@ from .model import (
     ReferenceDrawing,
     _options,
 )
+from .points import band_problems, is_a_point_id, point_problems
 from .render import CompetencyContent, _render, _step_for
 from .tree import _Directive, _Node, _RawStep, _walk
 
@@ -43,6 +43,7 @@ def _check(
         if count > 1
     ]
     points: list[_PointAt] = []
+    bands: dict[str, str] = {}
     transfers: list[_PointAt] = []
     check_points: list[_PointAt] = []
     field_points: list[_PointAt] = []
@@ -71,6 +72,7 @@ def _check(
             where,
             to_get_there_levels,
             points,
+            bands,
             check_points,
             field_points,
             problems,
@@ -101,6 +103,7 @@ def _check(
         for where, point in field_points
         if point not in point_ids
     ]
+    problems += band_problems(source, competency.id, bands)
     problems += _served_markers(f"{source}, intro", _render(competency.intro), "")
     return problems
 
@@ -111,6 +114,7 @@ def _check_directives(
     where: str,
     to_get_there_levels: Collection[str] | None,
     points: list[_PointAt],
+    bands: dict[str, str],
     check_points: list[_PointAt],
     field_points: list[_PointAt],
     problems: list[str],
@@ -166,24 +170,11 @@ def _check_directives(
                 field_points.append(
                     _PointAt(f"{where}: field {d.attrs['id']}", d.attrs["point"])
                 )
-        if d.name == "point":
-            if not re.fullmatch(rf"{competency}\.[a-z]", d.attrs.get("id", "")):
-                problems.append(
-                    f"{where}: a point needs {{#{competency}.<letter> band=...}}"
-                )
-                continue
-            if d.attrs.get("band") not in BANDS:
-                problems.append(
-                    f"{where}: point {d.attrs['id']}'s band is one of {BANDS}"
-                )
-            points.append(_PointAt(where, d.attrs["id"]))
-            proofs = [
-                c for c in d.children if isinstance(c, _Directive) and c.name == "proof"
-            ]
-            if len(proofs) > 1:
-                problems.append(
-                    f"{where}: point {d.attrs['id']} has one proof sentence, not more"
-                )
+        if d.name == POINT:
+            problems += point_problems(competency, d, where)
+            if is_a_point_id(competency, d.attrs.get("id", "")):
+                points.append(_PointAt(where, d.attrs["id"]))
+                bands.setdefault(d.attrs["id"], d.attrs.get("band", ""))
         if d.name == "to-get-there" and to_get_there_levels is None:
             if "level" not in d.attrs:
                 problems.append(f"{where}: a to-get-there needs a level=<level>")

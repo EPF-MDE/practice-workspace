@@ -88,14 +88,12 @@ def test_a_fallback_branch_as_default_is_credited_to_it_not_to_the_student(
     r = recorded("fallback-default")
     reading = r.reader.read(r.student)
 
+    default = reading.refs["branches"][reading.default_branch]
     assert reading.default_branch == "course-2026-fallback-clean-bench"
     assert reading.empty
-    contained = [
-        f for f in reading["C2"].facts_for(PointId.C2_A) if "Clean Bench" in f.text
-    ]
-    assert contained and contained[0].credited_to == "course-2026-fallback-clean-bench"
+    assert reading.refs["analyses"][default]["fallback"] == reading.default_branch
     assert all(
-        f.credited_to != "student" for f in reading["C2"].facts_for(PointId.C2_A)
+        f.credited_to != "student" for c in ["C1", "C2", "C3"] for f in reading[c].facts
     )
 
 

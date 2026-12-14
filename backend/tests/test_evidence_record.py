@@ -38,7 +38,7 @@ DEMO_POINT_BANDS = {
     "C3": {"C3.a": "Basic", "C3.b": "Solid", "C3.c": "Outstanding"},
 }
 DEMO_POINTS = {c: list(points) for c, points in DEMO_POINT_BANDS.items()}
-FALLBACK_BRANCH_PREFIX = "course-2026-fallback-"
+FALLBACK_BRANCH_PREFIX = "demo-2030-fallback-"
 
 
 @pytest.fixture

@@ -7,7 +7,9 @@ from typing import Any
 from .check import _check, _served_markers
 from .images import images_in
 from .model import (
+    BANDING_ANCHOR_PARTS,
     DIRECTIVES,
+    INSTRUCTOR,
     ContentError,
 )
 from .render import CompetencyContent
@@ -52,7 +54,17 @@ def whole_tree(
             fenced = not fenced
         elif not fenced and (opened := _OPEN.match(line)):
             name = opened.group(1)
-            if name not in DIRECTIVES and name not in block_ids:
+            in_instructor = any(d.name == INSTRUCTOR for d in stack)
+            if name in BANDING_ANCHOR_PARTS and not in_instructor:
+                problems.append(
+                    f"{where}: '::: {name}' is part of a Banding Anchor, known only "
+                    f"inside an '::: {INSTRUCTOR}' block"
+                )
+            elif (
+                name not in DIRECTIVES
+                and name not in block_ids
+                and name not in BANDING_ANCHOR_PARTS
+            ):
                 problems.append(
                     f"{where}: unknown block '::: {name}', neither a directive nor "
                     "a Group block the Course's settings name"
@@ -76,7 +88,7 @@ def _without_instructor(nodes: list[_Node]) -> list[_Node]:
     kept: list[_Node] = []
     for node in nodes:
         if isinstance(node, _Directive):
-            if node.name == "instructor":
+            if node.name == INSTRUCTOR:
                 continue
             node.children = _without_instructor(node.children)
         kept.append(node)

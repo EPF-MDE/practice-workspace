@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from course_folders import A_PROOF, the_solid_and_outstanding_points
 
 from app.content import CompetencyContent, ContentError, Html, Waiting, parse_competency
 
@@ -142,7 +143,8 @@ def drawing_step(
 
 CLOSING = (
     "## Close {#closing minutes=0 kind=closing}\n\n"
-    "::: point {#C1.a band=Basic}\nA.\n:::\n"
+    f"::: point {{#C1.a band=Basic reading=declared-link}}\nA.\n\n{A_PROOF}:::\n"
+    + the_solid_and_outstanding_points("C1")
 )
 
 
@@ -314,11 +316,7 @@ def test_a_transfer_names_the_point_whose_to_get_there_it_fills() -> None:
             id="a kind no step has",
         ),
         pytest.param(
-            CLOSING.replace(
-                "::: point {#C1.a band=Basic}\nA.\n",
-                "::: point {#C1.a band=Basic}\nA.\n\n"
-                "::: proof\nOne.\n:::\n\n::: proof\nTwo.\n:::\n",
-            ),
+            CLOSING.replace(A_PROOF, f"{A_PROOF}\n{A_PROOF}", 1),
             id="two proof sentences",
         ),
     ],

@@ -148,9 +148,10 @@ class UnforkedRepositories:
         linked_to_upstream: tuple[str, ...] = (),
     ) -> None:
         self.answers: dict[str, Any] = {
+            f"repos/{upstream}": {"default_branch": "course-2026"},
             f"repos/{upstream}/branches?per_page=100": [
                 {"name": "course-2026", "commit": {"sha": "up"}}
-            ]
+            ],
         }
         for repository, paths in files.items():
             sha = f"{repository}-tip"

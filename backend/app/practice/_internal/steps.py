@@ -21,8 +21,8 @@ from app.content import (
     Waiting,
 )
 from app.content import Field as ContentField
-from app.course import Calendar, Competency, Course
-from app.roster import Repository, Student
+from app.course import Calendar, Competency, Course, Group
+from app.roster import Student
 from app.store import (
     AnswerPayload,
     DrawingPayload,
@@ -255,9 +255,9 @@ def _confirmations(request: Request) -> Confirmations:
     return cast(Confirmations, request.app.state.confirmations)
 
 
-def _upstream(request: Request, student: Student) -> Repository | None:
+def _group(request: Request, student: Student) -> Group:
     course: Course = request.app.state.course
-    return course.groups[student.group].upstream
+    return course.groups[student.group]
 
 
 def _page(request: Request, competency: str, student: Student) -> Page:

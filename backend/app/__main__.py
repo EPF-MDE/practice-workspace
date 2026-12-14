@@ -4,6 +4,7 @@ import argparse
 import sys
 from collections.abc import Callable
 
+from app.content import banding_anchor_report
 from app.course import load_course
 from app.evidence_reading import write_records
 from app.proposals import trial
@@ -61,12 +62,19 @@ def main(
 
 
 def _verify(folder: str) -> int:
-    problems = load_course(folder).problems
-    for problem in problems:
+    loading = load_course(folder)
+    for problem in loading.problems:
         print(f"✖ {problem}")
-    if problems:
-        print(f"{folder}: {len(problems)} problem(s)", file=sys.stderr)
+    if loading.course is None:
+        print(f"{folder}: {len(loading.problems)} problem(s)", file=sys.stderr)
         return 1
+    course = loading.course
+    for note in banding_anchor_report(
+        folder,
+        [level.id for level in course.scale.levels],
+        list(course.groups),
+    ):
+        print(f"⚠ {note}")
     print(f"✔ {folder}: the Course folder can be served")
     return 0
 

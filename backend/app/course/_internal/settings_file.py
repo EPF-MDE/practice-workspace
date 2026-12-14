@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
+from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
@@ -15,6 +16,7 @@ from pydantic import (
     model_validator,
 )
 
+from .branches import CourseBranches, branch_problems
 from .competencies import competency_problems
 from .toml_file import read_toml
 
@@ -34,6 +36,12 @@ class GroupSettings(BaseModel):
     name: str = Field(min_length=1)
     block: str = Field(pattern=BLOCK_ID)
     upstream: str | None = Field(default=None, pattern=REPOSITORY)
+    course_branch_prefix: str | None = Field(default=None, min_length=1)
+    fallback_branches: tuple[Annotated[str, Field(min_length=1)], ...] = ()
+
+    @property
+    def branches(self) -> CourseBranches:
+        return CourseBranches(self.course_branch_prefix, self.fallback_branches)
 
 
 class CompetencySettings(BaseModel):
@@ -41,6 +49,7 @@ class CompetencySettings(BaseModel):
 
     title: str = Field(min_length=1)
     minutes: PositiveInt
+    show_changed_files: bool = False
 
 
 class LevelSettings(BaseModel):
@@ -119,7 +128,14 @@ def read_settings(folder: Path) -> tuple[CourseSettings | None, list[str]]:
     settings, problems = read_toml(path, CourseSettings, "setting of a Course")
     if settings is None:
         return None, problems
-    problems = _duplicates(settings) + competency_problems(
+    problems = _duplicates(settings) + [
+        problem
+        for group in settings.groups
+        for problem in branch_problems(
+            SETTINGS_FILE, group.name, group.branches, group.upstream
+        )
+    ]
+    problems += competency_problems(
         set(settings.competencies),
         lambda c: f"{SETTINGS_FILE}: no [competencies.{c}], so {c} has no title",
         lambda c: f"{SETTINGS_FILE}: [competencies.{c}] is no Competency of the Engine",

@@ -8,14 +8,13 @@ from ..reading import (
 )
 from .rules import (
     FIX_PR,
-    POSTHOG_FALLBACK,
     _date,
 )
 from .state import _ReadingState
 
 
 class _C3Facts(_ReadingState):
-    def _c3b(self, default_sha: str | None) -> None:
+    def _c3b(self) -> None:
         for sha, a in self.analyses.items():
             if a.posthog_identity:
                 self.facts["C3"].append(
@@ -30,17 +29,6 @@ class _C3Facts(_ReadingState):
                     )
                 )
                 break
-        on_default = self.analyses.get(default_sha) if default_sha else None
-        if on_default and on_default.fallback == POSTHOG_FALLBACK:
-            self.facts["C3"].append(
-                Fact(
-                    point=PointId.C3_B,
-                    text=f"`{self.default}` is built on the PostHog Fallback Branch, "
-                    "whose code sends errors to PostHog with an identity.",
-                    credited_to=POSTHOG_FALLBACK,
-                    detail={"fallback": POSTHOG_FALLBACK},
-                )
-            )
 
     def _c3e(
         self, pull_list: list[dict[str, Any]], deployments: dict[str, dict[str, Any]]
