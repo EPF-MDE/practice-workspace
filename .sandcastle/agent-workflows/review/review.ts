@@ -6,9 +6,9 @@ import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { z } from "zod/v4";
 import { claudeAgent, required, writeJson } from "../shared/common";
 import { extractionPrompt } from "../shared/extraction-prompt";
-import { runWithExtraction } from "../shared/run-with-extraction";
 import { CHOICE_FILE, readChoice, whichReviewRan } from "./delta";
 import { diffLines } from "./diff-lines";
+import { FINISHED_SIGNAL, runReviewAgent } from "./finished";
 import {
   issuesToOpen,
   openedIssues,
@@ -58,7 +58,7 @@ const threads = reviewThreads(readJson("/tmp/review-thread-comments.json"), {
 });
 fs.writeFileSync("/tmp/review-threads.md", threadsMarkdown(threads));
 
-const result = await runWithExtraction({
+const result = await runReviewAgent({
   name: "review",
   agent: claudeAgent(),
   sandbox: noSandbox(),
@@ -70,6 +70,7 @@ const result = await runWithExtraction({
     BASE_REF,
     FIX_IS_DONE_WHEN,
     SCOPE,
+    FINISHED_SIGNAL,
   },
   output: sandcastle.Output.object({ tag: "comments", schema: reviewSchema }),
   extractionPrompt: extractionPrompt("comments", reviewSchema),

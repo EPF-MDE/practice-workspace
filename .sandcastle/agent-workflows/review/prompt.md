@@ -63,3 +63,7 @@ An axis is CHANGES REQUESTED only for a finding you left, never for one you fixe
 ## Evidence
 
 When your fixes change the UI, save an after screenshot of each as a PNG in /tmp/evidence/. Check the PR's own after state in the browser too; its before is already in the PR body. Reference each screenshot in the verdict by its absolute path, e.g. `![after](/tmp/evidence/after.png)`. The workflow uploads them.
+
+## When you are done
+
+Your very last message ends with `{{FINISHED_SIGNAL}}`, on a line of its own. It means your work is over: every fix committed, every check you run finished, the verdict written. Write it only there, never earlier and never quoting it, not even to plan it: once it is printed, a minute of silence ends your run, and the workflow then reads your findings from your session.
