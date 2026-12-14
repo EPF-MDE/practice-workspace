@@ -141,10 +141,10 @@ function copyEachFixture(readings: string, login: string, copy: string) {
   }
 }
 
-type Instance = { courseFolder: string; roster: string; fixtures: string };
+type InstanceFiles = { courseFolder: string; roster: string; fixtures: string };
 
 export function writeCourseWithAGroupPerRun(
-  { courseFolder, roster, fixtures }: Instance,
+  { courseFolder, roster, fixtures }: InstanceFiles,
   into: string
 ) {
   const lines = readFileSync(roster, "utf8").trim().split("\n");
