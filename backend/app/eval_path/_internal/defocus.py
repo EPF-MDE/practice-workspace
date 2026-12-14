@@ -90,17 +90,10 @@ def _out(paths: EvalPaths, student: Student, current: Current | None) -> Defocus
 
 
 def _count(
-    request: Request,
-    student: Student,
-    since: datetime,
-    now: datetime,
-    not_before_shown: bool = False,
+    request: Request, student: Student, since: datetime, now: datetime
 ) -> DefocusOut:
     paths = paths_of(request)
     current, session = _shown(request, student)
-    shown_at = None if current is None else paths.shown(student, current)
-    if not_before_shown and shown_at is not None:
-        since = max(since, shown_at)
     if current is not None:
         suspended: list[Span] = [*session.pauses, *paths.desk_spans(student)]
         away = time_not_covered(since, now, suspended, now)
