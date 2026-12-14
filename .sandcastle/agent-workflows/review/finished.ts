@@ -29,8 +29,11 @@ const everyProcess = (): Process[] => {
   });
 };
 
+const livingProcesses = (): Process[] =>
+  everyProcess().filter(({ zombie }) => !zombie);
+
 const processesUnder = (root: number): Process[] => {
-  const all = everyProcess().filter(({ zombie }) => !zombie);
+  const all = livingProcesses();
   const under: Process[] = [];
   const parents = new Set([root]);
   for (let grew = true; grew; ) {
@@ -56,11 +59,7 @@ const kill = (pids: number[], signal: NodeJS.Signals) => {
 
 const waitUntilGone = async (pids: number[], ms: number): Promise<number[]> => {
   for (let waited = 0; ; waited += 100) {
-    const living = new Set(
-      everyProcess()
-        .filter(({ zombie }) => !zombie)
-        .map(({ pid }) => pid)
-    );
+    const living = new Set(livingProcesses().map(({ pid }) => pid));
     const left = pids.filter((pid) => living.has(pid));
     if (left.length === 0 || waited >= ms) return left;
     await sleep(100);
