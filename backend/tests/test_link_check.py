@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import httpx
 import pytest
 from conftest import MakeClient, sign_in
-from courses_under_test import OnTheRoster
+from courses_under_test import CourseFolder, OnTheRoster
 from fastapi.testclient import TestClient
 from test_evidence_project_reading import reading_of
 
@@ -103,13 +104,19 @@ class ProjectOnGitHub:
 
 def signed_in(
     make_client: MakeClient,
-    student: OnTheRoster,
+    course: CourseFolder,
     github: Any,
     store: InMemoryStore | None = None,
 ) -> TestClient:
+    student = course.student
     readings = InMemoryReadings()
     assert student.evidence_project
-    readings.save(reading_of(student, student.evidence_project, "stored"))
+    readings.save(
+        replace(
+            reading_of(student, student.evidence_project, "stored"),
+            made_for=course.course.groups[student.group].readings,
+        )
+    )
     client = make_client(
         repository_reading=RepositoryReader(github, readings),
         access_check=FakeAccessCheck(),
@@ -159,17 +166,17 @@ def on_the_project(student: OnTheRoster, rest: str) -> str:
     ],
 )
 def test_the_students_own_work_on_their_evidence_project_is_verified_four_times(
-    make_client: MakeClient, student: OnTheRoster, rest: str
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster, rest: str
 ) -> None:
-    client = signed_in(make_client, student, ProjectOnGitHub(student))
+    client = signed_in(make_client, course, ProjectOnGitHub(student))
 
     assert checks_of(client, on_the_project(student, rest)) == every(VERIFIED)
 
 
 def test_a_link_to_nothing_on_the_evidence_project_does_not_exist(
-    make_client: MakeClient, student: OnTheRoster
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster
 ) -> None:
-    client = signed_in(make_client, student, ProjectOnGitHub(student))
+    client = signed_in(make_client, course, ProjectOnGitHub(student))
 
     checks = checks_of(client, on_the_project(student, "blob/main/nowhere.md"))
 
@@ -177,9 +184,9 @@ def test_a_link_to_nothing_on_the_evidence_project_does_not_exist(
 
 
 def test_work_dated_after_the_reading_day_is_not_verified_as_before_it(
-    make_client: MakeClient, student: OnTheRoster
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster
 ) -> None:
-    client = signed_in(make_client, student, ProjectOnGitHub(student))
+    client = signed_in(make_client, course, ProjectOnGitHub(student))
 
     checks = checks_of(client, on_the_project(student, "commit/late"))
 
@@ -196,9 +203,9 @@ def test_work_dated_after_the_reading_day_is_not_verified_as_before_it(
     ],
 )
 def test_work_that_is_not_the_students_own_is_not_verified_as_theirs(
-    make_client: MakeClient, student: OnTheRoster, rest: str
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster, rest: str
 ) -> None:
-    client = signed_in(make_client, student, ProjectOnGitHub(student))
+    client = signed_in(make_client, course, ProjectOnGitHub(student))
 
     checks = checks_of(client, on_the_project(student, rest))
 
@@ -215,10 +222,10 @@ def test_work_that_is_not_the_students_own_is_not_verified_as_theirs(
     ids=["another repository", "GitLab", "another host"],
 )
 def test_a_link_elsewhere_is_never_opened_and_nothing_of_it_is_verified(
-    make_client: MakeClient, student: OnTheRoster, link: str
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster, link: str
 ) -> None:
     github = ProjectOnGitHub(student)
-    client = signed_in(make_client, student, github)
+    client = signed_in(make_client, course, github)
 
     checks = checks_of(client, link)
 
@@ -227,10 +234,10 @@ def test_a_link_elsewhere_is_never_opened_and_nothing_of_it_is_verified(
 
 
 def test_a_link_on_the_evidence_project_the_check_cannot_read_is_never_opened(
-    make_client: MakeClient, student: OnTheRoster
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster
 ) -> None:
     github = ProjectOnGitHub(student)
-    client = signed_in(make_client, student, github)
+    client = signed_in(make_client, course, github)
 
     checks = checks_of(client, on_the_project(student, "actions/runs/42"))
 
@@ -262,9 +269,12 @@ def failing_github(answer: httpx.Response) -> HttpGitHub:
     ids=["GitHub failing", "GitHub at its rate limit"],
 )
 def test_when_github_cannot_answer_the_panel_answers_and_nothing_is_verified(
-    make_client: MakeClient, student: OnTheRoster, answer: httpx.Response
+    make_client: MakeClient,
+    course: CourseFolder,
+    student: OnTheRoster,
+    answer: httpx.Response,
 ) -> None:
-    client = signed_in(make_client, student, failing_github(answer))
+    client = signed_in(make_client, course, failing_github(answer))
 
     checks = checks_of(client, on_the_project(student, "blob/main/src/oven.py"))
 
@@ -272,10 +282,10 @@ def test_when_github_cannot_answer_the_panel_answers_and_nothing_is_verified(
 
 
 def test_the_check_refuses_nothing_changes_no_level_and_writes_nothing(
-    make_client: MakeClient, student: OnTheRoster
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster
 ) -> None:
     store = InMemoryStore()
-    client = signed_in(make_client, student, ProjectOnGitHub(student), store)
+    client = signed_in(make_client, course, ProjectOnGitHub(student), store)
     elsewhere = "https://drive.example/folder/oven.mp4"
     rate_at_the_top(client, elsewhere)
     writes = store.writes
@@ -294,10 +304,10 @@ def test_the_check_refuses_nothing_changes_no_level_and_writes_nothing(
 
 
 def test_a_point_below_the_top_level_has_no_link_check(
-    make_client: MakeClient, student: OnTheRoster
+    make_client: MakeClient, course: CourseFolder, student: OnTheRoster
 ) -> None:
     github = ProjectOnGitHub(student)
-    client = signed_in(make_client, student, github)
+    client = signed_in(make_client, course, github)
     client.post(
         f"{C1}/self-assessment",
         json={
