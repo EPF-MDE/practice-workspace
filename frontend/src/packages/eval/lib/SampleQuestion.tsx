@@ -11,7 +11,7 @@ import { useSampleDefocus } from "./useSampleDefocus";
 const WORDING = `Try the page on this question before your first one:
 1. Paste your Evidence Project's link into the Link field.
 2. Try to paste something into your answer.
-3. Leave this window for a few seconds, come back, and say why.`;
+3. Leave this window for about 10 seconds, come back, and say why.`;
 
 const SAMPLE_KEPT =
   "In a real question, it is kept with that answer, and never lowers a Band by itself. Here, nothing is kept.";

@@ -59,10 +59,10 @@ async function theSample(student: Page, row: Locator) {
   await expectDone(tasks, ["true", "true", "false"]);
 
   await inTheWindow(student, false);
-  await student.clock.fastForward("00:03");
+  await student.clock.fastForward("00:10");
   await inTheWindow(student, true);
   const panel = student.getByTestId("eval-defocus-panel");
-  await expect(panel).toContainText("You spent 0:03 outside the Eval. Why?");
+  await expect(panel).toContainText("You spent 0:10 outside the Eval. Why?");
   await panel.getByLabel("Why you left the Eval").fill("Trying it out.");
   await panel.getByRole("button", { name: "Back to the question" }).click();
   await expectDone(tasks, ["true", "true", "true"]);
