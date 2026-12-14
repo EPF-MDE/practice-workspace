@@ -37,7 +37,7 @@ def debrief(records: Iterable[tuple[Record, int | None]], scale: Scale) -> Debri
     missed: Counter[tuple[str, str]] = Counter()
     pending = 0
     for record, version in records:
-        missed_by_one, pending_of_one = _of_one(record, version, scale)
+        missed_by_one, pending_of_one = _missed_and_pending(record, version, scale)
         missed.update(missed_by_one)
         pending += pending_of_one
     return DebriefOut(
@@ -51,7 +51,7 @@ def debrief(records: Iterable[tuple[Record, int | None]], scale: Scale) -> Debri
     )
 
 
-def _of_one(
+def _missed_and_pending(
     record: Record, version: int | None, scale: Scale
 ) -> tuple[set[tuple[str, str]], int]:
     question_set = None if version is None else record.question_set(version)
