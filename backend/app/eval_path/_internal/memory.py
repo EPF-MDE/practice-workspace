@@ -7,7 +7,7 @@ from threading import Lock
 from app.roster import Student
 from app.store import DefocusPayload
 
-from .path import Asked, Choice, Current
+from .path import Asked, Choice, Current, Screen
 
 type _QuestionKey = tuple[int, int, int, Asked]
 
@@ -53,6 +53,7 @@ class EvalPaths:
     def __init__(self) -> None:
         self._shown_at: dict[_QuestionKey, datetime] = {}
         self._choices: dict[tuple[int, int], Choice] = {}
+        self._passed: dict[int, frozenset[Screen]] = {}
         self._sending: dict[int, Lock] = {}
         self._heartbeat: dict[int, _Heartbeat] = {}
         self._desk: dict[int, tuple[AtTheDesk, ...]] = {}
@@ -73,6 +74,15 @@ class EvalPaths:
     def choose(self, student: Student, version: int, choice: Choice) -> None:
         with self._lock:
             self._choices[(student.github_id, version)] = choice
+
+    def passed(self, student: Student) -> frozenset[Screen]:
+        with self._lock:
+            return self._passed.get(student.github_id, frozenset())
+
+    def pass_screen(self, student: Student, screen: Screen) -> None:
+        with self._lock:
+            held = self._passed.get(student.github_id, frozenset())
+            self._passed[student.github_id] = held | {screen}
 
     def shown(self, student: Student, current: Current) -> datetime | None:
         key = (

@@ -1,5 +1,6 @@
 import type { Browser, Locator, Page, TestInfo } from "@playwright/test";
 import { INSTRUCTOR_GITHUB_ID } from "../instance";
+import { inTheWindow, readTheRulesAndTryTheSample } from "./helpers/eval-start";
 import { expect, test } from "./helpers/test";
 
 const WITH_A_QUESTION_SET = {
@@ -60,17 +61,6 @@ async function sendAnswer(student: Page, answer: Record<string, string>) {
       `[data-testid="eval-question"][data-number="${number}"][data-asked="${asked}"]`
     )
   ).toHaveCount(0);
-}
-
-async function inTheWindow(student: Page, there: boolean) {
-  await student.evaluate((visible) => {
-    Object.defineProperty(document, "visibilityState", {
-      configurable: true,
-      get: () => (visible ? "visible" : "hidden"),
-    });
-    window.dispatchEvent(new Event(visible ? "focus" : "blur"));
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, there);
 }
 
 async function leaveTheWindowAndSayWhy(student: Page) {
@@ -312,7 +302,7 @@ async function expectTheRowAt(row: Locator, question: string) {
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
+  test(`a Student of ${group} reads the rules, tries the sample question, then goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
@@ -326,6 +316,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     const student = await signedIn(browser, studentId);
     await student.clock.install();
     await student.goto("/eval");
+    await readTheRulesAndTryTheSample(student, row);
     const question = student.getByTestId("eval-question");
     await expect(question).toHaveAttribute("data-number", "1");
     await expectTheRowAt(row, "Question 1 of 9, C1");

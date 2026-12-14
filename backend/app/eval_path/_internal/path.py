@@ -30,11 +30,16 @@ class Span(Protocol):
 
 
 class Screen(StrEnum):
+    RULES = "rules"
+    SAMPLE = "sample"
     QUESTION = "question"
     BREAK_NEXT = "break-next"
     CHANGED_CONSTRAINT_OR_FINISH = "changed-constraint-or-finish"
     END = "end"
     NO_QUESTION_SET = "no-question-set"
+
+
+BEFORE_THE_FIRST_QUESTION = (Screen.RULES, Screen.SAMPLE)
 
 
 class Choice(StrEnum):
@@ -87,12 +92,20 @@ def offered(questions: Sequence[EvalQuestionPayload]) -> list[EvalQuestionPayloa
 
 
 def place(
-    record: Record, session: GroupSession, break_after: str, choice: Choice | None
+    record: Record,
+    session: GroupSession,
+    break_after: str,
+    choice: Choice | None,
+    passed: frozenset[Screen],
 ) -> Place:
     version = session.question_set_version(record.student.github_id)
     question_set = None if version is None else record.question_set(version)
     if version is None or question_set is None:
         return Place(Screen.NO_QUESTION_SET)
+    if not record.all(EvalAnswerPayload):
+        before = next((s for s in BEFORE_THE_FIRST_QUESTION if s not in passed), None)
+        if before is not None:
+            return Place(before)
     answers = tuple(
         a
         for a in record.all(EvalAnswerPayload)

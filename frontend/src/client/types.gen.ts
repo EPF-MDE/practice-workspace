@@ -756,6 +756,10 @@ export type EvalChoiceIn = {
 export type EvalScreenOut = {
     screen: Screen;
     question?: QuestionOut | null;
+    /**
+     * Rules
+     */
+    rules?: string | null;
 };
 
 /**
@@ -1259,6 +1263,13 @@ export type PanelFact = {
 };
 
 /**
+ * PassedIn
+ */
+export type PassedIn = {
+    screen: Screen;
+};
+
+/**
  * PointBlock
  */
 export type PointBlock = {
@@ -1601,7 +1612,7 @@ export type RowOut = {
 /**
  * Screen
  */
-export type Screen = 'question' | 'break-next' | 'changed-constraint-or-finish' | 'end' | 'no-question-set';
+export type Screen = 'rules' | 'sample' | 'question' | 'break-next' | 'changed-constraint-or-finish' | 'end' | 'no-question-set';
 
 /**
  * SelfAssessment
@@ -2593,6 +2604,31 @@ export type evalSendEvalAnswerResponses = {
 };
 
 export type evalSendEvalAnswerResponse = evalSendEvalAnswerResponses[keyof evalSendEvalAnswerResponses];
+
+export type evalPassScreenData = {
+    body: PassedIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/passed';
+};
+
+export type evalPassScreenErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalPassScreenError = evalPassScreenErrors[keyof evalPassScreenErrors];
+
+export type evalPassScreenResponses = {
+    /**
+     * Successful Response
+     */
+    200: EvalScreenOut;
+};
+
+export type evalPassScreenResponse = evalPassScreenResponses[keyof evalPassScreenResponses];
 
 export type evalChooseChangedConstraintOrFinishData = {
     body: EvalChoiceIn;

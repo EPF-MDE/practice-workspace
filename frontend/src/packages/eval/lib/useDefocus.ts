@@ -111,6 +111,7 @@ export function useDefocus(shown: string | null) {
     mountedRef.current = true;
     const stopListening = listenForAway(awaySince, show, refuse);
     const timer = setInterval(beat, HEARTBEAT_EVERY_MS);
+    beat();
     return () => {
       mountedRef.current = false;
       stopListening();

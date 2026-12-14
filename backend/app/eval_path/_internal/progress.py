@@ -28,7 +28,13 @@ def progress(
     now: datetime,
 ) -> Progress:
     version = session.question_set_version(record.student.github_id)
-    found = place(record, session, break_after, paths.choice(record.student, version))
+    found = place(
+        record,
+        session,
+        break_after,
+        paths.choice(record.student, version),
+        paths.passed(record.student),
+    )
     current = found.current
     if found.screen == Screen.NO_QUESTION_SET:
         return Progress(version, found.screen, started=False)

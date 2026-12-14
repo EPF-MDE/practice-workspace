@@ -12,6 +12,7 @@ from eval_path_helpers import (
     answer,
     answer_until,
     fixture_set,
+    pass_the_rules_and_the_sample,
     post_set,
     screen,
     start_eval,
@@ -147,7 +148,7 @@ def test_the_break_comes_after_the_course_folders_competency_once_paused(
 
     assert DEMO_COURSE.course.eval is not None
     assert DEMO_COURSE.course.eval.break_after == "C2"
-    assert reached == {"screen": "break-next", "question": None}
+    assert reached == {"screen": "break-next", "question": None, "rules": None}
     assert (break_says["state"], break_says["back_at"]) == ("paused", "11:15")
     assert after["question"]["competency"] == "C3"
     assert after["question"]["seconds_spent"] == 0
@@ -198,7 +199,7 @@ def test_a_pause_before_the_competency_ahead_of_the_break_is_not_the_break(
     clock.advance(60)
     reached = answer_until(ada, "C3")
 
-    assert reached == {"screen": "break-next", "question": None}
+    assert reached == {"screen": "break-next", "question": None, "rules": None}
 
 
 class RefusingStore(InMemoryStore):
@@ -257,6 +258,7 @@ def test_an_error_reaches_posthog_without_the_answers_text(
         instructor.post("/api/instructor/groups/Willow/open")
         with TestClient(app, raise_server_exceptions=False) as ada:
             ada.get("/auth/login", params={"github_id": ADA})
+            pass_the_rules_and_the_sample(ada)
             failed = answer(ada, 1, text="A secret answer", link="https://x.org/s")
 
     assert failed.status_code == 500

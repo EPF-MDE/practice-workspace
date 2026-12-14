@@ -1,14 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { EvalService, type EvalScreenOut } from "@/client";
 import { Button } from "@/components/ui/button";
 import { isFollowUp } from "./asked";
-import { useNoPasteNorDrop } from "./clipboard";
+import { FieldInputs } from "./AnswerFields";
 import { ErrorAlert } from "./ErrorAlert";
 import { type DraftOf, useDraft } from "./useDraft";
 
 type Answer = { text: string; link: string; dont_know: boolean };
-type Fields = Omit<Answer, "dont_know">;
 
 function useSending(
   { number, asked }: DraftOf,
@@ -95,57 +94,6 @@ function SendButtons({
         I don't know
       </Button>
     </div>
-  );
-}
-
-function FieldInputs({
-  draft,
-  locked,
-  onChange,
-}: {
-  draft: Fields;
-  locked: boolean;
-  onChange: (fields: Fields) => void;
-}) {
-  const textField = useRef<HTMLTextAreaElement>(null);
-  const [refused, setRefused] = useState(false);
-  useNoPasteNorDrop(
-    textField,
-    useCallback(() => setRefused(true), [])
-  );
-  return (
-    <>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Your answer</span>
-        <textarea
-          ref={textField}
-          rows={10}
-          spellCheck
-          className="rounded-md border p-2"
-          value={draft.text}
-          disabled={locked}
-          onChange={(event) => onChange({ ...draft, text: event.target.value })}
-        />
-      </label>
-      {refused && (
-        <output data-testid="eval-paste-refused" className="text-sm">
-          Pasting and dropping text are blocked in your answer: type it in your
-          own words. The link field below accepts a paste.
-        </output>
-      )}
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Link (optional)</span>
-        <input
-          type="text"
-          inputMode="url"
-          placeholder="https://"
-          className="rounded-md border p-2"
-          value={draft.link}
-          disabled={locked}
-          onChange={(event) => onChange({ ...draft, link: event.target.value })}
-        />
-      </label>
-    </>
   );
 }
 
