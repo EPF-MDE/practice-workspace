@@ -3,7 +3,7 @@ import { listenForAwayAndBack, SECOND } from "./away";
 
 export type Away = { left: number; back: number };
 
-export const awaySince: { current: number | null } = { current: null };
+const awaySince: { current: number | null } = { current: null };
 const cameBack: Away[] = [];
 let sendWhenBack: (() => void) | null = null;
 let pageOpenedAt: number | null = null;
@@ -12,6 +12,10 @@ let reloadCounted = false;
 function openedAt() {
   pageOpenedAt ??= Date.now();
   return pageOpenedAt;
+}
+
+export function awayNow() {
+  return awaySince.current !== null;
 }
 
 export function secondsSince(at: number) {

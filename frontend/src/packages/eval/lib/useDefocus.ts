@@ -4,7 +4,7 @@ import { type DefocusOut, EvalService } from "@/client";
 import { SECOND } from "./away";
 import {
   type Away,
-  awaySince,
+  awayNow,
   countTheReloadAgain,
   forgetUnsentOfAnEarlierQuestion,
   keepToSendAgain,
@@ -73,7 +73,7 @@ function sendCameBack(show: Shown, refuse: Refused) {
 
 function sendHeartbeat(show: Shown, refuse: Refused) {
   const reloadBack = reloadToCount();
-  if (awaySince.current !== null && reloadBack === null) return;
+  if (awayNow() && reloadBack === null) return;
   inOrder(() =>
     EvalService.heartbeat({
       body: {
