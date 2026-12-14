@@ -37,7 +37,7 @@ export function StudentDetail({
   return (
     <section
       className="mt-4 flex flex-col gap-4 rounded-md border p-4"
-      aria-label={shown ? `Details of ${shown.name}` : "Details"}
+      aria-label={shown ? `${shown.name}'s detail` : "Student's detail"}
       data-testid="student-detail"
     >
       <ErrorAlert error={detail.error} />

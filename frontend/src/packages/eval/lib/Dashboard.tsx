@@ -173,7 +173,7 @@ function RowActions({ group, row, opened, onOpen }: RowProps) {
           aria-expanded={opened}
           onClick={() => onOpen(!opened)}
         >
-          Details
+          Detail
         </Button>
         <AtTheDesk
           group={group}

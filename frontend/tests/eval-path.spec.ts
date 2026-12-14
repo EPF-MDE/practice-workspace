@@ -283,8 +283,8 @@ async function settleAtTheDesk(
   const atTheDesk = row.getByRole("button", { name: "At the desk" });
   await atTheDesk.click();
   await expect(atTheDesk).toHaveAttribute("aria-pressed", "true");
-  await row.getByRole("button", { name: "Details" }).click();
-  const detail = instructor.getByRole("region", { name: `Details of ${name}` });
+  await row.getByRole("button", { name: "Detail" }).click();
+  const detail = instructor.getByRole("region", { name: `${name}'s detail` });
   await expect(
     detail.getByRole("button", { name: "At the desk" })
   ).toHaveAttribute("aria-pressed", "true");
