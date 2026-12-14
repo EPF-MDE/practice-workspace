@@ -65,7 +65,7 @@
           "point": "C2.a",
           "facts": [
             {
-              "text": "`main` is built on the Fallback Branch `demo-2030-fallback-tracking`.",
+              "text": "`main` contains the Fallback Branch `demo-2030-fallback-first-gate` (it is built on `demo-2030-fallback-tracking`).",
               "link": null,
               "credited_to": "demo-2030-fallback-first-gate"
             }
