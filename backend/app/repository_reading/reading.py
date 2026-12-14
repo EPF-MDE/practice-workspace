@@ -65,6 +65,7 @@ class ChangedFile(BaseModel):
 
 
 _STORED_GROUP = "project"
+_VERSION_KEY = "point_ids"
 _VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER = 3
 _VERSION_AFTER_THE_C2_SWAP = 2
 _IDS_BEFORE_C2_SWAP = {"C2.a": "C2.b", "C2.b": "C2.a"}
@@ -195,12 +196,12 @@ class RepositoryReading:
         }
         d["facts_computed_at"] = self.facts_computed_at.isoformat()
         d["last_checked_at"] = self.last_checked_at.isoformat()
-        d["point_ids"] = _VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER
+        d[_VERSION_KEY] = _VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER
         return d
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> RepositoryReading:
-        version = d.get("point_ids", 1)
+        version = d.get(_VERSION_KEY, 1)
         if version < _VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER:
             competencies, changed_files = _closed_list_of_points(d, version)
             made_for: PointsToRead | None = None
