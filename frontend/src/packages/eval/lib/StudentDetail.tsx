@@ -11,7 +11,7 @@ import { AnswerAndProposal } from "./AnswerAndProposal";
 import { AtTheDesk } from "./AtTheDesk";
 import { DeskNotes } from "./DeskNotes";
 import { ErrorAlert } from "./ErrorAlert";
-import { DASHBOARD_EVERY_MS, studentDetailKey } from "./instructorKeys";
+import { REFRESH_EVERY_MS, studentDetailKey } from "./instructorKeys";
 import { proposed } from "./proposed";
 
 export function StudentDetail({
@@ -31,7 +31,7 @@ export function StudentDetail({
           path: { group, github_id: githubId },
         })
       ).data,
-    refetchInterval: DASHBOARD_EVERY_MS,
+    refetchInterval: REFRESH_EVERY_MS,
   });
   const shown = detail.data;
   return (

@@ -1,4 +1,4 @@
-export const DASHBOARD_EVERY_MS = 10_000;
+export const REFRESH_EVERY_MS = 10_000;
 
 export const dashboardKey = (group: string) => [
   "instructor",

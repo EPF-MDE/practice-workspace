@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AtTheDesk } from "./AtTheDesk";
-import { DASHBOARD_EVERY_MS, dashboardKey } from "./instructorKeys";
+import { REFRESH_EVERY_MS, dashboardKey } from "./instructorKeys";
 import { minutesAndSeconds } from "./minutesAndSeconds";
 import { proposed } from "./proposed";
 import { StudentDetail } from "./StudentDetail";
@@ -42,7 +42,7 @@ export function Dashboard({ group }: { group: string }) {
     queryKey: dashboardKey(group),
     queryFn: async () =>
       (await InstructorService.dashboard({ path: { group } })).data,
-    refetchInterval: DASHBOARD_EVERY_MS,
+    refetchInterval: REFRESH_EVERY_MS,
   });
   if (dashboard.error)
     return (
