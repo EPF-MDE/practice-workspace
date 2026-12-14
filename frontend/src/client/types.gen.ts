@@ -179,6 +179,10 @@ export type AwayIn = {
      */
     page: string;
     /**
+     * Seconds Since Back
+     */
+    seconds_since_back?: number;
+    /**
      * Seconds
      */
     seconds: number;
@@ -1061,6 +1065,10 @@ export type HeartbeatIn = {
      * Page
      */
     page: string;
+    /**
+     * Seconds Since Back
+     */
+    seconds_since_back?: number;
     /**
      * From Last Heartbeat
      */

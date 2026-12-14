@@ -1,5 +1,12 @@
 import type { Browser, Locator, Page, TestInfo } from "@playwright/test";
 import { INSTRUCTOR_GITHUB_ID } from "../instance";
+import {
+  aHeartbeatThatNeverAnswersHoldsNothingUp,
+  awayLongEnoughToCount,
+  staleHeartbeatLast,
+  defocusCounted,
+  toTheDefocus,
+} from "./helpers/eval-defocus";
 import { inTheWindow, readTheRulesAndTryTheSample } from "./helpers/eval-start";
 import { expect, test } from "./helpers/test";
 
@@ -151,6 +158,7 @@ async function defocus(student: Page) {
   await pasteAndDropAreBlockedButCopyWorks(student);
   await aLinkIsPasted(student);
   await leaveTheWindowAndSayWhy(student);
+  await aHeartbeatThatNeverAnswersHoldsNothingUp(student);
   await reloadCountsADefocus(student);
   await aSecondTabIsRefused(student);
 }
@@ -181,14 +189,35 @@ async function pauseWhileWritingAndAway(student: Page, line: Locator) {
   await yourAnswer.fill("Half an answer");
   await expect(student.getByTestId("eval-defocus")).toHaveCount(0);
   await inTheWindow(student, false);
+  await awayLongEnoughToCount();
   await change(line, "Pause");
   await expect(line.getByTestId("group-session-state")).toHaveText("Paused");
-  await student.clock.fastForward("00:10");
   await inTheWindow(student, true);
   await expect(yourAnswer).toHaveCount(0);
+  await staleHeartbeatLast(student);
+  const counted = defocusCounted(student);
   await change(line, "Resume");
   await expect(yourAnswer).toHaveValue("Half an answer");
   await expect(student.getByTestId("eval-defocus")).toBeVisible();
+  expect((await counted).seconds_since_back).toBeGreaterThan(0);
+}
+
+async function pauseWhileHereThenAway(student: Page, line: Locator) {
+  const soFar = student.getByTestId("eval-defocus");
+  const before = Number(await soFar.getAttribute("data-seconds"));
+  await change(line, "Pause");
+  await expect(student.getByTestId("eval-break")).toBeVisible();
+  await inTheWindow(student, false);
+  await change(line, "Resume");
+  await expect(line.getByTestId("group-session-state")).toHaveText("Open");
+  await awayLongEnoughToCount();
+  const sent = student.waitForRequest(toTheDefocus);
+  await inTheWindow(student, true);
+  expect((await sent).postDataJSON().seconds).toBeGreaterThan(1);
+  await expect(student.getByTestId("eval-question")).toBeVisible();
+  await expect
+    .poll(async () => Number(await soFar.getAttribute("data-seconds")))
+    .toBeGreaterThan(before);
 }
 
 async function answerUntil(
@@ -339,6 +368,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
       "Question 7 of 9"
     );
     await pauseWhileWritingAndAway(student, line);
+    await pauseWhileHereThenAway(student, line);
 
     followUps.push(
       ...(await answerUntil(student, "eval-changed-constraint-or-finish", {

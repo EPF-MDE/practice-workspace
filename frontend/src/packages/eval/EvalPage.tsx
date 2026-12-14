@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { EvalService, type GroupSessionOut } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
+import { useWatchAway } from "./lib/awayLog";
 import { EvalFrame } from "./lib/EvalFrame";
 import { NoEvalPage, Notice } from "./lib/Notice";
 import { OpenEval } from "./lib/OpenEval";
@@ -32,6 +33,7 @@ function Session({
   session: GroupSessionOut;
   studentId: number;
 }) {
+  useWatchAway(session.state === "open" || session.state === "paused");
   const state = (
     <p
       className="sr-only"

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -34,12 +35,16 @@ class FromPage(BaseModel):
     page: str = Field(min_length=1, max_length=64)
 
 
-class HeartbeatIn(FromPage):
+class BackIn(FromPage):
+    seconds_since_back: float = Field(default=0, ge=0, le=LONGEST_AWAY_SECONDS)
+
+
+class HeartbeatIn(BackIn):
     from_last_heartbeat: bool = False
 
 
-class AwayIn(FromPage):
-    seconds: int = Field(ge=0, le=LONGEST_AWAY_SECONDS)
+class AwayIn(BackIn):
+    seconds: float = Field(ge=0, le=LONGEST_AWAY_SECONDS)
 
 
 class ReasonIn(FromPage):
@@ -89,15 +94,27 @@ def _out(paths: EvalPaths, student: Student, current: Current | None) -> Defocus
     )
 
 
+def _nearest_second(away: timedelta) -> int:
+    return math.floor(away.total_seconds() + 0.5)
+
+
+def _up_to_the_second(away: timedelta) -> int:
+    return math.ceil(away.total_seconds())
+
+
 def _count(
-    request: Request, student: Student, since: datetime, now: datetime
+    request: Request,
+    student: Student,
+    away_span: tuple[datetime, datetime],
+    now: datetime,
+    whole: Callable[[timedelta], int],
 ) -> DefocusOut:
     paths = paths_of(request)
     current, session = _shown(request, student)
     if current is not None:
         suspended: list[Span] = [*session.pauses, *paths.desk_spans(student)]
-        away = time_not_covered(since, now, suspended, now)
-        seconds = math.ceil(away.total_seconds())
+        left, back = away_span
+        seconds = whole(time_not_covered(left, back, suspended, now))
         if seconds > 0:
             paths.add_defocus(student, current, DefocusPayload(seconds=seconds))
     return _out(paths, student, current)
@@ -117,7 +134,8 @@ def heartbeat(
             None if current is None else paths_of(request).shown(student, current)
         )
         since = last if shown_at is None else max(last, shown_at)
-        return _count(request, student, since, now)
+        back = now - timedelta(seconds=beat.seconds_since_back)
+        return _count(request, student, (since, back), now, _up_to_the_second)
     return _out(paths_of(request), student, _shown(request, student)[0])
 
 
@@ -129,7 +147,9 @@ def end_defocus(
 ) -> DefocusOut:
     now = now_of(request)
     _beat(request, student, away.page, now)
-    return _count(request, student, now - timedelta(seconds=away.seconds), now)
+    back = now - timedelta(seconds=away.seconds_since_back)
+    left = back - timedelta(seconds=away.seconds)
+    return _count(request, student, (left, back), now, _nearest_second)
 
 
 @router.post("/api/eval/defocus/reason", tags=["eval"])

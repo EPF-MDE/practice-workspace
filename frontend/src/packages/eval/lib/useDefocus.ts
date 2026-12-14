@@ -1,17 +1,24 @@
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AxiosError } from "axios";
 import { type DefocusOut, EvalService } from "@/client";
-import { listenForAwayAndBack } from "./away";
+import { SECOND } from "./away";
+import {
+  type Away,
+  awaySince,
+  countTheReloadAgain,
+  keepToSendAgain,
+  onceBack,
+  reloadToCount,
+  secondsSince,
+  takeCameBack,
+} from "./awayLog";
+import { inOrder } from "./inOrder";
 
 const HEARTBEAT_EVERY_MS = 15_000;
 const NONE: DefocusOut = { asks_why_seconds: null, seconds_away: 0 };
 const OPEN_IN_ANOTHER_PAGE = 423;
+const NOT_OPEN_NOW = 409;
+const WORTH_SENDING_AGAIN = new Set([OPEN_IN_ANOTHER_PAGE, NOT_OPEN_NOW]);
 const PAGE_KEY = "eval-page";
 
 function thisPage() {
@@ -33,28 +40,53 @@ function refusedHere(error: unknown): string | null {
   return null;
 }
 
+function worthSendingAgain(error: unknown) {
+  if (!(error instanceof AxiosError)) return false;
+  const status = error.response?.status;
+  return status === undefined || WORTH_SENDING_AGAIN.has(status);
+}
+
 type Shown = (out: DefocusOut | undefined) => void;
 type Refused = (error: unknown) => void;
 
-let countFromTheLastHeartbeat = true;
+function sendBack(away: Away, show: Shown, refuse: Refused) {
+  inOrder(() =>
+    EvalService.endDefocus({
+      body: {
+        seconds: (away.back - away.left) / SECOND,
+        seconds_since_back: secondsSince(away.back),
+        page: thisPage(),
+      },
+    })
+  )
+    .then((sent) => show(sent.data))
+    .catch((error: unknown) => {
+      if (worthSendingAgain(error)) keepToSendAgain(away);
+      refuse(error);
+    });
+}
 
-function listenForAway(
-  awaySince: RefObject<number | null>,
-  show: Shown,
-  refuse: Refused
-) {
-  const stopListening = listenForAwayAndBack(awaySince, (seconds) => {
-    EvalService.endDefocus({ body: { seconds, page: thisPage() } })
-      .then((sent) => show(sent.data))
-      .catch((error: unknown) => {
-        countFromTheLastHeartbeat = true;
-        refuse(error);
-      });
-  });
-  return () => {
-    if (awaySince.current !== null) countFromTheLastHeartbeat = true;
-    stopListening();
-  };
+function sendCameBack(show: Shown, refuse: Refused) {
+  for (const away of takeCameBack()) sendBack(away, show, refuse);
+}
+
+function sendHeartbeat(show: Shown, refuse: Refused) {
+  const reloadBack = reloadToCount();
+  if (awaySince.current !== null && reloadBack === null) return;
+  inOrder(() =>
+    EvalService.heartbeat({
+      body: {
+        from_last_heartbeat: reloadBack !== null,
+        seconds_since_back: reloadBack === null ? 0 : secondsSince(reloadBack),
+        page: thisPage(),
+      },
+    })
+  )
+    .then((sent) => show(sent.data))
+    .catch((error: unknown) => {
+      if (reloadBack !== null) countTheReloadAgain();
+      refuse(error);
+    });
 }
 
 function useShownOrRefused() {
@@ -75,29 +107,19 @@ function useShownOrRefused() {
 
 export function useDefocus(shown: string | null) {
   const { defocus, elsewhere, mountedRef, show, refuse } = useShownOrRefused();
-  const awaySince = useRef<number | null>(null);
   const beat = useCallback(() => {
-    if (awaySince.current !== null && !countFromTheLastHeartbeat) return;
-    const counting = countFromTheLastHeartbeat;
-    countFromTheLastHeartbeat = false;
-    EvalService.heartbeat({
-      body: { from_last_heartbeat: counting, page: thisPage() },
-    })
-      .then((sent) => show(sent.data))
-      .catch((error: unknown) => {
-        countFromTheLastHeartbeat ||= counting;
-        refuse(error);
-      });
+    sendCameBack(show, refuse);
+    sendHeartbeat(show, refuse);
   }, [show, refuse]);
 
   useEffect(() => {
     mountedRef.current = true;
-    const stopListening = listenForAway(awaySince, show, refuse);
+    onceBack(() => sendCameBack(show, refuse));
     const timer = setInterval(beat, HEARTBEAT_EVERY_MS);
     beat();
     return () => {
       mountedRef.current = false;
-      stopListening();
+      onceBack(null);
       clearInterval(timer);
     };
   }, [beat, show, refuse, mountedRef]);
@@ -108,9 +130,9 @@ export function useDefocus(shown: string | null) {
 
   const explain = async (reason: string) => {
     try {
-      const sent = await EvalService.explainDefocus({
-        body: { reason, page: thisPage() },
-      });
+      const sent = await inOrder(() =>
+        EvalService.explainDefocus({ body: { reason, page: thisPage() } })
+      );
       show(sent.data);
     } catch (error) {
       refuse(error);
