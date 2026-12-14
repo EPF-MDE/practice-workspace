@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .readings import Reading
+from .readings import NamedReading
 
 FIELD_KINDS = ("line", "text", "choice")
 BANDS = ("Basic", "Solid", "Outstanding")
@@ -85,7 +85,7 @@ class Point:
     statement_html: str
     proof_html: str | None
     to_get_there_html: dict[str, str]
-    reading: Reading | None = None
+    reading: NamedReading | None = None
 
 
 @dataclass(frozen=True)

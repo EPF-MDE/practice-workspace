@@ -25,7 +25,7 @@ from ._internal.model import (
     Waiting,
 )
 from ._internal.parse import COMPETENCY_FILES, parse_competency
-from ._internal.readings import Reading, ReadingName
+from ._internal.readings import NamedReading, ReadingName
 from ._internal.render import CompetencyContent
 
 __all__ = [
@@ -43,8 +43,8 @@ __all__ = [
     "Html",
     "Image",
     "Page",
+    "NamedReading",
     "Point",
-    "Reading",
     "ReadingName",
     "ReferenceDrawing",
     "Step",

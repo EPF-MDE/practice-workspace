@@ -37,7 +37,7 @@ PARAMETERS: Mapping[ReadingName, Mapping[str, str]] = {
 
 
 @dataclass(frozen=True)
-class Reading:
+class NamedReading:
     name: ReadingName
     parameters: Mapping[str, str] = field(default_factory=dict)
 
@@ -74,9 +74,9 @@ def _empty(value: str) -> bool:
     return not any(part.strip() for part in value.split(ENVIRONMENTS_SEPARATOR))
 
 
-def reading_of(attrs: Mapping[str, str]) -> Reading | None:
+def reading_of(attrs: Mapping[str, str]) -> NamedReading | None:
     named = attrs.get(READING, "")
     if named not in PARAMETERS:
         return None
     name = ReadingName(named)
-    return Reading(name, {k: attrs[k] for k in PARAMETERS[name] if k in attrs})
+    return NamedReading(name, {k: attrs[k] for k in PARAMETERS[name] if k in attrs})
