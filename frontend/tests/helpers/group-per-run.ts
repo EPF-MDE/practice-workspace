@@ -8,7 +8,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import type { TestInfo } from "@playwright/test";
-import { RUNS_PER_STUDENT, runOf } from "./student-per-run";
+import {
+  idForRun,
+  loginForRun,
+  RUNS_PER_STUDENT,
+  runOf,
+} from "./student-per-run";
 
 export const A_STUDENT_PER_GROUP = {
   Willow: { block: "willow", githubId: 1001 },
@@ -22,9 +27,10 @@ const COURSE_SETTINGS = ["course.toml", "eval.toml"];
 
 const groupForRun = (group: string, run: number) => `${group} run ${run}`;
 const blockForRun = (block: string, run: number) => `${block}-run-${run}`;
-const idForRun = (githubId: number, run: number) =>
-  githubId * 1000 + RUNS_PER_STUDENT + run;
-const loginForRun = (login: string, run: number) => `${login}-group-run-${run}`;
+const idOfTheGroupsStudent = (githubId: number, run: number) =>
+  idForRun(githubId, RUNS_PER_STUDENT + run);
+const loginOfTheGroupsStudent = (login: string, run: number) =>
+  loginForRun(login, RUNS_PER_STUDENT + run);
 
 export function groupForThisRun(group: GroupName, testInfo: TestInfo) {
   const run = runOf(testInfo);
@@ -34,7 +40,7 @@ export function groupForThisRun(group: GroupName, testInfo: TestInfo) {
     );
   return {
     name: groupForRun(group, run),
-    studentId: idForRun(A_STUDENT_PER_GROUP[group].githubId, run),
+    studentId: idOfTheGroupsStudent(A_STUDENT_PER_GROUP[group].githubId, run),
   };
 }
 
@@ -160,11 +166,11 @@ export function writeCourseWithAGroupPerRun(
     const login = cells[column("github_login")] ?? "";
     for (const run of runs()) {
       const copy = [...cells];
-      copy[column("github_login")] = loginForRun(login, run);
-      copy[column("github_id")] = String(idForRun(githubId, run));
+      copy[column("github_login")] = loginOfTheGroupsStudent(login, run);
+      copy[column("github_id")] = String(idOfTheGroupsStudent(githubId, run));
       copy[column("group")] = groupForRun(group, run);
       copies.push(copy.join(","));
-      copyEachFixture(readings, login, loginForRun(login, run));
+      copyEachFixture(readings, login, loginOfTheGroupsStudent(login, run));
     }
   }
   const written = join(into, "roster.csv");

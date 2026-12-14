@@ -17,8 +17,10 @@ export const RUNS_PER_STUDENT = 100;
 
 const READINGS = "repository-readings";
 
-const idForRun = (githubId: number, run: number) => githubId * 1000 + run;
-const loginForRun = (login: string, run: number) => `${login}-run-${run}`;
+export const idForRun = (githubId: number, run: number) =>
+  githubId * 1000 + run;
+export const loginForRun = (login: string, run: number) =>
+  `${login}-run-${run}`;
 
 export const runOf = (testInfo: TestInfo) =>
   testInfo.repeatEachIndex * (testInfo.project.retries + 1) + testInfo.retry;
