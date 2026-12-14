@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { freePorts } from "../scripts/free-ports.ts";
 import { staleBuild } from "../scripts/stale-build.ts";
 import { demoCourse, localInstance } from "./instance.ts";
 import { DRAWING_WITH_THE_MOUSE } from "./tests/helpers/draw";
@@ -16,17 +16,24 @@ if (stale) {
   process.exit(1);
 }
 
-const freePort = () =>
-  execFileSync(process.execPath, [
-    "-e",
-    'const s=require("node:net").createServer();s.listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close()})',
-  ]).toString();
+const PORT_VARIABLES = [
+  "PRACTICE_WORKSPACE_TEST_PORT",
+  "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT",
+  "PRACTICE_WORKSPACE_EVAL_PATH_TEST_PORT",
+] as const;
+type PortVariable = (typeof PORT_VARIABLES)[number];
 
-const portFor = (variable: string) => {
-  if (!isWorker || !process.env[variable]) {
-    process.env[variable] = freePort();
-  }
-  return process.env[variable];
+if (!isWorker) {
+  const ports = freePorts(PORT_VARIABLES.length);
+  PORT_VARIABLES.forEach((variable, index) => {
+    process.env[variable] = ports[index];
+  });
+}
+
+const portFor = (variable: PortVariable) => {
+  const port = process.env[variable];
+  if (!port) throw new Error(`${variable} has no port`);
+  return port;
 };
 
 const readingNothing = resolve(
@@ -57,7 +64,7 @@ const aStudentPerRun = (env: InstanceEnv): Partial<InstanceEnv> => {
 
 const instance = (
   courseFolder: string,
-  portVariable: string,
+  portVariable: PortVariable,
   adapt: (env: InstanceEnv) => Partial<Record<string, string>> = () => ({})
 ) => {
   const local = localInstance(
