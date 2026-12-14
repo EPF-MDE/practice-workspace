@@ -11,7 +11,7 @@ import pytest
 from fake_github import FakeGitHub
 
 from app.content import NamedReading, ReadingName
-from app.course import CourseBranches
+from app.course import CourseBranches, PointsToRead
 from app.evidence_reading import EvidenceRecord, StoredRecords
 from app.repository_reading import (
     CompetencyReading,
@@ -19,7 +19,6 @@ from app.repository_reading import (
     Fact,
     GitHubWorkspaceData,
     PointId,
-    PointsToRead,
     ReadingStore,
     RepositoryReader,
     RepositoryReading,

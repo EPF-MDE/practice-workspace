@@ -42,11 +42,14 @@ __all__ = [
     "EvalGroup",
     "Group",
     "Loading",
+    "PointsToRead",
     "QuestionType",
     "WhenNoneDeclared",
     "load_course",
     "router",
 ]
+
+PointsToRead = Mapping[str, Mapping[str, NamedReading]]
 
 
 @dataclass(frozen=True)
@@ -64,9 +67,7 @@ class Group:
     block: str
     upstream: Repository | None
     branches: CourseBranches = CourseBranches()
-    readings: Mapping[str, Mapping[str, NamedReading]] = field(
-        default_factory=dict, compare=False
-    )
+    readings: PointsToRead = field(default_factory=dict, compare=False)
 
 
 @dataclass(frozen=True)

@@ -4,10 +4,9 @@ from pathlib import Path
 import pytest
 
 from app.content import NamedReading, ReadingName
-from app.course import CourseBranches, Group
+from app.course import CourseBranches, Group, PointsToRead
 from app.repository_reading import (
     InMemoryReadings,
-    PointsToRead,
     RepositoryReader,
     StudentToRead,
 )

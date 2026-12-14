@@ -3,11 +3,10 @@ import re
 from dataclasses import replace
 
 from app.content import NamedReading, ReadingName
-from app.course import CourseBranches
+from app.course import CourseBranches, PointsToRead
 from app.repository_reading import (
     InMemoryReadings,
     PointId,
-    PointsToRead,
     RepositoryReader,
     RepositoryReading,
 )

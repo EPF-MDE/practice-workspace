@@ -8,12 +8,10 @@ from typing import Any, NewType
 from pydantic import BaseModel
 
 from app.content import NamedReading, ReadingName
-from app.course import CourseBranches, Group
+from app.course import CourseBranches, Group, PointsToRead
 from app.roster import Repository, Student
 
 PointId = NewType("PointId", str)
-
-PointsToRead = Mapping[str, Mapping[str, NamedReading]]
 
 NOT_SEEN: Mapping[ReadingName, str] = {
     ReadingName.JOB_PRESENT: (
