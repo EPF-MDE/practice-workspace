@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from app.roster import Repository
 
 from ..github import GitHubError
-from ..link_check import LinkCheck, Verification, verified_if
+from ..link_check import LinkCheck, LinkVerification, verified_if
 from ..reading import StudentToRead
 from .cached_github import _blob_sha, _CachedGitHub
 
@@ -102,14 +102,14 @@ class LinkChecks:
         found = self._found(work)
         if found is None:
             return LinkCheck.not_verified(point, link).model_copy(
-                update={"on_the_evidence_project": Verification.VERIFIED}
+                update={"on_the_evidence_project": LinkVerification.VERIFIED}
             )
         commit = found.last_commit
         return LinkCheck(
             point=point,
             link=link,
-            exists=Verification.VERIFIED,
-            on_the_evidence_project=Verification.VERIFIED,
+            exists=LinkVerification.VERIFIED,
+            on_the_evidence_project=LinkVerification.VERIFIED,
             own_work=verified_if(self._own_work(found)),
             before_the_reading_day=verified_if(
                 commit.commit.committer.date < self._reading_day

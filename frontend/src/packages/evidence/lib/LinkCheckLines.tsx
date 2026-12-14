@@ -1,6 +1,6 @@
-import type { LinkCheck, Verification } from "@/client";
+import type { LinkCheck, LinkVerification } from "@/client";
 
-const VERIFIED: Verification = "verified";
+const VERIFIED: LinkVerification = "verified";
 
 const CHECKS = [
   ["exists", "It exists"],

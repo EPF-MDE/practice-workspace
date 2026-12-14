@@ -8,7 +8,7 @@ from .github import (
     repository_tokens,
     static_token,
 )
-from .link_check import LinkCheck, Verification
+from .link_check import LinkCheck, LinkVerification
 from .reader import RepositoryReader
 from .reading import (
     STUDENT,
@@ -47,7 +47,7 @@ __all__ = [
     "ReadingStore",
     "Response",
     "StudentToRead",
-    "Verification",
+    "LinkVerification",
     "WorkspaceDataReadings",
     "branch_name",
     "installation_token",

@@ -1162,11 +1162,16 @@ export type LinkCheck = {
      * Link
      */
     link: string;
-    exists: Verification;
-    on_the_evidence_project: Verification;
-    own_work: Verification;
-    before_the_reading_day: Verification;
+    exists: LinkVerification;
+    on_the_evidence_project: LinkVerification;
+    own_work: LinkVerification;
+    before_the_reading_day: LinkVerification;
 };
+
+/**
+ * LinkVerification
+ */
+export type LinkVerification = 'verified' | 'not-verified';
 
 /**
  * Me
@@ -1917,11 +1922,6 @@ export type ValidationError = {
  * Verdict
  */
 export type Verdict = 'yes' | 'not-yet';
-
-/**
- * Verification
- */
-export type Verification = 'verified' | 'not-verified';
 
 /**
  * WaitingBlock
