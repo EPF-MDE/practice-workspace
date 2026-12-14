@@ -65,8 +65,8 @@ class ChangedFile(BaseModel):
 
 
 _STORED_GROUP = "project"
-_POINTS_OF_THE_COURSE_FOLDER = 3
-_CLOSED_POINT_IDS = 2
+_VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER = 3
+_VERSION_AFTER_THE_C2_SWAP = 2
 _IDS_BEFORE_C2_SWAP = {"C2.a": "C2.b", "C2.b": "C2.a"}
 _CHANGED_FILES_BEFORE_THEY_LEFT_THE_POINTS = "C1"
 _KEYS_BEFORE_RENAME = {"facts_computed_at": "read_at", "last_checked_at": "checked_at"}
@@ -184,13 +184,13 @@ class RepositoryReading:
         }
         d["facts_computed_at"] = self.facts_computed_at.isoformat()
         d["last_checked_at"] = self.last_checked_at.isoformat()
-        d["point_ids"] = _POINTS_OF_THE_COURSE_FOLDER
+        d["point_ids"] = _VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER
         return d
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> RepositoryReading:
         version = d.get("point_ids", 1)
-        if version < _POINTS_OF_THE_COURSE_FOLDER:
+        if version < _VERSION_WITH_THE_POINTS_OF_THE_COURSE_FOLDER:
             competencies, changed_files = _closed_list_of_points(d, version)
             made_for: PointsToRead | None = None
         else:
@@ -262,7 +262,7 @@ def _was_changed_files(point: str | None) -> bool:
 
 
 def _stored_point(version: int) -> Callable[[str], PointId]:
-    if version >= _CLOSED_POINT_IDS:
+    if version >= _VERSION_AFTER_THE_C2_SWAP:
         return PointId
     return lambda p: PointId(_IDS_BEFORE_C2_SWAP.get(p, p))
 
