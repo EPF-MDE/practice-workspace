@@ -59,7 +59,7 @@ def banding_anchor_report(
             if not any(d.name == name for d in parts)
         ]
         report += [
-            f"{where}: its Banding Anchor has a variant for group={group}, "
+            f"{where}: its Banding Anchor has a variant for group={group or '?'}, "
             "which is no Group of the Course"
             for d in parts
             if d.name == VARIANT and (group := d.attrs.get("group")) not in groups
