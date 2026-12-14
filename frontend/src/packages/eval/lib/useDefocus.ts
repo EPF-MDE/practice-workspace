@@ -6,6 +6,7 @@ import {
   type Away,
   awaySince,
   countTheReloadAgain,
+  forgetUnsentOfAnEarlierQuestion,
   keepToSendAgain,
   onceBack,
   reloadToCount,
@@ -124,7 +125,10 @@ export function useDefocus(shown: string | null) {
     };
   }, [beat, show, refuse, mountedRef]);
 
+  const lastShown = useRef(shown);
   useEffect(() => {
+    if (shown !== lastShown.current) forgetUnsentOfAnEarlierQuestion();
+    lastShown.current = shown;
     if (shown !== null) beat();
   }, [shown, beat]);
 

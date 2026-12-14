@@ -41,6 +41,10 @@ export function keepToSendAgain(away: Away) {
   cameBack.push(away);
 }
 
+export function forgetUnsentOfAnEarlierQuestion() {
+  cameBack.length = 0;
+}
+
 export function reloadToCount(): number | null {
   if (reloadCounted) return null;
   reloadCounted = true;
