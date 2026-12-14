@@ -1,6 +1,7 @@
 import { expect, test } from "./helpers/test";
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const ANNIE = 1061;
 const EVELYN = 1062;
@@ -8,8 +9,8 @@ const NOTE = "Branch c1, folder api/.";
 
 test("with its address left empty, the Evidence Project the roster names is declared with the note, when the Evidence Plan is confirmed", async ({
   page,
-}) => {
-  await signIn(page, ANNIE);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(ANNIE, testInfo));
   await page.goto("/competencies/C1");
   const close = closing(page);
   await close.rate("C1.a", "I understand");
@@ -35,8 +36,8 @@ test("with its address left empty, the Evidence Project the roster names is decl
 
 test("after the Evidence Plan is confirmed, the address left empty, its placeholder names the one the roster names, and a note alone declares it", async ({
   page,
-}) => {
-  await signIn(page, EVELYN);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(EVELYN, testInfo));
   await page.goto("/competencies/C1");
   const close = closing(page);
   await close.rate("C1.a", "I understand");

@@ -19,6 +19,7 @@ import {
   step,
   stepOrder,
 } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 type Student = {
   id: number;
@@ -60,34 +61,38 @@ const STEPS = [
 ];
 
 for (const student of STUDENTS) {
-  test(`${student.group}: C3's Path, a step waiting for the ranking, a GitHub Evidence Project`, {
-    tag: DRAWING_WITH_THE_MOUSE,
-  }, async ({ page }) => {
-    await signIn(page, student.id);
-    await openCompetency(page, "C3");
-    await expect(step(page, "read-the-errors")).toContainText("Pantry");
-    const order = await stepOrder(page);
-    expect(order.indexOf("redraw")).toBeGreaterThan(
-      order.indexOf("rank-the-errors")
-    );
-    await expectWaiting(page);
-    await rank(page, student);
-    const checkPoints = await redraw(page, step(page, "redraw"), [
-      "Error",
-      "Error tracking",
-      "Ranking",
-    ]);
-    await expect(checkPoints).toHaveCount(student.checkPoints);
-    await missCheckPointOn(checkPoints, "C3.c");
-    await followTheFix(page, student);
-    await sendFields(step(page, "transfer"), {
-      project: BAKERY,
-      error: "A payment that times out, for every customer paying",
-      signal: "The exception in the error tracking",
-    });
-    await closeC3(page);
-    for (const id of STEPS) await expectFinished(page, id);
-  });
+  test(
+    `${student.group}: C3's Path, a step waiting for the ranking, a GitHub Evidence Project`,
+    {
+      tag: DRAWING_WITH_THE_MOUSE,
+    },
+    async ({ page }, testInfo) => {
+      await signIn(page, studentForThisRun(student.id, testInfo));
+      await openCompetency(page, "C3");
+      await expect(step(page, "read-the-errors")).toContainText("Pantry");
+      const order = await stepOrder(page);
+      expect(order.indexOf("redraw")).toBeGreaterThan(
+        order.indexOf("rank-the-errors")
+      );
+      await expectWaiting(page);
+      await rank(page, student);
+      const checkPoints = await redraw(page, step(page, "redraw"), [
+        "Error",
+        "Error tracking",
+        "Ranking",
+      ]);
+      await expect(checkPoints).toHaveCount(student.checkPoints);
+      await missCheckPointOn(checkPoints, "C3.c");
+      await followTheFix(page, student);
+      await sendFields(step(page, "transfer"), {
+        project: BAKERY,
+        error: "A payment that times out, for every customer paying",
+        signal: "The exception in the error tracking",
+      });
+      await closeC3(page);
+      for (const id of STEPS) await expectFinished(page, id);
+    }
+  );
 }
 
 async function expectWaiting(page: Page) {

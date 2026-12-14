@@ -9,6 +9,7 @@ import type {
 import { closing } from "./helpers/closing";
 import { signIn } from "./helpers/path";
 import { rewriteResponse } from "./helpers/rewrite";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const PANEL = "**/api/competencies/C2/evidence-panel";
 const RULESET = "https://github.com/me/lendly/settings/rules";
@@ -64,10 +65,10 @@ function sentLevels(page: Page) {
 
 test("a point the Repository reading found comes set to the top level with its first link, and nothing is sent before the Student presses send", async ({
   page,
-}) => {
+}, testInfo) => {
   await reads(page);
   const sent = sentLevels(page);
-  await signIn(page, 1011);
+  await signIn(page, studentForThisRun(1011, testInfo));
   await page.goto("/competencies/C2");
   const close = closing(page);
 
@@ -91,9 +92,9 @@ test("a point the Repository reading found comes set to the top level with its f
 
 test("a level the Student chose, kept in the browser or sent, is never overwritten by the Repository reading", async ({
   page,
-}) => {
+}, testInfo) => {
   await reads(page);
-  await signIn(page, 1012);
+  await signIn(page, studentForThisRun(1012, testInfo));
   await page.goto("/competencies/C2");
   const close = closing(page);
   await expect(close.level("C2.c", "I have done it")).toBeChecked();

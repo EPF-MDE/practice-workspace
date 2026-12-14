@@ -14,6 +14,7 @@ import {
   signIn,
   step,
 } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 type Student = {
   id: number;
@@ -55,9 +56,9 @@ const STUDENTS: Student[] = [
 for (const student of STUDENTS) {
   test(`${student.group}: C2's Path, a Check explained only once sent, a GitLab Evidence Project`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     test.setTimeout(120_000);
-    await signIn(page, student.id);
+    await signIn(page, studentForThisRun(student.id, testInfo));
     await openCompetency(page, "C2");
     await expectOwnGroupOnly(step(page, "read-the-pipeline"), student.group);
     await check(page, student);
