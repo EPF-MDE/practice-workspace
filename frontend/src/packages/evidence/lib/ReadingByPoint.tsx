@@ -12,8 +12,10 @@ import {
 import { LinkCheckLines } from "./LinkCheckLines";
 import { saysEachPoint, useEvidencePanel } from "./panel";
 import {
+  ChangedFilesFacts,
   FoundFacts,
   FoundLine,
+  NotSeen,
   ReceivedFacts,
   ReceivedLine,
   ToGetThere,
@@ -68,6 +70,7 @@ function WhatTheReadingSays({
         >
           <span>Nothing found yet.</span>
           <ToGetThere point={reading.line} />
+          <NotSeen text={reading.line.not_seen} />
         </div>
       );
     case "not_visible":
@@ -102,9 +105,10 @@ export function ReadingAbovePoints({
   points: ReadPoint[];
 }) {
   const { beyondThePoints } = byPoint(panel, points);
-  const foundBeyond = beyondThePoints.some(({ status }) => status === "found");
+  const changedFiles = panel.changed_files;
   return (
     <>
+      {changedFiles.length > 0 && <ChangedFilesFacts facts={changedFiles} />}
       {beyondThePoints.length > 0 && (
         <ul
           aria-label="Found beyond the Competency's points"
@@ -115,7 +119,7 @@ export function ReadingAbovePoints({
           ))}
         </ul>
       )}
-      {panel.not_judged && foundBeyond && (
+      {panel.not_judged && changedFiles.length > 0 && (
         <p
           data-testid="evidence-panel-not-judged"
           className="text-muted-foreground"

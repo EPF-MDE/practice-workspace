@@ -76,13 +76,42 @@ function FactItem({
   );
 }
 
-export function FoundFacts({ point }: { point: FoundPoint }) {
+export function NotSeen({ text }: { text: string | null | undefined }) {
+  return text ? (
+    <span data-testid="not-seen" className="text-xs text-muted-foreground">
+      {text}
+    </span>
+  ) : null;
+}
+
+export function ChangedFilesFacts({ facts }: { facts: PanelFact[] }) {
   return (
-    <ul className="flex flex-col gap-1 text-muted-foreground">
-      {point.facts.map((fact) => (
-        <FactItem key={`${fact.credited_to}-${fact.text}`} fact={fact} found />
+    <ul
+      data-testid="changed-files"
+      aria-label="Files you changed"
+      className="flex flex-col gap-1 text-muted-foreground"
+    >
+      {facts.map((fact) => (
+        <FactItem key={`${fact.credited_to}-${fact.text}`} fact={fact} />
       ))}
     </ul>
+  );
+}
+
+export function FoundFacts({ point }: { point: FoundPoint }) {
+  return (
+    <>
+      <ul className="flex flex-col gap-1 text-muted-foreground">
+        {point.facts.map((fact) => (
+          <FactItem
+            key={`${fact.credited_to}-${fact.text}`}
+            fact={fact}
+            found
+          />
+        ))}
+      </ul>
+      <NotSeen text={point.not_seen} />
+    </>
   );
 }
 
@@ -116,6 +145,7 @@ export function ReceivedFacts({ point }: { point: ReceivedPoint }) {
           />
         ))}
       </ul>
+      <NotSeen text={point.not_seen} />
     </>
   );
 }

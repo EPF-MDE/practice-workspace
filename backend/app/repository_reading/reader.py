@@ -52,7 +52,10 @@ class RepositoryReader:
         return self.read_now(student, previous=stored)
 
     def stored(self, student: StudentToRead) -> RepositoryReading | None:
-        return self.readings.load(student)
+        found = self.readings.load(student)
+        if found is None or not found.made_for_the_points_of(student):
+            return None
+        return found
 
     def read_now(
         self, student: StudentToRead, previous: RepositoryReading | None = None

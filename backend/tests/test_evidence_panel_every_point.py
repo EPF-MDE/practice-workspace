@@ -51,29 +51,13 @@ def test_every_c1_point_has_a_reading_status(
     assert [p for p in COURSE_POINTS["C1"] if p not in statuses] == []
 
 
-def test_each_c1_point_points_at_the_changed_files_and_is_not_judged(
+def test_the_changed_files_are_tied_to_no_point(
     make_client: MakeClient, student: OnTheRoster
 ) -> None:
     c1 = panel_of(make_client, student, "C1")
 
-    by_point = {line["point"]: line for line in c1["not_visible"]}
-
-    for point in COURSE_POINTS["C1"]:
-        assert "1 branch or pull request" in by_point[point]["text"]
-        assert "does not judge" in by_point[point]["text"]
-    assert by_point["C1.b"]["statement"] is not None
-    assert [f["point"] for f in c1["found"]] == ["C1"]
-    assert "does not judge them" in c1["not_judged"]
-
-
-def test_c1_points_on_an_empty_reading_say_nothing_changed_yet(
-    make_client: MakeClient, student: OnTheRoster
-) -> None:
-    c1 = panel_of(make_client, student, "C1", empty=True)
-
-    texts = {line["point"]: line["text"] for line in c1["not_visible"]}
-
-    assert all("No branch or pull request" in texts[p] for p in COURSE_POINTS["C1"])
+    assert [f["point"] for f in c1["changed_files"]] == [None]
+    assert [line["point"] for line in c1["found"] + c1["received"]] == []
 
 
 def test_a_point_the_reading_has_no_entry_for_still_gets_a_status(

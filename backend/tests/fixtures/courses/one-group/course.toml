@@ -9,6 +9,7 @@ upstream = "fictional-org/Lighthouse"
 [competencies.C1]
 title = "Keep one light burning"
 minutes = 40
+show_changed_files = true
 
 [competencies.C2]
 title = "A fixture Competency with one Step"

@@ -8,16 +8,17 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Protocol
 
-from app.course import Group
+from app.content import NamedReading, ReadingName
+from app.course import COMPETENCIES, Group
 from app.repository_reading import (
     CompetencyReading,
     LinkCheck,
+    PointId,
     ReadingStore,
     RepositoryReading,
     StudentToRead,
 )
 from app.repository_reading.github import GitHubError
-from app.repository_reading.reading import LOOKED_FOR, NOT_VISIBLE
 from app.roster import Student
 
 from .panel import (
@@ -207,10 +208,24 @@ class OfflineRepositoryReading:
             pull_requests_read=0,
             empty=True,
             competencies={
-                c: CompetencyReading(c, [], list(LOOKED_FOR[c]), list(NOT_VISIBLE[c]))
-                for c in LOOKED_FOR
+                c: _nothing_found(c, student.points.get(c, {})) for c in COMPETENCIES
             },
+            made_for=student.points,
         )
+
+
+def _nothing_found(
+    competency: str, points: Mapping[str, NamedReading]
+) -> CompetencyReading:
+    declared = {
+        PointId(p) for p, r in points.items() if r.name is ReadingName.DECLARED_LINK
+    }
+    return CompetencyReading(
+        competency,
+        [],
+        [PointId(p) for p in points if p not in declared],
+        [PointId(p) for p in points if p in declared],
+    )
 
 
 class LazyRepositoryReadingSource:

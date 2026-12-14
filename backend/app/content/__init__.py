@@ -25,11 +25,12 @@ from ._internal.model import (
     Waiting,
 )
 from ._internal.parse import COMPETENCY_FILES, parse_competency
-from ._internal.readings import NamedReading, ReadingName
+from ._internal.readings import ENVIRONMENTS_SEPARATOR, NamedReading, ReadingName
 from ._internal.render import CompetencyContent
 
 __all__ = [
     "BANDS",
+    "ENVIRONMENTS_SEPARATOR",
     "IMAGES_URL",
     "Answer",
     "Block",

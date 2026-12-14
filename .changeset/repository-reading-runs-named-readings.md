@@ -1,0 +1,7 @@
+---
+"practice-workspace": patch
+---
+
+The Repository reading now runs, for each point, the reading its `::: point` names with `reading=`, with its parameters, and holds no point, branch or tool of a Course in its code. A point can have any id the Course folder gives it. Beside each fact, the Evidence panel says in one sentence what that reading does not see. A `declared-link` point is not looked for in the repository: the panel says to show it at the Eval, followed by the point's proof, in place of the sentence that named one Course's tool. The files a Student changed are no longer a point of C1: they show above the points, tied to none, only for a Competency with `show_changed_files = true`.
+
+**For a Course:** stored Repository readings get a new version, which names the readings and parameters each was made for. Nothing is rewritten: a stored reading of an earlier version still reads as before, and a record that rests on a frozen reading still reads it. But a live Evidence panel treats a stored reading made for other readings or parameters than the Course folder now names, or one of an earlier version, as not read yet. Before the Reading Day it reads the repository again on the Student's next visit. After it, run `python -m app read-repositories` once the Course folder names its readings, so that the panels show them. Keep the `reading=` lines of the previous release's changeset to keep what the Engine read until now. Set `show_changed_files = true` on the Competency whose changed files the panel showed, C1 until now, or they no longer show.

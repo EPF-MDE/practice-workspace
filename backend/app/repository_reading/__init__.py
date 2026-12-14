@@ -17,8 +17,10 @@ from .reading import (
     Credit,
     Fact,
     PointId,
+    PointsToRead,
     RepositoryReading,
     StudentToRead,
+    not_seen,
 )
 from .storage import (
     DirectoryReadings,
@@ -35,6 +37,7 @@ __all__ = [
     "DirectoryReadings",
     "Fact",
     "PointId",
+    "PointsToRead",
     "RepositoryReader",
     "RepositoryReading",
     "STUDENT",
@@ -51,6 +54,7 @@ __all__ = [
     "WorkspaceDataReadings",
     "branch_name",
     "installation_token",
+    "not_seen",
     "repository_tokens",
     "static_token",
 ]

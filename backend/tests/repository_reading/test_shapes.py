@@ -9,7 +9,7 @@ from .conftest import CEDAR, FIXTURES, Recorded
 
 def c1_refs(reading: RepositoryReading) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
-    for f in reading["C1"].facts:
+    for f in reading.changed_files:
         key = f.detail.get("branch") or f"#{f.detail['pull_request']}"
         out[key] = f.detail
     return out
@@ -23,8 +23,7 @@ def test_an_empty_repository_says_where_it_looked_never_zero(
 
     assert reading.empty
     assert (reading.branches_read, reading.pull_requests_read) == (1, 0)
-    assert reading["C1"].facts == []
-    assert reading["C1"].nothing_found == ["C1"]
+    assert reading.changed_files == []
     assert reading.facts_computed_at is not None
 
 
@@ -66,7 +65,7 @@ def test_commits_under_a_placeholder_email_count_as_the_students_work(
 
     lab3 = c1_refs(reading)["codex/deploy-pipeline"]
     assert lab3["lines_added"] > 1000
-    assert all(f.credited_to == "student" for f in reading["C1"].facts)
+    assert all(f.credited_to == "student" for f in reading.changed_files)
 
 
 def test_commits_authored_by_claude_count_as_the_students_work(
@@ -93,7 +92,8 @@ def test_a_fallback_branch_as_default_is_credited_to_it_not_to_the_student(
     assert reading.empty
     assert reading.refs["analyses"][default]["fallback"] == reading.default_branch
     assert all(
-        f.credited_to != "student" for c in ["C1", "C2", "C3"] for f in reading[c].facts
+        f.credited_to != "student"
+        for f in [*reading.changed_files, *reading["C2"].facts, *reading["C3"].facts]
     )
 
 
@@ -101,7 +101,7 @@ def test_a_ruleset_requiring_architecture_and_test(recorded: type[Recorded]) -> 
     r = recorded("deleted-pr-branch")
     reading = r.reader.read(r.student)
 
-    (rules,) = reading["C2"].facts_for(PointId.C2_C)
+    (rules,) = reading["C2"].facts_for(PointId("C2.c"))
     assert rules.detail["required_checks"] == ["architecture", "test"]
     assert "`architecture` and `test`" in rules.text
 
@@ -111,7 +111,8 @@ def test_deployments_to_both_environments(recorded: type[Recorded]) -> None:
     reading = r.reader.read(r.student)
 
     envs = {
-        f.detail["environment"]: f.detail for f in reading["C2"].facts_for(PointId.C2_E)
+        f.detail["environment"]: f.detail
+        for f in reading["C2"].facts_for(PointId("C2.e"))
     }
     assert set(envs) == {"staging", "production"}
     assert all(len(d["sha"]) == 40 for d in envs.values())
@@ -139,10 +140,10 @@ def test_a_red_then_green_pull_request_supports_c2b(recorded: type[Recorded]) ->
     reading = r.reader.read(r.student)
 
     assert [
-        f.detail["pull_request"] for f in reading["C2"].facts_for(PointId.C2_B)
+        f.detail["pull_request"] for f in reading["C2"].facts_for(PointId("C2.b"))
     ] == [2]
     assert not any(
-        "red, then green" in f.text for f in reading["C2"].facts_for(PointId.C2_A)
+        "red, then green" in f.text for f in reading["C2"].facts_for(PointId("C2.a"))
     )
 
 
@@ -152,7 +153,7 @@ def test_errors_sent_to_posthog_with_an_identity_by_the_students_code(
     r = recorded("placeholder-email")
     reading = r.reader.read(r.student)
 
-    (fact,) = reading["C3"].facts_for(PointId.C3_B)
+    (fact,) = reading["C3"].facts_for(PointId("C3.b"))
     assert fact.credited_to == "student"
 
 
@@ -221,7 +222,7 @@ def test_a_group_without_an_upstream_repository_is_read_on_its_own_history(
 
     reading = r.reader.read(student)
 
-    (fact,) = reading["C1"].facts
+    (fact,) = reading.changed_files
     assert fact.credited_to == "student"
     assert fact.detail["files"] == [{"path": "README.md"}]
     assert fact.detail["closest"] is None

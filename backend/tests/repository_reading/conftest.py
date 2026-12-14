@@ -3,8 +3,14 @@ from pathlib import Path
 
 import pytest
 
+from app.content import NamedReading, ReadingName
 from app.course import CourseBranches, Group
-from app.repository_reading import InMemoryReadings, RepositoryReader, StudentToRead
+from app.repository_reading import (
+    InMemoryReadings,
+    PointsToRead,
+    RepositoryReader,
+    StudentToRead,
+)
 from app.repository_reading.recorded import RecordedGitHub
 from app.roster import Repository
 
@@ -23,9 +29,36 @@ COURSE_BRANCHES = CourseBranches(
         "course-2026-fallback-posthog",
     ),
 )
+DECLARED_LINK = NamedReading(ReadingName.DECLARED_LINK)
+POINTS: PointsToRead = {
+    "C1": {},
+    "C2": {
+        "C2.a": NamedReading(ReadingName.JOB_PRESENT, {"job": "architecture"}),
+        "C2.b": NamedReading(ReadingName.RED_THEN_GREEN),
+        "C2.c": NamedReading(ReadingName.MERGE_RULE),
+        "C2.d": NamedReading(
+            ReadingName.DEPLOY_AFTER_TESTS, {"deploy": "deploy", "tests": "test"}
+        ),
+        "C2.e": NamedReading(
+            ReadingName.ENVIRONMENTS, {"environments": "staging|production"}
+        ),
+        "C2.f": DECLARED_LINK,
+        "C2.g": DECLARED_LINK,
+    },
+    "C3": {
+        "C3.a": DECLARED_LINK,
+        "C3.b": NamedReading(ReadingName.ERROR_IDENTITY, {"tool": "posthog"}),
+        "C3.c": DECLARED_LINK,
+        "C3.d": DECLARED_LINK,
+        "C3.e": NamedReading(
+            ReadingName.FIX_IN_PRODUCTION, {"environment": "production"}
+        ),
+        "C3.f": DECLARED_LINK,
+    },
+}
 GROUPS = {
-    "Willow": Group("Willow", "willow", WILLOW, COURSE_BRANCHES),
-    "Cedar": Group("Cedar", "cedar", CEDAR, COURSE_BRANCHES),
+    "Willow": Group("Willow", "willow", WILLOW, COURSE_BRANCHES, POINTS),
+    "Cedar": Group("Cedar", "cedar", CEDAR, COURSE_BRANCHES, POINTS),
 }
 
 
@@ -36,6 +69,7 @@ def to_read(login: str, group: str, evidence_project: str) -> StudentToRead:
         Repository(evidence_project),
         GROUPS[group].upstream,
         COURSE_BRANCHES,
+        POINTS,
     )
 
 

@@ -1,45 +1,57 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
-from enum import StrEnum
 from typing import Any, NewType
 
 from pydantic import BaseModel
 
+from app.content import NamedReading, ReadingName
 from app.course import CourseBranches, Group
 from app.roster import Repository, Student
 
+PointId = NewType("PointId", str)
 
-class PointId(StrEnum):
-    CHANGED_FILES = "C1"
-    C2_A = "C2.a"
-    C2_B = "C2.b"
-    C2_C = "C2.c"
-    C2_D = "C2.d"
-    C2_E = "C2.e"
-    C2_F = "C2.f"
-    C2_G = "C2.g"
-    C3_A = "C3.a"
-    C3_B = "C3.b"
-    C3_C = "C3.c"
-    C3_D = "C3.d"
-    C3_E = "C3.e"
-    C3_F = "C3.f"
+PointsToRead = Mapping[str, Mapping[str, NamedReading]]
 
-
-NOT_VISIBLE: dict[str, tuple[PointId, ...]] = {
-    "C1": (),
-    "C2": (PointId.C2_F, PointId.C2_G),
-    "C3": (PointId.C3_A, PointId.C3_C, PointId.C3_D, PointId.C3_F),
+NOT_SEEN: Mapping[ReadingName, str] = {
+    ReadingName.JOB_PRESENT: (
+        "It sees the job in a workflow on your default branch, not whether it runs "
+        "nor what it checks."
+    ),
+    ReadingName.RED_THEN_GREEN: (
+        "It sees a pull request's checks go red, then green, not what changed "
+        "between the two."
+    ),
+    ReadingName.MERGE_RULE: (
+        "It sees the rules on your default branch, not whether anyone went around them."
+    ),
+    ReadingName.DEPLOY_AFTER_TESTS: (
+        "It sees the last runs and what the deploy job waits for, not what the "
+        "tests check."
+    ),
+    ReadingName.ENVIRONMENTS: (
+        "It sees the deployments GitHub records, not one made outside GitHub nor "
+        "what runs there."
+    ),
+    ReadingName.ERROR_IDENTITY: (
+        "It sees your code that sends errors with an identity, not the errors the "
+        "tool received."
+    ),
+    ReadingName.FIX_IN_PRODUCTION: (
+        "It sees a merged fix in the last production deployment, not whether it "
+        "fixed the error."
+    ),
+    ReadingName.DECLARED_LINK: (
+        "Not visible from your Evidence Project: show it at the Eval."
+    ),
 }
 
-LOOKED_FOR: dict[str, tuple[PointId, ...]] = {
-    "C1": (PointId.CHANGED_FILES,),
-    "C2": (PointId.C2_A, PointId.C2_B, PointId.C2_C, PointId.C2_D, PointId.C2_E),
-    "C3": (PointId.C3_B, PointId.C3_E),
-}
+
+def not_seen(reading: NamedReading) -> str:
+    return NOT_SEEN[reading.name]
+
 
 Credit = NewType("Credit", str)
 
@@ -53,8 +65,10 @@ class ChangedFile(BaseModel):
 
 
 _STORED_GROUP = "project"
-_POINT_IDS = 2
-_IDS_BEFORE_C2_SWAP = {PointId.C2_A: PointId.C2_B, PointId.C2_B: PointId.C2_A}
+_POINTS_OF_THE_COURSE_FOLDER = 3
+_CLOSED_POINT_IDS = 2
+_IDS_BEFORE_C2_SWAP = {"C2.a": "C2.b", "C2.b": "C2.a"}
+_CHANGED_FILES_BEFORE_THEY_LEFT_THE_POINTS = "C1"
 _KEYS_BEFORE_RENAME = {"facts_computed_at": "read_at", "last_checked_at": "checked_at"}
 
 
@@ -65,6 +79,7 @@ class StudentToRead:
     evidence_project: Repository
     upstream: Repository | None = field(default=None, compare=False)
     course_branches: CourseBranches = field(default=CourseBranches(), compare=False)
+    points: PointsToRead = field(default_factory=dict, compare=False)
 
     @classmethod
     def for_student(
@@ -76,6 +91,7 @@ class StudentToRead:
             evidence_project,
             group.upstream,
             group.branches,
+            group.readings,
         )
 
     @property
@@ -92,7 +108,7 @@ def not_read_on_gitlab(repository: Repository) -> str:
 
 @dataclass(frozen=True)
 class Fact:
-    point: PointId
+    point: PointId | None
     text: str
     credited_to: Credit = STUDENT
     link: str | None = None
@@ -109,9 +125,14 @@ class CompetencyReading:
     def facts_for(self, point: PointId) -> list[Fact]:
         return [f for f in self.facts if f.point == point]
 
+    def points_found(self) -> list[PointId]:
+        return list(dict.fromkeys(f.point for f in self.facts if f.point is not None))
+
     def received(self) -> dict[PointId, list[Credit]]:
         credits: dict[PointId, list[Credit]] = {}
         for f in self.facts:
+            if f.point is None:
+                continue
             credits.setdefault(f.point, [])
             if f.credited_to not in credits[f.point]:
                 credits[f.point].append(f.credited_to)
@@ -130,6 +151,8 @@ class RepositoryReading:
     competencies: dict[str, CompetencyReading]
     refs: dict[str, dict[str, Any]] = field(default_factory=dict)
     upstream_shas: dict[str, str] = field(default_factory=dict)
+    changed_files: list[Fact] = field(default_factory=list)
+    made_for: PointsToRead | None = None
 
     def __getitem__(self, competency: str) -> CompetencyReading:
         return self.competencies[competency]
@@ -137,8 +160,22 @@ class RepositoryReading:
     def reads(self, student: StudentToRead) -> bool:
         return self.student.key == student.key
 
+    def made_for_the_points_of(self, student: StudentToRead) -> bool:
+        return self.made_for is not None and self.made_for == student.points
+
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
+        d["made_for"] = (
+            None
+            if self.made_for is None
+            else {
+                competency: {
+                    point: {"reading": r.name, "parameters": dict(r.parameters)}
+                    for point, r in points.items()
+                }
+                for competency, points in self.made_for.items()
+            }
+        )
         s = self.student
         d["student"] = {
             "login": s.login,
@@ -147,12 +184,27 @@ class RepositoryReading:
         }
         d["facts_computed_at"] = self.facts_computed_at.isoformat()
         d["last_checked_at"] = self.last_checked_at.isoformat()
-        d["point_ids"] = _POINT_IDS
+        d["point_ids"] = _POINTS_OF_THE_COURSE_FOLDER
         return d
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> RepositoryReading:
-        point = _stored_point(d.get("point_ids", 1))
+        version = d.get("point_ids", 1)
+        if version < _POINTS_OF_THE_COURSE_FOLDER:
+            competencies, changed_files = _closed_list_of_points(d, version)
+            made_for: PointsToRead | None = None
+        else:
+            competencies = {
+                k: CompetencyReading(
+                    competency=c["competency"],
+                    facts=[Fact(**f) for f in c["facts"]],
+                    nothing_found=c["nothing_found"],
+                    not_visible=c["not_visible"],
+                )
+                for k, c in d["competencies"].items()
+            }
+            changed_files = [Fact(**f) for f in d["changed_files"]]
+            made_for = _stored_made_for(d["made_for"])
         return cls(
             student=_stored_student(d["student"]),
             default_branch=d["default_branch"],
@@ -161,26 +213,58 @@ class RepositoryReading:
             branches_read=d["branches_read"],
             pull_requests_read=d["pull_requests_read"],
             empty=d["empty"],
-            competencies={
-                k: CompetencyReading(
-                    competency=c["competency"],
-                    facts=[
-                        Fact(**{**f, "point": point(f["point"])}) for f in c["facts"]
-                    ],
-                    nothing_found=[point(p) for p in c["nothing_found"]],
-                    not_visible=[point(p) for p in c["not_visible"]],
-                )
-                for k, c in d["competencies"].items()
-            },
+            competencies=competencies,
             refs=d.get("refs", {}),
             upstream_shas=d.get("upstream_shas", {}),
+            changed_files=changed_files,
+            made_for=made_for,
         )
 
 
-def _stored_point(ids: int) -> Callable[[str], PointId]:
-    if ids >= _POINT_IDS:
+def _stored_made_for(
+    d: dict[str, dict[str, dict[str, Any]]] | None,
+) -> PointsToRead | None:
+    if d is None:
+        return None
+    return {
+        competency: {
+            point: NamedReading(ReadingName(r["reading"]), r["parameters"])
+            for point, r in points.items()
+        }
+        for competency, points in d.items()
+    }
+
+
+def _closed_list_of_points(
+    d: dict[str, Any], version: int
+) -> tuple[dict[str, CompetencyReading], list[Fact]]:
+    point = _stored_point(version)
+    changed_files: list[Fact] = []
+    competencies = {}
+    for k, c in d["competencies"].items():
+        facts = [Fact(**{**f, "point": point(f["point"])}) for f in c["facts"]]
+        changed_files += [
+            replace(f, point=None) for f in facts if _was_changed_files(f.point)
+        ]
+        competencies[k] = CompetencyReading(
+            competency=c["competency"],
+            facts=[f for f in facts if not _was_changed_files(f.point)],
+            nothing_found=[
+                point(p) for p in c["nothing_found"] if not _was_changed_files(p)
+            ],
+            not_visible=[point(p) for p in c["not_visible"]],
+        )
+    return competencies, changed_files
+
+
+def _was_changed_files(point: str | None) -> bool:
+    return point == _CHANGED_FILES_BEFORE_THEY_LEFT_THE_POINTS
+
+
+def _stored_point(version: int) -> Callable[[str], PointId]:
+    if version >= _CLOSED_POINT_IDS:
         return PointId
-    return lambda p: _IDS_BEFORE_C2_SWAP.get(PointId(p), PointId(p))
+    return lambda p: PointId(_IDS_BEFORE_C2_SWAP.get(p, p))
 
 
 def _stored_student(d: dict[str, Any]) -> StudentToRead:

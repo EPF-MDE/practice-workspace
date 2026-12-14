@@ -2,18 +2,20 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from functools import cached_property
+from typing import Any
 
 import yaml
 
-from app.course import COMPETENCIES
+from app.content import ReadingName
 
 from ..reading import (
-    Fact,
     RepositoryReading,
     StudentToRead,
 )
 from .cached_github import _CachedGitHub
-from .ref_analysis import RefAnalysis, Workflow
+from .ref_analysis import Job, RefAnalysis, Workflow
+from .rules import RUNS_PAGES
 
 
 class _ReadingState:
@@ -22,6 +24,9 @@ class _ReadingState:
     ref_names: dict[str, list[str]]
     upstream: dict[str, str]
     analyses: dict[str, RefAnalysis]
+    branch_list: list[dict[str, Any]]
+    pull_list: list[dict[str, Any]]
+    default_sha: str | None
 
     def __init__(
         self,
@@ -34,7 +39,46 @@ class _ReadingState:
         self.now = now
         self.s = student
         self.previous = previous
-        self.facts: dict[str, list[Fact]] = {c: [] for c in COMPETENCIES}
+
+    @cached_property
+    def tools(self) -> list[str]:
+        return sorted(
+            {
+                r.parameters["tool"]
+                for points in self.s.points.values()
+                for r in points.values()
+                if r.name is ReadingName.ERROR_IDENTITY
+            }
+        )
+
+    @cached_property
+    def runs(self) -> list[dict[str, Any]]:
+        runs: list[dict[str, Any]] = []
+        path: str | None = f"repos/{self.s.evidence_project}/actions/runs?per_page=100"
+        for _ in range(RUNS_PAGES):
+            if not path:
+                break
+            r = self.github.get(path)
+            if r.status != 200:
+                break
+            runs.extend(r.body.get("workflow_runs", []))
+            path = r.next_page
+        return sorted(runs, key=lambda x: x["created_at"], reverse=True)
+
+    @cached_property
+    def deployments(self) -> list[dict[str, Any]]:
+        r = self.github.get(f"repos/{self.s.evidence_project}/deployments?per_page=100")
+        return r.body if r.status == 200 and isinstance(r.body, list) else []
+
+    def last_deployment_to(self, environment: str) -> dict[str, Any] | None:
+        return next(
+            (
+                d
+                for d in self.deployments
+                if d.get("environment", "").lower() == environment.lower()
+            ),
+            None,
+        )
 
     def _workflow(self, sha: str, path: str) -> Workflow | None:
         text = self.github.file_at(self.s.evidence_project, sha, path)
@@ -43,20 +87,14 @@ class _ReadingState:
         try:
             doc = yaml.safe_load(text) or {}
         except yaml.YAMLError:
-            return Workflow()
+            return Workflow(jobs={})
         jobs = doc.get("jobs") or {} if isinstance(doc, dict) else {}
-        architecture = False
-        deploy_needs: dict[str, list[str]] = {}
-        for job_id, job in jobs.items():
-            job = job if isinstance(job, dict) else {}
-            if job_id == "architecture" or job.get("name") == "architecture":
-                architecture = True
-            if "deploy" in str(job_id).lower():
-                needs = job.get("needs") or []
-                deploy_needs[job_id] = (
-                    [needs] if isinstance(needs, str) else list(needs)
-                )
-        return Workflow(architecture=architecture, deploy_needs=deploy_needs)
+        return Workflow(
+            jobs={
+                str(job_id): _job(job if isinstance(job, dict) else {})
+                for job_id, job in jobs.items()
+            }
+        )
 
     def _all_workflows(self, sha: str) -> dict[str, Workflow]:
         r = self.github.get(
@@ -73,3 +111,12 @@ class _ReadingState:
                 if w is not None:
                     out[entry["path"]] = w
         return out
+
+
+def _job(job: dict[str, Any]) -> Job:
+    needs = job.get("needs") or []
+    name = job.get("name")
+    return Job(
+        name=name if isinstance(name, str) else None,
+        needs=tuple(str(n) for n in ([needs] if isinstance(needs, str) else needs)),
+    )

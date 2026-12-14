@@ -23,9 +23,11 @@ def renamed(name: str) -> RecordedGitHub:
 
 def facts(reading: RepositoryReading) -> list[tuple[str, str, str]]:
     return sorted(
-        (f.point, f.credited_to, f.text)
-        for c in reading.competencies.values()
-        for f in c.facts
+        (f.point or "", f.credited_to, f.text)
+        for f in [
+            *reading.changed_files,
+            *(f for c in reading.competencies.values() for f in c.facts),
+        ]
     )
 
 
@@ -72,5 +74,5 @@ def test_without_the_settings_only_the_upstreams_default_branch_is_compared() ->
     }
     assert compared_with == {upstream_branches[RECORDED_PREFIX]}
     assert not reading.empty
-    assert {f.detail["closest"] for f in reading["C1"].facts} == {RECORDED_PREFIX}
+    assert {f.detail["closest"] for f in reading.changed_files} == {RECORDED_PREFIX}
     assert all(f.credited_to in (STUDENT, RECORDED_PREFIX) for f in reading["C2"].facts)

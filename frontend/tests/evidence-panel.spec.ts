@@ -42,7 +42,7 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await expect(panel.getByTestId("evidence-panel-project")).toHaveText(
     "joan/bakery"
   );
-  await expect(panel.getByTestId("found-C1")).toHaveCount(0);
+  await expect(panel.getByTestId("changed-files")).toHaveCount(0);
   await page.goto("/competencies/C2");
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
@@ -61,14 +61,14 @@ test("the Evidence panel says what the Reading Day would find, then the closing 
   await expect(
     closingPanel(page).getByTestId("evidence-panel-project")
   ).toHaveText("joan-willow/lendly");
-  await expect(closingPanel(page).getByTestId("found-C1")).toContainText(
+  await expect(closingPanel(page).getByTestId("changed-files")).toContainText(
     "feature/order-timeout"
   );
 });
 
 async function readThePanel(page: Page) {
   const panel = closingPanel(page);
-  await expect(panel.getByTestId("found-C1")).toContainText(
+  await expect(panel.getByTestId("changed-files")).toContainText(
     "feature/order-timeout changes 3 files"
   );
   await expect(panel.getByTestId("evidence-panel-not-judged")).toContainText(
@@ -123,6 +123,7 @@ test("at the closing step, each point's Self-assessment faces its Repository rea
   await expect(found.getByTestId("found-C2.c")).toContainText(
     "Found: The ruleset on main requires"
   );
+  await expect(found.getByTestId("not-seen")).toBeVisible();
 
   const twoFacts = closingPanel(page).getByTestId("found-C2.d");
   await expect(twoFacts).toHaveCount(1);
@@ -138,7 +139,10 @@ test("at the closing step, each point's Self-assessment faces its Repository rea
   const notVisible = closing(page).section.getByTestId("reading-C3.a");
   await expect(notVisible).toHaveAttribute("data-status", "not_visible");
   await expect(notVisible.getByTestId("not-visible-C3.a")).toContainText(
-    "show your PostHog at the Eval"
+    "show it at the Eval"
+  );
+  await expect(notVisible.getByTestId("not-visible-C3.a")).toContainText(
+    "A screenshot of my project's error tracking"
   );
 });
 
@@ -319,19 +323,19 @@ test("beyond the step's points, only found and received work shows: a point the 
   );
 });
 
-test("on C1, the changed files show once above the points, and every point is one the Repository reading does not judge", async ({
+test("on C1, which shows the changed files, they show once above the points, tied to none, and every point says to show it at the Eval with its proof", async ({
   page,
 }) => {
   await signIn(page, READS_A_BRANCH);
   await page.goto("/competencies/C1");
   const panel = closingPanel(page);
 
-  await expect(panel.getByTestId("found-C1")).toHaveCount(1);
+  await expect(panel.getByTestId("changed-files")).toHaveCount(1);
   await expect(panel.getByTestId("evidence-panel-not-judged")).toBeVisible();
   for (const point of ["C1.a", "C1.b", "C1.c", "C1.d"])
     await expect(
       closing(page).section.getByTestId(`not-visible-${point}`)
-    ).toContainText("does not judge this point");
+    ).toContainText("show it at the Eval");
 });
 
 async function readTheFormInOrder(close: ReturnType<typeof closing>) {

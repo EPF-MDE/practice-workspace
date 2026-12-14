@@ -3,38 +3,20 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote
 
-from ..reading import (
-    Fact,
-    PointId,
-)
-from .rules import (
-    RUNS_PAGES,
-    _date,
-)
+from ..reading import Fact, PointId
+from .rules import _date
 from .state import _ReadingState
 
 
-class _C2Facts(_ReadingState):
-    def _runs(self) -> list[dict[str, Any]]:
-        runs: list[dict[str, Any]] = []
-        path: str | None = f"repos/{self.s.evidence_project}/actions/runs?per_page=100"
-        for _ in range(RUNS_PAGES):
-            if not path:
-                break
-            r = self.github.get(path)
-            if r.status != 200:
-                break
-            runs.extend(r.body.get("workflow_runs", []))
-            path = r.next_page
-        return sorted(runs, key=lambda x: x["created_at"], reverse=True)
-
-    def _c2b(self, pull_list: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
-        for p in sorted(pull_list, key=lambda p: p["number"]):
+class _PipelineReadings(_ReadingState):
+    def _red_then_green(self, point: PointId) -> list[Fact]:
+        found = []
+        for p in sorted(self.pull_list, key=lambda p: p["number"]):
             until = p.get("closed_at") or "9999"
             mine = sorted(
                 (
                     x
-                    for x in runs
+                    for x in self.runs
                     if (
                         x["head_branch"] == p["head"]["ref"]
                         or p["number"]
@@ -55,9 +37,9 @@ class _C2Facts(_ReadingState):
                 for x in mine
             )
             if green_after or rerun_green:
-                self.facts["C2"].append(
+                found.append(
                     Fact(
-                        point=PointId.C2_B,
+                        point=point,
                         text=f"Pull request #{p['number']} “{p['title']}”: "
                         "its check went red, then green.",
                         link=p.get("html_url"),
@@ -67,26 +49,26 @@ class _C2Facts(_ReadingState):
                         },
                     )
                 )
+        return found
 
-    def _c2a(self, default_sha: str | None) -> None:
-        a = self.analyses.get(default_sha) if default_sha else None
+    def _job_present(self, point: PointId, job: str) -> list[Fact]:
+        a = self.analyses.get(self.default_sha) if self.default_sha else None
         if not a:
-            return
+            return []
         for path, w in a.default_branch_workflows.items():
-            if w.architecture:
-                self.facts["C2"].append(
+            if any(j.named(job_id, job) for job_id, j in w.jobs.items()):
+                return [
                     Fact(
-                        point=PointId.C2_A,
-                        text="The Architecture Check runs from "
-                        f"`{path}` on `{self.default}`.",
+                        point=point,
+                        text=f"The job `{job}` runs from `{path}` on `{self.default}`.",
                         credited_to=a.credit_for(path),
                         link=f"https://github.com/{self.s.evidence_project}/blob/{self.default}/{path}",
-                        detail={"workflow": path},
+                        detail={"workflow": path, "job": job},
                     )
-                )
-                break
+                ]
+        return []
 
-    def _c2c(self, branch_list: list[dict[str, Any]]) -> None:
+    def _merge_rule(self, point: PointId) -> list[Fact]:
         r = self.github.get(
             f"repos/{self.s.evidence_project}/rules/branches/"
             f"{quote(self.default, safe='')}"
@@ -103,7 +85,7 @@ class _C2Facts(_ReadingState):
         kinds = sorted({rule["type"] for rule in rules})
         source = "ruleset"
         protected = any(
-            b["name"] == self.default and b.get("protected") for b in branch_list
+            b["name"] == self.default and b.get("protected") for b in self.branch_list
         )
         if not rules and protected:
             b = self.github.get(
@@ -119,7 +101,7 @@ class _C2Facts(_ReadingState):
             kinds = ["required_status_checks"] if checks else ["protected"]
             source = "branch protection"
         if not kinds:
-            return
+            return []
         others = [k.replace("_", " ") for k in kinds if k != "required_status_checks"]
         text = f"The {source} on `{self.default}` "
         text += (
@@ -128,57 +110,70 @@ class _C2Facts(_ReadingState):
             else "requires no check"
         )
         text += f"; other rules: {', '.join(others)}." if others else "."
-        self.facts["C2"].append(
+        return [
             Fact(
-                point=PointId.C2_C,
+                point=point,
                 text=text,
                 link=f"https://github.com/{self.s.evidence_project}/settings/rules",
                 detail={"source": source, "required_checks": checks, "rules": kinds},
             )
-        )
+        ]
 
-    def _c2d(self, runs: list[dict[str, Any]]) -> None:
-        if runs:
-            last = runs[0]
-            self.facts["C2"].append(self._run_fact("The last run", last))
+    def _deploy_after_tests(
+        self, point: PointId, deploy: str, tests: str
+    ) -> list[Fact]:
+        found = []
+        if self.runs:
+            last = self.runs[0]
+            found.append(self._run_fact(point, "The last run", last))
             on_default = next(
-                (x for x in runs if x["head_branch"] == self.default), None
+                (x for x in self.runs if x["head_branch"] == self.default), None
             )
             if on_default and on_default is not last:
-                self.facts["C2"].append(
+                found.append(
                     self._run_fact(
-                        f"The last run on `{self.default}`", on_default, branch=False
+                        point,
+                        f"The last run on `{self.default}`",
+                        on_default,
+                        branch=False,
                     )
                 )
         seen = set()
         for a in self.analyses.values():
             own = a.changed_paths
             for path, w in a.workflows.items():
-                for job, needs in w.deploy_needs.items():
-                    key = (path, job, tuple(needs), path in own)
+                for job, j in w.jobs.items():
+                    if deploy.lower() not in job.lower():
+                        continue
+                    key = (path, job, j.needs, path in own)
                     if key in seen:
                         continue
                     seen.add(key)
-                    waits = ", ".join(f"`{n}`" for n in needs) or "nothing"
-                    self.facts["C2"].append(
+                    waits = ", ".join(f"`{n}`" for n in j.needs) or "nothing"
+                    found.append(
                         Fact(
-                            point=PointId.C2_D,
+                            point=point,
                             text=f"In `{path}`, the job `{job}` waits for {waits}.",
                             credited_to=a.credit_for(path),
                             detail={
                                 "workflow": path,
                                 "job": job,
-                                "needs": needs,
-                                "waits_for_test": any("test" in n for n in needs),
+                                "needs": list(j.needs),
+                                "waits_for_test": any(
+                                    tests.lower() in n.lower() for n in j.needs
+                                ),
                             },
                         )
                     )
+        return found
 
-    def _run_fact(self, label: str, run: dict[str, Any], branch: bool = True) -> Fact:
+    def _run_fact(
+        self, point: PointId, label: str, run: dict[str, Any], branch: bool = True
+    ) -> Fact:
         conclusion = run.get("conclusion") or run.get("status")
         where = f" on `{run['head_branch']}`" if branch else ""
         return Fact(
-            point=PointId.C2_D,
+            point=point,
             text=f"{label}, “{run['name']}”{where}, "
             f"ended {conclusion} on {_date(run['created_at'])}.",
             link=run.get("html_url"),
@@ -190,22 +185,10 @@ class _C2Facts(_ReadingState):
             },
         )
 
-    def _deployments(self) -> dict[str, dict[str, Any]]:
-        r = self.github.get(f"repos/{self.s.evidence_project}/deployments?per_page=100")
-        found = r.body if r.status == 200 and isinstance(r.body, list) else []
-        latest: dict[str, dict[str, Any]] = {}
-        for d in found:
-            env = d.get("environment", "").lower()
-            kind = (
-                "production" if "prod" in env else "staging" if "stag" in env else None
-            )
-            if kind:
-                latest.setdefault(kind, d)
-        return latest
-
-    def _c2e(self, deployments: dict[str, dict[str, Any]]) -> None:
-        for kind in ("staging", "production"):
-            d = deployments.get(kind)
+    def _environments(self, point: PointId, environments: list[str]) -> list[Fact]:
+        found = []
+        for environment in environments:
+            d = self.last_deployment_to(environment)
             if not d:
                 continue
             r = self.github.get(
@@ -213,10 +196,10 @@ class _C2Facts(_ReadingState):
             )
             status = r.body[0] if r.status == 200 and r.body else {}
             state = status.get("state", "unknown")
-            self.facts["C2"].append(
+            found.append(
                 Fact(
-                    point=PointId.C2_E,
-                    text=f"The last deployment to {kind}, "
+                    point=point,
+                    text=f"The last deployment to {environment}, "
                     f"on {_date(d['created_at'])}, "
                     f"runs commit `{d['sha'][:7]}` ({state}).",
                     link=f"https://github.com/{self.s.evidence_project}/commit/{d['sha']}",
@@ -229,3 +212,4 @@ class _C2Facts(_ReadingState):
                     },
                 )
             )
+        return found

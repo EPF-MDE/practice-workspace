@@ -1,20 +1,23 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from pydantic import BaseModel
 
+from app.content import ENVIRONMENTS_SEPARATOR, NamedReading, ReadingName
 from app.course import COMPETENCIES
 
 from ..github import GitHubError
 from ..reading import (
-    LOOKED_FOR,
-    NOT_VISIBLE,
     CompetencyReading,
+    Fact,
+    PointId,
     RepositoryReading,
 )
 from .analysis import _Analysis
-from .c1 import _C1Facts
-from .c2 import _C2Facts
-from .c3 import _C3Facts
+from .changed_files import _ChangedFiles
+from .pipeline import _PipelineReadings
+from .production import _ProductionReadings
 from .ref_analysis import RefAnalysis
 from .rules import (
     _ref_shas,
@@ -30,7 +33,7 @@ class _Repository(BaseModel):
     source: _Source | None = None
 
 
-class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
+class _Reading(_Analysis, _ChangedFiles, _PipelineReadings, _ProductionReadings):
     def run(self) -> RepositoryReading:
         s = self.s
         repo = self.github.get(f"repos/{s.evidence_project}")
@@ -45,12 +48,12 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
             and s.upstream is not None
             and answer.source.full_name.lower() == s.upstream.lower()
         )
-        branch_list, pull_list = self.github.list_refs(s)
-        branches_by_name, pulls_by_number = _ref_shas(branch_list, pull_list)
+        self.branch_list, self.pull_list = self.github.list_refs(s)
+        branches_by_name, pulls_by_number = _ref_shas(self.branch_list, self.pull_list)
         self.ref_names = {}
-        for b in branch_list:
+        for b in self.branch_list:
             self.ref_names.setdefault(b["commit"]["sha"], []).append(f"`{b['name']}`")
-        for p in pull_list:
+        for p in self.pull_list:
             self.ref_names.setdefault(p["head"]["sha"], []).append(
                 f"pull request #{p['number']}"
             )
@@ -60,22 +63,12 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
             else {}
         )
         reusable = self._reusable_analyses()
-        default_sha = branches_by_name.get(self.default)
+        self.default_sha = branches_by_name.get(self.default)
         self.analyses = {
-            sha: self._analysis_of(sha, reusable, sha == default_sha)
+            sha: self._analysis_of(sha, reusable, sha == self.default_sha)
             for sha in {*branches_by_name.values(), *pulls_by_number.values()}
         }
-
-        self._c1(branch_list, pull_list, branches_by_name)
-        runs = self._runs()
-        deployments = self._deployments()
-        self._c2a(default_sha)
-        self._c2b(pull_list, runs)
-        self._c2c(branch_list)
-        self._c2d(runs)
-        self._c2e(deployments)
-        self._c3b()
-        self._c3e(pull_list, deployments)
+        changed_files = self._changed_files(branches_by_name)
 
         now = self.now()
         return RepositoryReading(
@@ -83,21 +76,11 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
             default_branch=self.default,
             facts_computed_at=now,
             last_checked_at=now,
-            branches_read=len(branch_list),
-            pull_requests_read=len(pull_list),
-            empty=not self.facts["C1"],
+            branches_read=len(self.branch_list),
+            pull_requests_read=len(self.pull_list),
+            empty=not changed_files,
             competencies={
-                c: CompetencyReading(
-                    competency=c,
-                    facts=self.facts[c],
-                    nothing_found=[
-                        p
-                        for p in LOOKED_FOR[c]
-                        if not any(f.point == p for f in self.facts[c])
-                    ],
-                    not_visible=list(NOT_VISIBLE[c]),
-                )
-                for c in COMPETENCIES
+                c: self._competency(c, s.points.get(c, {})) for c in COMPETENCIES
             },
             refs={
                 "branches": branches_by_name,
@@ -105,10 +88,60 @@ class _Reading(_Analysis, _C1Facts, _C2Facts, _C3Facts):
                 "analyses": {sha: a.to_dict() for sha, a in self.analyses.items()},
             },
             upstream_shas=self.upstream,
+            changed_files=changed_files,
+            made_for=s.points,
         )
 
+    def _competency(
+        self, competency: str, points: Mapping[str, NamedReading]
+    ) -> CompetencyReading:
+        facts: list[Fact] = []
+        nothing_found: list[PointId] = []
+        not_visible: list[PointId] = []
+        for id, named in points.items():
+            point = PointId(id)
+            if named.name is ReadingName.DECLARED_LINK:
+                not_visible.append(point)
+                continue
+            found = self._facts(point, named)
+            facts += found
+            if not found:
+                nothing_found.append(point)
+        return CompetencyReading(competency, facts, nothing_found, not_visible)
+
+    def _facts(self, point: PointId, named: NamedReading) -> list[Fact]:
+        given = named.parameters
+        match named.name:
+            case ReadingName.JOB_PRESENT:
+                return self._job_present(point, given["job"])
+            case ReadingName.RED_THEN_GREEN:
+                return self._red_then_green(point)
+            case ReadingName.MERGE_RULE:
+                return self._merge_rule(point)
+            case ReadingName.DEPLOY_AFTER_TESTS:
+                return self._deploy_after_tests(point, given["deploy"], given["tests"])
+            case ReadingName.ENVIRONMENTS:
+                return self._environments(
+                    point,
+                    [
+                        name.strip()
+                        for name in given["environments"].split(ENVIRONMENTS_SEPARATOR)
+                        if name.strip()
+                    ],
+                )
+            case ReadingName.ERROR_IDENTITY:
+                return self._error_identity(point, given["tool"])
+            case ReadingName.FIX_IN_PRODUCTION:
+                return self._fix_in_production(point, given["environment"])
+            case ReadingName.DECLARED_LINK:
+                return []
+
     def _reusable_analyses(self) -> dict[str, RefAnalysis]:
-        if not self.previous or self.previous.upstream_shas != self.upstream:
+        if (
+            not self.previous
+            or self.previous.upstream_shas != self.upstream
+            or not self.previous.made_for_the_points_of(self.s)
+        ):
             return {}
         stored = self.previous.refs.get("analyses", {})
         return {

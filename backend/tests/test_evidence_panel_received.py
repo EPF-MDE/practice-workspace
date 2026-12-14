@@ -36,7 +36,7 @@ def reading_of(student: OnTheRoster, c2: list[Fact]) -> RepositoryReading:
                 c2,
                 [
                     p
-                    for p in (PointId.C2_A, PointId.C2_B)
+                    for p in (PointId("C2.a"), PointId("C2.b"))
                     if p not in {f.point for f in c2}
                 ],
                 [],
@@ -61,7 +61,7 @@ def test_a_point_whose_only_facts_come_from_a_fallback_branch_is_received_from_t
     panel = c2_panel(
         make_client,
         student,
-        [Fact(PointId.C2_B, "`main` contains it.", credited_to=CLEAN_BENCH)],
+        [Fact(PointId("C2.b"), "`main` contains it.", credited_to=CLEAN_BENCH)],
     )
 
     assert [r["point"] for r in panel["received"]] == ["C2.b"]
@@ -79,8 +79,8 @@ def test_a_point_the_students_own_work_shows_is_found_not_received(
         make_client,
         student,
         [
-            Fact(PointId.C2_B, "`main` contains it.", credited_to=CLEAN_BENCH),
-            Fact(PointId.C2_B, "The Architecture Check runs from your workflow."),
+            Fact(PointId("C2.b"), "`main` contains it.", credited_to=CLEAN_BENCH),
+            Fact(PointId("C2.b"), "The Architecture Check runs from your workflow."),
         ],
     )
 
@@ -100,9 +100,9 @@ def test_a_point_received_from_two_branches_names_both(
         make_client,
         student,
         [
-            Fact(PointId.C2_B, "`main` contains it.", credited_to=CLEAN_BENCH),
-            Fact(PointId.C2_B, "`main` is built on it.", credited_to=POSTHOG),
-            Fact(PointId.C2_A, "Built on a branch.", credited_to=Credit("v2")),
+            Fact(PointId("C2.b"), "`main` contains it.", credited_to=CLEAN_BENCH),
+            Fact(PointId("C2.b"), "`main` is built on it.", credited_to=POSTHOG),
+            Fact(PointId("C2.a"), "Built on a branch.", credited_to=Credit("v2")),
         ],
     )
 

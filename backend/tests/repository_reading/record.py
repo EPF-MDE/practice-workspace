@@ -16,8 +16,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def main() -> None:
-    login, group, evidence_project, upstream, name = sys.argv[1:6]
-    github = RecordingGitHub(HttpGitHub(static_token(os.environ["GH_TOKEN"])))
+    login, group, evidence_project, upstream, name, *tools = sys.argv[1:]
+    github = RecordingGitHub(
+        HttpGitHub(static_token(os.environ["GH_TOKEN"])), tools=tools
+    )
     reading = RepositoryReader(github, InMemoryReadings()).read_now(
         StudentToRead(login, group, Repository(evidence_project), Repository(upstream))
     )
@@ -30,6 +32,8 @@ def main() -> None:
         for f in c.facts:
             print(f"  {f.point} [{f.credited_to}] {f.text}")
         print(f"  {c.competency} nothing found: {c.nothing_found}")
+    for f in reading.changed_files:
+        print(f"  [{f.credited_to}] {f.text}")
 
 
 if __name__ == "__main__":

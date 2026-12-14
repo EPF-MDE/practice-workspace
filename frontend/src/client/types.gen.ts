@@ -811,6 +811,10 @@ export type EvidencePanel = {
      */
     empty_text: string | null;
     /**
+     * Changed Files
+     */
+    changed_files: Array<PanelFact>;
+    /**
      * Found
      */
     found: Array<FoundPoint>;
@@ -1003,7 +1007,10 @@ export type FollowUpOut = {
  * FoundPoint
  */
 export type FoundPoint = {
-    point: PointId;
+    /**
+     * Point
+     */
+    point: string;
     /**
      * Statement
      */
@@ -1012,6 +1019,10 @@ export type FoundPoint = {
      * Facts
      */
     facts: Array<PanelFact>;
+    /**
+     * Not Seen
+     */
+    not_seen: string | null;
 };
 
 /**
@@ -1259,7 +1270,10 @@ export type NotVisible = {
  * NothingFound
  */
 export type NothingFound = {
-    point: PointId;
+    /**
+     * Point
+     */
+    point: string;
     /**
      * Statement
      */
@@ -1268,13 +1282,20 @@ export type NothingFound = {
      * To Get There
      */
     to_get_there: string | null;
+    /**
+     * Not Seen
+     */
+    not_seen: string | null;
 };
 
 /**
  * PanelFact
  */
 export type PanelFact = {
-    point: PointId;
+    /**
+     * Point
+     */
+    point: string | null;
     /**
      * Text
      */
@@ -1342,11 +1363,6 @@ export type PointBlock = {
      */
     missed_check_points?: Array<CheckPointOut>;
 };
-
-/**
- * PointId
- */
-export type PointId = 'C1' | 'C2.a' | 'C2.b' | 'C2.c' | 'C2.d' | 'C2.e' | 'C2.f' | 'C2.g' | 'C3.a' | 'C3.b' | 'C3.c' | 'C3.d' | 'C3.e' | 'C3.f';
 
 /**
  * PointLevel
@@ -1557,7 +1573,10 @@ export type ReasonIn = {
  * ReceivedPoint
  */
 export type ReceivedPoint = {
-    point: PointId;
+    /**
+     * Point
+     */
+    point: string;
     /**
      * Statement
      */
@@ -1570,6 +1589,10 @@ export type ReceivedPoint = {
      * Facts
      */
     facts: Array<PanelFact>;
+    /**
+     * Not Seen
+     */
+    not_seen: string | null;
 };
 
 /**
