@@ -29,7 +29,7 @@ class _ComparisonKey(NamedTuple):
 
 
 @dataclass(frozen=True)
-class _CourseBranches:
+class _BranchHeadsAsked:
     asked_at: float
     shas: dict[str, str]
 
@@ -38,7 +38,7 @@ class _CachedGitHub:
     def __init__(self, github: GitHub):
         self._github = github
         self._comparisons: dict[_ComparisonKey, dict[str, Any] | None] = {}
-        self._upstream: dict[tuple[Repository, CourseBranches], _CourseBranches] = {}
+        self._upstream: dict[tuple[Repository, CourseBranches], _BranchHeadsAsked] = {}
         self._calls = threading.local()
 
     def calls(self) -> int:
@@ -84,7 +84,7 @@ class _CachedGitHub:
             for b in branches
             if is_a_course_branch(b["name"])
         }
-        self._upstream[key] = _CourseBranches(time.monotonic(), course)
+        self._upstream[key] = _BranchHeadsAsked(time.monotonic(), course)
         return course
 
     def _course_branch_test(
