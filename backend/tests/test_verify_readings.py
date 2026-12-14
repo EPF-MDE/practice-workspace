@@ -71,6 +71,11 @@ POINT_CASES = [
         id="an empty parameter",
     ),
     pytest.param(
+        (C1_A, C1_A.replace("declared-link", 'environments environments="|"')),
+        ["point C1.a of C1", "environments is empty", "separated by |"],
+        id="environments that name none",
+    ),
+    pytest.param(
         (C1_A_PROOF, ""),
         ["point C1.a of C1", "has no proof", "::: proof"],
         id="no proof",

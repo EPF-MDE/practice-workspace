@@ -65,13 +65,15 @@ def reading_problems(where: str, attrs: Mapping[str, str]) -> list[str]:
     problems += [
         f"{where}: reading={named}'s {name} is empty: give {what}"
         for name, what in expected.items()
-        if name in given and _empty(given[name])
+        if name in given and _empty(name, given[name])
     ]
     return problems
 
 
-def _empty(value: str) -> bool:
-    return not any(part.strip() for part in value.split(ENVIRONMENTS_SEPARATOR))
+def _empty(name: str, value: str) -> bool:
+    if name == ReadingName.ENVIRONMENTS:
+        return not any(part.strip() for part in value.split(ENVIRONMENTS_SEPARATOR))
+    return not value.strip()
 
 
 def reading_of(attrs: Mapping[str, str]) -> NamedReading | None:
