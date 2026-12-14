@@ -38,9 +38,11 @@ def points(**readings: NamedReading) -> PointsToRead:
     return by_competency
 
 
-def read(recording: str, course: PointsToRead) -> tuple[RepositoryReading, list[str]]:
+def read(
+    recording: str, course: PointsToRead, renamed: dict[str, str] | None = None
+) -> tuple[RepositoryReading, list[str]]:
     text = json.dumps(load_recording(FIXTURES / f"{recording}.json.gz"))
-    for recorded, other in RENAMED.items():
+    for recorded, other in (RENAMED | (renamed or {})).items():
         text = text.replace(recorded, other)
     text = re.sub("posthog", "lanternlog", text, flags=re.IGNORECASE)
     github = RecordedGitHub(json.loads(text))
@@ -143,6 +145,16 @@ def test_error_identity_finds_the_students_code_naming_the_tool_with_an_identity
     assert fact.detail["files"]
     assert "Lanternlog" in fact.text
     assert reading["C3"].nothing_found == ["C3.m"]
+
+
+def test_error_identity_finds_a_tool_that_names_its_user_with_set_user() -> None:
+    tool = NamedReading(ReadingName.ERROR_IDENTITY, {"tool": "Lanternlog"})
+    set_user = {"identify(distinct_id=": "set_user(id=", "distinct_id": "user"}
+
+    reading, _ = read("placeholder-email", points(C3_k=tool), set_user)
+
+    (fact,) = reading["C3"].facts_for(PointId("C3.k"))
+    assert fact.detail["files"]
 
 
 def test_fix_in_production_finds_a_merged_fix_in_the_last_deployment_there() -> None:
