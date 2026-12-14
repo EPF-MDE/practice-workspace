@@ -102,15 +102,12 @@ def place(
     question_set = None if version is None else record.question_set(version)
     if version is None or question_set is None:
         return Place(Screen.NO_QUESTION_SET)
-    if not record.all(EvalAnswerPayload):
+    stored = record.all(EvalAnswerPayload)
+    if not stored:
         before = next((s for s in BEFORE_THE_FIRST_QUESTION if s not in passed), None)
         if before is not None:
             return Place(before)
-    answers = tuple(
-        a
-        for a in record.all(EvalAnswerPayload)
-        if a.payload.question_set_version == version
-    )
+    answers = tuple(a for a in stored if a.payload.question_set_version == version)
     first = {a.payload.question: a.payload for a in answers if not a.payload.follow_up}
     followed = {a.payload.question for a in answers if a.payload.follow_up}
     questions = offered(question_set.payload.questions)
