@@ -12,6 +12,8 @@ from app.repository_reading import (
 from app.repository_reading.recorded import RecordingGitHub, save_recording
 from app.roster import Repository
 
+from .conftest import COURSE_BRANCHES, POINTS
+
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -21,7 +23,14 @@ def main() -> None:
         HttpGitHub(static_token(os.environ["GH_TOKEN"])), tools=tools
     )
     reading = RepositoryReader(github, InMemoryReadings()).read_now(
-        StudentToRead(login, group, Repository(evidence_project), Repository(upstream))
+        StudentToRead(
+            login,
+            group,
+            Repository(evidence_project),
+            Repository(upstream),
+            COURSE_BRANCHES,
+            POINTS,
+        )
     )
     save_recording(github.recording, FIXTURES / f"{name}.json.gz")
     print(
