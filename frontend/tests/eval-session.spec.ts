@@ -8,7 +8,7 @@ const OPENS_AT: Record<GroupName, string> = {
   Willow: "20 April 2099 at 09:00",
   Cedar: "20 April 2099 at 14:00",
 };
-const IN_TURN: GroupName[] = ["Willow", "Cedar"];
+const IN_TURN = Object.keys(OPENS_AT) as GroupName[];
 
 async function signedIn(browser: Browser, githubId: string | number) {
   const page: Page = await (await browser.newContext()).newPage();
@@ -19,12 +19,12 @@ async function signedIn(browser: Browser, githubId: string | number) {
 test("the Instructor opens a Group, and its Student's page follows without a reload", async ({
   browser,
 }, testInfo) => {
-  const copied = IN_TURN[runOf(testInfo) % IN_TURN.length] ?? "Willow";
-  const group = groupForThisRun(copied, testInfo);
+  const basedOn = IN_TURN[runOf(testInfo) % IN_TURN.length] ?? "Willow";
+  const group = groupForThisRun(basedOn, testInfo);
   const studentPage = await signedIn(browser, group.studentId);
   await studentPage.goto("/eval");
   const session = studentPage.getByTestId("eval-session");
-  await expect(session).toContainText(`opens on ${OPENS_AT[copied]}`);
+  await expect(session).toContainText(`opens on ${OPENS_AT[basedOn]}`);
 
   const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
   await expect(instructor).toHaveURL(/\/instructor$/);
