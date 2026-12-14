@@ -91,7 +91,7 @@ function SampleWording() {
     <section aria-label="Question" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
         <p data-testid="eval-question-number">Sample question</p>
-        <p>Never stored nor graded, and no clock</p>
+        <p>Never stored nor counted, and no clock</p>
       </div>
       <p className="whitespace-pre-line text-lg">{WORDING}</p>
     </section>
