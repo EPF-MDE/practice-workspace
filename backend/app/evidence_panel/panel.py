@@ -14,13 +14,14 @@ from app.repository_reading import (
     CompetencyReading,
     Credit,
     Fact,
+    LinkCheck,
     PointId,
     RepositoryReading,
     branch_name,
 )
 from app.repository_reading.reading import STUDENT, not_read_on_gitlab
 from app.roster import Repository
-from app.store import GITLAB, Host
+from app.store import GITLAB, Host, PointLevelPayload
 
 NOT_VISIBLE = "Not visible from your Evidence Project: show it at the Eval"
 NOT_VISIBLE_C3 = "Not visible from your Evidence Project: show your PostHog at the Eval"
@@ -225,18 +226,32 @@ class EvidencePanel(BaseModel):
     not_judged: str | None
     declaration: Declaration | None
     help: DeclarationHelp
+    link_checks: list[LinkCheck] = []
 
 
 class CoursePoints:
     def __init__(
-        self, points: Sequence[Point], scale: Scale, levels: Mapping[str, str]
+        self,
+        points: Sequence[Point],
+        scale: Scale,
+        levels: Mapping[str, PointLevelPayload],
     ):
         self._points = {point.id: point for point in points}
         self._first = scale.levels[0].id
+        self._top = scale.top.id
         self._levels = levels
 
     def ids(self) -> list[str]:
         return list(self._points)
+
+    def top_level_links(self) -> dict[str, str]:
+        return {
+            point: link
+            for point in self._points
+            if (rated := self._levels.get(point)) is not None
+            and rated.level == self._top
+            and (link := rated.link)
+        }
 
     def statement(self, point: str) -> str | None:
         course_point = self._points.get(point)
@@ -246,8 +261,9 @@ class CoursePoints:
         course_point = self._points.get(point)
         if course_point is None:
             return None
+        rated = self._levels.get(point)
         written = course_point.to_get_there_html.get(
-            self._levels.get(point, self._first)
+            rated.level if rated else self._first
         )
         return plain(written) if written else None
 

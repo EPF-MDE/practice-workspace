@@ -22,6 +22,7 @@ from .models import (
 from .review import _course_points
 from .steps import (
     _after_the_reading_day,
+    _calendar,
     _group,
     _page,
     _refuse_after_the_reading_day,
@@ -69,6 +70,7 @@ def _read_panel(
         _group(request, student),
         None if declared is None else _declared(declared, request, student),
         reading,
+        links_checked_against=_calendar(request).reading_day_at,
     )
 
 

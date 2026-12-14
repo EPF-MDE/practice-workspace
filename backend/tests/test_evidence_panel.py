@@ -290,7 +290,7 @@ def test_the_panel_shows_when_the_repository_was_read_and_a_refresh_writes_nothi
 def test_a_repository_that_cannot_be_read_now_is_said_plainly_never_a_zero(
     make_client: MakeClient, student: OnTheRoster
 ) -> None:
-    class Down:
+    class Down(OfflineRepositoryReading):
         def read(self, student: StudentToRead) -> RepositoryReading:
             raise RuntimeError("The GitHub App has no installation")
 

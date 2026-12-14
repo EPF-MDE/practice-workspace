@@ -836,6 +836,10 @@ export type EvidencePanel = {
     not_judged: string | null;
     declaration: Declaration | null;
     help: DeclarationHelp;
+    /**
+     * Link Checks
+     */
+    link_checks?: Array<LinkCheck>;
 };
 
 /**
@@ -1145,6 +1149,29 @@ export type LevelsIn = {
         [key: string]: PointLevel;
     };
 };
+
+/**
+ * LinkCheck
+ */
+export type LinkCheck = {
+    /**
+     * Point
+     */
+    point: string;
+    /**
+     * Link
+     */
+    link: string;
+    exists: LinkVerification;
+    on_the_evidence_project: LinkVerification;
+    own_work: LinkVerification;
+    before_the_reading_day: LinkVerification;
+};
+
+/**
+ * LinkVerification
+ */
+export type LinkVerification = 'verified' | 'not-verified';
 
 /**
  * Me

@@ -9,6 +9,7 @@ import {
   foundLinks,
   rowStatus,
 } from "./byPoint";
+import { LinkCheckLines } from "./LinkCheckLines";
 import { saysEachPoint, useEvidencePanel } from "./panel";
 import {
   FoundFacts,
@@ -148,7 +149,14 @@ export function useReadingOfEachPoint(
   return {
     readingOf: (point) => {
       const row = rows.find((one) => one.point.id === point);
-      return row && <PointReadingView row={row} />;
+      const check = data?.link_checks?.find((one) => one.point === point);
+      if (!row && !check) return undefined;
+      return (
+        <div className="flex flex-col gap-2">
+          {row && <PointReadingView row={row} />}
+          {check && <LinkCheckLines check={check} />}
+        </div>
+      );
     },
     foundLinks: foundLinks(rows),
   };

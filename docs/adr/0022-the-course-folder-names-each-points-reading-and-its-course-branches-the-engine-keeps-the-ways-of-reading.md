@@ -2,7 +2,7 @@
 
 The Engine holds no Course (ADR-0001), yet the Repository reading still holds one Course's values in its code: the prefix of its course branches, its Fallback Branches, which of its points are looked for or cannot be seen, and the name of one of its tools. **So the Engine keeps the ways of reading, and the Course folder says which point uses which and which branches are the Course's: nothing in the Repository reading names a Course's point, branch or tool.**
 
-Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspace/issues/35#issuecomment-7656449486). **What is built**: the Course folder names each point's reading and the course branches, `verify` and an Instance's start refuse what is below, and the Repository reading takes its course branches and Fallback Branches from the settings and holds none in its code. **Not built yet** ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)): the readings themselves. Until then, the Repository reading still looks on each point for what it looked for before, whatever `reading=` names.
+Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspace/issues/35#issuecomment-7656449486). **What is built**: the Course folder names each point's reading and the course branches, `verify` and an Instance's start refuse what is below, the Repository reading takes its course branches and Fallback Branches from the settings and holds none in its code, and the link check below runs in the Evidence panel. **Not built yet** ([#313](https://github.com/EPF-MDE/practice-workspace/issues/313)): the readings themselves. Until then, the Repository reading still looks on each point for what it looked for before, whatever `reading=` names.
 
 ## On each point
 

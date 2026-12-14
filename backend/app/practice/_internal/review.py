@@ -29,9 +29,8 @@ from .models import (
 def _course_points(
     page: Page, record: Record, scale: closing.Scale
 ) -> evidence_panel.CoursePoints:
-    levels = _levels_now(record, page.competency)
     return evidence_panel.CoursePoints(
-        page.points, scale, {point: rated.level for point, rated in levels.items()}
+        page.points, scale, _levels_now(record, page.competency)
     )
 
 

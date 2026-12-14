@@ -6,7 +6,7 @@ from courses_under_test import OnTheRoster
 from fastapi.testclient import TestClient
 from usage_logs import logged
 
-from app.evidence_panel import FakeAccessCheck
+from app.evidence_panel import FakeAccessCheck, OfflineRepositoryReading
 from app.repository_reading import RepositoryReading, StudentToRead
 from app.repository_reading.github import GitHubError
 
@@ -57,7 +57,7 @@ def test_an_evidence_plan_drafted_then_confirmed_is_logged_each_time(
 def test_a_repository_reading_that_fails_logs_the_github_answer(
     make_client: MakeClient, student: OnTheRoster, caplog: pytest.LogCaptureFixture
 ) -> None:
-    class Down:
+    class Down(OfflineRepositoryReading):
         def read(self, student: StudentToRead) -> RepositoryReading:
             raise GitHubError("GET repos/someone/project: 502", 502)
 
