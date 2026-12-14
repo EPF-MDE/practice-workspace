@@ -5,6 +5,8 @@ import { expect } from "./test";
 const HEARTBEAT = "**/api/eval/heartbeat";
 const HEARTBEAT_OR_DEFOCUS = /\/api\/eval\/(heartbeat|defocus)$/;
 const AWAY_LONG_ENOUGH_TO_COUNT_MS = 1_000;
+const COUNTING_WAITS_FOR_THE_PLAIN_ONE_MS = 200;
+const PLAIN_WAITS_FOR_THE_COUNTING_ONE_MS = 1_500;
 
 export const toTheDefocus = (request: Request) =>
   request.url().endsWith("/api/eval/defocus");
@@ -31,11 +33,11 @@ export async function staleHeartbeatLast(student: Page) {
     Promise.race([p, new Promise<void>((go) => setTimeout(go, ms))]);
   await student.route(HEARTBEAT_OR_DEFOCUS, async (route) => {
     const counting = counts(route.request());
-    if (counting) await within(answered, 200);
+    if (counting) await within(answered, COUNTING_WAITS_FOR_THE_PLAIN_ONE_MS);
     const response = await route.fetch();
     if (!counting) {
       plainAnswered();
-      await within(delivered, 1_500);
+      await within(delivered, PLAIN_WAITS_FOR_THE_COUNTING_ONE_MS);
     }
     await route.fulfill({ response });
     if (counting) countDelivered();
