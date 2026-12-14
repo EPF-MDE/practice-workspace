@@ -100,7 +100,7 @@ class _Reading(_Analysis, _ChangedFiles, _PipelineReadings, _ProductionReadings)
         not_visible: list[PointId] = []
         for id, named in points.items():
             point = PointId(id)
-            if named.name is ReadingName.DECLARED_LINK:
+            if not named.looks_in_repository:
                 not_visible.append(point)
                 continue
             found = self._facts(point, named)

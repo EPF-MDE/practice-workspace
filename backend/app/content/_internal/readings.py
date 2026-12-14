@@ -41,6 +41,10 @@ class NamedReading:
     name: ReadingName
     parameters: Mapping[str, str] = field(default_factory=dict)
 
+    @property
+    def looks_in_repository(self) -> bool:
+        return self.name is not ReadingName.DECLARED_LINK
+
 
 def reading_problems(where: str, attrs: Mapping[str, str]) -> list[str]:
     known = ", ".join(ReadingName)

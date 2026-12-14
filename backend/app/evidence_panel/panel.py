@@ -256,7 +256,7 @@ class CoursePoints:
     def not_read(self, point: str) -> str:
         course_point = self._points.get(point)
         reading = course_point.reading if course_point else None
-        if reading is not None and reading.name is ReadingName.DECLARED_LINK:
+        if reading is not None and not reading.looks_in_repository:
             return self.not_visible(point)
         return NOT_READ
 

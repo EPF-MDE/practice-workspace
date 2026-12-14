@@ -122,6 +122,17 @@ class CompetencyReading:
     nothing_found: list[PointId]
     not_visible: list[PointId]
 
+    @classmethod
+    def nothing_read_yet(
+        cls, competency: str, points: Mapping[str, NamedReading]
+    ) -> CompetencyReading:
+        return cls(
+            competency,
+            [],
+            [PointId(p) for p, r in points.items() if r.looks_in_repository],
+            [PointId(p) for p, r in points.items() if not r.looks_in_repository],
+        )
+
     def facts_for(self, point: PointId) -> list[Fact]:
         return [f for f in self.facts if f.point == point]
 
