@@ -68,13 +68,13 @@ async function readyToConfirm(page: Page, studentId: number) {
 
 test("while a confirmation runs, the form sends it once and, after a reload, reads it running on the server until the plan is stored", async ({
   page,
-}) => {
+}, testInfo) => {
   const setConfirmation = await confirmationOnTheServer(page);
   await page.route(CLOSE, () => {
     setConfirmation({ state: "running", message: null });
   });
   const sent = countCloses(page);
-  const close = await readyToConfirm(page, 1033);
+  const close = await readyToConfirm(page, studentForThisRun(1033, testInfo));
   await close.sendSelfAssessment.click();
   await expect(close.section.getByTestId("sa-sent")).toContainText("Version 1");
 

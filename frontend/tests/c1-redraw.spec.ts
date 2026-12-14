@@ -7,6 +7,7 @@ import {
   shapesOfChain,
 } from "./helpers/draw";
 import { path, signIn, step } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const STUDENTS = [
   { id: 1021, group: "Willow", checkPoints: 3 },
@@ -19,7 +20,8 @@ for (const student of STUDENTS) {
     `${student.group}: the redraw is kept while drawing, sent, then compared with the Reference Drawing`,
     { tag: DRAWING_WITH_THE_MOUSE },
     async ({ page, browser }, testInfo) => {
-      await signIn(page, student.id);
+      const studentId = studentForThisRun(student.id, testInfo);
+      await signIn(page, studentId);
       await page.goto("/competencies/C1");
       await drawAndReload(page);
 
@@ -42,7 +44,7 @@ for (const student of STUDENTS) {
 
       const other = await browser.newContext();
       const elsewhere = await other.newPage();
-      await signIn(elsewhere, student.id);
+      await signIn(elsewhere, studentId);
       await elsewhere.goto("/competencies/C1");
       await expect(
         step(elsewhere, "redraw")

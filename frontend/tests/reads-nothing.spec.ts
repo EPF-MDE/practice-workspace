@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 import { closing } from "./helpers/closing";
 import { chooser, signIn, step } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const IRIS = 5001;
 const OLIVE = 5002;
@@ -11,8 +12,8 @@ const closingPanel = (page: Page) =>
 
 test("on a Course reading nothing until a Student declares, the Evidence panel asks for a declaration, then reads the one declared until it is withdrawn", async ({
   page,
-}) => {
-  await signIn(page, IRIS);
+}, testInfo) => {
+  await signIn(page, studentForThisRun(IRIS, testInfo));
   await page.goto("/competencies/C1");
 
   await expect(

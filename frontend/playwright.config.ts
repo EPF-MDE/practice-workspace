@@ -93,7 +93,8 @@ const demo = instance(
 );
 const nothing = instance(
   readingNothing,
-  "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT"
+  "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT",
+  aStudentPerRun
 );
 const A_DAY_IN_MINUTES = "1440";
 const evalPath = instance(

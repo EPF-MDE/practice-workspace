@@ -17,6 +17,7 @@ import {
   signIn,
   step,
 } from "./helpers/path";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 type Student = {
   id: number;
@@ -55,28 +56,32 @@ const STEPS = [
 ];
 
 for (const student of STUDENTS) {
-  test(`${student.group}: C1's Path, each reference only after the Student's own`, {
-    tag: DRAWING_WITH_THE_MOUSE,
-  }, async ({ page }) => {
-    await signIn(page, student.id);
-    await openCompetency(page, "C1");
-    await expect(page.getByTestId("time-spent")).toContainText("of 40 min");
-    await readAndAsk(page, student);
-    await estimate(page, student);
-    await redrawAndChange(page, student);
-    await sendFields(step(page, "transfer"), {
-      project: BAKERY,
-      requirement:
-        "An order is confirmed in at most 2 s, at 50 orders a minute",
-    });
-    await rateC1(page);
-    await editAndConfirmC1(page);
-    for (const id of STEPS) await expectFinished(page, id);
-    await page.goto("/");
-    await expect(page.getByTestId("home-plan")).toContainText(
-      "And a line of my own."
-    );
-  });
+  test(
+    `${student.group}: C1's Path, each reference only after the Student's own`,
+    {
+      tag: DRAWING_WITH_THE_MOUSE,
+    },
+    async ({ page }, testInfo) => {
+      await signIn(page, studentForThisRun(student.id, testInfo));
+      await openCompetency(page, "C1");
+      await expect(page.getByTestId("time-spent")).toContainText("of 40 min");
+      await readAndAsk(page, student);
+      await estimate(page, student);
+      await redrawAndChange(page, student);
+      await sendFields(step(page, "transfer"), {
+        project: BAKERY,
+        requirement:
+          "An order is confirmed in at most 2 s, at 50 orders a minute",
+      });
+      await rateC1(page);
+      await editAndConfirmC1(page);
+      for (const id of STEPS) await expectFinished(page, id);
+      await page.goto("/");
+      await expect(page.getByTestId("home-plan")).toContainText(
+        "And a line of my own."
+      );
+    }
+  );
 }
 
 async function readAndAsk(page: Page, student: Student) {

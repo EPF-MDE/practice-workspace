@@ -1,12 +1,13 @@
 import { expect, test } from "./helpers/test";
 import { choose, path, send, signIn, step } from "./helpers/path";
 import { rewriteResponse } from "./helpers/rewrite";
+import { studentForThisRun } from "./helpers/student-per-run";
 
 const OPTIONAL = ["what-the-gate-misses", "transfer"];
 
 test("two optional Steps left unsent do not grey the closing Step, which is the current one", async ({
   page,
-}) => {
+}, testInfo) => {
   await rewriteResponse(
     page,
     "**/api/competencies/C2",
@@ -15,7 +16,7 @@ test("two optional Steps left unsent do not grey the closing Step, which is the 
         if (OPTIONAL.includes(served.id)) served.optional = true;
     }
   );
-  await signIn(page, 1021);
+  await signIn(page, studentForThisRun(1021, testInfo));
   await page.goto("/competencies/C2");
   const closing = path(page).getByTestId("path-closing");
   const current = path(page).locator('[aria-current="step"]');

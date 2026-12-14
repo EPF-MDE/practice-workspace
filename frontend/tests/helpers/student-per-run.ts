@@ -9,7 +9,10 @@ import {
 import { join } from "node:path";
 import type { TestInfo } from "@playwright/test";
 
-const WRITING_STUDENTS = [1001, 1042, 1043, 1071, 1081];
+const WRITING_STUDENTS = [
+  1001, 1011, 1012, 1021, 1022, 1031, 1032, 1033, 1042, 1043, 1051, 1052, 1061,
+  1062, 1071, 1081, 5001,
+];
 const RUNS_PER_STUDENT = 100;
 
 const READINGS = "repository-readings";
