@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -28,13 +28,12 @@ net.Server.prototype.listen = function (port, host, callback) {
 
 describe("freePorts", () => {
   let nodeOptions: string | undefined;
+  let folder: string;
 
   beforeEach(() => {
     nodeOptions = process.env.NODE_OPTIONS;
-    const preload = join(
-      mkdtempSync(join(tmpdir(), "free-ports-")),
-      "lowest-free-port.cjs"
-    );
+    folder = mkdtempSync(join(tmpdir(), "free-ports-"));
+    const preload = join(folder, "lowest-free-port.cjs");
     writeFileSync(preload, ALWAYS_THE_LOWEST_FREE_PORT);
     process.env.NODE_OPTIONS = `${nodeOptions ?? ""} --require ${preload}`;
   });
@@ -42,6 +41,7 @@ describe("freePorts", () => {
   afterEach(() => {
     if (nodeOptions === undefined) delete process.env.NODE_OPTIONS;
     else process.env.NODE_OPTIONS = nodeOptions;
+    rmSync(folder, { recursive: true, force: true });
   });
 
   it("gives distinct ports when the system always hands out the lowest free one", () => {
