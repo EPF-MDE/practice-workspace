@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NamedTuple
 
 import pytest
 from conftest import MakeClient
@@ -13,7 +13,7 @@ from app.store import InMemoryStore
 
 PAUSE_AT = 12
 RESUME_AT = 612
-PAGE_NOTICES_THE_RESUME_AT = 615
+RESUME_NOTICED_AT = 615
 
 type Send = Callable[[TestClient], Any]
 
@@ -30,41 +30,43 @@ def reloaded(since_back: int) -> Send:
     return lambda student: beat(student, from_last=True, since_back=since_back)
 
 
-NOTICED = PAGE_NOTICES_THE_RESUME_AT
+def once_noticed(send: Send) -> list[tuple[int, Send]]:
+    return [(RESUME_NOTICED_AT, send), (RESUME_NOTICED_AT, plain_heartbeat)]
 
-ROWS: dict[str, tuple[list[tuple[int, Send]], int, int | None]] = {
-    "leaves at 10, back at 100": (
-        [(NOTICED, back(90, since_back=515)), (NOTICED, plain_heartbeat)],
-        2,
-        None,
+
+class Row(NamedTuple):
+    sends: list[tuple[int, Send]]
+    charged: int
+    asks_why: int | None
+
+
+ROWS: dict[str, Row] = {
+    "leaves at 10, back at 100": Row(
+        once_noticed(back(90, since_back=515)), charged=2, asks_why=None
     ),
-    "leaves at 10, back at 614": (
-        [(NOTICED, back(604, since_back=1)), (NOTICED, plain_heartbeat)],
-        4,
-        None,
+    "leaves at 10, back at 614": Row(
+        once_noticed(back(604, since_back=1)), charged=4, asks_why=None
     ),
-    "leaves at 10, back at 620": ([(620, back(610, since_back=0))], 10, 10),
-    "leaves at 13, before the page notices the pause, back at 100": (
-        [(NOTICED, back(87, since_back=515)), (NOTICED, plain_heartbeat)],
-        0,
-        None,
+    "leaves at 10, back at 620": Row(
+        [(620, back(610, since_back=0))], charged=10, asks_why=10
     ),
-    "leaves at 100, back at 300": (
-        [(NOTICED, back(200, since_back=315)), (NOTICED, plain_heartbeat)],
-        0,
-        None,
+    "leaves at 13, before the page notices the pause, back at 100": Row(
+        once_noticed(back(87, since_back=515)), charged=0, asks_why=None
     ),
-    "leaves at 100, back at 614": (
-        [(NOTICED, back(514, since_back=1)), (NOTICED, plain_heartbeat)],
-        2,
-        None,
+    "leaves at 100, back at 300": Row(
+        once_noticed(back(200, since_back=315)), charged=0, asks_why=None
     ),
-    "leaves at 100, back at 620": ([(620, back(520, since_back=0))], 8, 8),
-    "stays in the window": ([(NOTICED, plain_heartbeat)], 0, None),
-    "reloads at 100, then stays in the window": (
-        [(NOTICED, reloaded(since_back=515)), (NOTICED, plain_heartbeat)],
-        12,
-        12,
+    "leaves at 100, back at 614": Row(
+        once_noticed(back(514, since_back=1)), charged=2, asks_why=None
+    ),
+    "leaves at 100, back at 620": Row(
+        [(620, back(520, since_back=0))], charged=8, asks_why=8
+    ),
+    "stays in the window": Row(
+        [(RESUME_NOTICED_AT, plain_heartbeat)], charged=0, asks_why=None
+    ),
+    "reloads at 100, then stays in the window": Row(
+        once_noticed(reloaded(since_back=515)), charged=12, asks_why=12
     ),
 }
 
@@ -88,7 +90,7 @@ def eval_(
 def test_a_defocus_around_a_pause_is_charged_for_the_time_away_less_the_pause(
     eval_: Eval, row: str
 ) -> None:
-    sends, charged, asks_why = ROWS[row]
+    expected = ROWS[row]
     ada = eval_.student(ADA)
     screen(ada)
     beat(ada, from_last=True)
@@ -104,11 +106,11 @@ def test_a_defocus_around_a_pause_is_charged_for_the_time_away_less_the_pause(
     at(RESUME_AT)
     eval_.change("Willow", "resume")
     answered = None
-    for second, send in sends:
+    for second, send in expected.sends:
         at(second)
         answered = send(ada)
 
     assert answered == {
-        "asks_why_seconds": asks_why,
-        "seconds_away": charged,
+        "asks_why_seconds": expected.asks_why,
+        "seconds_away": expected.charged,
     }
