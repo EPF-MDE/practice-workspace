@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 from app.course import CourseBranches
 from app.repository_reading import (
@@ -41,14 +42,7 @@ def test_a_course_whose_branches_have_other_names_is_read_the_same_way() -> None
             for name in COURSE_BRANCHES.fallbacks
         ),
     )
-    student = original.student
-    student = type(student)(
-        student.login,
-        student.group,
-        student.evidence_project,
-        student.upstream,
-        other_branches,
-    )
+    student = replace(original.student, course_branches=other_branches)
 
     reading = RepositoryReader(renamed("work-off-default"), InMemoryReadings()).read(
         student
@@ -65,9 +59,8 @@ def test_without_the_settings_only_the_upstreams_default_branch_is_compared() ->
         b["name"]: b["commit"]["sha"]
         for b in r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
     }
-    student = REPOSITORIES["deleted-pr-branch"]
-    student = type(student)(
-        student.login, student.group, student.evidence_project, student.upstream
+    student = replace(
+        REPOSITORIES["deleted-pr-branch"], course_branches=CourseBranches()
     )
 
     reading = r.reader.read(student)
