@@ -71,7 +71,7 @@ def _verify(folder: str) -> int:
     course = loading.course
     for note in banding_anchor_report(
         folder,
-        [level.id for level in course.scale.levels[1:]],
+        [level.id for level in course.scale.levels],
         list(course.groups),
     ):
         print(f"⚠ {note}")

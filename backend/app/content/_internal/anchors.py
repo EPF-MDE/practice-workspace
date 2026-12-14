@@ -32,8 +32,9 @@ def banding_anchors(directory: str | Path) -> dict[str, str]:
 
 
 def banding_anchor_report(
-    directory: str | Path, levels: Sequence[str], groups: Collection[str]
+    directory: str | Path, scale: Sequence[str], groups: Collection[str]
 ) -> list[str]:
+    levels = scale[1:]
     report: list[str] = []
     for anchor in _anchors(directory):
         where = f"{anchor.file}: point {anchor.point}"
