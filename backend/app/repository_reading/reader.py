@@ -51,6 +51,10 @@ class RepositoryReader:
             return fresh
         return self.read_now(student, previous=stored)
 
+    def last_checked_at(self, student: StudentToRead) -> datetime | None:
+        found = self.readings.load(student)
+        return None if found is None else found.last_checked_at
+
     def stored(self, student: StudentToRead) -> RepositoryReading | None:
         found = self.readings.load(student)
         if found is None or not found.made_for_the_points_of(student):

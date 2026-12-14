@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -173,6 +174,25 @@ def test_after_the_reading_day_a_reading_made_before_it_is_made_again() -> None:
     assert roster.read_repositories() == 0
 
     assert roster.stored_heads() == {ADA.github_login: LATER}
+
+
+def test_a_reading_made_after_the_reading_day_is_kept_for_any_readings() -> None:
+    roster = RosterOnGitHub(AFTER, [ADA])
+    roster.read_repositories()
+    path = f"repository-readings/{ADA.github_login}/{repository_of(ADA)}.json"
+    stored = json.loads(roster.course_repository.files()[path])
+    made_for_other_readings = json.dumps(stored | {"made_for": {}}).encode()
+    roster.course_repository.commit_by_hand(
+        "workspace-data", path, made_for_other_readings
+    )
+    first = roster.stored_heads()
+    roster.commits(ADA, LATER)
+    roster.requests.clear()
+
+    assert roster.read_repositories() == 0
+
+    assert not roster.asked_for(ADA)
+    assert roster.stored_heads() == first
 
 
 @pytest.mark.parametrize("at", [BEFORE, AFTER])
