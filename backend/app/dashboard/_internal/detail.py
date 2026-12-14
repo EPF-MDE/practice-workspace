@@ -138,7 +138,7 @@ class _OnTheSet:
             else FollowUpOut(
                 wording=shown.wording,
                 link=shown.link,
-                answer=self._answer_out_of(question.number, follow_up=True),
+                answer=self._answer_out_for(question.number, follow_up=True),
             ),
             to_ask_at_the_desk=to_ask,
         )
@@ -146,16 +146,9 @@ class _OnTheSet:
     def _answer(
         self, question: int, follow_up: bool
     ) -> Entry[EvalAnswerPayload] | None:
-        return next(
-            (
-                a
-                for a in self.answers
-                if a.payload.question == question and a.payload.follow_up == follow_up
-            ),
-            None,
-        )
+        return answer_of(self.answers, question, follow_up)
 
-    def _answer_out_of(self, question: int, follow_up: bool) -> AnswerOut | None:
+    def _answer_out_for(self, question: int, follow_up: bool) -> AnswerOut | None:
         found = self._answer(question, follow_up)
         return None if found is None else self._answer_out(found.payload)
 
@@ -193,12 +186,24 @@ class _OnTheSet:
         )
 
 
+def answer_of(
+    answers: Sequence[Entry[EvalAnswerPayload]], question: int, follow_up: bool
+) -> Entry[EvalAnswerPayload] | None:
+    found = _on(answers, question, follow_up)
+    return found[0] if found else None
+
+
 def _on_the_answer[P: (ProposalPayload, DeskNotePayload)](
     entries: Sequence[Entry[P]], answer: EvalAnswerPayload
+) -> list[Entry[P]]:
+    return _on(entries, answer.question, answer.follow_up)
+
+
+def _on[P: (EvalAnswerPayload, ProposalPayload, DeskNotePayload)](
+    entries: Sequence[Entry[P]], question: int, follow_up: bool
 ) -> list[Entry[P]]:
     return [
         e
         for e in entries
-        if e.payload.question == answer.question
-        and e.payload.follow_up == answer.follow_up
+        if e.payload.question == question and e.payload.follow_up == follow_up
     ]

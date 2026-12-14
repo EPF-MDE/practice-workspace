@@ -14,8 +14,8 @@ from app.group_session import GroupSessions, SessionState, eval_with_group
 from app.roster import RosterSource, Student
 from app.store import DeskNotePayload, EvalAnswerPayload, Store
 
-from .detail import StudentDetailOut, detail
-from .rows import RowOut, not_started, row
+from .detail import StudentDetailOut, answer_of, detail
+from .rows import RowOut, not_started, on_the_set, row
 
 
 class DashboardOut(BaseModel):
@@ -123,15 +123,14 @@ def save_desk_note(
     store: Store = request.app.state.store
     sessions: GroupSessions = request.app.state.group_sessions
     version = sessions.session(group).question_set_version(github_id)
-    answered = next(
-        (
-            a
-            for a in store.record(student).all(EvalAnswerPayload)
-            if a.payload.question_set_version == version
-            and a.payload.question == note.question
-            and a.payload.follow_up == note.follow_up
-        ),
-        None,
+    answered = (
+        None
+        if version is None
+        else answer_of(
+            on_the_set(store.record(student), EvalAnswerPayload, version),
+            note.question,
+            note.follow_up,
+        )
     )
     if version is None or answered is None or answered.competency is None:
         raise HTTPException(404, NO_SUCH_ANSWER)
