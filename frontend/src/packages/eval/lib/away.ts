@@ -1,23 +1,23 @@
 import type { RefObject } from "react";
 
-const SECOND = 1_000;
-
 function awayFromTheEval() {
   return document.visibilityState === "hidden" || !document.hasFocus();
 }
 
+export const SECOND = 1_000;
+
 export function listenForAwayAndBack(
   awaySince: RefObject<number | null>,
-  onBack: (seconds: number) => void
+  onBack: (left: number, back: number) => void
 ) {
   const leave = () => {
     if (awaySince.current === null) awaySince.current = Date.now();
   };
   const comeBack = () => {
     if (awaySince.current === null) return;
-    const seconds = Math.round((Date.now() - awaySince.current) / SECOND);
+    const left = awaySince.current;
     awaySince.current = null;
-    onBack(seconds);
+    onBack(left, Date.now());
   };
   const onVisibility = () => (awayFromTheEval() ? leave() : comeBack());
   if (awayFromTheEval()) leave();

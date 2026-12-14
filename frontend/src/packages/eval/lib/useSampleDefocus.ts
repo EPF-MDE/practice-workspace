@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { listenForAwayAndBack } from "./away";
+import { listenForAwayAndBack, SECOND } from "./away";
 
 const ASKS_WHY_FROM_SECONDS = 5;
 
@@ -10,7 +10,8 @@ export function useSampleDefocus() {
 
   useEffect(
     () =>
-      listenForAwayAndBack(awaySince, (seconds) => {
+      listenForAwayAndBack(awaySince, (left, back) => {
+        const seconds = Math.round((back - left) / SECOND);
         if (seconds >= ASKS_WHY_FROM_SECONDS) setAsksWhySeconds(seconds);
       }),
     []
