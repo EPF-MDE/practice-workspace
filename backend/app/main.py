@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import secrets
+import sys
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -140,6 +141,10 @@ def _fake_readings_folder(settings: Settings) -> Path:
     return FAKE_REPOSITORY_READINGS
 
 
+def _unpaced() -> posting.Pace:
+    return posting.Pace(per_minute=sys.maxsize, per_hour=sys.maxsize)
+
+
 def with_fake_question_sets(
     store: Store, settings: Settings, roster: RosterSource
 ) -> Store:
@@ -148,7 +153,9 @@ def with_fake_question_sets(
         return store
     if not folder.is_dir():
         return store
-    report = posting.post(folder, posting.QUESTION_SETS, roster.current(), store)
+    report = posting.post(
+        folder, posting.QUESTION_SETS, roster.current(), store, pace=_unpaced()
+    )
     for line in report.lines():
         logger.info("Fake question sets: %s", line)
     return store

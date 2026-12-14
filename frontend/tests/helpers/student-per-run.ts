@@ -13,18 +13,22 @@ const WRITING_STUDENTS = [
   1001, 1011, 1012, 1021, 1022, 1031, 1032, 1033, 1042, 1043, 1051, 1052, 1061,
   1062, 1071, 1081, 5001,
 ];
-const RUNS_PER_STUDENT = 100;
+export const RUNS_PER_STUDENT = 100;
 
 const READINGS = "repository-readings";
 
-const idForRun = (githubId: number, run: number) => githubId * 1000 + run;
-const loginForRun = (login: string, run: number) => `${login}-run-${run}`;
+export const idForRun = (githubId: number, run: number) =>
+  githubId * 1000 + run;
+export const loginForRun = (login: string, run: number) =>
+  `${login}-run-${run}`;
+
+export const runOf = (testInfo: TestInfo) =>
+  testInfo.repeatEachIndex * (testInfo.project.retries + 1) + testInfo.retry;
 
 export function studentForThisRun(githubId: number, testInfo: TestInfo) {
   if (!WRITING_STUDENTS.includes(githubId))
     throw new Error(`${githubId} is not in WRITING_STUDENTS`);
-  const run =
-    testInfo.repeatEachIndex * (testInfo.project.retries + 1) + testInfo.retry;
+  const run = runOf(testInfo);
   if (run >= RUNS_PER_STUDENT)
     throw new Error(
       `Run ${run} has no Student: the test roster holds ${RUNS_PER_STUDENT} runs per writing Student`

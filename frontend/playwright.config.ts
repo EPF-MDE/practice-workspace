@@ -6,6 +6,7 @@ import { freePorts } from "../scripts/free-ports.ts";
 import { staleBuild } from "../scripts/stale-build.ts";
 import { demoCourse, localInstance } from "./instance.ts";
 import { DRAWING_WITH_THE_MOUSE } from "./tests/helpers/draw";
+import { writeCourseWithAGroupPerRun } from "./tests/helpers/group-per-run";
 import { writeRosterWithAStudentPerRun } from "./tests/helpers/student-per-run";
 
 const isWorker = process.env.TEST_WORKER_INDEX !== undefined;
@@ -47,16 +48,41 @@ const DRAWING_TEST_TIMEOUT = 120_000;
 
 type InstanceEnv = ReturnType<typeof localInstance>["env"];
 
-const aStudentPerRun = (env: InstanceEnv): Partial<InstanceEnv> => {
-  if (isWorker) return {};
-  const into = mkdtempSync(join(tmpdir(), "practice-workspace-roster-"));
+const temporaryFolder = (prefix: string) => {
+  const into = mkdtempSync(join(tmpdir(), `practice-workspace-${prefix}-`));
   process.on("exit", () => rmSync(into, { recursive: true, force: true }));
+  return into;
+};
+
+const aStudentPerRun = (env: InstanceEnv): InstanceEnv => {
+  if (isWorker) return env;
+  const into = temporaryFolder("roster");
   const { roster, readings } = writeRosterWithAStudentPerRun(
     env.WORKSPACE_ROSTER_FILE,
     env.WORKSPACE_REPOSITORY_READINGS_DIR,
     into
   );
   return {
+    ...env,
+    WORKSPACE_ROSTER_FILE: roster,
+    WORKSPACE_REPOSITORY_READINGS_DIR: readings,
+  };
+};
+
+const aGroupPerRun = (env: InstanceEnv): InstanceEnv => {
+  if (isWorker) return env;
+  const into = temporaryFolder("groups");
+  const { course, roster, readings } = writeCourseWithAGroupPerRun(
+    {
+      courseFolder: env.WORKSPACE_COURSE_FOLDER,
+      roster: env.WORKSPACE_ROSTER_FILE,
+      fixtures: env.WORKSPACE_REPOSITORY_READINGS_DIR,
+    },
+    into
+  );
+  return {
+    ...env,
+    WORKSPACE_COURSE_FOLDER: course,
     WORKSPACE_ROSTER_FILE: roster,
     WORKSPACE_REPOSITORY_READINGS_DIR: readings,
   };
@@ -65,7 +91,7 @@ const aStudentPerRun = (env: InstanceEnv): Partial<InstanceEnv> => {
 const instance = (
   courseFolder: string,
   portVariable: PortVariable,
-  adapt: (env: InstanceEnv) => Partial<Record<string, string>> = () => ({})
+  adapt: (env: InstanceEnv) => Record<string, string> = (env) => env
 ) => {
   const local = localInstance(
     courseFolder,
@@ -73,7 +99,7 @@ const instance = (
     "playwright"
   );
   const { baseURL, cwd, command } = local;
-  const env = { ...local.env, ...adapt(local.env) };
+  const env = adapt(local.env);
   return {
     baseURL,
     webServer: {
@@ -86,10 +112,8 @@ const instance = (
   };
 };
 
-const demo = instance(
-  demoCourse,
-  "PRACTICE_WORKSPACE_TEST_PORT",
-  aStudentPerRun
+const demo = instance(demoCourse, "PRACTICE_WORKSPACE_TEST_PORT", (env) =>
+  aGroupPerRun(aStudentPerRun(env))
 );
 const nothing = instance(
   readingNothing,
@@ -100,7 +124,10 @@ const A_DAY_IN_MINUTES = "1440";
 const evalPath = instance(
   demoCourse,
   "PRACTICE_WORKSPACE_EVAL_PATH_TEST_PORT",
-  () => ({ WORKSPACE_DEBRIEF_MINUTES_BEFORE_THE_END: A_DAY_IN_MINUTES })
+  (env) => ({
+    ...aGroupPerRun(env),
+    WORKSPACE_DEBRIEF_MINUTES_BEFORE_THE_END: A_DAY_IN_MINUTES,
+  })
 );
 
 export default defineConfig({
