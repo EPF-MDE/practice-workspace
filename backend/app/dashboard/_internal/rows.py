@@ -74,6 +74,8 @@ class RowOut(BaseModel):
 
 
 _STAGES = {
+    Screen.RULES: Stage.NOT_STARTED,
+    Screen.SAMPLE: Stage.NOT_STARTED,
     Screen.QUESTION: Stage.ANSWERING,
     Screen.BREAK_NEXT: Stage.WAITING_FOR_THE_BREAK,
     Screen.CHANGED_CONSTRAINT_OR_FINISH: Stage.ANSWERING,

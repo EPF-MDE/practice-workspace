@@ -7,6 +7,8 @@ import { questionKey } from "./asked";
 import { useCopyToast } from "./clipboard";
 import { DefocusSoFar, interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
+import { Rules } from "./Rules";
+import { SampleQuestion } from "./SampleQuestion";
 import { ChangedConstraintOrFinish } from "./ChangedConstraintOrFinish";
 import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
 import { useDefocus } from "./useDefocus";
@@ -71,6 +73,9 @@ function Shown({
   onChosen: (next: EvalScreenOut) => void;
   studentId: number;
 }) {
+  if (shown.screen === "rules")
+    return <Rules rules={shown.rules ?? ""} onPassed={onChosen} />;
+  if (shown.screen === "sample") return <SampleQuestion onPassed={onChosen} />;
   if (shown.screen === "end") return <EndScreen />;
   if (shown.screen === "changed-constraint-or-finish")
     return <ChangedConstraintOrFinish onChosen={onChosen} />;

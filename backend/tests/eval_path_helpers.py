@@ -57,12 +57,16 @@ class Eval:
     instructor: TestClient
     clock: Clock
     students: dict[int, TestClient] = field(default_factory=dict)
+    ready: set[int] = field(default_factory=set)
 
-    def student(self, github_id: int) -> TestClient:
+    def student(self, github_id: int, *, ready: bool = True) -> TestClient:
         if github_id not in self.students:
             client = TestClient(self.instructor.app)
             sign_in(client, github_id)
             self.students[github_id] = client
+            if ready:
+                self.ready.add(github_id)
+                pass_the_rules_and_the_sample(client)
         return self.students[github_id]
 
     def change(self, group: str, what: str, back_at: str = "10:30") -> int:
@@ -70,7 +74,15 @@ class Eval:
             f"/api/instructor/groups/{group}/{what}",
             json={"back_at": back_at} if what == "pause" else None,
         ).status_code
+        if what == "open":
+            for github_id in self.ready:
+                pass_the_rules_and_the_sample(self.students[github_id])
         return status
+
+
+def pass_the_rules_and_the_sample(student: TestClient) -> None:
+    for passed in ("rules", "sample"):
+        student.post("/api/eval/passed", json={"screen": passed})
 
 
 def start_eval(

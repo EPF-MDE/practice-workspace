@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -28,6 +29,7 @@ from .path import (
 NOT_THE_CURRENT_QUESTION = (
     "This question's answer is already sent: it cannot be reopened nor sent twice."
 )
+NOT_THIS_SCREEN = "This screen is not the one shown now: follow the page."
 NOT_THE_CHOICE = "There is no choice to make now: answer the question shown."
 SAY_WHY_FIRST = "Say why you left the Eval before you send this answer."
 NO_ANSWER = 'Write your answer, or send "I don\'t know".'
@@ -60,6 +62,11 @@ class QuestionOut(BaseModel):
 class EvalScreenOut(BaseModel):
     screen: Screen
     question: QuestionOut | None = None
+    rules: str | None = None
+
+
+class PassedIn(BaseModel):
+    screen: Literal[Screen.RULES, Screen.SAMPLE]
 
 
 class EvalAnswerIn(BaseModel):
@@ -107,7 +114,14 @@ def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     choice = paths_of(request).choice(
         student, session.question_set_version(student.github_id)
     )
-    return place(record, session, _eval(request).break_after, choice), session
+    found = place(
+        record,
+        session,
+        _eval(request).break_after,
+        choice,
+        paths_of(request).passed(student),
+    )
+    return found, session
 
 
 def asked_now(
@@ -127,6 +141,8 @@ def asked_now(
 
 def _screen(request: Request, student: Student) -> EvalScreenOut:
     found, session = place_of(request, student)
+    if found.screen == Screen.RULES:
+        return EvalScreenOut(screen=found.screen, rules=_eval(request).rules)
     if found.screen != Screen.QUESTION or found.current is None:
         return EvalScreenOut(screen=found.screen)
     current, now = found.current, now_of(request)
@@ -192,6 +208,20 @@ def send_eval_answer(
         paths_of(request).drop_draft(student, current)
     proposals: Proposals = request.app.state.proposals
     proposals.queue(student, sent)
+    return _screen(request, student)
+
+
+@router.post("/api/eval/passed", tags=["eval"])
+def pass_screen(
+    passed: PassedIn,
+    request: Request,
+    student: Student = Depends(student_in_open_session),
+) -> EvalScreenOut:
+    with paths_of(request).sending(student):
+        found, _ = place_of(request, student)
+        if found.screen != passed.screen:
+            raise HTTPException(409, NOT_THIS_SCREEN)
+        paths_of(request).pass_screen(student, passed.screen)
     return _screen(request, student)
 
 

@@ -7,9 +7,9 @@ import {
 } from "react";
 import { AxiosError } from "axios";
 import { type DefocusOut, EvalService } from "@/client";
+import { listenForAwayAndBack } from "./away";
 
 const HEARTBEAT_EVERY_MS = 15_000;
-const SECOND = 1_000;
 const NONE: DefocusOut = { asks_why_seconds: null, seconds_away: 0 };
 const OPEN_IN_ANOTHER_PAGE = 423;
 const PAGE_KEY = "eval-page";
@@ -38,39 +38,22 @@ type Refused = (error: unknown) => void;
 
 let countFromTheLastHeartbeat = true;
 
-function awayFromTheEval() {
-  return document.visibilityState === "hidden" || !document.hasFocus();
-}
-
 function listenForAway(
   awaySince: RefObject<number | null>,
   show: Shown,
   refuse: Refused
 ) {
-  const leave = () => {
-    if (awaySince.current === null) awaySince.current = Date.now();
-  };
-  const comeBack = () => {
-    if (awaySince.current === null) return;
-    const seconds = Math.round((Date.now() - awaySince.current) / SECOND);
-    awaySince.current = null;
+  const stopListening = listenForAwayAndBack(awaySince, (seconds) => {
     EvalService.endDefocus({ body: { seconds, page: thisPage() } })
       .then((sent) => show(sent.data))
       .catch((error: unknown) => {
         countFromTheLastHeartbeat = true;
         refuse(error);
       });
-  };
-  const onVisibility = () => (awayFromTheEval() ? leave() : comeBack());
-  if (awayFromTheEval()) leave();
-  window.addEventListener("blur", leave);
-  window.addEventListener("focus", comeBack);
-  document.addEventListener("visibilitychange", onVisibility);
+  });
   return () => {
     if (awaySince.current !== null) countFromTheLastHeartbeat = true;
-    window.removeEventListener("blur", leave);
-    window.removeEventListener("focus", comeBack);
-    document.removeEventListener("visibilitychange", onVisibility);
+    stopListening();
   };
 }
 
@@ -111,6 +94,7 @@ export function useDefocus(shown: string | null) {
     mountedRef.current = true;
     const stopListening = listenForAway(awaySince, show, refuse);
     const timer = setInterval(beat, HEARTBEAT_EVERY_MS);
+    beat();
     return () => {
       mountedRef.current = false;
       stopListening();

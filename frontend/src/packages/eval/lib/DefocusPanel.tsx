@@ -33,12 +33,14 @@ export function interruption(
   );
 }
 
-function DefocusPanel({
+export function DefocusPanel({
   seconds,
   onExplain,
+  kept = "It is kept with this answer, and never lowers a Band by itself.",
 }: {
   seconds: number;
   onExplain: (reason: string) => Promise<void>;
+  kept?: string;
 }) {
   return (
     <section
@@ -49,10 +51,7 @@ function DefocusPanel({
       <h2 className="text-xl font-semibold">
         You spent {minutesAndSeconds(seconds)} outside the Eval. Why?
       </h2>
-      <p>
-        Say what you did there before you go on. It is kept with this answer,
-        and never lowers a Band by itself.
-      </p>
+      <p>Say what you did there before you go on. {kept}</p>
       <ReasonForm onExplain={onExplain} />
     </section>
   );

@@ -112,7 +112,12 @@ def heartbeat(
     now = now_of(request)
     last = _beat(request, student, beat.page, now)
     if beat.from_last_heartbeat and last is not None:
-        return _count(request, student, last, now)
+        current, _ = _shown(request, student)
+        shown_at = (
+            None if current is None else paths_of(request).shown(student, current)
+        )
+        since = last if shown_at is None else max(last, shown_at)
+        return _count(request, student, since, now)
     return _out(paths_of(request), student, _shown(request, student)[0])
 
 
