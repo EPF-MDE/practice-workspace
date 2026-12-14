@@ -1548,7 +1548,7 @@ export type RowOut = {
     /**
      * At The Desk
      */
-    at_the_desk?: boolean;
+    at_the_desk: boolean;
     current?: CurrentQuestionOut | null;
     /**
      * Defocus Seconds

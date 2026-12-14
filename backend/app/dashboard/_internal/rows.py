@@ -65,7 +65,7 @@ class RowOut(BaseModel):
     github_id: int
     github_login: str
     stage: Stage
-    at_the_desk: bool = False
+    at_the_desk: bool
     current: CurrentQuestionOut | None = None
     defocus_seconds: int = 0
     record: Standing | None = None

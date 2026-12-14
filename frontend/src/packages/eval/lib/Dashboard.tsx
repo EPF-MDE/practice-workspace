@@ -178,7 +178,7 @@ function RowActions({ group, row, opened, onOpen }: RowProps) {
         <AtTheDesk
           group={group}
           githubId={row.github_id}
-          atTheDesk={row.at_the_desk ?? false}
+          atTheDesk={row.at_the_desk}
         />
       </div>
     </td>
