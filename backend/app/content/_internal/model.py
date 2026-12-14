@@ -8,17 +8,17 @@ from .readings import NamedReading
 FIELD_KINDS = ("line", "text", "choice")
 BANDS = ("Basic", "Solid", "Outstanding")
 DRAWING_DIRECTIVES = {"example-drawing", "canvas", "reference-drawing", "check-point"}
+POINT, PROOF, INSTRUCTOR = "point", "proof", "instructor"
 DIRECTIVES = {
     "field",
     "answer",
-    "point",
-    "proof",
+    POINT,
+    PROOF,
     "to-get-there",
-    "instructor",
+    INSTRUCTOR,
     "waiting",
     *DRAWING_DIRECTIVES,
 }
-INSTRUCTOR = "instructor"
 MODEL_ANSWER, NEAR_MISSES, FOLLOW_UP, VARIANT = (
     "model-answer",
     "near-misses",

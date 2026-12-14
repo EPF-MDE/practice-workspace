@@ -9,6 +9,7 @@ from .model import (
     DRAWING_DIRECTIVES,
     FIELD_KINDS,
     INSTRUCTOR_MARKERS,
+    POINT,
     STEP_KINDS,
     UNVALIDATED_MARKER,
     Answer,
@@ -169,7 +170,7 @@ def _check_directives(
                 field_points.append(
                     _PointAt(f"{where}: field {d.attrs['id']}", d.attrs["point"])
                 )
-        if d.name == "point":
+        if d.name == POINT:
             problems += point_problems(competency, d, where)
             if is_a_point_id(competency, d.attrs.get("id", "")):
                 points.append(_PointAt(where, d.attrs["id"]))

@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 
 from .images import markdown
 from .model import (
+    POINT,
+    PROOF,
     Answer,
     Block,
     Canvas,
@@ -111,7 +113,7 @@ def _flatten(nodes: Iterable[_Node], block_id: str | None, out: list[Block]) -> 
             )
         elif node.name == "answer":
             out.append(Answer(_group_html(node.children, block_id)))
-        elif node.name == "point":
+        elif node.name == POINT:
             out.append(_point(node, block_id))
         elif node.name == "example-drawing":
             out.append(ExampleDrawing(node.snapshot or {}, _text_html(node.children)))
@@ -150,7 +152,7 @@ def _group_html(nodes: Iterable[_Node], block_id: str | None) -> str:
 def _point(node: _Directive, block_id: str | None) -> Point:
     statement = [n for n in node.children if isinstance(n, str)]
     proof = next(
-        (n for n in node.children if isinstance(n, _Directive) and n.name == "proof"),
+        (n for n in node.children if isinstance(n, _Directive) and n.name == PROOF),
         None,
     )
     to_get_there = {

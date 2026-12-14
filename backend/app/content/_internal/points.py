@@ -4,12 +4,11 @@ import re
 from collections import Counter
 from collections.abc import Mapping
 
-from .model import BANDS
+from .model import BANDS, PROOF
 from .readings import reading_problems
 from .tree import _Directive
 
 BASIC, SOLID, OUTSTANDING = BANDS
-PROOF = "proof"
 
 
 def is_a_point_id(competency: str, id: str) -> bool:

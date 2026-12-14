@@ -4,11 +4,16 @@ from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .model import FOLLOW_UP, INSTRUCTOR, MODEL_ANSWER, NEAR_MISSES, VARIANT
+from .model import (
+    FOLLOW_UP,
+    INSTRUCTOR,
+    MODEL_ANSWER,
+    NEAR_MISSES,
+    POINT,
+    VARIANT,
+)
 from .parse import COMPETENCY_FILES, front_matter_and_body, whole_tree
 from .tree import _Directive, _Node, _walk
-
-POINT = "point"
 
 
 @dataclass(frozen=True)
