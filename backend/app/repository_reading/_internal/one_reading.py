@@ -4,7 +4,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel
 
-from app.content import ENVIRONMENTS_SEPARATOR, NamedReading, ReadingName
+from app.content import NamedReading, ReadingName, environment_names
 from app.course import COMPETENCIES
 
 from ..github import GitHubError
@@ -122,12 +122,7 @@ class _Reading(_Analysis, _ChangedFiles, _PipelineReadings, _ProductionReadings)
                 return self._deploy_after_tests(point, given["deploy"], given["tests"])
             case ReadingName.ENVIRONMENTS:
                 return self._environments(
-                    point,
-                    [
-                        name.strip()
-                        for name in given["environments"].split(ENVIRONMENTS_SEPARATOR)
-                        if name.strip()
-                    ],
+                    point, environment_names(given["environments"])
                 )
             case ReadingName.ERROR_IDENTITY:
                 return self._error_identity(point, given["tool"])
