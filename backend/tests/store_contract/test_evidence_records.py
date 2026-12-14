@@ -202,3 +202,12 @@ def test_a_frozen_reading_reads_at_its_commit_whatever_its_path_holds_later(
     github.commit_by_hand("workspace-data", frozen.path, b'{"written": "over"}')
 
     assert github_store(github).frozen_reading(frozen) == READING
+
+
+def test_a_frozen_reading_no_longer_there_reads_as_none(store: Store) -> None:
+    sent = store.send_evidence_record(ADA_OF_WILLOW, evidence_record(), TO_FREEZE)
+    lost = sent.payload.readings[0].model_copy(
+        update={"path": "frozen-readings/ada-willow/lost.json"}
+    )
+
+    assert store.frozen_reading(lost) is None

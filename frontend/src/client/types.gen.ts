@@ -1087,6 +1087,10 @@ export type InstructorGroupSessionOut = {
      * Without Question Set
      */
     without_question_set: Array<string>;
+    /**
+     * Without Evidence Record
+     */
+    without_evidence_record: Array<string>;
 };
 
 /**

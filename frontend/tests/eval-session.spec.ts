@@ -43,6 +43,7 @@ test("the Instructor opens a Group, and its Student's page follows without a rel
 
   await expect(line.getByTestId("group-session-state")).toHaveText("Open");
   await expect(session).toHaveAttribute("data-state", "open");
+  await expect(line.getByTestId("without-evidence-record")).toBeVisible();
 
   await line.getByRole("button", { name: "Pause" }).click();
   await expect(session).toHaveAttribute("data-state", "paused");

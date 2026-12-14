@@ -306,9 +306,9 @@ class InMemoryStore:
     def _freeze(self, files: dict[str, bytes]) -> None:
         self._frozen.update(files)
 
-    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes:
+    def frozen_reading(self, frozen: FrozenReadingPayload) -> bytes | None:
         with self._lock:
-            return self._frozen[frozen.path]
+            return self._frozen.get(frozen.path)
 
     def send_copied_reading(
         self, student: Student, reading: CopiedReadingPayload

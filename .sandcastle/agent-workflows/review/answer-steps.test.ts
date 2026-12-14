@@ -94,12 +94,19 @@ describeWhereBashRunsTheStep("agent-answer.yml, on a reply", () => {
     expect(anAnswerRun([finding(1), finding(2), answer(3, 1)], 3)).toEqual([]);
   });
 
-  it("adds nothing on the review's applied reply, a new finding, or a stranger's reply", () => {
-    const answered = [finding(1), finding(2), answer(3, 1), answer(4, 2)];
+  const answered = [finding(1), finding(2), answer(3, 1), answer(4, 2)];
+
+  it("adds nothing on the review's applied reply", () => {
     const withApplied = [...answered, applied(answered, 1, 5)];
 
     expect(anAnswerRun(withApplied, 5)).toEqual([]);
+  });
+
+  it("adds nothing on a new finding", () => {
     expect(anAnswerRun([...answered, finding(6)], 6)).toEqual([]);
+  });
+
+  it("adds nothing on a stranger's reply", () => {
     expect(anAnswerRun([finding(1), answer(2, 1, "stranger")], 2)).toEqual([]);
   });
 

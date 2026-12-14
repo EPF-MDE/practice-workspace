@@ -10,6 +10,7 @@
           "facts": [
             {
               "text": "Redraws the request's path and names each queue.",
+              "link": "https://drive.example.org/hedy-cedar/evidence",
               "file": "talk/redraw.mp4",
               "minute": 12,
               "credited_to": "student"
@@ -55,6 +56,7 @@
           "facts": [
             {
               "text": "A table of the measures, before and after the change.",
+              "link": "https://drive.example.org/hedy-cedar/evidence",
               "file": "report.pdf",
               "credited_to": "student"
             }
@@ -89,7 +91,7 @@
         {
           "point": "C3.a",
           "facts": [],
-          "not_seen": "The last third of the video has no sound.",
+          "not_seen": null,
           "reading_day_level": "not-yet",
           "reason": "Nothing found, and not rated.",
           "verification": "declared, not verified"

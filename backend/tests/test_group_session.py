@@ -80,6 +80,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
                 "changes": ["open"],
                 "back_at": None,
                 "without_question_set": [],
+                "without_evidence_record": [],
             },
             {
                 "group": "Cedar",
@@ -88,6 +89,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
                 "changes": ["open"],
                 "back_at": None,
                 "without_question_set": [],
+                "without_evidence_record": [],
             },
         ],
     }

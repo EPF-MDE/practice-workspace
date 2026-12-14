@@ -37,7 +37,12 @@ from app.evidence_panel import (
     OfflineRepositoryReading,
     RepositoryReadingSource,
 )
-from app.evidence_reading import EvidenceReading, NoEvidenceReading, RecordFiles
+from app.evidence_reading import (
+    EvidenceReading,
+    NoEvidenceReading,
+    RecordFiles,
+    StoredRecords,
+)
 from app.link_content import HostedLinkReader, LinkReader
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
 from app.proposals import Proposals, proposer_for
@@ -186,7 +191,11 @@ def default_link_reader(settings: Settings) -> LinkReader | None:
     return HostedLinkReader(github)
 
 
-def default_evidence_reading(settings: Settings) -> EvidenceReading:
+def default_evidence_reading(
+    settings: Settings, store: Store, roster: RosterSource
+) -> EvidenceReading:
+    if settings.store == "github":
+        return StoredRecords(store, roster.current)
     if _fake_repository_reading(settings):
         return RecordFiles(_fake_readings_folder(settings) / FAKE_EVIDENCE_RECORDS)
     return NoEvidenceReading()
@@ -296,7 +305,7 @@ def create_app(
     app.state.evidence_reading = (
         evidence_reading
         if evidence_reading is not None
-        else default_evidence_reading(settings)
+        else default_evidence_reading(settings, app.state.store, app.state.roster)
     )
     app.state.clock = clock
     app.state.confirmations = Confirmations()

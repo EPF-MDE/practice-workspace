@@ -1,8 +1,10 @@
 from pathlib import Path
 
 import pytest
-from conftest import MakeClient, sign_in
+from conftest import MakeClient, sign_in, store_on
 from courses_under_test import DEMO_COURSE, CourseFolder
+from fake_github import FakeGitHub
+from fake_records_in_the_store import post_the_fake_records
 from fastapi.testclient import TestClient
 
 from app.evidence_panel import FakeAccessCheck, OfflineRepositoryReading
@@ -44,9 +46,17 @@ def course() -> CourseFolder:
     return DEMO_COURSE
 
 
-@pytest.fixture
-def client(make_client: MakeClient) -> TestClient:
-    return make_client()
+@pytest.fixture(params=["fake", "the Store's"])
+def client(
+    request: pytest.FixtureRequest, make_client: MakeClient, test_settings: Settings
+) -> TestClient:
+    if request.param == "fake":
+        return make_client()
+    store = store_on(FakeGitHub())
+    post_the_fake_records(store)
+    return make_client(
+        settings=test_settings.model_copy(update={"store": "github"}), store=store
+    )
 
 
 @pytest.fixture
@@ -198,7 +208,7 @@ def test_a_fact_from_a_copied_reading_carries_its_file_and_its_minute_in_a_video
     facts = [f for c in record.competencies for p in c.points for f in p.facts]
 
     assert facts
-    assert all(f.link is None and f.file for f in facts)
+    assert all(f.link and f.file for f in facts)
     assert ("talk/redraw.mp4", 12) in [(f.file, f.minute) for f in facts]
     assert ("report.pdf", None) in [(f.file, f.minute) for f in facts]
 
@@ -232,13 +242,35 @@ def test_a_student_with_nothing_to_read_is_told_apart_from_one_with_no_record(
     assert evidence_reading.record("ada-willow") == NoRecord(login="ada-willow")
 
 
-def test_the_generator_reads_the_same_records_from_the_files(
+def _not_seen_or_not(reading: Reading) -> Reading:
+    if not isinstance(reading, EvidenceRecord):
+        return reading
+    return reading.model_copy(
+        update={
+            "competencies": [
+                c.model_copy(
+                    update={
+                        "points": [
+                            p.model_copy(update={"not_seen": bool(p.not_seen)})
+                            for p in c.points
+                        ]
+                    }
+                )
+                for c in reading.competencies
+            ]
+        }
+    )
+
+
+def test_the_record_gives_the_same_answers_as_the_fake_files(
     evidence_reading: EvidenceReading,
 ) -> None:
     files = RecordFiles(FAKE_RECORDS)
 
     for login in FICTIONAL_STUDENTS:
-        assert files.record(login) == evidence_reading.record(login)
+        assert _not_seen_or_not(files.record(login)) == _not_seen_or_not(
+            evidence_reading.record(login)
+        )
 
 
 def test_an_instance_without_the_fake_has_no_record_and_does_not_fail(
@@ -268,7 +300,11 @@ def test_no_student_response_holds_any_of_their_record(
     student = next(s for s in DEMO_COURSE.students if s.github_login == login)
     sign_in(client, student.github_id)
     texts = what_only_the_record_says(evidence_reading.record(login))
-    responses = [client.get("/api/me"), client.get("/api/course")]
+    responses = [
+        client.get("/api/me"),
+        client.get("/api/course"),
+        client.get("/api/eval/session"),
+    ]
     for competency in DEMO_POINTS:
         responses.append(client.get(f"/api/competencies/{competency}"))
         responses.append(client.get(f"/api/competencies/{competency}/evidence-panel"))
