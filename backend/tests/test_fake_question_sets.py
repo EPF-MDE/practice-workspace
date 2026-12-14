@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 from courses_under_test import DEMO_COURSE, CourseFolder
-from eval_path_helpers import ADA, fixture_set, pass_the_rules_and_the_sample, screen
+from eval_path_helpers import (
+    ADA,
+    INSTRUCTOR,
+    fixture_set,
+    pass_the_rules_and_the_sample,
+    screen,
+)
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -44,7 +50,7 @@ def test_an_instance_on_fake_readings_holds_every_question_set_without_waiting(
     app = create_app(
         settings=test_settings.model_copy(
             update={
-                "instructor_github_id": 9001,
+                "instructor_github_id": INSTRUCTOR,
                 "store": "memory",
                 "repository_reading": "fake",
                 "repository_readings_dir": str(tmp_path),
@@ -55,7 +61,7 @@ def test_an_instance_on_fake_readings_holds_every_question_set_without_waiting(
 
     assert time.monotonic() - started < NOT_KEPT_WAITING_FOR_GITHUB_S
     instructor = TestClient(app)
-    instructor.get("/auth/login", params={"github_id": 9001})
+    instructor.get("/auth/login", params={"github_id": INSTRUCTOR})
     assert instructor.post("/api/instructor/groups/Willow/open").status_code == 200
     last = TestClient(app)
     last.get("/auth/login", params={"github_id": ids[-1]})
