@@ -446,6 +446,21 @@ export type DashboardOut = {
      * Rows
      */
     rows: Array<RowOut>;
+    debrief?: DebriefOut | null;
+};
+
+/**
+ * DebriefOut
+ */
+export type DebriefOut = {
+    /**
+     * Points
+     */
+    points: Array<MissedPointOut>;
+    /**
+     * Pending
+     */
+    pending: number;
 };
 
 /**
@@ -1143,6 +1158,24 @@ export type Me = {
      * Evidence Project
      */
     evidence_project: string | null;
+};
+
+/**
+ * MissedPointOut
+ */
+export type MissedPointOut = {
+    /**
+     * Competency
+     */
+    competency: string;
+    /**
+     * Point
+     */
+    point: string;
+    /**
+     * Students
+     */
+    students: number;
 };
 
 /**

@@ -58,7 +58,7 @@ const aStudentPerRun = (env: InstanceEnv): Partial<InstanceEnv> => {
 const instance = (
   courseFolder: string,
   portVariable: string,
-  adapt: (env: InstanceEnv) => Partial<InstanceEnv> = () => ({})
+  adapt: (env: InstanceEnv) => Partial<Record<string, string>> = () => ({})
 ) => {
   const local = localInstance(
     courseFolder,
@@ -88,7 +88,12 @@ const nothing = instance(
   readingNothing,
   "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT"
 );
-const evalPath = instance(demoCourse, "PRACTICE_WORKSPACE_EVAL_PATH_TEST_PORT");
+const A_DAY_IN_MINUTES = "1440";
+const evalPath = instance(
+  demoCourse,
+  "PRACTICE_WORKSPACE_EVAL_PATH_TEST_PORT",
+  () => ({ WORKSPACE_DEBRIEF_MINUTES_BEFORE_THE_END: A_DAY_IN_MINUTES })
+);
 
 export default defineConfig({
   testDir: "./tests",

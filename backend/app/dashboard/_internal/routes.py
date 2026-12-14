@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -12,8 +12,10 @@ from app.course import Course
 from app.eval_path import EvalPaths, progress
 from app.group_session import GroupSessions, SessionState, eval_with_group
 from app.roster import RosterSource, Student
+from app.settings import Settings
 from app.store import DeskNotePayload, EvalAnswerPayload, Store
 
+from .debrief import DebriefOut, debrief, debrief_is_due
 from .detail import StudentDetailOut, answer_of, detail
 from .rows import RowOut, not_started, on_the_set, row
 
@@ -22,6 +24,7 @@ class DashboardOut(BaseModel):
     group: str
     state: SessionState
     rows: list[RowOut]
+    debrief: DebriefOut | None = None
 
 
 router = APIRouter()
@@ -51,19 +54,36 @@ def dashboard(group: str, request: Request) -> DashboardOut:
     store: Store = request.app.state.store
     clock: Callable[[], datetime] = request.app.state.clock
     now = clock()
-    rows = []
-    for student in students:
-        record = store.record(student)
-        rows.append(
+    records = [store.record(student) for student in students]
+    settings: Settings = request.app.state.settings
+    return DashboardOut(
+        group=group,
+        state=session.state,
+        rows=[
             row(
                 record,
                 progress(record, session, described.break_after, paths, now),
                 course.scale,
                 dict(described.minutes),
-                paths.at_the_desk(student),
+                paths.at_the_desk(record.student),
             )
+            for record in records
+        ],
+        debrief=debrief(
+            (
+                (record, session.question_set_version(record.student.github_id))
+                for record in records
+            ),
+            course.scale,
         )
-    return DashboardOut(group=group, state=session.state, rows=rows)
+        if debrief_is_due(
+            session,
+            timedelta(minutes=sum(described.minutes.values())),
+            timedelta(minutes=settings.debrief_minutes_before_the_end),
+            now,
+        )
+        else None,
+    )
 
 
 NOT_IN_THE_GROUP = "No Student of this Group has this GitHub id."
