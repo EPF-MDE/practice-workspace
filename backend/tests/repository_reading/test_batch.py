@@ -8,6 +8,7 @@ from courses_under_test import READS_NOTHING_FIXTURE
 from workspace_data_in_memory import WorkspaceDataInMemory
 
 from app.__main__ import main
+from app.course import Group
 from app.repository_reading import (
     GitHubWorkspaceData,
     RepositoryReader,
@@ -25,7 +26,7 @@ from app.roster import Repository, parse_roster
 from app.settings import ConfigurationError
 from app.store import DeclarationPayload, InMemoryStore
 
-from .conftest import CEDAR, FIXTURES, NOW, REPOSITORIES, WILLOW
+from .conftest import CEDAR, FIXTURES, GROUPS, NOW, REPOSITORIES, WILLOW
 
 ROSTER = (
     "github_login,github_id,name,group,evidence_project\r\n"
@@ -34,6 +35,7 @@ ROSTER = (
     "barbara-willow,3,C,Willow,barbara-willow/lendly\r\n"
 )
 UPSTREAMS = {"Willow": WILLOW, "Cedar": CEDAR}
+ORCHARD = {"Orchard": Group("Orchard", "orchard", None)}
 FOR_EVERY_COMPETENCY = None
 
 
@@ -45,7 +47,7 @@ def roster_students(csv_text: str) -> list[StudentToRead]:
     return evidence_projects(
         list(parse_roster(csv_text, UPSTREAMS, names_evidence_projects=True)),
         InMemoryStore(),
-        UPSTREAMS,
+        GROUPS,
     ).to_read
 
 
@@ -89,7 +91,7 @@ def test_a_declared_evidence_project_is_read_instead_and_a_gitlab_one_is_named()
         ),
     )
 
-    found = evidence_projects([dorothy, radia, barbara], store, UPSTREAMS)
+    found = evidence_projects([dorothy, radia, barbara], store, GROUPS)
 
     assert [(s.login, s.evidence_project) for s in found.to_read] == [
         ("dorothy-cedar", "dorothy-cedar/skywatch"),
@@ -98,7 +100,7 @@ def test_a_declared_evidence_project_is_read_instead_and_a_gitlab_one_is_named()
     assert found.gitlab == {("barbara-willow", "b/api"): ["C1", "C2", "C3"]}
 
     store.withdraw_declaration(radia, FOR_EVERY_COMPETENCY)
-    found = evidence_projects([radia], store, UPSTREAMS)
+    found = evidence_projects([radia], store, GROUPS)
     assert found.to_read[0].evidence_project == "radia-willow/lendly"
 
 
@@ -116,7 +118,7 @@ def test_another_link_is_named_among_those_not_read_and_never_as_not_declared() 
         ),
     )
 
-    found = evidence_projects([radia], store, UPSTREAMS)
+    found = evidence_projects([radia], store, GROUPS)
 
     assert found.another_links == {
         ("radia-willow", "https://drive.example/folder"): ["C2"]
@@ -133,7 +135,7 @@ def test_without_the_store_only_the_roster_is_read() -> None:
         parse_roster(ROSTER, UPSTREAMS, names_evidence_projects=True)
     )[:2]
 
-    found = evidence_projects([dorothy, radia], None, UPSTREAMS)
+    found = evidence_projects([dorothy, radia], None, GROUPS)
 
     assert [(s.login, s.evidence_project) for s in found.to_read] == [
         ("dorothy-cedar", "dorothy-cedar/skywatch"),
@@ -159,13 +161,13 @@ def test_reading_nothing_a_student_who_declared_nothing_is_listed_not_declared()
         ),
     )
 
-    found = evidence_projects([iris, olive], store, {"Orchard": None})
+    found = evidence_projects([iris, olive], store, ORCHARD)
 
     assert found.not_declared == {iris.github_login: ["C1", "C2", "C3"]}
     assert [(s.login, s.evidence_project) for s in found.to_read] == [
         (olive.github_login, "olive/orchard")
     ]
-    assert evidence_projects([iris], None, {"Orchard": None}).not_declared == {
+    assert evidence_projects([iris], None, ORCHARD).not_declared == {
         iris.github_login: ["C1", "C2", "C3"]
     }
     assert (
@@ -195,7 +197,7 @@ def test_each_distinct_project_of_a_student_is_read_once_for_the_competencies_us
     store.send_declaration(radia, "C2", _declared("radia/api"))
     store.send_declaration(dorothy, "C3", _declared("dorothy-cedar/skywatch"))
 
-    found = evidence_projects([dorothy, radia], store, UPSTREAMS)
+    found = evidence_projects([dorothy, radia], store, GROUPS)
 
     assert [(s.login, s.evidence_project) for s in found.to_read] == [
         ("dorothy-cedar", "dorothy-cedar/skywatch"),
@@ -217,7 +219,7 @@ def test_reading_nothing_a_competency_declared_for_no_other_is_listed_not_declar
     store = InMemoryStore()
     store.send_declaration(olive, "C1", _declared("olive/orchard"))
 
-    found = evidence_projects([iris, olive], store, {"Orchard": None})
+    found = evidence_projects([iris, olive], store, ORCHARD)
 
     assert found.not_declared == {
         iris.github_login: ["C1", "C2", "C3"],

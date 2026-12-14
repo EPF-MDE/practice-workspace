@@ -23,6 +23,16 @@ CALENDAR = (
     f"reading_day = {FIXTURE_READING_DAY.replace(tzinfo=None).isoformat()}\n"
 )
 
+A_PROOF = "::: proof\nWhat shows it.\n:::\n"
+
+
+def the_solid_and_outstanding_points(competency: str) -> str:
+    return "".join(
+        f"\n::: point {{#{competency}.{letter} band={band} reading=declared-link}}\n"
+        f"The {band} point.\n\n{A_PROOF}:::\n"
+        for letter, band in (("x", "Solid"), ("y", "Outstanding"))
+    )
+
 
 def on(test_settings: Settings, folder: Path) -> Settings:
     return test_settings.model_copy(update={"course_folder": str(folder)})

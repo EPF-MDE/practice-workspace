@@ -472,7 +472,7 @@ test("a point the Student only received from a Fallback Branch shows as received
     "received from the course"
   );
   await expect(panel.getByTestId("received-C2.a")).toContainText(
-    "Clean Bench Fallback Branch"
+    "demo-2030-fallback-first-gate"
   );
   await expect(panel.getByTestId("received-C2.c")).toHaveCount(0);
   await expect(

@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from ..reading import ChangedFile
+from ..reading import STUDENT, ChangedFile, Credit
 
 WORKFLOWS_FOLDER = ".github/workflows/"
 
@@ -38,6 +38,11 @@ class RefAnalysis(BaseModel, frozen=True):
     @property
     def changed_paths(self) -> set[str]:
         return {f.path for f in self.files}
+
+    def credit_for(self, path: str) -> Credit:
+        if path in self.changed_paths or self.read is not HowRead.AGAINST_UPSTREAM:
+            return STUDENT
+        return Credit(self.closest or self.fallback or STUDENT)
 
     @property
     def workflow_paths(self) -> list[str]:

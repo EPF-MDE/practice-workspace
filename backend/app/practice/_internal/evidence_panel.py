@@ -22,11 +22,11 @@ from .models import (
 from .review import _course_points
 from .steps import (
     _after_the_reading_day,
+    _group,
     _page,
     _refuse_after_the_reading_day,
     _scale,
     _store,
-    _upstream,
 )
 
 router = APIRouter()
@@ -66,7 +66,7 @@ def _read_panel(
         _course_points(_page(request, c, student), record, _scale(request)),
         request.app.state.repository_reading,
         student,
-        _upstream(request, student),
+        _group(request, student),
         None if declared is None else _declared(declared, request, student),
         reading,
     )

@@ -38,13 +38,13 @@ from .review import (
 )
 from .steps import (
     _confirmations,
+    _group,
     _now,
     _page,
     _phase,
     _refuse_after_the_reading_day,
     _scale,
     _store,
-    _upstream,
 )
 from .store_messages import store_message
 
@@ -185,7 +185,7 @@ def _close(
         _course_points(page, record, _scale(request)),
         request.app.state.repository_reading,
         student,
-        _upstream(request, student),
+        _group(request, student),
         None if current is None else _declared(current, request, student),
         evidence_panel.PanelReading.STORED,
     )

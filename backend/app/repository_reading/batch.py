@@ -4,14 +4,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from app.course import COMPETENCIES
+from app.course import COMPETENCIES, Group
 from app.roster import Repository, Student
 from app.store import GITLAB, Store
 
 from .reader import RepositoryReader
 from .reading import RepositoryReading, StudentToRead, not_read_on_gitlab
 
-Upstreams = Mapping[str, Repository | None]
 ANOTHER_LINK = "not a repository: the Repository reading does not read this link"
 SKIPPED = "skipped: already read since the Reading Day"
 REFUSED = "refused: their Evidence reading's record exists in the Store"
@@ -32,12 +31,12 @@ class EvidenceProjects:
         student: Student,
         competency: str,
         evidence_project: Repository | None,
-        upstream: Repository | None,
+        group: Group,
     ) -> None:
         if evidence_project is None:
             self.not_declared.setdefault(student.github_login, []).append(competency)
             return
-        to_read = StudentToRead.for_student(student, evidence_project, upstream)
+        to_read = StudentToRead.for_student(student, evidence_project, group)
         if to_read.key not in self.read_for:
             self.to_read.append(to_read)
         self.read_for.setdefault(to_read.key, []).append(competency)
@@ -54,22 +53,22 @@ class EvidenceProjects:
 
 
 def evidence_projects(
-    students: list[Student], store: Store | None, upstreams: Upstreams
+    students: list[Student], store: Store | None, groups: Mapping[str, Group]
 ) -> EvidenceProjects:
     found = EvidenceProjects()
     records = [None] * len(students) if store is None else store.records(students)
     for student, record in zip(students, records, strict=True):
-        upstream = upstreams[student.group]
+        group = groups[student.group]
         for competency in COMPETENCIES:
             declared = None if record is None else record.declaration(competency)
             if declared is None:
-                found.add(student, competency, student.evidence_project, upstream)
+                found.add(student, competency, student.evidence_project, group)
             elif declared.repository_path is None:
                 found.add_another_link(student, competency, declared.url)
             elif declared.host == GITLAB:
                 found.add_gitlab(student, competency, declared.repository_path)
             else:
-                found.add(student, competency, declared.repository_path, upstream)
+                found.add(student, competency, declared.repository_path, group)
     return found
 
 

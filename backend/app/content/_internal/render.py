@@ -19,6 +19,7 @@ from .model import (
     Waiting,
     _options,
 )
+from .readings import reading_of
 from .tree import _Directive, _Node, _RawStep
 
 
@@ -163,4 +164,5 @@ def _point(node: _Directive, block_id: str | None) -> Point:
         _render("\n".join(statement)),
         _group_html(proof.children, block_id) if proof else None,
         to_get_there,
+        reading_of(node.attrs),
     )

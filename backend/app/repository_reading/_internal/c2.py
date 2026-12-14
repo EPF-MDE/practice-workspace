@@ -4,14 +4,10 @@ from typing import Any
 from urllib.parse import quote
 
 from ..reading import (
-    STUDENT,
-    Credit,
     Fact,
     PointId,
 )
 from .rules import (
-    CLEAN_BENCH,
-    FALLBACK_CHAIN,
     RUNS_PAGES,
     _date,
 )
@@ -83,27 +79,12 @@ class _C2Facts(_ReadingState):
                         point=PointId.C2_A,
                         text="The Architecture Check runs from "
                         f"`{path}` on `{self.default}`.",
-                        credited_to=STUDENT
-                        if path in a.changed_paths
-                        else Credit(a.closest or a.fallback or STUDENT),
+                        credited_to=a.credit_for(path),
                         link=f"https://github.com/{self.s.evidence_project}/blob/{self.default}/{path}",
                         detail={"workflow": path},
                     )
                 )
                 break
-        fallback = a.fallback
-        if fallback and FALLBACK_CHAIN.index(fallback) >= FALLBACK_CHAIN.index(
-            CLEAN_BENCH
-        ):
-            self.facts["C2"].append(
-                Fact(
-                    point=PointId.C2_A,
-                    text=f"`{self.default}` contains the Clean Bench Fallback Branch "
-                    f"(it is built on `{fallback}`).",
-                    credited_to=Credit(fallback),
-                    detail={"fallback": fallback},
-                )
-            )
 
     def _c2c(self, branch_list: list[dict[str, Any]]) -> None:
         r = self.github.get(
@@ -183,9 +164,7 @@ class _C2Facts(_ReadingState):
                         Fact(
                             point=PointId.C2_D,
                             text=f"In `{path}`, the job `{job}` waits for {waits}.",
-                            credited_to=STUDENT
-                            if path in own
-                            else Credit(a.closest or STUDENT),
+                            credited_to=a.credit_for(path),
                             detail={
                                 "workflow": path,
                                 "job": job,

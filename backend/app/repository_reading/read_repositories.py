@@ -166,7 +166,6 @@ def read_repositories(
         print("\n".join(loading.problems), file=sys.stderr)
         return 1
     course = loading.course
-    upstreams = {name: g.upstream for name, g in course.groups.items()}
     to = connections or _connections(settings, args.gh_token)
     data = to.data() if uses_the_data_branch else None
 
@@ -178,7 +177,9 @@ def read_repositories(
         assert raw is not None
         roster = raw.decode("utf-8")
     students = list(
-        parse_roster(roster, upstreams.keys(), course.roster_names_evidence_projects)
+        parse_roster(
+            roster, course.groups.keys(), course.roster_names_evidence_projects
+        )
     )
     store = None if args.roster_only and args.out else to.store()
     refused: dict[str, str] = {}
@@ -194,7 +195,9 @@ def read_repositories(
                 s.github_login: REFUSED for s in _with_a_record(store, students)
             }
         students = [s for s in students if s.github_login not in refused]
-    found = evidence_projects(students, None if args.roster_only else store, upstreams)
+    found = evidence_projects(
+        students, None if args.roster_only else store, course.groups
+    )
 
     readings: ReadingStore
     if args.out:

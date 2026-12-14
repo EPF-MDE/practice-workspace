@@ -8,7 +8,6 @@ from pydantic import BaseModel
 from ..reading import ChangedFile
 from .ref_analysis import UNREADABLE, HowRead, RefAnalysis
 from .rules import (
-    FALLBACK_CHAIN,
     IDENTITY,
     LOCKFILES,
     POSTHOG,
@@ -59,8 +58,9 @@ class _Analysis(_ReadingState):
         return a
 
     def _analyse(self, sha: str) -> RefAnalysis:
-        if sha in self.upstream.values():
-            return RefAnalysis(read=HowRead.AGAINST_UPSTREAM)
+        same = sorted(name for name, usha in self.upstream.items() if usha == sha)
+        if same:
+            return RefAnalysis(read=HowRead.AGAINST_UPSTREAM, closest=same[0])
         comparisons = {}
         for name, usha in self.upstream.items():
             c = self.github.compare(self.s.evidence_project, usha, sha)
@@ -68,8 +68,9 @@ class _Analysis(_ReadingState):
                 comparisons[name] = c
         if not comparisons:
             return UNREADABLE if self.linked_to_upstream else self._own_history(sha)
-        if any(c["ahead_by"] == 0 for c in comparisons.values()):
-            return RefAnalysis(read=HowRead.AGAINST_UPSTREAM)
+        contained = sorted(n for n, c in comparisons.items() if c["ahead_by"] == 0)
+        if contained:
+            return RefAnalysis(read=HowRead.AGAINST_UPSTREAM, closest=contained[0])
 
         def counted(c: dict[str, Any]) -> dict[str, dict[str, Any]]:
             return {
@@ -160,8 +161,9 @@ class _Analysis(_ReadingState):
         upstream = self.s.upstream
         if upstream is None:
             return None
-        for i in range(len(FALLBACK_CHAIN) - 1, 0, -1):
-            name, parent = FALLBACK_CHAIN[i], FALLBACK_CHAIN[i - 1]
+        chain = self.s.course_branches.fallbacks
+        for i in range(len(chain) - 1, 0, -1):
+            name, parent = chain[i], chain[i - 1]
             if name not in self.upstream or parent not in self.upstream:
                 continue
             c = self.github.compare(self.s.evidence_project, self.upstream[name], sha)

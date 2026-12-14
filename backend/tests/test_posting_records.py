@@ -29,7 +29,6 @@ from app.store import EvidenceRecordPayload, GitHubStore, Standing
 COURSE = TWO_GROUP_FIXTURE.course
 ROSTER = list(TWO_GROUP_FIXTURE.roster(TWO_GROUP_FIXTURE.roster_csv))
 ADA, GRACE, MARGARET = ROSTER[0], ROSTER[1], ROSTER[2]
-UPSTREAMS = {name: group.upstream for name, group in COURSE.groups.items()}
 FIXTURES = Path(__file__).parent / "fixtures"
 RECORDED = Path(__file__).parent / "repository_reading" / "fixtures"
 AFTER_THE_READING_DAY = datetime(2030, 7, 5, 9, 0, tzinfo=UTC)
@@ -55,7 +54,7 @@ def records_on(github: FakeGitHub, roster: list[Student] = ROSTER) -> Any:
 def to_read(student: Student) -> StudentToRead:
     assert student.evidence_project is not None
     return StudentToRead.for_student(
-        student, student.evidence_project, UPSTREAMS[student.group]
+        student, student.evidence_project, COURSE.groups[student.group]
     )
 
 

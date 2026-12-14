@@ -9,7 +9,7 @@ from app.repository_reading import (
 )
 from app.roster import Repository
 
-from .conftest import NOW, WILLOW, Recorded
+from .conftest import COURSE_BRANCHES, NOW, WILLOW, Recorded
 
 
 def test_reading_a_repository_again_compares_nothing_already_compared(
@@ -162,6 +162,7 @@ def test_a_full_reading_of_the_largest_shape_stays_within_its_estimate() -> None
             "Willow",
             Repository(github.repository),
             WILLOW,
+            COURSE_BRANCHES,
         )
     )
 

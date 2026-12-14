@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from .readings import Reading
+
 FIELD_KINDS = ("line", "text", "choice")
 BANDS = ("Basic", "Solid", "Outstanding")
 DRAWING_DIRECTIVES = {"example-drawing", "canvas", "reference-drawing", "check-point"}
@@ -16,6 +18,14 @@ DIRECTIVES = {
     "waiting",
     *DRAWING_DIRECTIVES,
 }
+INSTRUCTOR = "instructor"
+MODEL_ANSWER, NEAR_MISSES, FOLLOW_UP, VARIANT = (
+    "model-answer",
+    "near-misses",
+    "follow-up",
+    "variant",
+)
+BANDING_ANCHOR_PARTS = {MODEL_ANSWER, NEAR_MISSES, FOLLOW_UP, VARIANT}
 CHECK_POINTS_PER_REFERENCE_DRAWING = range(3, 6)
 STEP_KINDS = (
     "read",
@@ -75,6 +85,7 @@ class Point:
     statement_html: str
     proof_html: str | None
     to_get_there_html: dict[str, str]
+    reading: Reading | None = None
 
 
 @dataclass(frozen=True)

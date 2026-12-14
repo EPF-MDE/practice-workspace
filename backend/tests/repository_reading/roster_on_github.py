@@ -196,7 +196,9 @@ class RosterOnGitHub:
         readings = WorkspaceDataReadings(self._data())
         stored = {
             student.github_login: readings.load(
-                StudentToRead.for_student(student, repository_of(student), None)
+                StudentToRead.for_student(
+                    student, repository_of(student), COURSE.groups[student.group]
+                )
             )
             for student in ROSTER
         }

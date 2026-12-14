@@ -3,15 +3,23 @@ from __future__ import annotations
 import base64
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 from urllib.parse import quote
 
+from pydantic import BaseModel
+
+from app.course import CourseBranches
 from app.roster import Repository
 
 from ..github import GitHub, GitHubError, Response
 from ..reading import StudentToRead
-from .rules import COURSE_PREFIX, UPSTREAM_TTL
+from .rules import UPSTREAM_TTL
+
+
+class _Upstream(BaseModel):
+    default_branch: str
 
 
 class _ComparisonKey(NamedTuple):
@@ -30,7 +38,7 @@ class _CachedGitHub:
     def __init__(self, github: GitHub):
         self._github = github
         self._comparisons: dict[_ComparisonKey, dict[str, Any] | None] = {}
-        self._upstream: dict[Repository, _CourseBranches] = {}
+        self._upstream: dict[tuple[Repository, CourseBranches], _CourseBranches] = {}
         self._calls = threading.local()
 
     def calls(self) -> int:
@@ -62,18 +70,34 @@ class _CachedGitHub:
             ),
         )
 
-    def upstream_branches(self, upstream: Repository) -> dict[str, str]:
-        cached = self._upstream.get(upstream)
+    def upstream_branches(
+        self, upstream: Repository, course_branches: CourseBranches
+    ) -> dict[str, str]:
+        key = (upstream, course_branches)
+        cached = self._upstream.get(key)
         if cached and time.monotonic() - cached.asked_at < UPSTREAM_TTL:
             return cached.shas
+        is_a_course_branch = self._course_branch_test(upstream, course_branches)
         branches = self.get_all(f"repos/{upstream}/branches?per_page=100")
         course = {
             b["name"]: b["commit"]["sha"]
             for b in branches
-            if b["name"].startswith(COURSE_PREFIX)
+            if is_a_course_branch(b["name"])
         }
-        self._upstream[upstream] = _CourseBranches(time.monotonic(), course)
+        self._upstream[key] = _CourseBranches(time.monotonic(), course)
         return course
+
+    def _course_branch_test(
+        self, upstream: Repository, course_branches: CourseBranches
+    ) -> Callable[[str], bool]:
+        prefix = course_branches.prefix
+        if prefix is not None:
+            return lambda name: name.startswith(prefix)
+        r = self.get(f"repos/{upstream}")
+        if r.status != 200:
+            raise GitHubError(f"GET repos/{upstream}: {r.status}", r.status)
+        default_branch = _Upstream.model_validate(r.body).default_branch
+        return lambda name: name == default_branch
 
     def compare(
         self, repository: Repository, base: str, head: str
