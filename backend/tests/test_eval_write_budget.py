@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
-from desk_helpers import note
+from desk_helpers import detail_of, note
 from eval_path_helpers import ADA, Clock, answer, choose, post_set, screen, start_eval
 from proposal_helpers import (
     BY_LOGIN,
@@ -59,7 +59,7 @@ def the_fullest_set() -> dict[str, Any]:
     return {"questions": [*questions, changed]}
 
 
-def test_the_fullest_eval_and_a_desk_note_make_at_most_39_writes(
+def test_the_fullest_eval_and_a_desk_note_make_at_most_39_writes_and_polling_none(
     make_client: MakeClient, test_settings: Settings, tmp_path: Path
 ) -> None:
     clock = Clock()
@@ -81,6 +81,9 @@ def test_the_fullest_eval_and_a_desk_note_make_at_most_39_writes(
             current = screen(ada)
             continue
         run(proposals, clock, 45)
+        polled = eval_.instructor.get("/api/instructor/groups/Willow/dashboard")
+        assert polled.status_code == 200, polled.text
+        detail_of(eval_.instructor, ADA)
         if current["screen"] == "changed-constraint-or-finish":
             sent = choose(ada, "changed-constraint")
         else:
