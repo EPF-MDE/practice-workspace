@@ -78,6 +78,7 @@ class StoredRecords:
         self._roster = roster
         self._frozen: dict[tuple[str, str | None], _FrozenReading] = {}
         self._copied: dict[str, StoredCopiedReading] = {}
+        self._read: dict[tuple[int, int], Reading] = {}
 
     def record(self, login: str) -> Reading:
         student = next((s for s in self._roster() if s.github_login == login), None)
@@ -94,6 +95,12 @@ class StoredRecords:
         if entry is None:
             return NoRecord(login=login)
         payload = entry.payload
+        key = (record.student.github_id, entry.version)
+        if key not in self._read:
+            self._read[key] = self._of_entry(login, payload)
+        return self._read[key]
+
+    def _of_entry(self, login: str, payload: EvidenceRecordPayload) -> Reading:
         if payload.nothing_to_read:
             return NothingToRead(login=login, standing=payload.standing)
         facts = self._facts(payload)

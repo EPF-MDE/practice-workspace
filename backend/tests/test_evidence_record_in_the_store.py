@@ -151,6 +151,23 @@ def test_a_student_whose_frozen_facts_are_lost_is_named_and_stops_nobody_else(
     assert isinstance(reading.record("grace-cedar"), EvidenceRecord)
 
 
+def test_following_a_group_reads_no_lost_facts_again(
+    make_client: MakeClient, test_settings: Settings, github: FakeGitHub
+) -> None:
+    post_the_fake_record(store_on(github), "katherine-cedar")
+    post_the_fake_record(store_on(github), "grace-cedar")
+    github.keep_only_the_latest_commit()
+    client = instance(make_client, test_settings, store_on(github), "github")
+    named = without_a_record_once_open(client, "Cedar")
+    reads = github.reads
+
+    polled = [client.get("/api/instructor/groups") for _ in range(3)]
+
+    assert github.reads == reads
+    assert all(answer.status_code == 200 for answer in polled)
+    assert names("katherine-cedar") <= set(named)
+
+
 def generate(test_settings: Settings, store: Store, folder: Path, *only: str) -> int:
     argv = ["evidence-records", str(folder)]
     if only:
