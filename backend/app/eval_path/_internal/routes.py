@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -15,7 +16,6 @@ from app.store import EvalAnswerPayload, Store
 
 from .memory import EvalPaths
 from .path import (
-    BEFORE_THE_FIRST_QUESTION,
     Asked,
     Choice,
     Current,
@@ -66,7 +66,7 @@ class EvalScreenOut(BaseModel):
 
 
 class PassedIn(BaseModel):
-    screen: Screen
+    screen: Literal[Screen.RULES, Screen.SAMPLE]
 
 
 class EvalAnswerIn(BaseModel):
@@ -219,10 +219,7 @@ def pass_screen(
 ) -> EvalScreenOut:
     with paths_of(request).sending(student):
         found, _ = place_of(request, student)
-        if (
-            passed.screen not in BEFORE_THE_FIRST_QUESTION
-            or found.screen != passed.screen
-        ):
+        if found.screen != passed.screen:
             raise HTTPException(409, NOT_THIS_SCREEN)
         paths_of(request).pass_screen(student, passed.screen)
     return _screen(request, student)

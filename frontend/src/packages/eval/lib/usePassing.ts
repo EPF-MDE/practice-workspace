@@ -1,10 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { EvalService, type EvalScreenOut, type Screen } from "@/client";
-
-type BeforeTheFirstQuestion = Extract<Screen, "rules" | "sample">;
+import { EvalService, type EvalScreenOut, type PassedIn } from "@/client";
 
 export function usePassing(
-  screen: BeforeTheFirstQuestion,
+  screen: PassedIn["screen"],
   onPassed: (next: EvalScreenOut) => void
 ) {
   return useMutation({

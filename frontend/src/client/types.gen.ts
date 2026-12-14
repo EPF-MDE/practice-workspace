@@ -1266,7 +1266,10 @@ export type PanelFact = {
  * PassedIn
  */
 export type PassedIn = {
-    screen: Screen;
+    /**
+     * Screen
+     */
+    screen: 'rules' | 'sample';
 };
 
 /**

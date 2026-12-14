@@ -93,7 +93,7 @@ def test_a_screen_is_passed_only_while_it_is_shown(
     rules_again = ada.post("/api/eval/passed", json={"screen": "rules"})
 
     assert sample_first.status_code == 409
-    assert a_question.status_code == 409
+    assert a_question.status_code == 422
     assert rules_again.status_code == 409
     assert screen(ada)["screen"] == "sample"
 
