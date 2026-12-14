@@ -10,6 +10,7 @@ from app.eval_path import Progress, Screen
 from app.roster import Student
 from app.store import (
     CompetencyBandPayload,
+    DeskNotePayload,
     Entry,
     EvalAnswerPayload,
     EvalQuestionPayload,
@@ -61,8 +62,10 @@ class PointOut(BaseModel):
 
 class RowOut(BaseModel):
     name: str
+    github_id: int
     github_login: str
     stage: Stage
+    at_the_desk: bool
     current: CurrentQuestionOut | None = None
     defocus_seconds: int = 0
     record: Standing | None = None
@@ -78,9 +81,13 @@ _STAGES = {
 }
 
 
-def not_started(student: Student) -> RowOut:
+def not_started(student: Student, at_the_desk: bool) -> RowOut:
     return RowOut(
-        name=student.name, github_login=student.github_login, stage=Stage.NOT_STARTED
+        name=student.name,
+        github_id=student.github_id,
+        github_login=student.github_login,
+        stage=Stage.NOT_STARTED,
+        at_the_desk=at_the_desk,
     )
 
 
@@ -89,6 +96,7 @@ def row(
     progress: Progress,
     scale: Scale,
     minutes: dict[str, int],
+    at_the_desk: bool,
 ) -> RowOut:
     student = record.student
     version = progress.version
@@ -96,27 +104,23 @@ def row(
     if version is None or question_set is None:
         return RowOut(
             name=student.name,
+            github_id=student.github_id,
             github_login=student.github_login,
             stage=Stage.NO_QUESTION_SET,
+            at_the_desk=at_the_desk,
         )
-    answers = [
-        a
-        for a in record.all(EvalAnswerPayload)
-        if a.payload.question_set_version == version
-    ]
-    proposals = [
-        p
-        for p in record.all(ProposalPayload)
-        if p.payload.question_set_version == version
-    ]
+    answers = on_the_set(record, EvalAnswerPayload, version)
+    proposals = on_the_set(record, ProposalPayload, version)
     evidence = record.evidence_record()
-    reading = _Reading(None if evidence is None else evidence.payload, scale)
+    reading = Reading(None if evidence is None else evidence.payload, scale)
     current = progress.current
     stage = _STAGES[progress.screen] if progress.started else Stage.NOT_STARTED
     return RowOut(
         name=student.name,
+        github_id=student.github_id,
         github_login=student.github_login,
         stage=stage,
+        at_the_desk=at_the_desk,
         current=None
         if current is None or stage != Stage.ANSWERING
         else CurrentQuestionOut(
@@ -130,7 +134,7 @@ def row(
         + sum(d.seconds for a in answers for d in a.payload.defocus),
         record=None if evidence is None else evidence.payload.standing,
         points=[
-            _point(question, answers, proposals, reading)
+            point_of(question, answers, proposals, reading)
             for question in question_set.payload.questions
             if any(
                 a.payload.question == question.number and not a.payload.follow_up
@@ -140,7 +144,13 @@ def row(
     )
 
 
-class _Reading:
+def on_the_set[P: (EvalAnswerPayload, ProposalPayload, DeskNotePayload)](
+    record: Record, payload: type[P], version: int
+) -> list[Entry[P]]:
+    return [e for e in record.all(payload) if e.payload.question_set_version == version]
+
+
+class Reading:
     def __init__(self, record: EvidenceRecordPayload | None, scale: Scale) -> None:
         self._competencies: dict[str, CompetencyBandPayload] = (
             {} if record is None else {c.competency: c for c in record.competencies}
@@ -180,11 +190,11 @@ def _latest(
     return found[-1] if found else None
 
 
-def _point(
+def point_of(
     question: EvalQuestionPayload,
     answers: Sequence[Entry[EvalAnswerPayload]],
     proposals: Sequence[Entry[ProposalPayload]],
-    reading: _Reading,
+    reading: Reading,
 ) -> PointOut:
     followed_up = any(
         a.payload.question == question.number and a.payload.follow_up for a in answers

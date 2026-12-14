@@ -58,6 +58,37 @@ export type AnswerIn = {
 };
 
 /**
+ * AnswerOut
+ */
+export type AnswerOut = {
+    /**
+     * Follow Up
+     */
+    follow_up: boolean;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Link
+     */
+    link?: string | null;
+    /**
+     * Dont Know
+     */
+    dont_know: boolean;
+    /**
+     * Defocus
+     */
+    defocus: Array<DefocusPayload>;
+    proposal?: ProposalOut | null;
+    /**
+     * Desk Notes
+     */
+    desk_notes: Array<DeskNoteOut>;
+};
+
+/**
  * AnswerSent
  */
 export type AnswerSent = {
@@ -91,6 +122,27 @@ export type AnsweredDefocusOut = {
      * Defocus
      */
     defocus: Array<DefocusPayload>;
+};
+
+/**
+ * AnsweredQuestionOut
+ */
+export type AnsweredQuestionOut = {
+    point: PointOut;
+    /**
+     * Wording
+     */
+    wording: string;
+    /**
+     * Expectation
+     */
+    expectation: Array<ExpectationOut>;
+    answer: AnswerOut;
+    follow_up?: FollowUpOut | null;
+    /**
+     * To Ask At The Desk
+     */
+    to_ask_at_the_desk?: string | null;
 };
 
 /**
@@ -500,6 +552,46 @@ export type DefocusPayload = {
 };
 
 /**
+ * DeskNoteIn
+ */
+export type DeskNoteIn = {
+    /**
+     * Question
+     */
+    question: number;
+    /**
+     * Follow Up
+     */
+    follow_up?: boolean;
+    /**
+     * Asked
+     */
+    asked: string;
+    /**
+     * Settled By
+     */
+    settled_by: string;
+};
+
+/**
+ * DeskNoteOut
+ */
+export type DeskNoteOut = {
+    /**
+     * Asked
+     */
+    asked: string;
+    /**
+     * Settled By
+     */
+    settled_by: string;
+    /**
+     * At
+     */
+    at: string;
+};
+
+/**
  * Draft
  */
 export type Draft = {
@@ -822,6 +914,20 @@ export type ExampleDrawingBlock = {
 };
 
 /**
+ * ExpectationOut
+ */
+export type ExpectationOut = {
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Expectation
+     */
+    expectation: string;
+};
+
+/**
  * FieldBlock
  */
 export type FieldBlock = {
@@ -849,6 +955,21 @@ export type FieldBlock = {
      * Correct
      */
     correct?: string | null;
+};
+
+/**
+ * FollowUpOut
+ */
+export type FollowUpOut = {
+    /**
+     * Wording
+     */
+    wording: string;
+    /**
+     * Link
+     */
+    link: string;
+    answer?: AnswerOut | null;
 };
 
 /**
@@ -1229,6 +1350,37 @@ export type ProjectIn = {
 };
 
 /**
+ * ProposalOut
+ */
+export type ProposalOut = {
+    /**
+     * Level
+     */
+    level?: string | null;
+    verdict?: Verdict | null;
+    /**
+     * Quote
+     */
+    quote?: string | null;
+    /**
+     * Link Read
+     */
+    link_read: boolean;
+    /**
+     * Borderline
+     */
+    borderline: boolean;
+    /**
+     * Strong After Defocus
+     */
+    strong_after_defocus: boolean;
+    /**
+     * Summary
+     */
+    summary: string;
+};
+
+/**
  * Question
  */
 export type Question = {
@@ -1385,10 +1537,18 @@ export type RowOut = {
      */
     name: string;
     /**
+     * Github Id
+     */
+    github_id: number;
+    /**
      * Github Login
      */
     github_login: string;
     stage: Stage;
+    /**
+     * At The Desk
+     */
+    at_the_desk: boolean;
     current?: CurrentQuestionOut | null;
     /**
      * Defocus Seconds
@@ -1612,6 +1772,36 @@ export type Stored = {
      * Sent At
      */
     sent_at: string;
+};
+
+/**
+ * StudentDetailOut
+ */
+export type StudentDetailOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Github Id
+     */
+    github_id: number;
+    /**
+     * Github Login
+     */
+    github_login: string;
+    /**
+     * At The Desk
+     */
+    at_the_desk: boolean;
+    /**
+     * Summary
+     */
+    summary?: string | null;
+    /**
+     * Answers
+     */
+    answers?: Array<AnsweredQuestionOut>;
 };
 
 /**
@@ -2583,6 +2773,74 @@ export type instructorDashboardResponses = {
 };
 
 export type instructorDashboardResponse = instructorDashboardResponses[keyof instructorDashboardResponses];
+
+export type instructorStudentDetailData = {
+    body?: never;
+    path: {
+        /**
+         * Group
+         */
+        group: string;
+        /**
+         * Github Id
+         */
+        github_id: number;
+    };
+    query?: never;
+    url: '/api/instructor/groups/{group}/students/{github_id}';
+};
+
+export type instructorStudentDetailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorStudentDetailError = instructorStudentDetailErrors[keyof instructorStudentDetailErrors];
+
+export type instructorStudentDetailResponses = {
+    /**
+     * Successful Response
+     */
+    200: StudentDetailOut;
+};
+
+export type instructorStudentDetailResponse = instructorStudentDetailResponses[keyof instructorStudentDetailResponses];
+
+export type instructorSaveDeskNoteData = {
+    body: DeskNoteIn;
+    path: {
+        /**
+         * Group
+         */
+        group: string;
+        /**
+         * Github Id
+         */
+        github_id: number;
+    };
+    query?: never;
+    url: '/api/instructor/groups/{group}/students/{github_id}/desk-notes';
+};
+
+export type instructorSaveDeskNoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorSaveDeskNoteError = instructorSaveDeskNoteErrors[keyof instructorSaveDeskNoteErrors];
+
+export type instructorSaveDeskNoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: StudentDetailOut;
+};
+
+export type instructorSaveDeskNoteResponse = instructorSaveDeskNoteResponses[keyof instructorSaveDeskNoteResponses];
 
 export type healthHealthData = {
     body?: never;

@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalChooseChangedConstraintOrFinishData, evalChooseChangedConstraintOrFinishErrors, evalChooseChangedConstraintOrFinishResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalEndDefocusData, evalEndDefocusErrors, evalEndDefocusResponses, evalExplainDefocusData, evalExplainDefocusErrors, evalExplainDefocusResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalSaveDraftData, evalSaveDraftErrors, evalSaveDraftResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStudentSessionData, evalStudentSessionResponses, healthHealthData, healthHealthResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorDashboardData, instructorDashboardErrors, instructorDashboardResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
+import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalChooseChangedConstraintOrFinishData, evalChooseChangedConstraintOrFinishErrors, evalChooseChangedConstraintOrFinishResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalEndDefocusData, evalEndDefocusErrors, evalEndDefocusResponses, evalExplainDefocusData, evalExplainDefocusErrors, evalExplainDefocusResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalSaveDraftData, evalSaveDraftErrors, evalSaveDraftResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStudentSessionData, evalStudentSessionResponses, healthHealthData, healthHealthResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorDashboardData, instructorDashboardErrors, instructorDashboardResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, instructorSaveDeskNoteData, instructorSaveDeskNoteErrors, instructorSaveDeskNoteResponses, instructorStudentDetailData, instructorStudentDetailErrors, instructorStudentDetailResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -470,6 +470,32 @@ export class InstructorService {
             responseType: 'json',
             url: '/api/instructor/groups/{group}/dashboard',
             ...options
+        });
+    }
+    
+    /**
+     * Student Detail
+     */
+    public static studentDetail<ThrowOnError extends boolean = true>(options: Options<instructorStudentDetailData, ThrowOnError>) {
+        return (options.client ?? client).get<instructorStudentDetailResponses, instructorStudentDetailErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/instructor/groups/{group}/students/{github_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Save Desk Note
+     */
+    public static saveDeskNote<ThrowOnError extends boolean = true>(options: Options<instructorSaveDeskNoteData, ThrowOnError>) {
+        return (options.client ?? client).post<instructorSaveDeskNoteResponses, instructorSaveDeskNoteErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/instructor/groups/{group}/students/{github_id}/desk-notes',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

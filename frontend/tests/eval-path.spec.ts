@@ -90,6 +90,7 @@ async function leaveTheWindowAndSayWhy(student: Page) {
 
 const TYPED = "Typed by hand";
 const PASTED_LINK = "https://example.org/pasted";
+const SETTLED = "Walked through the queue's length: understood.";
 
 async function pasteAndDropAreBlockedButCopyWorks(student: Page) {
   const yourAnswer = student.getByLabel("Your answer");
@@ -237,6 +238,64 @@ async function takeTheChangedConstraintToTheEnd(student: Page) {
   await expect(student.getByTestId("eval-end")).toBeVisible();
 }
 
+async function aDeskNoteKeptThroughARefusal(instructor: Page, detail: Locator) {
+  const first = detail.locator(
+    '[data-testid="detail-answer"][data-question="1"]'
+  );
+  await expect(first.getByTestId("detail-to-ask")).not.toBeEmpty();
+  await first.getByText("Add a desk note").click();
+  const form = first.getByRole("form", { name: "Desk note on this answer" });
+  await expect(form.getByLabel("What you asked at the desk")).not.toHaveValue(
+    ""
+  );
+  await form.getByLabel("What settled it").fill(SETTLED);
+  const notes = "**/students/*/desk-notes";
+  await instructor.route(notes, (route) =>
+    route.fulfill({ status: 503, json: { detail: "GitHub did not answer." } })
+  );
+  await form.getByRole("button", { name: "Save the desk note" }).click();
+  await expect(form.getByRole("alert")).toContainText("GitHub did not answer");
+  await expect(form.getByLabel("What settled it")).toHaveValue(SETTLED);
+  await instructor.unroute(notes);
+  await form.getByRole("button", { name: "Save the desk note" }).click();
+  await expect(first.getByTestId("desk-note")).toContainText(SETTLED);
+  await expect(form.getByLabel("What settled it")).toHaveValue("");
+}
+
+async function takeTheBreak(student: Page, line: Locator) {
+  const question = student.getByTestId("eval-question");
+  await line.getByLabel("Back at").fill("11:15");
+  await change(line, "Pause");
+  await expect(student.getByTestId("eval-break")).toContainText(
+    "Break, back at 11:15"
+  );
+  await expect(question).toHaveCount(0);
+  await change(line, "Resume");
+  await expect(question).toBeVisible();
+}
+
+async function settleAtTheDesk(
+  instructor: Page,
+  row: Locator,
+  studentId: number
+) {
+  const name = NAMES[studentId] ?? "";
+  const atTheDesk = row.getByRole("button", { name: "At the desk" });
+  await atTheDesk.click();
+  await expect(atTheDesk).toHaveAttribute("aria-pressed", "true");
+  await row.getByRole("button", { name: "Detail" }).click();
+  const detail = instructor.getByRole("region", { name: `${name}'s detail` });
+  await expect(
+    detail.getByRole("button", { name: "At the desk" })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(detail.getByTestId("detail-answer").first()).toContainText(
+    "Not a link, then."
+  );
+  await aDeskNoteKeptThroughARefusal(instructor, detail);
+  await detail.getByRole("button", { name: "At the desk" }).click();
+  await expect(atTheDesk).toHaveAttribute("aria-pressed", "false");
+}
+
 async function expectTheRowAt(row: Locator, question: string) {
   await expect(row.getByTestId("dashboard-question")).toHaveText(
     question,
@@ -245,7 +304,7 @@ async function expectTheRowAt(row: Locator, question: string) {
 }
 
 for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
-  test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen`, async ({
+  test(`a Student of ${group} goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
@@ -266,7 +325,6 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
       "Question 1 of 9"
     );
     await defocus(student);
-
     await sendAfterALinkRefused(student);
     await expectTheRowAt(row, "Question 2 of 9, C1");
     await expect(row.getByTestId("dashboard-point")).toHaveText([/^1 C1\.b: /]);
@@ -277,14 +335,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
       link: proof,
     });
 
-    await line.getByLabel("Back at").fill("11:15");
-    await change(line, "Pause");
-    await expect(student.getByTestId("eval-break")).toContainText(
-      "Break, back at 11:15"
-    );
-    await expect(question).toHaveCount(0);
-    await change(line, "Resume");
-    await expect(question).toBeVisible();
+    await takeTheBreak(student, line);
     await expect(student.getByTestId("eval-question-number")).toHaveText(
       "Question 7 of 9"
     );
@@ -298,5 +349,6 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     );
     expect(new Set(followUps)).toEqual(new Set([proof]));
     await takeTheChangedConstraintToTheEnd(student);
+    await settleAtTheDesk(instructor, row, studentId);
   });
 }
