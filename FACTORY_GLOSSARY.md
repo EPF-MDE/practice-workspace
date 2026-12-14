@@ -19,3 +19,5 @@ The language of the agent runs that build the Engine. The Engine's own language 
 **Changeset**: A file in `.changeset/` that a pull request adds, saying in one entry what it changes for a Course's maintainer and how far it bumps the version, `patch` unless its ticket says otherwise; empty when a Course would notice nothing. The next release's notes are made of them (ADR-0021). _Avoid_: release note file
 
 **Version PR**: The pull request, on the branch `changeset-release/main`, that `version.yml` keeps open while changesets wait on `main`: it bumps the version in `package.json` and adds their entries to `CHANGELOG.md`. A person merging it is the decision to release, and the tag it brings starts the release (ADR-0021). _Avoid_: release PR
+
+**Finished signal**: The line a review's agent ends its very last message with, once its fixes are committed and its verdict written. If the agent's process then hangs instead of exiting, the run stops it and extracts the findings from its session; an agent that goes silent without it having been the last thing printed is a broken run. _Avoid_: completion promise, done marker

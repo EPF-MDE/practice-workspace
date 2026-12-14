@@ -70,6 +70,18 @@ name: Agent — Review A Pull Request
 #   goes under it, collapsed, as never extracted: it is not a review. The
 #   run stays red: `agent-review` fails on the head it read, `agent:blocked`
 #   goes on, no auto-merge.
+#   An agent that has finished but whose `claude` process never exits is not
+#   a broken run (#339): on 13 and 14 December, #319, #333 and #331 broke
+#   that way, 600 s after a final message that held their verdict. The
+#   agent ends its last message with a signal (review/finished.ts,
+#   FINISHED_SIGNAL), and Sandcastle ends its run 60 s after that last
+#   output instead of throwing. review.ts then stops every process still
+#   under it, and extracts from the same session, as for a process that
+#   exited. If the last thing the agent printed was not the signal, say it
+#   named it early and went silent mid-work, the run breaks as above. Any
+#   silence, recovered or broken, logs whether `claude` printed its
+#   `result` event and the process tree it left, names and ids only: why it
+#   hangs is not known yet.
 #
 # A FINDING THAT DOES NOT BLOCK BECOMES AN ISSUE (#327)
 #   The agent gives each finding it leaves a kind, and code decides from it

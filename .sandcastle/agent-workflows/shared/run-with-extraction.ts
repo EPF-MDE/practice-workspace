@@ -12,6 +12,7 @@ export type RunWithExtractionOptions<T> = Omit<RunOptions, "output"> & {
   readonly output: OutputObjectDefinition<T>;
   readonly extractionPrompt: string;
   readonly maxRetries?: number;
+  readonly beforeExtraction?: (produce: RunResult) => Promise<void>;
 };
 
 export async function runWithExtraction<T>(
@@ -21,6 +22,7 @@ export async function runWithExtraction<T>(
     output,
     extractionPrompt,
     maxRetries = 2,
+    beforeExtraction,
     ...produceOptions
   } = options;
 
@@ -33,6 +35,7 @@ export async function runWithExtraction<T>(
   }
 
   const produce = await run(produceOptions);
+  await beforeExtraction?.(produce);
   const sessionId = produce.iterations.at(-1)?.sessionId;
 
   if (!sessionId) {
