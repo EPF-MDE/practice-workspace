@@ -26,6 +26,7 @@ from app.repository_reading import (
     WorkspaceDataReadings,
 )
 from app.repository_reading.recorded import RecordedGitHub, load_recording
+from app.repository_reading.storage import decode, encode
 from app.roster import Repository
 from app.store import ReadingToFreeze
 
@@ -281,3 +282,15 @@ def test_a_live_reading_of_an_earlier_version_is_read_again(
     assert read_again.made_for == {}
     assert reader.stored(dorothy) == read_again
     assert json.loads(github.files("workspace-data")[path])["point_ids"] == 3
+
+
+def test_a_record_reads_a_live_reading_of_an_earlier_version_once_frozen(
+    github: FakeGitHub,
+) -> None:
+    frozen = encode(decode(_frozen_of(2)))
+
+    record = _record_resting_on(github, frozen).competency("C1")
+
+    assert json.loads(frozen)["made_for"] is None
+    assert [f.text for f in record.point("C1.a").facts] == ["`work` changes 1 file."]
+    assert record.point("C1.b").not_seen is not None
