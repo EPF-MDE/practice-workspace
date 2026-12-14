@@ -4,9 +4,11 @@ import { judged } from "./proposed";
 export function AnswerAndProposal({
   answer,
   type,
+  followUpLink,
 }: {
   answer: AnswerOut;
   type: PointOut["type"];
+  followUpLink?: string;
 }) {
   return (
     <div className="grid gap-4 text-sm md:grid-cols-2">
@@ -36,7 +38,7 @@ export function AnswerAndProposal({
           <Proposal
             proposal={answer.proposal}
             type={type}
-            withLink={Boolean(answer.link)}
+            withLink={Boolean(answer.link ?? followUpLink)}
           />
         ) : (
           <p className="italic">Pending</p>

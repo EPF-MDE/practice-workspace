@@ -86,7 +86,11 @@ function AnsweredQuestion({
       </h3>
       <p>{answered.wording}</p>
       <Expectations expectation={answered.expectation} />
-      <AnswerAndProposal answer={answered.answer} type={point.type} />
+      <AnswerAndProposal
+        answer={answered.answer}
+        type={point.type}
+        followUpLink={followUp?.link}
+      />
       {answered.to_ask_at_the_desk && (
         <p className="text-sm" data-testid="detail-to-ask">
           <span className="font-medium">To ask at the desk: </span>
@@ -171,7 +175,11 @@ function FollowUpShown({
       </p>
       {followUp.answer ? (
         <>
-          <AnswerAndProposal answer={followUp.answer} type={type} />
+          <AnswerAndProposal
+            answer={followUp.answer}
+            type={type}
+            followUpLink={followUp.link}
+          />
           <DeskNotes
             {...where}
             followUp
