@@ -14,7 +14,7 @@ from app.roster import Repository
 from ..github import GitHubError
 from ..link_check import LinkCheck, LinkVerification, verified_if
 from ..reading import StudentToRead
-from .cached_github import _blob_sha, _CachedGitHub
+from .cached_github import _CachedGitHub, _fingerprint
 
 _ON_GITHUB = re.compile(
     r"^https://(?:www\.)?github\.com/(?P<owner>[\w.-]+)/(?P<name>[\w.-]+)"
@@ -69,7 +69,7 @@ class _Branch(BaseModel):
 @dataclass(frozen=True)
 class _Found:
     last_commit: _Commit
-    blob_sha: str | None = None
+    fingerprint: str | None = None
     path: str = ""
 
 
@@ -158,7 +158,7 @@ class LinkChecks:
         self._answered(r.status, "commits")
         if not isinstance(r.body, list) or not r.body:
             return None
-        return _Found(_Commit.model_validate(r.body[0]), _blob_sha(contents), path)
+        return _Found(_Commit.model_validate(r.body[0]), _fingerprint(contents), path)
 
     def _split(self, rest: str) -> tuple[str, str]:
         named = [
@@ -181,16 +181,16 @@ class LinkChecks:
         author = found.last_commit.author
         if author is None or author.login.lower() != self._student.login.lower():
             return False
-        return found.blob_sha is None or found.blob_sha not in self._course_blobs(
-            found.path
+        return found.fingerprint is None or (
+            found.fingerprint not in self._on_course_branches(found.path)
         )
 
-    def _course_blobs(self, path: str) -> set[str | None]:
+    def _on_course_branches(self, path: str) -> set[str | None]:
         upstream = self._student.upstream
         if upstream is None:
             return set()
         heads = self._github.upstream_branches(upstream, self._student.course_branches)
-        return {self._github.blob_sha(upstream, sha, path) for sha in heads.values()}
+        return {self._github.fingerprint(upstream, sha, path) for sha in heads.values()}
 
     @property
     def _project(self) -> Repository:

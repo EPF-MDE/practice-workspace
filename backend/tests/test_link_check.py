@@ -27,6 +27,10 @@ VERIFIED = "verified"
 NOT_VERIFIED = "not-verified"
 COURSE_HEAD = "c0ffee"
 COURSE_README = "blob-of-the-course-readme"
+STARTER = [
+    {"name": "Dockerfile", "sha": "course-dockerfile"},
+    {"name": "app.py", "sha": "course-app"},
+]
 
 
 def commit(sha: str, author: str | None, date: str) -> dict[str, Any]:
@@ -64,6 +68,16 @@ class ProjectOnGitHub:
             f"repos/{project}/commits?sha=main&path=docs/setup.md&per_page=1": [
                 commit("by-the-instructor", "the-instructor", BEFORE)
             ],
+            f"repos/{project}/contents/starter?ref=main": STARTER[::-1],
+            f"repos/{project}/commits?sha=main&path=starter&per_page=1": [
+                commit("merged-the-course-branch", login, BEFORE)
+            ],
+            f"repos/{project}/contents/src?ref=main": [
+                {"name": "oven.py", "sha": "own-blob"}
+            ],
+            f"repos/{project}/commits?sha=main&path=src&per_page=1": [
+                commit("own", login, BEFORE)
+            ],
             f"repos/{project}/commits/late": commit("late", login, AFTER),
             f"repos/{project}/pulls/3": {"head": {"sha": "pull-head"}},
             f"repos/{project}/commits/pull-head": commit("pull-head", login, BEFORE),
@@ -74,6 +88,10 @@ class ProjectOnGitHub:
             f"repos/{upstream}/contents/README.md?ref={COURSE_HEAD}": {
                 "sha": COURSE_README
             },
+            f"repos/{upstream}/contents/starter?ref={COURSE_HEAD}": STARTER,
+            f"repos/{upstream}/contents/src?ref={COURSE_HEAD}": [
+                {"name": "oven.py", "sha": "course-oven"}
+            ],
         }
 
     def get(self, path: str) -> Response:
@@ -130,9 +148,15 @@ def on_the_project(student: OnTheRoster, rest: str) -> str:
     [
         "blob/main/src/oven.py#L3",
         "blob/feature/oven/src/bread.py",
+        "tree/main/src",
         "pull/3/files",
     ],
-    ids=["a file", "a file on a branch named with a slash", "a pull request"],
+    ids=[
+        "a file",
+        "a file on a branch named with a slash",
+        "a folder the Student changed",
+        "a pull request",
+    ],
 )
 def test_the_students_own_work_on_their_evidence_project_is_verified_four_times(
     make_client: MakeClient, student: OnTheRoster, rest: str
@@ -163,19 +187,20 @@ def test_work_dated_after_the_reading_day_is_not_verified_as_before_it(
 
 
 @pytest.mark.parametrize(
-    "path",
-    ["README.md", "docs/setup.md"],
+    "rest",
+    ["blob/main/README.md", "tree/main/starter", "blob/main/docs/setup.md"],
     ids=[
         "a file unchanged from a course branch",
+        "a folder unchanged from a course branch",
         "a file last changed by someone else",
     ],
 )
 def test_work_that_is_not_the_students_own_is_not_verified_as_theirs(
-    make_client: MakeClient, student: OnTheRoster, path: str
+    make_client: MakeClient, student: OnTheRoster, rest: str
 ) -> None:
     client = signed_in(make_client, student, ProjectOnGitHub(student))
 
-    checks = checks_of(client, on_the_project(student, f"blob/main/{path}"))
+    checks = checks_of(client, on_the_project(student, rest))
 
     assert checks == every(VERIFIED) | {"own_work": NOT_VERIFIED}
 

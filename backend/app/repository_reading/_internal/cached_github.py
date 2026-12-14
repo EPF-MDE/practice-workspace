@@ -22,14 +22,20 @@ class _Upstream(BaseModel):
     default_branch: str
 
 
-class _Blob(BaseModel):
+class _Entry(BaseModel):
+    name: str = ""
     sha: str
 
 
-def _blob_sha(r: Response) -> str | None:
-    if r.status != 200 or not isinstance(r.body, dict):
+def _fingerprint(r: Response) -> str | None:
+    if r.status != 200:
         return None
-    return _Blob.model_validate(r.body).sha
+    if isinstance(r.body, dict):
+        return _Entry.model_validate(r.body).sha
+    if isinstance(r.body, list):
+        entries = (_Entry.model_validate(e) for e in r.body)
+        return " ".join(sorted(f"{e.name}:{e.sha}" for e in entries))
+    return None
 
 
 class _ComparisonKey(NamedTuple):
@@ -48,7 +54,7 @@ class _CachedGitHub:
     def __init__(self, github: GitHub):
         self._github = github
         self._comparisons: dict[_ComparisonKey, dict[str, Any] | None] = {}
-        self._blobs: dict[tuple[Repository, str, str], str | None] = {}
+        self._fingerprints: dict[tuple[Repository, str, str], str | None] = {}
         self._upstream: dict[tuple[Repository, CourseBranches], _BranchHeadsAsked] = {}
         self._calls = threading.local()
 
@@ -119,11 +125,11 @@ class _CachedGitHub:
             self._comparisons[key] = r.body if r.status == 200 else None
         return self._comparisons[key]
 
-    def blob_sha(self, repository: Repository, sha: str, path: str) -> str | None:
+    def fingerprint(self, repository: Repository, sha: str, path: str) -> str | None:
         key = (repository, sha, path)
-        if key not in self._blobs:
-            self._blobs[key] = _blob_sha(self.contents(repository, sha, path))
-        return self._blobs[key]
+        if key not in self._fingerprints:
+            self._fingerprints[key] = _fingerprint(self.contents(repository, sha, path))
+        return self._fingerprints[key]
 
     def contents(self, repository: Repository, ref: str, path: str) -> Response:
         r = self.get(f"repos/{repository}/contents/{quote(path)}?ref={quote(ref)}")
