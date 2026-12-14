@@ -1,4 +1,4 @@
-import type { Browser, Locator, Page, TestInfo } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { INSTRUCTOR_GITHUB_ID } from "../instance";
 import {
   aHeartbeatThatNeverAnswersHoldsNothingUp,
@@ -8,34 +8,15 @@ import {
   toTheDefocus,
 } from "./helpers/eval-defocus";
 import { inTheWindow, readTheRulesAndTryTheSample } from "./helpers/eval-start";
+import { type GroupName, groupForThisRun } from "./helpers/group-per-run";
 import { expect, test } from "./helpers/test";
 
-const WITH_A_QUESTION_SET = {
-  Willow: [1001, 1011, 1041],
-  Cedar: [1002, 1012, 1022],
-};
-const NAMES: Record<number, string> = {
-  1001: "Ada Lovelace",
-  1011: "Margaret Hamilton",
-  1041: "Alan Turing",
-  1002: "Grace Hopper",
-  1012: "Katherine Johnson",
-  1022: "Mary Jackson",
+const NAMES: Record<GroupName, string> = {
+  Willow: "Ada Lovelace",
+  Cedar: "Grace Hopper",
 };
 const DASHBOARD_FOLLOWS_WITHIN = { timeout: 15_000 };
 const WITH_TWO_DASHBOARD_POLLS_MS = 60_000;
-type GroupName = keyof typeof WITH_A_QUESTION_SET;
-
-function studentForThisRun(group: GroupName, testInfo: TestInfo) {
-  const run =
-    testInfo.repeatEachIndex * (testInfo.project.retries + 1) + testInfo.retry;
-  const chosen = WITH_A_QUESTION_SET[group][run];
-  if (!chosen)
-    throw new Error(
-      `Run ${run} has no Student of ${group} left with a question set and no answer`
-    );
-  return chosen;
-}
 
 async function signedIn(browser: Browser, githubId: string | number) {
   const context = await browser.newContext();
@@ -293,12 +274,7 @@ async function takeTheBreak(student: Page, line: Locator) {
   await expect(question).toBeVisible();
 }
 
-async function settleAtTheDesk(
-  instructor: Page,
-  row: Locator,
-  studentId: number
-) {
-  const name = NAMES[studentId] ?? "";
+async function settleAtTheDesk(instructor: Page, row: Locator, name: string) {
   const atTheDesk = row.getByRole("button", { name: "At the desk" });
   await atTheDesk.click();
   await expect(atTheDesk).toHaveAttribute("aria-pressed", "true");
@@ -315,12 +291,12 @@ async function settleAtTheDesk(
   await expect(atTheDesk).toHaveAttribute("aria-pressed", "false");
 }
 
-async function expectADebriefNamingNoStudent(line: Locator, studentId: number) {
+async function expectADebriefNamingNoStudent(line: Locator, name: string) {
   const debrief = line.getByRole("region", {
     name: "Most missed points, for the debrief",
   });
   await expect(debrief).toBeVisible();
-  await expect(debrief).not.toContainText(NAMES[studentId] ?? "");
+  await expect(debrief).not.toContainText(name);
 }
 
 async function expectTheRowAt(row: Locator, question: string) {
@@ -330,17 +306,20 @@ async function expectTheRowAt(row: Locator, question: string) {
   );
 }
 
-for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
+for (const group of Object.keys(NAMES) as GroupName[]) {
   test(`a Student of ${group} reads the rules, tries the sample question, then goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
-    const line = instructor.getByRole("listitem", { name: `Group ${group}` });
+    const { name, studentId } = groupForThisRun(group, testInfo);
+    const line = instructor.getByRole("listitem", {
+      name: `Group ${name}`,
+      exact: true,
+    });
     await openTheGroup(line);
 
-    const studentId = studentForThisRun(group, testInfo);
-    const row = line.getByRole("row", { name: NAMES[studentId] });
+    const row = line.getByRole("row", { name: NAMES[group] });
     await expect(row).toHaveAttribute("data-stage", "not-started");
     const student = await signedIn(browser, studentId);
     await student.clock.install();
@@ -378,7 +357,7 @@ for (const group of Object.keys(WITH_A_QUESTION_SET) as GroupName[]) {
     );
     expect(new Set(followUps)).toEqual(new Set([proof]));
     await takeTheChangedConstraintToTheEnd(student);
-    await settleAtTheDesk(instructor, row, studentId);
-    await expectADebriefNamingNoStudent(line, studentId);
+    await settleAtTheDesk(instructor, row, NAMES[group]);
+    await expectADebriefNamingNoStudent(line, NAMES[group]);
   });
 }
