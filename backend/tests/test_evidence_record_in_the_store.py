@@ -18,7 +18,7 @@ from app.evidence_reading import (
     EvidenceReading,
     EvidenceRecord,
     Fact,
-    FactsMissing,
+    FactsLost,
     NoRecord,
     RecordFiles,
     StoredRecords,
@@ -147,7 +147,7 @@ def test_a_student_whose_frozen_facts_are_lost_is_named_and_stops_nobody_else(
 
     assert names("katherine-cedar") <= set(named)
     assert names("grace-cedar").isdisjoint(named)
-    assert isinstance(reading.record("katherine-cedar"), FactsMissing)
+    assert isinstance(reading.record("katherine-cedar"), FactsLost)
     assert isinstance(reading.record("grace-cedar"), EvidenceRecord)
 
 

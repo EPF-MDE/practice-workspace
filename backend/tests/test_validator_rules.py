@@ -17,7 +17,7 @@ from validator_helpers import (
     valid_set,
 )
 
-from app.evidence_reading import EvidenceRecord, FactsMissing, RecordFiles
+from app.evidence_reading import EvidenceRecord, FactsLost, RecordFiles
 from app.settings import Settings
 from app.validator import CannotBeBuilt, check, main
 
@@ -87,7 +87,7 @@ def test_a_set_that_cannot_be_built_says_why() -> None:
 def test_a_set_whose_record_lost_its_facts_cannot_be_built() -> None:
     record = RecordFiles(RECORDS).record("margaret-willow")
     assert isinstance(record, EvidenceRecord)
-    lost = FactsMissing(
+    lost = FactsLost(
         login="margaret-willow", standing=record.standing, readings=["reading-1"]
     )
 

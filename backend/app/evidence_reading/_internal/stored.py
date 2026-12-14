@@ -20,7 +20,7 @@ from .record import (
     CompetencyRecord,
     EvidenceRecord,
     Fact,
-    FactsMissing,
+    FactsLost,
     NoRecord,
     NothingToRead,
     PointRecord,
@@ -60,7 +60,7 @@ def _not_seen_by(repository: Repository) -> str:
 class _Facts:
     by_point: dict[str, list[Fact]] = field(default_factory=dict)
     not_seen: dict[str, list[str]] = field(default_factory=dict)
-    missing: list[str] = field(default_factory=list)
+    lost: list[str] = field(default_factory=list)
 
     def add(self, point: str, fact: Fact) -> None:
         self.by_point.setdefault(point, []).append(fact)
@@ -104,9 +104,9 @@ class StoredRecords:
         if payload.nothing_to_read:
             return NothingToRead(login=login, standing=payload.standing)
         facts = self._facts(payload)
-        if facts.missing:
-            return FactsMissing(
-                login=login, standing=payload.standing, readings=facts.missing
+        if facts.lost:
+            return FactsLost(
+                login=login, standing=payload.standing, readings=facts.lost
             )
         return EvidenceRecord(
             login=login,
@@ -136,7 +136,7 @@ class StoredRecords:
         for frozen in payload.readings:
             reading = self._frozen_reading(frozen)
             if reading is None:
-                facts.missing.append(frozen.path)
+                facts.lost.append(frozen.path)
                 continue
             for competency in reading.competencies.values():
                 for found in competency.facts:
@@ -155,7 +155,7 @@ class StoredRecords:
         for path in payload.copied_readings:
             copied = self._copied_reading(path)
             if copied is None:
-                facts.missing.append(path)
+                facts.lost.append(path)
                 continue
             for seen in copied.reading.facts:
                 facts.add(

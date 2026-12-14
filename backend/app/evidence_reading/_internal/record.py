@@ -67,14 +67,14 @@ class NoRecord(_Record):
     login: str
 
 
-class FactsMissing(_Record):
+class FactsLost(_Record):
     login: str
     standing: Standing
     readings: list[str]
 
 
-Reading = EvidenceRecord | NothingToRead | NoRecord | FactsMissing
+Reading = EvidenceRecord | NothingToRead | NoRecord | FactsLost
 
 
 def without_its_facts(reading: Reading) -> bool:
-    return isinstance(reading, NoRecord | FactsMissing)
+    return isinstance(reading, NoRecord | FactsLost)

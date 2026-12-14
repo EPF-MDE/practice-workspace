@@ -12,7 +12,7 @@ from app.store import GitHubStore, Store
 
 from ._internal.record import (
     EvidenceRecord,
-    FactsMissing,
+    FactsLost,
     NoRecord,
     NothingToRead,
     Reading,
@@ -50,7 +50,7 @@ def _problem(reading: Reading) -> str | None:
     match reading:
         case NoRecord():
             return f"{reading.login}: no Evidence reading record"
-        case FactsMissing():
+        case FactsLost():
             return (
                 f"{reading.login}: their record rests on readings the Store no "
                 f"longer holds: {', '.join(reading.readings)}"

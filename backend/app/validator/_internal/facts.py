@@ -11,7 +11,7 @@ from app.course import COMPETENCIES, Course, EvalGroup
 from app.course import QuestionType as CourseQuestionType
 from app.evidence_reading import (
     EvidenceRecord,
-    FactsMissing,
+    FactsLost,
     NoRecord,
     NothingToRead,
     ProvisionalBand,
@@ -67,7 +67,7 @@ class Facts:
             raise CannotBeBuilt("the Course folder has no Eval")
         if isinstance(record, NoRecord):
             raise CannotBeBuilt("there is no Evidence reading record")
-        if isinstance(record, FactsMissing):
+        if isinstance(record, FactsLost):
             raise CannotBeBuilt("the Evidence reading record's facts are lost")
         if not any(g.name == student.group for g in course.eval.groups):
             raise CannotBeBuilt(f"the Eval holds no Group {student.group}")
