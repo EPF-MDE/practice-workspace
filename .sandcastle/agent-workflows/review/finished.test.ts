@@ -189,6 +189,18 @@ describe("a review whose agent said it finished, then whose process hung", () =>
     for (const pid of agent.firstRun()) expect(agent.log()).toContain(pid);
   }, 30_000);
 
+  it("logs that the result event came, when it came before the hang", async () => {
+    const last = `The verdict is in /tmp/review-verdict.md.\n\n${FINISHED_SIGNAL}`;
+    const agent = await review({
+      produce: { lines: [init, says(last), result(last)], hangs: true },
+      extract: extracts,
+    });
+
+    await expect(agent.run).resolves.toMatchObject({ output: { found: 1 } });
+    expect(agent.log()).toContain("`result` event was received");
+    expect(agent.firstRunStillAlive()).toEqual([]);
+  }, 30_000);
+
   it.each<[string, Part]>([
     ["hangs", { lines: [init], hangs: true }],
     [
