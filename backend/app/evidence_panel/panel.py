@@ -247,15 +247,16 @@ class CoursePoints:
         course_point = self._points.get(point)
         return plain(course_point.statement_html) if course_point else None
 
-    def not_seen(self, point: str) -> str | None:
+    def _reading(self, point: str) -> NamedReading | None:
         course_point = self._points.get(point)
-        if course_point is None or course_point.reading is None:
-            return None
-        return not_seen(course_point.reading)
+        return course_point.reading if course_point else None
+
+    def not_seen(self, point: str) -> str | None:
+        reading = self._reading(point)
+        return None if reading is None else not_seen(reading)
 
     def not_read(self, point: str) -> str:
-        course_point = self._points.get(point)
-        reading = course_point.reading if course_point else None
+        reading = self._reading(point)
         if reading is not None and not reading.looks_in_repository:
             return self.not_visible(point)
         return NOT_READ
