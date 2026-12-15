@@ -56,13 +56,13 @@ class _ProductionReadings(_ReadingState):
         tip = self.upstream[branch]
         if not self._sent_by_course_branch(branch, tip, tool):
             return []
-        students = self._students_changes_since(branch)
-        if students is None:
+        since_branch = self._students_changes_since(branch)
+        if since_branch is None:
             return []
-        merge_base = (students.get("merge_base_commit") or {}).get("sha") or tip
+        merge_base = (since_branch.get("merge_base_commit") or {}).get("sha") or tip
         changed = {
             path
-            for f in students.get("files", [])
+            for f in since_branch.get("files", [])
             for path in (f["filename"], f.get("previous_filename"))
             if path and (identity_lost(f) or f.get("status") == "renamed")
         }
