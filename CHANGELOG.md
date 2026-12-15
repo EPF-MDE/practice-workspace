@@ -1,5 +1,107 @@
 # practice-workspace
 
+## 0.3.1
+
+### Patch Changes
+
+- [#359](https://github.com/EPF-MDE/practice-workspace/pull/359) [`630b4cb`](https://github.com/EPF-MDE/practice-workspace/commit/630b4cb795e0fbf07150eea55a7240acafa6b3f5) - `verify`, and an Instance at start, now refuse a Competency with no closing step, and a Competency with no point at all, like one without exactly one Basic point, at least one Solid point and exactly one Outstanding point.
+  
+  **For a Course:** each Competency's Markdown file needs a step with `kind=closing`, and its points: exactly one Basic, at least one Solid and exactly one Outstanding, each with its `reading=` and a `::: proof`. Run `verify` on your Course folder before you upgrade: an Instance will not start on a Competency that has neither.
+
+- [#367](https://github.com/EPF-MDE/practice-workspace/pull/367) [`1ae2d76`](https://github.com/EPF-MDE/practice-workspace/commit/1ae2d76a9b8411e5a9e88abf71e7ec651fa03cb6) - C3.b now credits a course branch for code that sends errors with an identity when the Student received it at their merge base, even if the course later deleted that code from the branch. Reading such a Student costs one more GitHub request per refresh.
+
+- [#368](https://github.com/EPF-MDE/practice-workspace/pull/368) [`bfcebec`](https://github.com/EPF-MDE/practice-workspace/commit/bfcebec6d684a4c4e4cb0c1dc38c98d0cadebd62) - C3.b is no longer credited to a course branch when the Student's changes since that branch list 300 files or more: GitHub shows no more than 300 files of a compare, so the reading cannot show the course's error identity code came unchanged. The Student's own code still earns C3.b as before.
+
+- [#351](https://github.com/EPF-MDE/practice-workspace/pull/351) [`e26f243`](https://github.com/EPF-MDE/practice-workspace/commit/e26f243d2738437e46f231a103c6711877685e8d) - A Defocus around a pause is charged from when the Student left until they are back, less the pause: no more the time before they left, nor the seconds the page takes to notice "Resume". The page sends its heartbeats and Defocus one at a time, in order, so a reload's Defocus is no longer lost to a heartbeat sent beside it.
+  
+  **For a Course:** the Eval's API changed. `POST /api/eval/defocus` and `POST /api/eval/heartbeat` take a new `seconds_since_back`, how long ago the Student came back, and `seconds` on `/api/eval/defocus` now takes fractions of a second. Nothing to do: the page sends them, and no stored data changes.
+
+- [#360](https://github.com/EPF-MDE/practice-workspace/pull/360) [`b6f7c59`](https://github.com/EPF-MDE/practice-workspace/commit/b6f7c59342bef80680d91a1ce0f94f603373956f) - The `error-identity` reading now finds the code a course branch brings in. When a Student has no code of their own that sends errors to the named tool with an identity, but their default branch is built on a course branch, such as a Fallback Branch, whose code does, the Evidence panel shows the point as received from that branch, as it already does for `job-present`. The code of the first Fallback Branch, the one the others are built on, gives no fact.
+
+- [#363](https://github.com/EPF-MDE/practice-workspace/pull/363) [`9fa74c2`](https://github.com/EPF-MDE/practice-workspace/commit/9fa74c2603ec2194c1f8ef48013d87ca84ab1330) - The `error-identity` reading no longer credits a course branch with code the Student did not keep. When the default branch is built on a course branch whose code sends errors to the named tool with an identity, the Evidence panel shows the point as received from that branch only for the files the Student left with that code: not a file they deleted or renamed, nor one where they removed a line that sends the identity. Code the branch added after the commit the Student's branch was built on is no longer counted either. A Student who only edited around that code still receives the point.
+
+- [#357](https://github.com/EPF-MDE/practice-workspace/pull/357) [`bb9e470`](https://github.com/EPF-MDE/practice-workspace/commit/bb9e470efa35b56daf92d3718be3d13b70246751) - A local Instance on fake readings (`WORKSPACE_STORE=memory` with fake sign-in) puts its fake question sets in the Store at once, however many there are, instead of keeping to GitHub's write pace and waiting a minute for each 30 sets before it serves.
+
+- [#341](https://github.com/EPF-MDE/practice-workspace/pull/341) [`b50b7b8`](https://github.com/EPF-MDE/practice-workspace/commit/b50b7b8b746b08ebedb1239d4ac6a046c5cb433c) - Before the first question of the Eval, a Student reads the rules screen, with the Course folder's `rules` text from `eval.toml`, then tries the page on a sample question: they paste their Evidence Project's link, try pasting into the answer and declare a short Defocus. The sample is never stored, proposed on nor counted, and the first question's clock starts only after it. A Student who has already stored an answer goes straight to their question.
+  
+  **For a Course:** the Eval API has a new endpoint, `POST /api/eval/passed`, and `GET /api/eval/question` can now answer the screens `rules` (with the `rules` text) and `sample`. The `rules` text of `eval.toml` is now shown to Students: check it says how AI is used and what the AI provider may do with what it reads.
+
+- [#356](https://github.com/EPF-MDE/practice-workspace/pull/356) [`428f922`](https://github.com/EPF-MDE/practice-workspace/commit/428f92241b3ced2f6039d814b0ca431344ef1868) - The Evidence panel checks the link a Student gives for each point they rate at the top level: whether it exists, is on their Evidence Project, is their own work and dates from before the Reading Day. Each shows as verified or "not verified", never "invalid", beside the point at the closing step. The check refuses nothing, changes no level and stores nothing: it is worked out from the latest Self-assessment each time the panel is read. A link that is not on the Evidence Project, or one the Engine cannot read, is never opened.
+  
+  **For a Course:** the Evidence panel's API gains `link_checks`, one per point rated at the top level with a link. Nothing to do: the check reads GitHub with the Instance's GitHub App, as the Repository reading already does. Its own work is a file or commit whose last commit is the Student's and, for a file or a folder, whose content differs from the same file or folder on the Course's branches (`course_branch_prefix`, or the upstream's default branch).
+
+- [#354](https://github.com/EPF-MDE/practice-workspace/pull/354) [`cf31abf`](https://github.com/EPF-MDE/practice-workspace/commit/cf31abfbac34fee2657f70779b00cbcd67c7e19e) - The Repository reading now runs, for each point, the reading its `::: point` names with `reading=`, with its parameters, and holds no point, branch or tool of a Course in its code. A point can have any id the Course folder gives it. Beside each fact, the Evidence panel says in one sentence what that reading does not see. A `declared-link` point is not looked for in the repository: the panel says to show it at the Eval, followed by the point's proof, in place of the sentence that named one Course's tool. The `error-identity` reading now also knows code that names the user with `set_user` or `setUser`, as well as `identify` and `distinct_id`. The files a Student changed are no longer a point of C1: they show above the points, tied to none, only for a Competency with `show_changed_files = true`.
+  
+  **For a Course:** stored Repository readings get a new version, which names the readings and parameters each was made for. Nothing is rewritten: a stored reading of an earlier version still reads as before, and a record that rests on a frozen reading still reads it. But a live Evidence panel treats a stored reading made for other readings or parameters than the Course folder now names, or one of an earlier version, as not read yet. Before the Reading Day it reads the repository again on the Student's next visit. After it, `python -m app read-repositories` reads again only a reading made before the Reading Day, so that no reading made since is replaced by later commits: name a Student with `--only` to read theirs again. Keep the `reading=` lines of the previous release's changeset to keep what the Engine read until now, with one difference: `environments` and `fix-in-production` now find a deployment by the exact name of its environment, case aside, where the Engine found any environment whose name held `prod` or `stag`. If your Students' repositories deploy to an environment named otherwise, `prod` or `staging-eu` for instance, write those names in `environments=`, and the production one in `environment=`. Set `show_changed_files = true` on the Competency whose changed files the panel showed, C1 until now, or they no longer show.
+
+- [#345](https://github.com/EPF-MDE/practice-workspace/pull/345) [`1072e34`](https://github.com/EPF-MDE/practice-workspace/commit/1072e346ee75ce74f5f2789474312a07838ddbeb) - The Course folder now says which branches are the Course's, which reading each point uses, and the Instructor's Banding Anchors. `verify` and an Instance's start check them. The Repository reading takes its course branches and Fallback Branches from the Course folder and holds none in its code. When a fact comes from a course branch, the Evidence panel names that branch, such as "the course's branch `course-2026-fallback-ci`". The two facts that only the Clean Bench and PostHog Fallback Branches gave are no longer written. Stored readings read as before.
+  
+  **For a Course:** a Course folder that worked before is refused, by `verify` and at the Instance's start, until each of its points names its reading. Every problem is listed at once, with its Competency and point.
+  
+  - **Branches, per Group, in `course.toml`, beside `upstream`** (both optional):
+  
+    ```toml
+    [[groups]]
+    name = "Willow"
+    block = "willow"
+    upstream = "example-course/lendly"
+    course_branch_prefix = "course-2026"
+    fallback_branches = [
+      "course-2026",
+      "course-2026-fallback-clean-bench",
+      "course-2026-fallback-ci",
+      "course-2026-fallback-ready-to-deploy",
+      "course-2026-fallback-posthog",
+    ]
+    ```
+  
+    These keep what the Engine did until now. Every branch starting with `course_branch_prefix` is a course branch. `fallback_branches` is ordered, the first being the one the others are built on; it needs `course_branch_prefix` and `upstream`, and each of its branches starts with the prefix. Without the two settings, only the upstream's default branch is a course branch.
+  
+  - **A reading on each `::: point`**, inside its braces, with every parameter it takes. To keep what the Engine reads today:
+  
+    | Point | Its line                                                                         |
+    | ----- | -------------------------------------------------------------------------------- |
+    | C2.a  | `::: point {#C2.a band=… reading=job-present job=architecture}`                  |
+    | C2.b  | `::: point {#C2.b band=… reading=red-then-green}`                                |
+    | C2.c  | `::: point {#C2.c band=… reading=merge-rule}`                                    |
+    | C2.d  | `::: point {#C2.d band=… reading=deploy-after-tests deploy=deploy tests=test}`   |
+    | C2.e  | `::: point {#C2.e band=… reading=environments environments=staging\|production}` |
+    | C3.b  | `::: point {#C3.b band=… reading=error-identity tool=posthog}`                   |
+    | C3.e  | `::: point {#C3.e band=… reading=fix-in-production environment=production}`      |
+    | other | `reading=declared-link`, on every other point, C1's included                     |
+  
+    `verify` also refuses a point with no `::: proof` block. It refuses a Competency with points that does not have exactly one Basic point, at least one Solid point and exactly one Outstanding point.
+  
+  - **`show_changed_files`, per Competency** (`[competencies.C1]`, `show_changed_files = true`): whether the files the Student changed are shown, false by default. Set it on C1, whose changed files the Evidence panel shows today.
+  
+  - **A Banding Anchor**, optional, in an `::: instructor` block inside its `::: point`, which an Instance never loads nor serves:
+  
+    ```text
+    ::: instructor
+    ::: model-answer {level=understand}
+    …one for each level of the Scale except the lowest…
+    :::
+  
+    ::: near-misses
+    …
+    :::
+  
+    ::: follow-up
+    …the question to ask…
+    :::
+  
+    ::: variant {group=Willow}
+    …optional: what this Group's answer adds…
+    :::
+    :::
+    ```
+  
+    `verify` reports a point with no Banding Anchor, each part one lacks and a variant for no Group of the Course, and still succeeds. These blocks are refused outside an `::: instructor` block.
+
+- [#343](https://github.com/EPF-MDE/practice-workspace/pull/343) [`1acfd64`](https://github.com/EPF-MDE/practice-workspace/commit/1acfd6419219149595faa8775a603fc6f6b5d690) - From a Group session's last 45 minutes, and once it is closed, the Instructor's dashboard lists the Group's most missed points for the debrief, with how many Students missed each, naming none, and how many answers still wait for a proposal.
+  
+  **For a Course:** a new Instance setting, `WORKSPACE_DEBRIEF_MINUTES_BEFORE_THE_END` (45 by default): how long before the session's planned end the list shows. The end is planned from the Group's opening, adding the minutes of every Competency in `eval.toml` and every pause. The Instructor's dashboard API, `GET /api/instructor/groups/{group}/dashboard`, gains a `debrief` field, null until the list shows. Nothing to do unless another length suits.
+
 ## 0.3.0
 
 ### Minor Changes
