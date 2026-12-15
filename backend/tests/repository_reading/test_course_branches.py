@@ -83,21 +83,19 @@ def test_without_the_settings_only_the_upstreams_default_branch_is_compared() ->
 SENDS_ERRORS = "+posthog.identify(distinct_id=user.id)"
 
 
-def built_on_a_fallback_branch_that_sends_errors(starter: str, branch: str) -> Recorded:
+def built_on_a_fallback_branch_that_sends_errors(first: str, branch: str) -> Recorded:
     r = Recorded("work-off-default")
     upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
     sha = {b["name"]: b["commit"]["sha"] for b in upstream}
     r.github.set(
-        f"repos/{WILLOW}/compare/{sha[starter]}...{sha[branch]}?per_page=100",
+        f"repos/{WILLOW}/compare/{sha[first]}...{sha[branch]}?per_page=100",
         200,
         {"files": [{"filename": "app/errors.py", "patch": SENDS_ERRORS}]},
     )
     return r
 
 
-def test_error_identity_on_the_fallback_branch_a_default_branch_is_built_on_is_received_from_it() -> (  # noqa: E501
-    None
-):
+def test_error_identity_is_received_from_the_fallback_branch_built_on() -> None:
     branch = Credit("course-2026-fallback-ci")
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
 
@@ -109,7 +107,7 @@ def test_error_identity_on_the_fallback_branch_a_default_branch_is_built_on_is_r
     assert reading["C3"].received() == {"C3.b": [branch]}
 
 
-def test_the_starter_code_every_student_starts_from_gives_no_error_identity() -> None:
+def test_the_first_fallback_branch_every_student_starts_from_gives_no_fact() -> None:
     branch = "course-2026-fallback-ci"
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
     starting_on_it = CourseBranches(

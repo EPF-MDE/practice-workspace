@@ -33,9 +33,11 @@ class _ProductionReadings(_ReadingState):
     def _error_identity_received(self, point: PointId, tool: str) -> list[Fact]:
         a = self.analyses.get(self.default_sha) if self.default_sha else None
         branch = a and (a.fallback or a.closest)
-        added = self._added_by_course_branch(branch) if branch else {}
+        if not branch:
+            return []
+        added = self._added_by_course_branch(branch)
         files = errors_with_identity(added, [tool]).get(tool)
-        if not branch or files is None:
+        if files is None:
             return []
         return [
             Fact(
@@ -50,17 +52,17 @@ class _ProductionReadings(_ReadingState):
         ]
 
     def _added_by_course_branch(self, branch: str) -> dict[str, str]:
-        starter = next(iter(self.s.course_branches.fallbacks), None)
+        first = next(iter(self.s.course_branches.fallbacks), None)
         if (
             self.s.upstream is None
-            or starter is None
-            or branch == starter
-            or starter not in self.upstream
+            or first is None
+            or branch == first
+            or first not in self.upstream
             or branch not in self.upstream
         ):
             return {}
         c = self.github.compare(
-            self.s.upstream, self.upstream[starter], self.upstream[branch]
+            self.s.upstream, self.upstream[first], self.upstream[branch]
         )
         if c is None:
             return {}
