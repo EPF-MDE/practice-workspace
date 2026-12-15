@@ -193,16 +193,16 @@ def test_error_identity_is_still_received_when_the_student_edited_around_it() ->
     assert reading["C3"].received() == {"C3.b": [branch]}
 
 
-def filler(count: int) -> list[dict[str, object]]:
+def edited_notes(count: int) -> list[dict[str, object]]:
     return [{**edited("+note"), "filename": f"notes/{n}.md"} for n in range(count)]
 
 
-def test_error_identity_is_not_received_when_the_students_compare_may_be_cut_off() -> (
+def test_error_identity_is_not_received_when_the_students_compare_lists_300_files() -> (
     None
 ):
     branch = "course-2026-fallback-ci"
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
-    student_changed(r, branch, {"files": filler(300)})
+    student_changed(r, branch, {"files": edited_notes(300)})
 
     reading = r.reader.read(r.student)
 
@@ -215,7 +215,7 @@ def test_error_identity_is_received_when_the_students_compare_lists_every_file()
 ):
     branch = Credit("course-2026-fallback-ci")
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
-    student_changed(r, branch, {"files": filler(299)})
+    student_changed(r, branch, {"files": edited_notes(299)})
 
     reading = r.reader.read(r.student)
 
