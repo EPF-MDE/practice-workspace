@@ -170,6 +170,22 @@ def test_error_identity_is_not_received_once_the_student_removed_it() -> None:
     assert "C3.b" in reading["C3"].nothing_found
 
 
+def test_error_identity_is_not_received_from_a_file_the_student_renamed() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    renamed = {
+        **edited(f" {SENDS_ERRORS[1:]}"),
+        "filename": "app/failures.py",
+        "previous_filename": "app/errors.py",
+        "status": "renamed",
+    }
+    student_changed(r, branch, {"files": [renamed]})
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []
+
+
 def test_error_identity_is_still_received_when_the_student_edited_around_it() -> None:
     branch = Credit("course-2026-fallback-ci")
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)

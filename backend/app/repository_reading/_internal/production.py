@@ -60,7 +60,12 @@ class _ProductionReadings(_ReadingState):
         if students is None:
             return []
         merge_base = (students.get("merge_base_commit") or {}).get("sha") or tip
-        changed = {f["filename"] for f in students.get("files", []) if identity_lost(f)}
+        changed = {
+            path
+            for f in students.get("files", [])
+            for path in (f["filename"], f.get("previous_filename"))
+            if path and (identity_lost(f) or f.get("status") == "renamed")
+        }
         return [
             path
             for path in self._sent_by_course_branch(branch, merge_base, tool)
