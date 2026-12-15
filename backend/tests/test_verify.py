@@ -193,3 +193,19 @@ def test_verify_refuses_a_competency_with_no_points(tmp_path: Path) -> None:
     assert len(problems(result)) == 1, result.stdout
     assert "C1 has exactly one Basic point" in problems(result)[0]
     assert "not 0 Basic, 0 Solid, 0 Outstanding" in problems(result)[0]
+
+
+def test_a_closing_step_whose_heading_is_broken_is_not_reported_missing(
+    tmp_path: Path,
+) -> None:
+    result = verify(
+        with_c1(
+            tmp_path,
+            "## Sail {#sail minutes=5}\n\nSail.\n"
+            + CLOSE.replace("minutes=0 kind=closing", "kind=closing"),
+        )
+    )
+
+    assert result.returncode != 0
+    assert len(problems(result)) == 1, result.stdout
+    assert "a step needs {#id minutes=<n>}" in problems(result)[0]

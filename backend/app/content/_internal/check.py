@@ -103,7 +103,8 @@ def _check(
         for where, point in field_points
         if point not in point_ids
     ]
-    if unreadable <= {step.id for step in steps}:
+    every_step_parsed = unreadable <= {step.id for step in steps}
+    if every_step_parsed:
         problems += _closing_problems(source, competency.id, steps)
         problems += band_problems(source, competency.id, bands)
     problems += _served_markers(f"{source}, intro", _render(competency.intro), "")
