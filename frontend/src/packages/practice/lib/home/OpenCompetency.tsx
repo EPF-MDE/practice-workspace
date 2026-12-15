@@ -44,9 +44,7 @@ function MissingWork({
 
 function EvidenceFound({ studentId, competency, page }: Props) {
   const [asking, setAsking] = useState(false);
-  const steps = page.data?.steps ?? [];
-  const closing = closingStep(steps);
-  const step = closing ?? steps.at(-1);
+  const closing = closingStep(page.data?.steps ?? []);
   return (
     <EvidencePanelView
       competency={competency.id}
@@ -62,8 +60,8 @@ function EvidenceFound({ studentId, competency, page }: Props) {
       over={page.data?.reading_day_passed ?? false}
       onMyWorkMissing={() => setAsking(!asking)}
     >
-      {asking && page.data && step && (
-        <MissingWork studentId={studentId} page={page.data} step={step} />
+      {asking && page.data && closing && (
+        <MissingWork studentId={studentId} page={page.data} step={closing} />
       )}
     </EvidencePanelView>
   );
