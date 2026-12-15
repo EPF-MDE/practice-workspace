@@ -56,8 +56,8 @@ class _ProductionReadings(_ReadingState):
         since_branch = self._students_changes_since(branch)
         if since_branch is None:
             return []
-        merged = since_branch.get("merge_base_commit") or {}
-        merge_base = merged.get("sha") or self.upstream[branch]
+        merge_base_commit = since_branch.get("merge_base_commit") or {}
+        merge_base = merge_base_commit.get("sha") or self.upstream[branch]
         changed = {
             path
             for f in since_branch.get("files", [])
