@@ -6,6 +6,8 @@ from ..reading import Credit, Fact, PointId
 from .rules import FIX_PR, _date, errors_with_identity, identity_lost
 from .state import _ReadingState
 
+_MOST_FILES_A_GITHUB_COMPARE_LISTS = 300
+
 
 class _ProductionReadings(_ReadingState):
     def _error_identity(self, point: PointId, tool: str) -> list[Fact]:
@@ -56,11 +58,14 @@ class _ProductionReadings(_ReadingState):
         since_branch = self._students_changes_since(branch)
         if since_branch is None:
             return []
+        students_files = since_branch.get("files", [])
+        if len(students_files) >= _MOST_FILES_A_GITHUB_COMPARE_LISTS:
+            return []
         merge_base_commit = since_branch.get("merge_base_commit") or {}
         merge_base = merge_base_commit.get("sha") or self.upstream[branch]
         changed = {
             path
-            for f in since_branch.get("files", [])
+            for f in students_files
             for path in (f["filename"], f.get("previous_filename"))
             if path and (identity_lost(f) or f.get("status") == "renamed")
         }
