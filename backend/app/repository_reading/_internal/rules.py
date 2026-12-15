@@ -40,10 +40,15 @@ def errors_with_identity(
     }
 
 
-def errors_with_identity_removed(patch: str, tool: str) -> bool:
-    return any(
-        line.startswith("-") and IDENTITY.search(line) and tool.lower() in line.lower()
-        for line in patch.splitlines()
+def identity_lost(changed: dict[str, Any]) -> bool:
+    patch = changed.get("patch")
+    return (
+        changed.get("status") == "removed"
+        or not patch
+        or any(
+            line.startswith("-") and IDENTITY.search(line)
+            for line in patch.splitlines()
+        )
     )
 
 
