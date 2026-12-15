@@ -220,14 +220,14 @@ name: Agent — Review A Pull Request
 #   AGENTS.md, which the review reads as its rules), nothing the browser
 #   tests run changed. So the run skips Playwright's Chromium and
 #   agent-browser, `Run check` passes without running `npm run check`, and
-#   the agent is told not to run it. `Run check` still runs only when every step before it passed,
-#   so `agent-review` reads its outcome the same way on both paths;
-#   `check` still runs on the pull request and in the merge queue, and
-#   stays required on its own. Markdown anywhere else is not docs: the
-#   Demo course, the test fixtures and the agents' prompts are Markdown
-#   that code reads. uv and the back end stay installed: the
-#   pre-commit hook runs the back end's types and boundaries through uv on
-#   each of the review's commits.
+#   the agent is told not to run it. `Run check` still runs only when
+#   every step before it passed, so `agent-review` reads its outcome the
+#   same way on both paths; `check` still runs on the pull request and in
+#   the merge queue, and stays required on its own. Markdown anywhere
+#   else is not docs: the Demo course, the test fixtures and the agents'
+#   prompts are Markdown that code reads. uv and the back end stay
+#   installed: the pre-commit hook runs the back end's types and
+#   boundaries through uv on each of the review's commits.
 #
 # ONE REQUEST, ONE REVIEW (#194)
 #   `agent:review` may go on twice for one head, a few seconds apart: the
