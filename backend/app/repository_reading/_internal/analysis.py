@@ -7,11 +7,7 @@ from pydantic import BaseModel
 
 from ..reading import ChangedFile
 from .ref_analysis import UNREADABLE, HowRead, RefAnalysis
-from .rules import (
-    IDENTITY,
-    LOCKFILES,
-    _date,
-)
+from .rules import LOCKFILES, _date, errors_with_identity
 from .state import _ReadingState
 
 
@@ -99,12 +95,6 @@ class _Analysis(_ReadingState):
                 }
             )
         c = comparisons[closest]
-        added = [
-            line
-            for f in files
-            for line in f["patch"].splitlines()
-            if line.startswith("+")
-        ]
         return RefAnalysis(
             read=HowRead.AGAINST_UPSTREAM,
             closest=closest,
@@ -117,20 +107,10 @@ class _Analysis(_ReadingState):
             lines_added=sum(f["additions"] for f in files),
             last_change=self._last_change(c, sha, self.upstream[closest]),
             link=c.get("html_url"),
-            errors_with_identity=self._errors_with_identity(files, added),
+            errors_with_identity=errors_with_identity(
+                {f["path"]: f["patch"] for f in files}, self.tools
+            ),
         )
-
-    def _errors_with_identity(
-        self, files: list[dict[str, Any]], added: list[str]
-    ) -> dict[str, tuple[str, ...]]:
-        if not any(IDENTITY.search(line) for line in added):
-            return {}
-        with_identity = tuple(f["path"] for f in files if IDENTITY.search(f["patch"]))
-        return {
-            tool: with_identity
-            for tool in self.tools
-            if any(tool.lower() in line.lower() for line in added)
-        }
 
     def _own_history(self, sha: str) -> RefAnalysis:
         repo = self.s.evidence_project

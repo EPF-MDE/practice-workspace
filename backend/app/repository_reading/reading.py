@@ -34,8 +34,8 @@ NOT_SEEN: Mapping[ReadingName, str] = {
         "what runs there."
     ),
     ReadingName.ERROR_IDENTITY: (
-        "It sees your code that sends errors with an identity, not the errors the "
-        "tool received."
+        "It sees code that sends errors with an identity, yours or that of the "
+        "course's branch you built on, not the errors the tool received."
     ),
     ReadingName.FIX_IN_PRODUCTION: (
         "It sees a merged fix in the last production deployment, not whether it "

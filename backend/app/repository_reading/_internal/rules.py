@@ -19,6 +19,27 @@ RUNS_PAGES = 3
 UPSTREAM_TTL = 15 * 60
 
 
+def errors_with_identity(
+    patches: dict[str, str], tools: list[str]
+) -> dict[str, tuple[str, ...]]:
+    added = [
+        line
+        for patch in patches.values()
+        for line in patch.splitlines()
+        if line.startswith("+")
+    ]
+    if not any(IDENTITY.search(line) for line in added):
+        return {}
+    with_identity = tuple(
+        path for path, patch in patches.items() if IDENTITY.search(patch)
+    )
+    return {
+        tool: with_identity
+        for tool in tools
+        if any(tool.lower() in line.lower() for line in added)
+    }
+
+
 def _date(iso: str | None) -> str | None:
     return iso[:10] if iso else None
 
