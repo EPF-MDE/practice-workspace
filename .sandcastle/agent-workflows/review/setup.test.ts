@@ -47,6 +47,7 @@ describe("a review run's scope", () => {
   it.each([
     [["docs/releases/v0.1.7.md"]],
     [["docs/screenshots/path.png", "README.md"]],
+    [["CHANGELOG.md"]],
   ])("is docs only for %j", (changed) => {
     expect(docsOnly(changed)).toBe("docs_only=true");
   });
@@ -59,6 +60,8 @@ describe("a review run's scope", () => {
     [[".sandcastle/agent-workflows/review/prompt.md"]],
     [["CODING_STANDARDS.md"]],
     [["GLOSSARY.md"]],
+    [["EVAL_GLOSSARY.md"]],
+    [["GLOSSARY-MAP.md"]],
     [["CLAUDE.md"]],
     [[]],
   ])("is not docs only for %j", (changed) => {

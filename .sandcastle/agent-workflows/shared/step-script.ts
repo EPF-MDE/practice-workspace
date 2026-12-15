@@ -11,7 +11,11 @@ type Step = {
   run?: string;
   env?: Record<string, unknown>;
 };
-type Workflow = { name: string; jobs: Record<string, { steps?: Step[] }> };
+type Workflow = {
+  name: string;
+  on: { push?: { paths?: string[] } };
+  jobs: Record<string, { steps?: Step[] }>;
+};
 
 const WORKFLOWS = join(import.meta.dirname, "../../../.github/workflows");
 
@@ -33,6 +37,9 @@ export const stepScript = (file: string, job: string, step: string): string => {
   }
   return run;
 };
+
+export const pushPaths = (file: string): string[] =>
+  workflow(file).on.push?.paths ?? [];
 
 export const workflowName = (file: string): string => workflow(file).name;
 

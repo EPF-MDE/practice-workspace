@@ -20,7 +20,8 @@ name: Agent — Review A Pull Request
 #                                changed since the last passing review
 #                                (see "A SMALL CHANGE TO A PASSED HEAD")
 #     2. CODING_STANDARDS.md   — the rules, at the repo root, and
-#        GLOSSARY.md           — the engine's words
+#        the glossaries        — the words, each glossary GLOSSARY-MAP.md
+#                                lists
 #     3. the originating issue — what was asked for, read from the ticket the
 #                                PR closes, not from the PR description:
 #                                the ticket and its parent spec, each with
@@ -215,18 +216,18 @@ name: Agent — Review A Pull Request
 # A PULL REQUEST THAT ONLY CHANGES DOCS SKIPS THE BROWSERS (#174)
 #   When every path the diff against the base touches is under `docs/`, or
 #   is a Markdown file at the root other than the factory's own
-#   (CODING_STANDARDS.md, GLOSSARY.md, CLAUDE.md, AGENTS.md, which the
-#   review reads as its rules), nothing the browser tests run changed. So
-#   the run skips Playwright's Chromium and agent-browser, `Run check`
-#   passes without running `npm run check`, and the agent is told not to
-#   run it. `Run check` still runs only when every step before it passed,
-#   so `agent-review` reads its outcome the same way on both paths;
-#   `check` still runs on the pull request and in the merge queue, and
-#   stays required on its own. Markdown anywhere else is not docs: the
-#   Demo course, the test fixtures and the agents' prompts are Markdown
-#   that code reads. uv and the back end stay installed: the
-#   pre-commit hook runs the back end's types and boundaries through uv on
-#   each of the review's commits.
+#   (CODING_STANDARDS.md, every glossary and GLOSSARY-MAP.md, CLAUDE.md,
+#   AGENTS.md, which the review reads as its rules), nothing the browser
+#   tests run changed. So the run skips Playwright's Chromium and
+#   agent-browser, `Run check` passes without running `npm run check`, and
+#   the agent is told not to run it. `Run check` still runs only when
+#   every step before it passed, so `agent-review` reads its outcome the
+#   same way on both paths; `check` still runs on the pull request and in
+#   the merge queue, and stays required on its own. Markdown anywhere
+#   else is not docs: the Demo course, the test fixtures and the agents'
+#   prompts are Markdown that code reads. uv and the back end stay
+#   installed: the pre-commit hook runs the back end's types and
+#   boundaries through uv on each of the review's commits.
 #
 # ONE REQUEST, ONE REVIEW (#194)
 #   `agent:review` may go on twice for one head, a few seconds apart: the
@@ -525,7 +526,7 @@ jobs:
           docs_only=false
           if [ -n "$changed" ] \
             && ! grep -qvE '^docs/|^[^/]+\.md$' <<<"$changed" \
-            && ! grep -qxE 'CODING_STANDARDS\.md|GLOSSARY\.md|CLAUDE\.md|AGENTS\.md' <<<"$changed"; then
+            && ! grep -qxE 'CODING_STANDARDS\.md|[^/]*GLOSSARY[^/]*\.md|CLAUDE\.md|AGENTS\.md' <<<"$changed"; then
             docs_only=true
           fi
           echo "Docs only: $docs_only"
@@ -541,8 +542,8 @@ jobs:
           # 1. The diff: the agent takes it against `origin/$BASE_REF`, the
           #    base as it is now, three-dot, so anything pushed to the base
           #    since the PR opened is not blamed on the PR.
-          # 2. The standards: CODING_STANDARDS.md and GLOSSARY.md, in the
-          #    checkout.
+          # 2. The standards: CODING_STANDARDS.md and the glossaries
+          #    GLOSSARY-MAP.md lists, in the checkout.
           # 3. The spec. Whatever issue this PR closes — found in the PR body,
           #    which is the one thing here we do read from the PR. If there is
           #    no `Closes #n`, the Spec axis reports "no spec available"
