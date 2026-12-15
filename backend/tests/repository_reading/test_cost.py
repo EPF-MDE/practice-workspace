@@ -66,7 +66,7 @@ def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) 
     compared_heads = {
         p.split("?")[0].rsplit("...", 1)[1]
         for p in r.github.requests
-        if "/compare/" in p
+        if f"repos/{r.student.evidence_project}/compare/" in p
     }
     assert compared_heads == {new}
     assert reading.refs["branches"]["course-2026"] == new

@@ -1,12 +1,17 @@
 from __future__ import annotations
 
-from ..reading import Fact, PointId
-from .rules import FIX_PR, _date
+from ..reading import Credit, Fact, PointId
+from .rules import FIX_PR, _date, errors_with_identity
 from .state import _ReadingState
 
 
 class _ProductionReadings(_ReadingState):
     def _error_identity(self, point: PointId, tool: str) -> list[Fact]:
+        return self._students_error_identity(
+            point, tool
+        ) or self._error_identity_received(point, tool)
+
+    def _students_error_identity(self, point: PointId, tool: str) -> list[Fact]:
         for sha in sorted(
             self.analyses, key=lambda sha: (sha != self.default_sha, sha)
         ):
@@ -24,6 +29,42 @@ class _ProductionReadings(_ReadingState):
                     )
                 ]
         return []
+
+    def _error_identity_received(self, point: PointId, tool: str) -> list[Fact]:
+        a = self.analyses.get(self.default_sha) if self.default_sha else None
+        branch = a and (a.fallback or a.closest)
+        added = self._added_by_course_branch(branch) if branch else {}
+        files = errors_with_identity(added, [tool]).get(tool)
+        if not branch or files is None:
+            return []
+        return [
+            Fact(
+                point=point,
+                text=f"The course's branch `{branch}`, which `{self.default}` "
+                f"is built on, sends errors to {tool} with an identity "
+                f"({', '.join(f'`{p}`' for p in files[:3])}).",
+                credited_to=Credit(branch),
+                link=f"https://github.com/{self.s.upstream}/tree/{branch}",
+                detail={"files": list(files), "tool": tool},
+            )
+        ]
+
+    def _added_by_course_branch(self, branch: str) -> dict[str, str]:
+        starter = next(iter(self.s.course_branches.fallbacks), None)
+        if (
+            self.s.upstream is None
+            or starter is None
+            or branch == starter
+            or starter not in self.upstream
+            or branch not in self.upstream
+        ):
+            return {}
+        c = self.github.compare(
+            self.s.upstream, self.upstream[starter], self.upstream[branch]
+        )
+        if c is None:
+            return {}
+        return {f["filename"]: f.get("patch") or "" for f in c.get("files", [])}
 
     def _fix_in_production(self, point: PointId, environment: str) -> list[Fact]:
         latest = self.last_deployment_to(environment)

@@ -4,7 +4,9 @@ from dataclasses import replace
 from app.course import CourseBranches
 from app.repository_reading import (
     STUDENT,
+    Credit,
     InMemoryReadings,
+    PointId,
     RepositoryReader,
     RepositoryReading,
 )
@@ -76,3 +78,46 @@ def test_without_the_settings_only_the_upstreams_default_branch_is_compared() ->
     assert not reading.empty
     assert {f.detail["closest"] for f in reading.changed_files} == {RECORDED_PREFIX}
     assert all(f.credited_to in (STUDENT, RECORDED_PREFIX) for f in reading["C2"].facts)
+
+
+SENDS_ERRORS = "+posthog.identify(distinct_id=user.id)"
+
+
+def built_on_a_fallback_branch_that_sends_errors(starter: str, branch: str) -> Recorded:
+    r = Recorded("work-off-default")
+    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    r.github.set(
+        f"repos/{WILLOW}/compare/{sha[starter]}...{sha[branch]}?per_page=100",
+        200,
+        {"files": [{"filename": "app/errors.py", "patch": SENDS_ERRORS}]},
+    )
+    return r
+
+
+def test_error_identity_on_the_fallback_branch_a_default_branch_is_built_on_is_received_from_it() -> (  # noqa: E501
+    None
+):
+    branch = Credit("course-2026-fallback-ci")
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+
+    reading = r.reader.read(r.student)
+
+    (fact,) = reading["C3"].facts_for(PointId("C3.b"))
+    assert fact.credited_to == branch
+    assert fact.detail["files"] == ["app/errors.py"]
+    assert reading["C3"].received() == {"C3.b": [branch]}
+
+
+def test_the_starter_code_every_student_starts_from_gives_no_error_identity() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    starting_on_it = CourseBranches(
+        RECORDED_PREFIX,
+        COURSE_BRANCHES.fallbacks[COURSE_BRANCHES.fallbacks.index(branch) :],
+    )
+
+    reading = r.reader.read(replace(r.student, course_branches=starting_on_it))
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []
+    assert "C3.b" in reading["C3"].nothing_found
