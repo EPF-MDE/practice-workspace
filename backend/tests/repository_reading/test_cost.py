@@ -1,6 +1,6 @@
 import copy
 import re
-from typing import Any
+from collections import Counter
 
 from app.repository_reading import (
     InMemoryReadings,
@@ -11,6 +11,8 @@ from app.repository_reading import (
 from app.roster import Repository
 
 from .conftest import COURSE_BRANCHES, NOW, WILLOW, Recorded
+
+BUILT_ON = "course-2026-fallback-clean-bench"
 
 
 def test_reading_a_repository_again_compares_nothing_already_compared(
@@ -45,7 +47,6 @@ def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) 
     r = recorded("deleted-pr-branch")
     reader_cold = RepositoryReader(r.github, r.readings, now=lambda: NOW)
     default = r.reader.read(r.student).default_branch
-    assert default is not None
 
     branches_path = f"repos/{r.student.evidence_project}/branches?per_page=100"
     branches = copy.deepcopy(r.github.recording[branches_path]["body"])
@@ -65,23 +66,24 @@ def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) 
 
     reading = reader_cold.refresh(r.student)
 
-    compared = {
-        p.split("?")[0].split("/compare/")[1]
-        for p in r.github.requests
-        if f"repos/{r.student.evidence_project}/compare/" in p
-    }
-    compared.discard(students_changes_since_built_on(r, reading.refs, default))
-    assert {c.rsplit("...", 1)[1] for c in compared} == {new}
+    project = f"repos/{r.student.evidence_project}"
+    default_sha = reading.refs["branches"][default]
+    course = r.upstream_shas()
+    first, built_on = course[COURSE_BRANCHES.fallbacks[0]], course[BUILT_ON]
+    students_changes_since_built_on = f"{project}/compare/{built_on}...{default_sha}"
+    sent_by_built_on_at_merge_base = f"repos/{WILLOW}/compare/{first}...{built_on}"
+    recomputed = [p for p in r.github.requests if p.split("?")[0].endswith(new)]
+    assert recomputed
+    assert all(p.startswith(f"{project}/compare/") for p in recomputed)
+    assert Counter(
+        p.split("?")[0] for p in r.github.requests if p not in recomputed
+    ) == Counter(
+        [f"{project}/branches", f"{project}/pulls"] * 2
+        + [project, f"repos/{WILLOW}/branches", f"{project}/actions/runs"]
+        + [f"{project}/rules/branches/{default}", f"{project}/deployments"]
+        + [students_changes_since_built_on, sent_by_built_on_at_merge_base]
+    )
     assert reading.refs["branches"]["course-2026"] == new
-
-
-def students_changes_since_built_on(
-    r: Recorded, refs: dict[str, Any], default: str
-) -> str:
-    default_sha = refs["branches"][default]
-    built_on = refs["analyses"][default_sha]["fallback"]
-    sha = r.upstream_shas()
-    return f"{sha[built_on]}...{default_sha}"
 
 
 class LargestShape:
