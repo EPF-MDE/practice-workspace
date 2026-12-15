@@ -14,6 +14,7 @@ from course_folders import (
     CALENDAR,
     ONE_STEP,
     TWO_GROUPS,
+    a_closing_step,
     front_matter,
     on,
     problems,
@@ -122,7 +123,7 @@ def test_the_app_refuses_to_start_on_a_course_folder_missing_the_content_of_c2(
 def test_verify_names_each_competency_whose_content_is_missing(
     tmp_path: Path,
 ) -> None:
-    folder = write_course_folder(tmp_path, {"C1": ONE_STEP})
+    folder = write_course_folder(tmp_path, {"C1": ONE_STEP + a_closing_step("C1")})
 
     result = verify(folder)
 
@@ -144,7 +145,7 @@ def test_verify_refuses_content_for_a_competency_beyond_c3(tmp_path: Path) -> No
 
 def test_verify_refuses_a_c4_file_holding_the_content_of_c1(tmp_path: Path) -> None:
     folder = write_course_folder(tmp_path, with_every_competency())
-    (folder / "c4.md").write_text(front_matter("C1") + ONE_STEP)
+    (folder / "c4.md").write_text(front_matter("C1") + ONE_STEP + a_closing_step("C1"))
 
     result = verify(folder)
 
@@ -192,7 +193,9 @@ def test_verify_names_each_competency_when_the_settings_hold_none(
 
 def test_verify_refuses_a_title_in_a_competencys_front_matter(tmp_path: Path) -> None:
     folder = write_course_folder(tmp_path, with_every_competency())
-    (folder / "c1.md").write_text("---\ncompetency: C1\ntitle: T\n---\n\n" + ONE_STEP)
+    (folder / "c1.md").write_text(
+        "---\ncompetency: C1\ntitle: T\n---\n\n" + ONE_STEP + a_closing_step("C1")
+    )
 
     result = verify(folder)
 

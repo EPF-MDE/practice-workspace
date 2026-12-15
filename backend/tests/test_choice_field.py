@@ -56,7 +56,7 @@ def signed_in_on(
 
 
 def test_the_page_serves_a_choice_field_with_its_options(signed_in: TestClient) -> None:
-    (step,) = signed_in.get(PAGE).json()["steps"]
+    step = signed_in.get(PAGE).json()["steps"][0]
     red = next(b for b in step["blocks"] if b["type"] == "field" and b["id"] == "red")
 
     assert (red["kind"], red["options"]) == ("choice", ["none", "architecture", "test"])
@@ -69,7 +69,7 @@ def test_an_option_is_stored_and_releases_the_answer(signed_in: TestClient) -> N
 
     assert sent.status_code == 200
     assert "REFERENCE" in sent.json()["unlocked"][0]
-    (step,) = signed_in.get(PAGE).json()["steps"]
+    step = signed_in.get(PAGE).json()["steps"][0]
     assert step["sent"]["fields"]["red"] == "test"
 
 
@@ -84,7 +84,7 @@ def test_the_correct_option_is_withheld_until_the_answer_is_sent(
     signed_in: TestClient,
 ) -> None:
     def red() -> dict[str, object]:
-        (step,) = signed_in.get(PAGE).json()["steps"]
+        step = signed_in.get(PAGE).json()["steps"][0]
         return next(b for b in step["blocks"] if b.get("id") == "red")
 
     assert red()["correct"] is None
@@ -106,7 +106,7 @@ def test_a_competency_check_is_sent_once_and_keeps_its_first_answer(
     assert again.status_code == 409
     assert again.json()["detail"]
     assert writes() == after_the_first
-    (step,) = client.get(PAGE).json()["steps"]
+    step = client.get(PAGE).json()["steps"][0]
     red = next(b for b in step["blocks"] if b.get("id") == "red")
     assert step["sent"]["fields"] == {"red": "none", "why": "a"}
     assert step["sent"]["version"] == 1
@@ -123,7 +123,7 @@ def test_a_step_with_no_correct_option_can_still_be_sent_again(
     again = client.post(ANSWER, json={"fields": {"red": "test", "why": "b"}})
 
     assert again.is_success
-    (step,) = client.get(PAGE).json()["steps"]
+    step = client.get(PAGE).json()["steps"][0]
     assert (step["sent"]["version"], step["sent"]["fields"]["red"]) == (2, "test")
 
 
@@ -151,7 +151,7 @@ def test_a_competency_check_is_refused_until_every_field_is_answered(
     assert refused.status_code == 422
     assert "why" in refused.json()["detail"]
     assert counted_store.writes() == before
-    (step,) = client.get(PAGE).json()["steps"]
+    step = client.get(PAGE).json()["steps"][0]
     assert step["sent"] is None
     complete = client.post(ANSWER, json={"fields": {"red": "test", "why": "a"}})
     assert complete.status_code == 200
@@ -166,7 +166,7 @@ def test_a_step_with_no_correct_option_is_sent_with_one_field_answered(
     sent = client.post(ANSWER, json={"fields": {"red": "", "why": "a"}})
 
     assert sent.status_code == 200
-    (step,) = client.get(PAGE).json()["steps"]
+    step = client.get(PAGE).json()["steps"][0]
     assert step["sent"]["fields"]["why"] == "a"
 
 
@@ -196,7 +196,7 @@ def test_an_incomplete_answer_stored_before_the_rule_stays_sent_and_locked(
     client = make_client(settings=settings, store=counted_store.store)
     sign_in(client, TWO_GROUP_FIXTURE.student.github_id)
 
-    (step,) = client.get(PAGE).json()["steps"]
+    step = client.get(PAGE).json()["steps"][0]
     red = next(b for b in step["blocks"] if b.get("id") == "red")
     assert step["sent"]["fields"] == {"red": "none", "why": ""}
     assert step["sent"]["version"] == 1

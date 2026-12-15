@@ -52,14 +52,14 @@ def parse(body: str) -> CompetencyContent:
             id="two steps, one id",
         ),
         pytest.param(
-            "## S {#s minutes=5}\n\n::: point {#C1.a band=Great}\nx\n:::\n",
+            "## S {#s minutes=5}\n\n::: point {#C1.d band=Great}\nx\n:::\n",
             id="a band no point can have",
         ),
     ],
 )
 def test_the_loader_refuses(body: str) -> None:
     with pytest.raises(ContentError):
-        parse(body)
+        parse(body + CLOSING)
 
 
 @pytest.mark.parametrize(
@@ -82,6 +82,7 @@ def test_a_figure_waiting_on_validation_stays_in_an_html_comment_beside_a_blank(
 ):
     page = parse(
         "## S {#s minutes=5}\n\nRequests a day: — <!-- TO VALIDATE: the requests -->\n"
+        + CLOSING
     ).for_group("Willow")
 
     assert "TO VALIDATE" not in repr(page)
@@ -91,7 +92,9 @@ def test_a_figure_waiting_on_validation_stays_in_an_html_comment_beside_a_blank(
 
 
 def test_a_code_fence_may_show_a_directive() -> None:
-    page = parse("## S {#s minutes=5}\n\n```\n::: answer\n```\n").for_group("Willow")
+    page = parse("## S {#s minutes=5}\n\n```\n::: answer\n```\n" + CLOSING).for_group(
+        "Willow"
+    )
 
     block = page.steps[0].blocks[0]
     assert isinstance(block, Html)
@@ -101,6 +104,7 @@ def test_a_code_fence_may_show_a_directive() -> None:
 def test_authoring_notes_are_stripped() -> None:
     page = parse(
         "<!-- NOTE-1 -->\n## S {#s minutes=5}\n\n::: instructor\nNOTE-2\n:::\n\nText.\n"
+        + CLOSING
     ).for_group("Cedar")
 
     assert "NOTE" not in repr(page)
@@ -312,7 +316,7 @@ def test_a_transfer_names_the_point_whose_to_get_there_it_fills() -> None:
             id="no project field: the Evidence Project is its default",
         ),
         pytest.param(
-            "## S {#s minutes=5 kind=closng}\n\nx\n",
+            "## S {#s minutes=5 kind=closng}\n\nx\n" + CLOSING,
             id="a kind no step has",
         ),
         pytest.param(
@@ -330,7 +334,7 @@ def test_a_choice_field_offers_its_options_in_order() -> None:
     page = parse(
         "## S {#s minutes=5}\n\n"
         '::: field {#red kind=choice options="none|architecture|test"}\n'
-        "Which job goes red?\n:::\n"
+        "Which job goes red?\n:::\n" + CLOSING
     ).for_group("Willow")
 
     (field,) = page.steps[0].fields
@@ -343,7 +347,7 @@ def test_a_choice_field_may_name_its_correct_option() -> None:
     page = parse(
         "## S {#s minutes=5}\n\n"
         '::: field {#red kind=choice options="none|test" correct="test"}\n'
-        "Which job goes red?\n:::\n"
+        "Which job goes red?\n:::\n" + CLOSING
     ).for_group("Willow")
 
     (field,) = page.steps[0].fields
@@ -422,7 +426,9 @@ def test_the_loader_refuses_a_field_point(attrs: str, problem: str) -> None:
 )
 def test_the_loader_refuses_a_choice_field_without_two_options(attrs: str) -> None:
     with pytest.raises(ContentError):
-        parse(f"## S {{#s minutes=5}}\n\n::: field {{#f {attrs}}}\nPick.\n:::\n")
+        parse(
+            f"## S {{#s minutes=5}}\n\n::: field {{#f {attrs}}}\nPick.\n:::\n" + CLOSING
+        )
 
 
 RANK = "## Rank {#rank minutes=5}\n\n::: field {#ranking}\nYour ranking.\n:::\n\n"
@@ -435,7 +441,7 @@ GROUP_FIELDS = (
 def test_a_step_that_waits_serves_its_shared_part_and_the_marker_until_then() -> None:
     page = parse(
         RANK + "## Fix {#fix minutes=5 after=rank}\n\nThe Worked Example.\n\n"
-        "::: waiting\nSend your ranking first.\n:::\n\n" + GROUP_FIELDS
+        "::: waiting\nSend your ranking first.\n:::\n\n" + GROUP_FIELDS + CLOSING
     ).for_group("Willow")
 
     fix = page.step("fix")
@@ -486,4 +492,4 @@ def test_a_step_that_waits_serves_its_shared_part_and_the_marker_until_then() ->
 )
 def test_the_loader_refuses_a_step_that_waits(body: str) -> None:
     with pytest.raises(ContentError):
-        parse(body)
+        parse(body + CLOSING)

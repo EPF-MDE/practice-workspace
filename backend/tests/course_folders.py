@@ -34,6 +34,15 @@ def the_solid_and_outstanding_points(competency: str) -> str:
     )
 
 
+def a_closing_step(competency: str) -> str:
+    return (
+        "\n## Close {#closing minutes=0 kind=closing}\n\n"
+        f"::: point {{#{competency}.a band=Basic reading=declared-link}}\n"
+        f"The Basic point.\n\n{A_PROOF}:::\n"
+        + the_solid_and_outstanding_points(competency)
+    )
+
+
 def on(test_settings: Settings, folder: Path) -> Settings:
     return test_settings.model_copy(update={"course_folder": str(folder)})
 
@@ -70,7 +79,10 @@ def write_course_folder(
 
 
 def with_every_competency(**content: str) -> dict[str, str]:
-    return {c: content.get(c, ONE_STEP) for c in COMPETENCIES} | content
+    return {
+        competency: steps + a_closing_step(competency)
+        for competency, steps in ({c: ONE_STEP for c in COMPETENCIES} | content).items()
+    }
 
 
 BACKEND = Path(__file__).resolve().parents[1]
