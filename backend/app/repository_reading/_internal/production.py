@@ -53,13 +53,11 @@ class _ProductionReadings(_ReadingState):
         ]
 
     def _received_unchanged(self, branch: str, tool: str) -> list[str]:
-        tip = self.upstream[branch]
-        if not self._sent_by_course_branch(branch, tip, tool):
-            return []
         since_branch = self._students_changes_since(branch)
         if since_branch is None:
             return []
-        merge_base = (since_branch.get("merge_base_commit") or {}).get("sha") or tip
+        merged = since_branch.get("merge_base_commit") or {}
+        merge_base = merged.get("sha") or self.upstream[branch]
         changed = {
             path
             for f in since_branch.get("files", [])

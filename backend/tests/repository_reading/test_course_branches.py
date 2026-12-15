@@ -214,3 +214,30 @@ def test_error_identity_added_after_the_students_merge_base_is_not_received() ->
     reading = r.reader.read(r.student)
 
     assert reading["C3"].facts_for(PointId("C3.b")) == []
+
+
+def test_error_identity_the_branch_deleted_after_the_merge_base_is_received() -> None:
+    branch = Credit("course-2026-fallback-ci")
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    sends_errors = r.github.recording[
+        f"repos/{WILLOW}/compare/{sha[RECORDED_PREFIX]}...{sha[branch]}?per_page=100"
+    ]["body"]
+    older = "0" * 40
+    for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
+        r.github.set(
+            f"repos/{WILLOW}/compare/{sha[base]}...{older}?per_page=100",
+            200,
+            {"ahead_by": 1, **sends_errors},
+        )
+        r.github.set(
+            f"repos/{WILLOW}/compare/{sha[base]}...{sha[branch]}?per_page=100",
+            200,
+            {"ahead_by": 1, "files": []},
+        )
+    student_changed(r, branch, {"behind_by": 1, "merge_base_commit": {"sha": older}})
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].received() == {"C3.b": [branch]}

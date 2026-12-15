@@ -1,5 +1,6 @@
 import copy
 import re
+from typing import Any
 
 from app.repository_reading import (
     InMemoryReadings,
@@ -43,7 +44,8 @@ def test_a_refresh_with_no_changed_ref_costs_at_most_2_requests(
 def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) -> None:
     r = recorded("deleted-pr-branch")
     reader_cold = RepositoryReader(r.github, r.readings, now=lambda: NOW)
-    r.reader.read(r.student)
+    default = r.reader.read(r.student).default_branch
+    assert default is not None
 
     branches_path = f"repos/{r.student.evidence_project}/branches?per_page=100"
     branches = copy.deepcopy(r.github.recording[branches_path]["body"])
@@ -63,13 +65,24 @@ def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) 
 
     reading = reader_cold.refresh(r.student)
 
-    compared_heads = {
-        p.split("?")[0].rsplit("...", 1)[1]
+    compared = {
+        p.split("?")[0].split("/compare/")[1]
         for p in r.github.requests
         if f"repos/{r.student.evidence_project}/compare/" in p
     }
-    assert compared_heads == {new}
+    compared.discard(students_changes_since_built_on(r, reading.refs, default))
+    assert {c.rsplit("...", 1)[1] for c in compared} == {new}
     assert reading.refs["branches"]["course-2026"] == new
+
+
+def students_changes_since_built_on(
+    r: Recorded, refs: dict[str, Any], default: str
+) -> str:
+    default_sha = refs["branches"][default]
+    built_on = refs["analyses"][default_sha]["fallback"]
+    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    return f"{sha[built_on]}...{default_sha}"
 
 
 class LargestShape:
