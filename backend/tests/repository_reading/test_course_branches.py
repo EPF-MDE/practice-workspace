@@ -119,3 +119,32 @@ def test_the_first_fallback_branch_every_student_starts_from_gives_no_fact() -> 
 
     assert reading["C3"].facts_for(PointId("C3.b")) == []
     assert "C3.b" in reading["C3"].nothing_found
+
+
+def test_error_identity_is_not_received_once_the_student_removed_it() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    project = r.student.evidence_project
+    default = r.github.recording[f"repos/{project}"]["body"]["default_branch"]
+    shas = {
+        b["name"]: b["commit"]["sha"]
+        for b in r.github.recording[f"repos/{project}/branches?per_page=100"]["body"]
+    }
+    upstream = {
+        b["name"]: b["commit"]["sha"]
+        for b in r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    }
+    r.github.set(
+        f"repos/{project}/compare/{upstream[branch]}...{shas[default]}?per_page=100",
+        200,
+        {
+            "ahead_by": 1,
+            "behind_by": 0,
+            "files": [{"filename": "app/errors.py", "patch": f"-{SENDS_ERRORS[1:]}"}],
+        },
+    )
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []
+    assert "C3.b" in reading["C3"].nothing_found

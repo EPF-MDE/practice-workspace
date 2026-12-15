@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 from ..reading import Credit, Fact, PointId
-from .rules import FIX_PR, _date, errors_with_identity
+from .rules import (
+    FIX_PR,
+    _date,
+    errors_with_identity,
+    errors_with_identity_removed,
+)
 from .state import _ReadingState
 
 
@@ -37,19 +42,37 @@ class _ProductionReadings(_ReadingState):
             return []
         added = self._added_by_course_branch(branch)
         files = errors_with_identity(added, [tool]).get(tool)
-        if files is None:
+        kept = self._left_unchanged(branch, tool, files or ())
+        if not kept:
             return []
         return [
             Fact(
                 point=point,
                 text=f"The course's branch `{branch}`, which `{self.default}` "
                 f"is built on, sends errors to {tool} with an identity "
-                f"({', '.join(f'`{p}`' for p in files[:3])}).",
+                f"({', '.join(f'`{p}`' for p in kept[:3])}).",
                 credited_to=Credit(branch),
                 link=f"https://github.com/{self.s.upstream}/tree/{branch}",
-                detail={"files": list(files), "tool": tool},
+                detail={"files": list(kept), "tool": tool},
             )
         ]
+
+    def _left_unchanged(
+        self, branch: str, tool: str, files: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        if not files or self.default_sha is None:
+            return ()
+        c = self.github.compare(
+            self.s.evidence_project, self.upstream[branch], self.default_sha
+        )
+        if c is None:
+            return ()
+        removed = {
+            f["filename"]
+            for f in c.get("files", [])
+            if errors_with_identity_removed(f.get("patch") or "", tool)
+        }
+        return tuple(path for path in files if path not in removed)
 
     def _added_by_course_branch(self, branch: str) -> dict[str, str]:
         first = next(iter(self.s.course_branches.fallbacks), None)

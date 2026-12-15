@@ -40,6 +40,13 @@ def errors_with_identity(
     }
 
 
+def errors_with_identity_removed(patch: str, tool: str) -> bool:
+    return any(
+        line.startswith("-") and IDENTITY.search(line) and tool.lower() in line.lower()
+        for line in patch.splitlines()
+    )
+
+
 def _date(iso: str | None) -> str | None:
     return iso[:10] if iso else None
 
