@@ -93,6 +93,10 @@ class Recorded:
     def compares(self) -> list[str]:
         return [p for p in self.github.requests if "/compare/" in p]
 
+    def upstream_shas(self) -> dict[str, str]:
+        branches = self.github.recording[f"repos/{WILLOW}/branches?per_page=100"]
+        return {b["name"]: b["commit"]["sha"] for b in branches["body"]}
+
 
 @pytest.fixture
 def recorded() -> type[Recorded]:

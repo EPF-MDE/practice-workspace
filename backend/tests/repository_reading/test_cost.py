@@ -1,5 +1,6 @@
 import copy
 import re
+from collections import Counter
 
 from app.repository_reading import (
     InMemoryReadings,
@@ -10,6 +11,8 @@ from app.repository_reading import (
 from app.roster import Repository
 
 from .conftest import COURSE_BRANCHES, NOW, WILLOW, Recorded
+
+BUILT_ON = "course-2026-fallback-clean-bench"
 
 
 def test_reading_a_repository_again_compares_nothing_already_compared(
@@ -43,7 +46,7 @@ def test_a_refresh_with_no_changed_ref_costs_at_most_2_requests(
 def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) -> None:
     r = recorded("deleted-pr-branch")
     reader_cold = RepositoryReader(r.github, r.readings, now=lambda: NOW)
-    r.reader.read(r.student)
+    default = r.reader.read(r.student).default_branch
 
     branches_path = f"repos/{r.student.evidence_project}/branches?per_page=100"
     branches = copy.deepcopy(r.github.recording[branches_path]["body"])
@@ -63,12 +66,23 @@ def test_a_refresh_recomputes_only_the_ref_that_moved(recorded: type[Recorded]) 
 
     reading = reader_cold.refresh(r.student)
 
-    compared_heads = {
-        p.split("?")[0].rsplit("...", 1)[1]
-        for p in r.github.requests
-        if f"repos/{r.student.evidence_project}/compare/" in p
-    }
-    assert compared_heads == {new}
+    project = f"repos/{r.student.evidence_project}"
+    default_sha = reading.refs["branches"][default]
+    course = r.upstream_shas()
+    first, built_on = course[COURSE_BRANCHES.fallbacks[0]], course[BUILT_ON]
+    students_changes_since_built_on = f"{project}/compare/{built_on}...{default_sha}"
+    sent_by_built_on_at_merge_base = f"repos/{WILLOW}/compare/{first}...{built_on}"
+    recomputed = [p for p in r.github.requests if p.split("?")[0].endswith(new)]
+    assert recomputed
+    assert all(p.startswith(f"{project}/compare/") for p in recomputed)
+    assert Counter(
+        p.split("?")[0] for p in r.github.requests if p not in recomputed
+    ) == Counter(
+        [f"{project}/branches", f"{project}/pulls"] * 2
+        + [project, f"repos/{WILLOW}/branches", f"{project}/actions/runs"]
+        + [f"{project}/rules/branches/{default}", f"{project}/deployments"]
+        + [students_changes_since_built_on, sent_by_built_on_at_merge_base]
+    )
     assert reading.refs["branches"]["course-2026"] == new
 
 
