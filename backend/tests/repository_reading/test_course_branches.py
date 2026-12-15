@@ -179,3 +179,22 @@ def test_error_identity_is_still_received_when_the_student_edited_around_it() ->
     reading = r.reader.read(r.student)
 
     assert reading["C3"].received() == {"C3.b": [branch]}
+
+
+def test_error_identity_added_after_the_students_merge_base_is_not_received() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    older = "0" * 40
+    student_changed(r, branch, {"behind_by": 1, "merge_base_commit": {"sha": older}})
+    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
+        r.github.set(
+            f"repos/{WILLOW}/compare/{sha[base]}...{older}?per_page=100",
+            200,
+            {"ahead_by": 1, "files": []},
+        )
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []

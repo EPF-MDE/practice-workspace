@@ -59,10 +59,11 @@ class _ProductionReadings(_ReadingState):
         students = self._students_changes_since(branch)
         if students is None:
             return []
+        merge_base = (students.get("merge_base_commit") or {}).get("sha") or tip
         changed = {f["filename"] for f in students.get("files", []) if identity_lost(f)}
         return [
             path
-            for path in self._sent_by_course_branch(branch, tip, tool)
+            for path in self._sent_by_course_branch(branch, merge_base, tool)
             if path not in changed
         ]
 
