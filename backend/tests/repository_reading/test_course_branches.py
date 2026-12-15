@@ -60,10 +60,7 @@ def test_a_course_whose_branches_have_other_names_is_read_the_same_way() -> None
 def test_without_the_settings_only_the_upstreams_default_branch_is_compared() -> None:
     r = Recorded("deleted-pr-branch")
     r.github.set(f"repos/{WILLOW}", 200, {"default_branch": RECORDED_PREFIX})
-    upstream_branches = {
-        b["name"]: b["commit"]["sha"]
-        for b in r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
-    }
+    upstream_branches = r.upstream_shas()
     student = replace(
         REPOSITORIES["deleted-pr-branch"], course_branches=CourseBranches()
     )
@@ -86,8 +83,7 @@ SENDS_ERRORS = "+posthog.identify(distinct_id=user.id)"
 
 def built_on_a_fallback_branch_that_sends_errors(first: str, branch: str) -> Recorded:
     r = Recorded("work-off-default")
-    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
-    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    sha = r.upstream_shas()
     r.github.set(
         f"repos/{WILLOW}/compare/{sha[first]}...{sha[branch]}?per_page=100",
         200,
@@ -202,8 +198,7 @@ def test_error_identity_added_after_the_students_merge_base_is_not_received() ->
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
     older = "0" * 40
     student_changed(r, branch, {"behind_by": 1, "merge_base_commit": {"sha": older}})
-    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
-    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    sha = r.upstream_shas()
     for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
         r.github.set(
             f"repos/{WILLOW}/compare/{sha[base]}...{older}?per_page=100",
@@ -219,8 +214,7 @@ def test_error_identity_added_after_the_students_merge_base_is_not_received() ->
 def test_error_identity_the_branch_deleted_after_the_merge_base_is_received() -> None:
     branch = Credit("course-2026-fallback-ci")
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
-    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
-    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    sha = r.upstream_shas()
     sends_errors = r.github.recording[
         f"repos/{WILLOW}/compare/{sha[RECORDED_PREFIX]}...{sha[branch]}?per_page=100"
     ]["body"]

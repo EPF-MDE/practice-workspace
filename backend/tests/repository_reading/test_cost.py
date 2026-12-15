@@ -80,8 +80,7 @@ def students_changes_since_built_on(
 ) -> str:
     default_sha = refs["branches"][default]
     built_on = refs["analyses"][default_sha]["fallback"]
-    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
-    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    sha = r.upstream_shas()
     return f"{sha[built_on]}...{default_sha}"
 
 
