@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from course_folders import A_PROOF, the_solid_and_outstanding_points
+from course_folders import A_PROOF, a_closing_step
 
 from app.content import CompetencyContent, ContentError, Html, Waiting, parse_competency
 
@@ -145,11 +145,7 @@ def drawing_step(
     )
 
 
-CLOSING = (
-    "## Close {#closing minutes=0 kind=closing}\n\n"
-    f"::: point {{#C1.a band=Basic reading=declared-link}}\nA.\n\n{A_PROOF}:::\n"
-    + the_solid_and_outstanding_points("C1")
-)
+CLOSING = a_closing_step("C1")
 
 
 def parse_drawing(body: str) -> CompetencyContent:
