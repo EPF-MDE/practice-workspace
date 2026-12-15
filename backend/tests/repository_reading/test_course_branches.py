@@ -193,18 +193,24 @@ def test_error_identity_is_still_received_when_the_student_edited_around_it() ->
     assert reading["C3"].received() == {"C3.b": [branch]}
 
 
+def course_branches_compared_to(
+    r: Recorded, head: str, compare: dict[str, object]
+) -> None:
+    sha = r.upstream_shas()
+    for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
+        r.github.set(
+            f"repos/{WILLOW}/compare/{sha[base]}...{head}?per_page=100",
+            200,
+            {"ahead_by": 1, **compare},
+        )
+
+
 def test_error_identity_added_after_the_students_merge_base_is_not_received() -> None:
     branch = "course-2026-fallback-ci"
     r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
     older = "0" * 40
     student_changed(r, branch, {"behind_by": 1, "merge_base_commit": {"sha": older}})
-    sha = r.upstream_shas()
-    for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
-        r.github.set(
-            f"repos/{WILLOW}/compare/{sha[base]}...{older}?per_page=100",
-            200,
-            {"ahead_by": 1, "files": []},
-        )
+    course_branches_compared_to(r, older, {"files": []})
 
     reading = r.reader.read(r.student)
 
@@ -219,17 +225,8 @@ def test_error_identity_the_branch_deleted_after_the_merge_base_is_received() ->
         f"repos/{WILLOW}/compare/{sha[RECORDED_PREFIX]}...{sha[branch]}?per_page=100"
     ]["body"]
     older = "0" * 40
-    for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
-        r.github.set(
-            f"repos/{WILLOW}/compare/{sha[base]}...{older}?per_page=100",
-            200,
-            {"ahead_by": 1, **sends_errors},
-        )
-        r.github.set(
-            f"repos/{WILLOW}/compare/{sha[base]}...{sha[branch]}?per_page=100",
-            200,
-            {"ahead_by": 1, "files": []},
-        )
+    course_branches_compared_to(r, older, sends_errors)
+    course_branches_compared_to(r, sha[branch], {"files": []})
     student_changed(r, branch, {"behind_by": 1, "merge_base_commit": {"sha": older}})
 
     reading = r.reader.read(r.student)
