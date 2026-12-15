@@ -1,3 +1,4 @@
+import copy
 import json
 from dataclasses import replace
 
@@ -119,3 +120,97 @@ def test_the_first_fallback_branch_every_student_starts_from_gives_no_fact() -> 
 
     assert reading["C3"].facts_for(PointId("C3.b")) == []
     assert "C3.b" in reading["C3"].nothing_found
+
+
+COMMITS = [{"commit": {"committer": {"date": "2026-12-01T00:00:00Z"}}}]
+
+
+def edited(patch: str) -> dict[str, object]:
+    return {"filename": "app/errors.py", "patch": patch, "additions": 1, "changes": 2}
+
+
+def student_changed(r: Recorded, branch: str, change: dict[str, object]) -> None:
+    project = r.student.evidence_project
+    default = r.github.recording[f"repos/{project}"]["body"]["default_branch"]
+    branches_path = f"repos/{project}/branches?per_page=100"
+    branches = copy.deepcopy(r.github.recording[branches_path]["body"])
+    moved = "e" * 40
+    on_default = next(b for b in branches if b["name"] == default)
+    old, on_default["commit"]["sha"] = on_default["commit"]["sha"], moved
+    r.github.set(branches_path, 200, branches)
+    for path, resp in list(r.github.recording.items()):
+        if old in path and "/compare/" not in path:
+            r.github.set(
+                path.replace(old, moved),
+                resp["status"],
+                resp["body"],
+                resp.get("next_page"),
+            )
+    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    for b in upstream:
+        compared = {"ahead_by": 1, "behind_by": 1, "files": [], "commits": COMMITS}
+        if b["name"] == branch:
+            compared = {**compared, "behind_by": 0, **change}
+        r.github.set(
+            f"repos/{project}/compare/{b['commit']['sha']}...{moved}?per_page=100",
+            200,
+            compared,
+        )
+
+
+def test_error_identity_is_not_received_once_the_student_removed_it() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    removed = f"-{SENDS_ERRORS[1:]}"
+    student_changed(r, branch, {"files": [edited(removed)]})
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []
+    assert "C3.b" in reading["C3"].nothing_found
+
+
+def test_error_identity_is_not_received_from_a_file_the_student_renamed() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    renamed = {
+        **edited(f" {SENDS_ERRORS[1:]}"),
+        "filename": "app/failures.py",
+        "previous_filename": "app/errors.py",
+        "status": "renamed",
+    }
+    student_changed(r, branch, {"files": [renamed]})
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []
+
+
+def test_error_identity_is_still_received_when_the_student_edited_around_it() -> None:
+    branch = Credit("course-2026-fallback-ci")
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    around = f" {SENDS_ERRORS[1:]}\n-logger = None\n+logger = get_logger()"
+    student_changed(r, branch, {"files": [edited(around)]})
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].received() == {"C3.b": [branch]}
+
+
+def test_error_identity_added_after_the_students_merge_base_is_not_received() -> None:
+    branch = "course-2026-fallback-ci"
+    r = built_on_a_fallback_branch_that_sends_errors(RECORDED_PREFIX, branch)
+    older = "0" * 40
+    student_changed(r, branch, {"behind_by": 1, "merge_base_commit": {"sha": older}})
+    upstream = r.github.recording[f"repos/{WILLOW}/branches?per_page=100"]["body"]
+    sha = {b["name"]: b["commit"]["sha"] for b in upstream}
+    for base in (RECORDED_PREFIX, f"{RECORDED_PREFIX}-fallback-clean-bench"):
+        r.github.set(
+            f"repos/{WILLOW}/compare/{sha[base]}...{older}?per_page=100",
+            200,
+            {"ahead_by": 1, "files": []},
+        )
+
+    reading = r.reader.read(r.student)
+
+    assert reading["C3"].facts_for(PointId("C3.b")) == []

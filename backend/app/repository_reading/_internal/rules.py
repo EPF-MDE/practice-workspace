@@ -40,6 +40,18 @@ def errors_with_identity(
     }
 
 
+def identity_lost(changed: dict[str, Any]) -> bool:
+    patch = changed.get("patch")
+    return (
+        changed.get("status") == "removed"
+        or not patch
+        or any(
+            line.startswith("-") and IDENTITY.search(line)
+            for line in patch.splitlines()
+        )
+    )
+
+
 def _date(iso: str | None) -> str | None:
     return iso[:10] if iso else None
 

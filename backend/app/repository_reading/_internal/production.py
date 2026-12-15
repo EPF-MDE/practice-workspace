@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from typing import Any
+
 from ..reading import Credit, Fact, PointId
-from .rules import FIX_PR, _date, errors_with_identity
+from .rules import FIX_PR, _date, errors_with_identity, identity_lost
 from .state import _ReadingState
 
 
@@ -33,37 +35,67 @@ class _ProductionReadings(_ReadingState):
     def _error_identity_received(self, point: PointId, tool: str) -> list[Fact]:
         a = self.analyses.get(self.default_sha) if self.default_sha else None
         branch = a and (a.fallback or a.closest)
-        if not branch:
+        if not branch or branch not in self.upstream:
             return []
-        added = self._added_by_course_branch(branch)
-        files = errors_with_identity(added, [tool]).get(tool)
-        if files is None:
+        kept = self._received_unchanged(branch, tool)
+        if not kept:
             return []
         return [
             Fact(
                 point=point,
                 text=f"The course's branch `{branch}`, which `{self.default}` "
                 f"is built on, sends errors to {tool} with an identity "
-                f"({', '.join(f'`{p}`' for p in files[:3])}).",
+                f"({', '.join(f'`{p}`' for p in kept[:3])}).",
                 credited_to=Credit(branch),
                 link=f"https://github.com/{self.s.upstream}/tree/{branch}",
-                detail={"files": list(files), "tool": tool},
+                detail={"files": kept, "tool": tool},
             )
         ]
 
-    def _added_by_course_branch(self, branch: str) -> dict[str, str]:
+    def _received_unchanged(self, branch: str, tool: str) -> list[str]:
+        tip = self.upstream[branch]
+        if not self._sent_by_course_branch(branch, tip, tool):
+            return []
+        since_branch = self._students_changes_since(branch)
+        if since_branch is None:
+            return []
+        merge_base = (since_branch.get("merge_base_commit") or {}).get("sha") or tip
+        changed = {
+            path
+            for f in since_branch.get("files", [])
+            for path in (f["filename"], f.get("previous_filename"))
+            if path and (identity_lost(f) or f.get("status") == "renamed")
+        }
+        return [
+            path
+            for path in self._sent_by_course_branch(branch, merge_base, tool)
+            if path not in changed
+        ]
+
+    def _sent_by_course_branch(
+        self, branch: str, head: str, tool: str
+    ) -> tuple[str, ...]:
+        added = self._added_by_course_branch(branch, head)
+        return errors_with_identity(added, [tool]).get(tool, ())
+
+    def _students_changes_since(self, branch: str) -> dict[str, Any] | None:
+        base = self.upstream[branch]
+        if base == self.default_sha:
+            return {"files": [], "merge_base_commit": {"sha": base}}
+        if self.default_sha is None:
+            return None
+        return self.github.compare(self.s.evidence_project, base, self.default_sha)
+
+    def _added_by_course_branch(self, branch: str, head: str) -> dict[str, str]:
         first = next(iter(self.s.course_branches.fallbacks), None)
         if (
             self.s.upstream is None
             or first is None
             or branch == first
             or first not in self.upstream
-            or branch not in self.upstream
         ):
             return {}
-        c = self.github.compare(
-            self.s.upstream, self.upstream[first], self.upstream[branch]
-        )
+        c = self.github.compare(self.s.upstream, self.upstream[first], head)
         if c is None:
             return {}
         return {f["filename"]: f.get("patch") or "" for f in c.get("files", [])}
