@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { lastPath } from "@/packages/shared/drafts";
 import { OpenCompetency } from "./lib/home/OpenCompetency";
 import { pageQuery } from "./lib/pageQuery";
-import { closingStep, isSent, transferSteps } from "./lib/progress";
+import { isSent, transferSteps } from "./lib/progress";
 import { clock, schedule } from "./lib/time";
 
 function sentSoFar(page: CompetencyPage) {
@@ -20,8 +20,8 @@ function sentSoFar(page: CompetencyPage) {
     );
   if (plan)
     states.push(`Evidence Plan ${plan.confirmed ? "confirmed" : "sent"}`);
-  else if (closingStep(steps)) states.push("Evidence Plan not sent yet");
-  return states.join(", ") || "Started";
+  else states.push("Evidence Plan not sent yet");
+  return states.join(", ");
 }
 
 function stateOf(page: UseQueryResult<CompetencyPage>) {

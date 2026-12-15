@@ -2,12 +2,13 @@ from pathlib import Path
 
 import pytest
 from conftest import MakeClient
-from course_folders import problems, verify
+from course_folders import a_closing_step, problems, verify
 from courses_under_test import FIXTURES
 
 from app.settings import ConfigurationError, Settings
 
 VERIFY = FIXTURES / "courses" / "verify"
+CLOSE = a_closing_step("C1")
 
 
 def test_verify_passes_a_valid_course_folder() -> None:
@@ -79,7 +80,7 @@ def test_verify_reports_every_problem_in_one_file(tmp_path: Path) -> None:
         tmp_path,
         "## Sail {#sail minutes=5}\n\n::: anwser\nx\n:::\n\n"
         "## Moor {#moor minutes=5}\n\nRead the banding anchor.\n\n"
-        "## Dock {#dock minutes=5}\n\n::: answer\nx\n:::\n",
+        "## Dock {#dock minutes=5}\n\n::: answer\nx\n:::\n" + CLOSE,
     )
 
     result = verify(tmp_path)
@@ -96,7 +97,7 @@ def test_a_step_waiting_for_a_broken_one_is_not_reported_too(tmp_path: Path) -> 
         with_c1(
             tmp_path,
             "## Sail {#sail}\n\n::: field {#route}\n:::\n\n"
-            "## Moor {#moor minutes=5 after=sail}\n\nMoor.\n",
+            "## Moor {#moor minutes=5 after=sail}\n\nMoor.\n" + CLOSE,
         )
     )
 
@@ -110,7 +111,8 @@ def test_a_marker_in_a_step_with_another_problem_is_reported_too(
 ) -> None:
     result = verify(
         with_c1(
-            tmp_path, "## Sail {#sail minutes=5}\n\nTO VALIDATE\n\n::: anwser\nx\n:::\n"
+            tmp_path,
+            "## Sail {#sail minutes=5}\n\nTO VALIDATE\n\n::: anwser\nx\n:::\n" + CLOSE,
         )
     )
 
@@ -152,7 +154,7 @@ def test_a_problem_repeated_in_two_steps_sharing_an_id_is_reported_once(
 ) -> None:
     sail = "## Sail {#sail minutes=5}\n\nTO VALIDATE\n\n"
 
-    result = verify(with_c1(tmp_path, sail + sail))
+    result = verify(with_c1(tmp_path, sail + sail + CLOSE))
 
     assert result.returncode != 0
     assert len(problems(result)) == 2, result.stdout
@@ -171,3 +173,39 @@ def test_the_app_refuses_to_start_on_a_broken_course_folder_naming_each_problem(
     for where, problem in SEVERAL_PROBLEMS:
         assert where in str(refusal.value)
         assert problem in str(refusal.value)
+
+
+def test_verify_refuses_a_competency_with_no_closing_step(tmp_path: Path) -> None:
+    result = verify(with_c1(tmp_path, "## Sail {#sail minutes=5}\n\nSail.\n"))
+
+    assert result.returncode != 0
+    assert any("c1.md" in p and "no closing step" in p for p in problems(result)), (
+        result.stdout
+    )
+
+
+def test_verify_refuses_a_competency_with_no_points(tmp_path: Path) -> None:
+    result = verify(
+        with_c1(tmp_path, "## Close {#closing minutes=5 kind=closing}\n\nClose.\n")
+    )
+
+    assert result.returncode != 0
+    assert len(problems(result)) == 1, result.stdout
+    assert "C1 has exactly one Basic point" in problems(result)[0]
+    assert "not 0 Basic, 0 Solid, 0 Outstanding" in problems(result)[0]
+
+
+def test_a_closing_step_whose_heading_is_broken_is_not_reported_missing(
+    tmp_path: Path,
+) -> None:
+    result = verify(
+        with_c1(
+            tmp_path,
+            "## Sail {#sail minutes=5}\n\nSail.\n"
+            + CLOSE.replace("minutes=0 kind=closing", "kind=closing"),
+        )
+    )
+
+    assert result.returncode != 0
+    assert len(problems(result)) == 1, result.stdout
+    assert "a step needs {#id minutes=<n>}" in problems(result)[0]

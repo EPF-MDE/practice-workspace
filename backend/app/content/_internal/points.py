@@ -31,8 +31,6 @@ def point_problems(competency: str, d: _Directive, where: str) -> list[str]:
 
 
 def band_problems(source: str, competency: str, bands: Mapping[str, str]) -> list[str]:
-    if not bands:
-        return []
     counted = Counter(bands.values())
     if counted[BASIC] == 1 and counted[SOLID] >= 1 and counted[OUTSTANDING] == 1:
         return []

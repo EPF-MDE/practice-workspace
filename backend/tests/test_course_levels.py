@@ -8,6 +8,7 @@ from course_folders import (
     CALENDAR,
     ONE_STEP,
     TWO_GROUPS,
+    a_closing_step,
     front_matter,
     the_solid_and_outstanding_points,
     verify,
@@ -84,7 +85,7 @@ def a_course(folder: Path, settings: str, to_get_there: str) -> Path:
     (folder / "c1.md").write_text(CLOSING_WITH.format(level=to_get_there))
     for competency in COMPETENCIES[1:]:
         (folder / f"{competency.lower()}.md").write_text(
-            front_matter(competency) + ONE_STEP
+            front_matter(competency) + ONE_STEP + a_closing_step(competency)
         )
     return folder
 

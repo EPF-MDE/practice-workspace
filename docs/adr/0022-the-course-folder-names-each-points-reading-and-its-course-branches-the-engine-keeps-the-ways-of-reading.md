@@ -32,7 +32,7 @@ Decided on 12 December 2026 in [#35](https://github.com/EPF-MDE/practice-workspa
 
 - **No table ties a branch to a point.** A fact is received from the course when its file or code comes unchanged from a course branch, workflow runs included.
 - **The sentence that names one Course's tool becomes one neutral sentence for every Course**, followed by the point's proof.
-- **`verify` refuses** a missing or unknown `reading=`, an unknown, missing or empty parameter, a point with no proof, a Competency without exactly one Basic point, at least one Solid point and exactly one Outstanding point, `fallback_branches` without `course_branch_prefix` or `upstream`, and a Fallback Branch that does not start with the prefix, each problem at once and naming the Competency and the point. An Instance refuses to start on the same. It does not call GitHub, so it does not say whether a branch exists. A Competency with no point at all is not refused: it has nothing to read.
+- **`verify` refuses** a missing or unknown `reading=`, an unknown, missing or empty parameter, a point with no proof, a Competency with no closing step, a Competency without exactly one Basic point, at least one Solid point and exactly one Outstanding point, one with no point at all included, `fallback_branches` without `course_branch_prefix` or `upstream`, and a Fallback Branch that does not start with the prefix, each problem at once and naming the Competency and the point. An Instance refuses to start on the same. It does not call GitHub, so it does not say whether a branch exists.
 - **The tests' recordings stay as they are** (ADR-0012): the tests pass their branch names as settings. The Demo course gets fictional names.
 
 ## Stored readings

@@ -54,7 +54,7 @@ test("on a Course reading nothing until a Student declares, the Evidence panel a
   ).toContainText("You have not declared your Evidence Project yet");
 });
 
-test("on a Path with no Transfer and no closing Step, the home page leaves them out and sends a question to its last Step", async ({
+test("on a Path with no Transfer, the home page leaves it out and sends a question to its closing Step", async ({
   page,
 }) => {
   await signIn(page, OLIVE);
@@ -68,7 +68,7 @@ test("on a Path with no Transfer and no closing Step, the home page leaves them 
     .getByRole("button", { name: "My work doesn't show here" })
     .click();
   await panel
-    .getByRole("textbox", { name: "Your question on Read" })
+    .getByRole("textbox", { name: "Your question on Close" })
     .fill("Where is my work?");
   await panel.getByRole("button", { name: "Send my question" }).click();
 
@@ -76,5 +76,4 @@ test("on a Path with no Transfer and no closing Step, the home page leaves them 
     panel.getByRole("list", { name: "Your questions" })
   ).toContainText("Where is my work?");
   await expect(page.getByTestId("home-transfer")).toHaveCount(0);
-  await expect(page.getByTestId("home-plan")).toHaveCount(0);
 });

@@ -103,9 +103,20 @@ def _check(
         for where, point in field_points
         if point not in point_ids
     ]
-    problems += band_problems(source, competency.id, bands)
+    every_step_parsed = unreadable <= {step.id for step in steps}
+    if every_step_parsed:
+        problems += _closing_problems(source, competency.id, steps)
+        problems += band_problems(source, competency.id, bands)
     problems += _served_markers(f"{source}, intro", _render(competency.intro), "")
     return problems
+
+
+def _closing_problems(
+    source: str, competency: str, steps: Iterable[_RawStep]
+) -> list[str]:
+    if any(step.kind == "closing" for step in steps):
+        return []
+    return [f"{source}: {competency} has no closing step: add one with kind=closing"]
 
 
 def _check_directives(
