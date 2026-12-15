@@ -1,10 +1,11 @@
 name: Agent — Bring The Open Pull Requests Onto A Factory Fix
 
 # A push to `main` touching the factory (.sandcastle/, .claude/skills/,
-# CODING_STANDARDS.md, GLOSSARY.md), or by hand, rebases the factory's open
-# `agent/` pull requests onto it with a script, so their next review runs the
-# fixed factory. It starts no agent and adds no label. Its comments go
-# through github-write, which tries each for 11 minutes (ADR-0020).
+# CODING_STANDARDS.md, every glossary at the root and GLOSSARY-MAP.md), or
+# by hand, rebases the factory's open `agent/` pull requests onto it with a
+# script, so their next review runs the fixed factory. It starts no agent
+# and adds no label. Its comments go through github-write, which tries each
+# for 11 minutes (ADR-0020).
 #
 # It leaves out a pull request whose head already carries an `agent-review`
 # status of `success`: it needs no next review, and rebasing it would only
@@ -21,7 +22,7 @@ on:
       - ".sandcastle/**"
       - ".claude/skills/**"
       - "CODING_STANDARDS.md"
-      - "GLOSSARY.md"
+      - "*GLOSSARY*.md"
   workflow_dispatch:
 
 permissions:
