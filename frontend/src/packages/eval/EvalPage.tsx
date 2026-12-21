@@ -58,7 +58,7 @@ function Session({
       </EvalFrame>
     );
   const said = {
-    "not-open": `Your Group's session opens on ${session.opens_at}. This page follows it: no need to reload.`,
+    "not-open": `The Eval is on ${session.eval_day}. The Instructor opens your Group's session, and this page follows it: no need to reload.`,
     closed: "Your Group's session is closed.",
   }[session.state];
   return (

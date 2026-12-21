@@ -14,8 +14,7 @@ from app.store import InMemoryStore
 INSTRUCTOR = 9001
 WILLOW_STUDENT = 1001
 CEDAR_STUDENT = 1002
-WILLOW_OPENS = "20 April 2099 at 09:00, Europe/Paris time"
-CEDAR_OPENS = "20 April 2099 at 14:00, Europe/Paris time"
+EVAL_DAY = "20 April 2099"
 CHANGES = ("open", "pause", "resume", "close")
 
 
@@ -76,7 +75,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
             {
                 "group": "Willow",
                 "state": "not-open",
-                "opens_at": WILLOW_OPENS,
+                "eval_day": EVAL_DAY,
                 "changes": ["open"],
                 "back_at": None,
                 "without_question_set": [],
@@ -85,7 +84,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
             {
                 "group": "Cedar",
                 "state": "not-open",
-                "opens_at": CEDAR_OPENS,
+                "eval_day": EVAL_DAY,
                 "changes": ["open"],
                 "back_at": None,
                 "without_question_set": [],
@@ -236,17 +235,17 @@ def test_a_group_session_is_never_written_to_the_store(
     assert store.writes == before
 
 
-def test_a_students_page_says_when_their_group_opens_in_the_courses_time(
+def test_a_students_page_gives_the_evals_day_and_no_time(
     make_signed_in: SignedIn,
 ) -> None:
-    for github_id, group, opens_at in (
-        (WILLOW_STUDENT, "Willow", WILLOW_OPENS),
-        (CEDAR_STUDENT, "Cedar", CEDAR_OPENS),
+    for github_id, group in (
+        (WILLOW_STUDENT, "Willow"),
+        (CEDAR_STUDENT, "Cedar"),
     ):
         assert make_signed_in(github_id).get("/api/eval/session").json() == {
             "group": group,
             "state": "not-open",
-            "opens_at": opens_at,
+            "eval_day": EVAL_DAY,
             "changes": ["open"],
             "back_at": None,
         }
@@ -276,7 +275,7 @@ def test_the_eval_is_refused_before_opening_while_paused_and_after_closing(
 
     assert refused_before == (
         409,
-        f"Your Group's session opens on {WILLOW_OPENS}.",
+        "Your Group's session is not open: the Instructor opens it.",
     )
     assert while_open[0] == 200
     assert refused_paused[0] == 409

@@ -1035,9 +1035,9 @@ export type GroupSessionOut = {
     group: string;
     state: SessionState;
     /**
-     * Opens At
+     * Eval Day
      */
-    opens_at: string;
+    eval_day: string;
     /**
      * Changes
      */
@@ -1114,9 +1114,9 @@ export type InstructorGroupSessionOut = {
     group: string;
     state: SessionState;
     /**
-     * Opens At
+     * Eval Day
      */
-    opens_at: string;
+    eval_day: string;
     /**
      * Changes
      */

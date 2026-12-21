@@ -4,11 +4,7 @@ import { type GroupName, groupForThisRun } from "./helpers/group-per-run";
 import { runOf } from "./helpers/student-per-run";
 import { expect, test } from "./helpers/test";
 
-const OPENS_AT: Record<GroupName, string> = {
-  Willow: "20 April 2099 at 09:00",
-  Cedar: "20 April 2099 at 14:00",
-};
-const IN_TURN = Object.keys(OPENS_AT) as GroupName[];
+const IN_TURN: GroupName[] = ["Willow", "Cedar"];
 
 async function signedIn(browser: Browser, githubId: string | number) {
   const page: Page = await (await browser.newContext()).newPage();
@@ -24,7 +20,7 @@ test("the Instructor opens a Group, and its Student's page follows without a rel
   const studentPage = await signedIn(browser, group.studentId);
   await studentPage.goto("/eval");
   const session = studentPage.getByTestId("eval-session");
-  await expect(session).toContainText(`opens on ${OPENS_AT[basedOn]}`);
+  await expect(session).toContainText("The Eval is on 20 April 2099");
 
   const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
   await expect(instructor).toHaveURL(/\/instructor$/);

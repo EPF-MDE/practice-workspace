@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -42,7 +42,6 @@ class EvalGroup(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: Text
-    session: time
     common_questions: dict[str, CommonQuestion]
     changed_constraint: ChangedConstraint
 
