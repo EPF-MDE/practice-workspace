@@ -103,10 +103,6 @@ class Course:
     def roster_names_evidence_projects(self) -> bool:
         return self.read_when_none_declared == WhenNoneDeclared.ROSTER
 
-    @property
-    def eval_day(self) -> str | None:
-        return None if self.eval is None else self.eval.date.strftime("%-d %B %Y")
-
 
 @dataclass(frozen=True)
 class Loading:

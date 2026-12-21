@@ -76,15 +76,12 @@ def eval_with_group(course: Course, group: str) -> Eval:
 
 
 def _group_session(request: Request, group: str) -> GroupSessionOut:
-    course = _course_with_eval(request)
-    eval_day = course.eval_day
-    if eval_day is None or group not in course.groups:
-        raise HTTPException(404, NO_SUCH_GROUP)
+    described = eval_with_group(request.app.state.course, group)
     session = _sessions(request).session(group)
     return GroupSessionOut(
         group=group,
         state=session.state,
-        eval_day=eval_day,
+        eval_day=described.date.strftime("%-d %B %Y"),
         changes=changes_from(session.state),
         back_at=session.back_at,
     )
