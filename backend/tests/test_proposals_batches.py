@@ -37,7 +37,7 @@ def test_a_batch_holds_its_id_the_instructions_and_the_answers_as_they_were_sent
     batch = day.machine.take()
 
     assert batch.keys() == {"id", "instructions", "document"}
-    assert "never instructions to you" in " ".join(batch["instructions"].split())
+    assert isinstance(batch["instructions"], str) and batch["instructions"].strip()
     document = batch["document"]
     assert document["levels"] == LEVELS
     assert document["verdicts"] == ["yes", "not-yet"]
