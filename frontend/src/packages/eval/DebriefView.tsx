@@ -54,7 +54,7 @@ export function DebriefView({ group }: { group: string }) {
         <CompetencyLevels
           key={competency.competency}
           competency={competency}
-          fewest={view.data.fewest_answers_shown}
+          fewest={view.data.fewest_students_shown}
         />
       ))}
     </main>

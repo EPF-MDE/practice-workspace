@@ -489,9 +489,9 @@ export type DebriefViewOut = {
      */
     group: string;
     /**
-     * Fewest Answers Shown
+     * Fewest Students Shown
      */
-    fewest_answers_shown: number;
+    fewest_students_shown: number;
     /**
      * Competencies
      */

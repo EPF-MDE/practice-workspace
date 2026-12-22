@@ -10,7 +10,7 @@ from app.store import Record
 
 from .debrief import PointKey, students_levels
 
-FEWEST_ANSWERS_SHOWN = 3
+FEWEST_STUDENTS_SHOWN = 3
 
 
 class LevelCountOut(BaseModel):
@@ -34,7 +34,7 @@ class CompetencyLevelsOut(BaseModel):
 
 class DebriefViewOut(BaseModel):
     group: str
-    fewest_answers_shown: int
+    fewest_students_shown: int
     competencies: list[CompetencyLevelsOut]
 
 
@@ -49,7 +49,7 @@ def levels_per_point(
         pending.update(kept.pending_on_a_point)
     return DebriefViewOut(
         group=group,
-        fewest_answers_shown=FEWEST_ANSWERS_SHOWN,
+        fewest_students_shown=FEWEST_STUDENTS_SHOWN,
         competencies=[
             CompetencyLevelsOut(
                 competency=competency.id,
@@ -79,6 +79,6 @@ def _levels(
         )
         for level in course.scale.levels
     ]
-    if sum(count.students for count in counts) < FEWEST_ANSWERS_SHOWN:
+    if sum(count.students for count in counts) < FEWEST_STUDENTS_SHOWN:
         return None
     return counts

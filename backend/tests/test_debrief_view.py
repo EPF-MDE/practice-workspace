@@ -135,7 +135,7 @@ def test_a_point_with_fewer_than_3_students_with_a_level_shows_no_levels(
 
     assert c1_b["levels"] is None
     assert c1_b["pending"] == 1
-    assert view(eval_)["fewest_answers_shown"] == 3
+    assert view(eval_)["fewest_students_shown"] == 3
 
 
 def test_a_student_counts_once_with_the_latest_question_that_has_a_level(
