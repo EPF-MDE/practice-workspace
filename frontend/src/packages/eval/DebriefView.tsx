@@ -8,19 +8,12 @@ import type {
 import { InstructorService } from "@/client";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { Html } from "@/packages/shared/Html";
+import { answers, students } from "./lib/counts";
 import { REFRESH_EVERY_MS, debriefViewKey } from "./lib/instructorKeys";
 import { NoEvalPage, Notice } from "./lib/Notice";
 import { refusal } from "./lib/status";
 
 const TITLE = "Debrief: the Group's levels per point";
-
-function answers(count: number) {
-  return count === 1 ? "1 answer" : `${count} answers`;
-}
-
-function students(count: number) {
-  return count === 1 ? "1 Student" : `${count} Students`;
-}
 
 function notDueYet(error: unknown) {
   return error instanceof AxiosError && error.response?.status === 409;

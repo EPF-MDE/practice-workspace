@@ -1,13 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { DebriefOut } from "@/client";
-
-function students(count: number) {
-  return count === 1 ? "1 Student" : `${count} Students`;
-}
-
-function answers(count: number) {
-  return count === 1 ? "1 answer" : `${count} answers`;
-}
+import { answers, students } from "./counts";
 
 export function Debrief({
   group,
