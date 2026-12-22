@@ -15,6 +15,7 @@ import { Route as InstructorRouteImport } from './routes/instructor'
 import { Route as NotOnTheListRouteImport } from './routes/not-on-the-list'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as CompetenciesCompetencyRouteImport } from './routes/competencies.$competency'
+import { Route as InstructorDebriefGroupRouteImport } from './routes/instructor_.debrief.$group'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const CompetenciesCompetencyRoute = CompetenciesCompetencyRouteImport.update({
   path: '/competencies/$competency',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InstructorDebriefGroupRoute = InstructorDebriefGroupRouteImport.update({
+  id: '/instructor_/debrief/$group',
+  path: '/instructor/debrief/$group',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/not-on-the-list': typeof NotOnTheListRoute
   '/sign-in': typeof SignInRoute
   '/competencies/$competency': typeof CompetenciesCompetencyRoute
+  '/instructor/debrief/$group': typeof InstructorDebriefGroupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/not-on-the-list': typeof NotOnTheListRoute
   '/sign-in': typeof SignInRoute
   '/competencies/$competency': typeof CompetenciesCompetencyRoute
+  '/instructor/debrief/$group': typeof InstructorDebriefGroupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/not-on-the-list': typeof NotOnTheListRoute
   '/sign-in': typeof SignInRoute
   '/competencies/$competency': typeof CompetenciesCompetencyRoute
+  '/instructor_/debrief/$group': typeof InstructorDebriefGroupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/not-on-the-list'
     | '/sign-in'
     | '/competencies/$competency'
+    | '/instructor/debrief/$group'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/not-on-the-list'
     | '/sign-in'
     | '/competencies/$competency'
+    | '/instructor/debrief/$group'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/not-on-the-list'
     | '/sign-in'
     | '/competencies/$competency'
+    | '/instructor_/debrief/$group'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   NotOnTheListRoute: typeof NotOnTheListRoute
   SignInRoute: typeof SignInRoute
   CompetenciesCompetencyRoute: typeof CompetenciesCompetencyRoute
+  InstructorDebriefGroupRoute: typeof InstructorDebriefGroupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompetenciesCompetencyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/instructor_/debrief/$group': {
+      id: '/instructor_/debrief/$group'
+      path: '/instructor/debrief/$group'
+      fullPath: '/instructor/debrief/$group'
+      preLoaderRoute: typeof InstructorDebriefGroupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotOnTheListRoute: NotOnTheListRoute,
   SignInRoute: SignInRoute,
   CompetenciesCompetencyRoute: CompetenciesCompetencyRoute,
+  InstructorDebriefGroupRoute: InstructorDebriefGroupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
