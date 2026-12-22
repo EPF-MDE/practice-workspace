@@ -52,14 +52,14 @@ The set's version is the Store's: it numbers each set it keeps.
 
 The Eval rehearses a job interview, where one question sits behind every other: does the candidate understand what they made, or did they only make it? Word every `show`, `apply` and `course-material` question, and every follow-up and its fallback wording, to ask that too, with one of the probes below. A probe is how the question asks, never what it asks for: a `show` question still asks the Student to show the point, a fallback wording still opens "In the link you just gave, show where …", and the probe asks why on top.
 
-- **Why like that?** Ask why the Student's work does it this way, what it is for, what it buys them, or what made them choose it.
+- **Why like that?** Ask why the Student's work does it this way, what it buys them, or what made them choose it.
 - **Here is another design.** Name an alternative to what the Student did, one you make up from the point and the section, and ask what they think of it: what it would change, what it would cost, when it would be better. It is never another Group's project, and never the answer the expectation looks for, said outright.
 - **Did you make this yourself?** Ask what a Student who only learnt it by heart could not say: what breaks if this line goes, what they tried first, how they would explain it to a colleague.
 - **What is it for?** Tie the point to the idea behind the Evidence Project: what problem it solves there.
 
 Pick each probe from this Student: their link, their record's facts, their Self-assessment and their Reading Day level. A Student with nothing to read has no work of their own to ask about: their `course-material` questions ask why the section does it this way, or what they think of another design than the section's.
 
-The probe is not what the answer is judged on. The Proposal reads the answer against the expectation alone, and the expectation still comes from the Banding Anchors only, one line per level. So pick, for each question, the probe whose answer the Banding Anchors can tell apart by level, and add no criterion they do not hold. A follow-up, written before any answer, digs further on the same point with another probe than its question's. The common question and the `justification` question keep their wording as above; their follow-ups take a probe like any other.
+The probe is not what the answer is judged on. The Proposal reads the answer against the expectation alone, and the expectation still comes from the Banding Anchors only, one line per level. So pick, for each question, the probe whose answer the Banding Anchors can tell apart by level, and ask for nothing they do not judge. A follow-up, written before any answer, digs further on the same point with another probe than its question's. The Common question and the `justification` question keep their wording as above; their follow-ups take a probe like any other.
 
 ## The follow-up, written ahead
 
