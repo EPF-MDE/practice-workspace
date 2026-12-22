@@ -24,7 +24,7 @@ Given = EvalQuestionPayload | Unreadable
 class Slot:
     competency: str
     type: QuestionType
-    point: str | None = None
+    point: str
     level: str | None = None
 
     def problem(self, given: Given | None, facts: Facts) -> str | None:
@@ -52,17 +52,14 @@ class Slot:
 
     @property
     def _what(self) -> str:
-        if self.type == QuestionType.CHANGED_CONSTRAINT:
-            return "changed constraint"
-        on = f" on {self.point}" if self.point else ""
-        return f"question of type {self.type}{on} in {self.competency}"
+        return f"question of type {self.type} on {self.point} in {self.competency}"
 
     def _aim(self, q: EvalQuestionPayload, facts: Facts) -> str | None:
         if q.competency != self.competency:
             return f"it is in {q.competency}, where the set calls for a {self._what}"
         if q.type != self.type:
             return f"it is of type {q.type}, where the set calls for a {self._what}"
-        if self.point is None or q.point == self.point:
+        if q.point == self.point:
             if self.type in DRAWN and self.level and q.reading_day_level != self.level:
                 return (
                     f"its Reading Day level is {q.reading_day_level}, "
@@ -74,16 +71,12 @@ class Slot:
         return f"it aims at {q.point}, where the set calls for a {self._what}"
 
     def _word_for_word(self, q: EvalQuestionPayload, facts: Facts) -> str | None:
-        if self.type == QuestionType.COMMON:
-            held = facts.group.common_questions[self.competency].wording
-            what = "common question"
-        elif self.type == QuestionType.CHANGED_CONSTRAINT:
-            held, what = facts.group.changed_constraint.wording, "changed constraint"
-        else:
+        if self.type != QuestionType.COMMON:
             return None
-        return (
-            None if q.wording == held else f"it is not the Group's {what} word for word"
-        )
+        held = facts.group.common_questions[self.competency].wording
+        if q.wording == held:
+            return None
+        return "it is not the Group's common question word for word"
 
     def _warning(self, q: EvalQuestionPayload, facts: Facts) -> str | None:
         if self.type != QuestionType.JUSTIFICATION or NEEDS_WORK in q.wording:

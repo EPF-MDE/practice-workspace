@@ -53,7 +53,7 @@ It needs:
 ## What it does
 
 1. Sorts the Students by their Evidence reading record: none, proposed or validated.
-2. Starts one subagent per Student with a record. It reads only that Student's Store, their latest Self-assessment as of the Reading Day, their Evidence Plan and Evidence Project, their record and the facts it rests on, and the Course folder for their Group, and writes their set: per Competency, the Common question, two drawn questions and, when the Provisional Band reads "Solid, to be justified", a _justification_ question, then the Changed constraint; each with every field of the question record, and its Follow-up written ahead.
+2. Starts one subagent per Student with a record. It reads only that Student's Store, their latest Self-assessment as of the Reading Day, their Evidence Plan and Evidence Project, their record and the facts it rests on, and the Course folder for their Group, and writes their set: per Competency, the Common question, two drawn questions and, when the Provisional Band reads "Solid, to be justified", a _justification_ question; each with every field of the question record, and its Follow-up written ahead.
 3. Checks every set with the validator, which replaces each question that fails with its Fallback question. A set it cannot build is not posted.
 4. Posts the sets that passed, a dry run first.
 5. Exports each posted set as Markdown, its questions, Follow-ups and fallback wordings, to a folder outside any repository: the paper fallback if the Instance goes down.

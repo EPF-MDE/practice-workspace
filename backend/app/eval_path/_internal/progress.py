@@ -32,7 +32,6 @@ def progress(
         record,
         session,
         break_after,
-        paths.choice(record.student, version),
         paths.passed(record.student),
     )
     current = found.current

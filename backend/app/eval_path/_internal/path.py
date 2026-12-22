@@ -14,7 +14,6 @@ from app.store import (
     Entry,
     EvalAnswerPayload,
     EvalQuestionPayload,
-    QuestionType,
     Record,
 )
 
@@ -34,7 +33,6 @@ class Screen(StrEnum):
     SAMPLE = "sample"
     QUESTION = "question"
     BREAK_NEXT = "break-next"
-    CHANGED_CONSTRAINT_OR_FINISH = "changed-constraint-or-finish"
     END = "end"
     NO_QUESTION_SET = "no-question-set"
 
@@ -42,15 +40,9 @@ class Screen(StrEnum):
 BEFORE_THE_FIRST_QUESTION = (Screen.RULES, Screen.SAMPLE)
 
 
-class Choice(StrEnum):
-    CHANGED_CONSTRAINT = "changed-constraint"
-    FINISH = "finish"
-
-
 class Asked(StrEnum):
     QUESTION = "question"
     FOLLOW_UP = "follow-up"
-    CHANGED_CONSTRAINT = "changed-constraint"
 
 
 @dataclass(frozen=True)
@@ -63,11 +55,7 @@ class Current:
 
     @property
     def asked(self) -> Asked:
-        if self.follow_up is not None:
-            return Asked.FOLLOW_UP
-        if self.question.type == QuestionType.CHANGED_CONSTRAINT:
-            return Asked.CHANGED_CONSTRAINT
-        return Asked.QUESTION
+        return Asked.QUESTION if self.follow_up is None else Asked.FOLLOW_UP
 
     @property
     def wording(self) -> str:
@@ -87,15 +75,10 @@ class Place:
     answers: tuple[Entry[EvalAnswerPayload], ...] = ()
 
 
-def offered(questions: Sequence[EvalQuestionPayload]) -> list[EvalQuestionPayload]:
-    return [q for q in questions if q.type != QuestionType.CHANGED_CONSTRAINT]
-
-
 def place(
     record: Record,
     session: GroupSession,
     break_after: str,
-    choice: Choice | None,
     passed: frozenset[Screen],
 ) -> Place:
     version = session.question_set_version(record.student.github_id)
@@ -110,7 +93,7 @@ def place(
     answers = tuple(a for a in stored if a.payload.question_set_version == version)
     first = {a.payload.question: a.payload for a in answers if not a.payload.follow_up}
     followed = {a.payload.question for a in answers if a.payload.follow_up}
-    questions = offered(question_set.payload.questions)
+    questions = question_set.payload.questions
     for number, question in enumerate(questions, start=1):
         current = Current(question, number, len(questions), version)
         sent = first.get(question.number)
@@ -124,20 +107,7 @@ def place(
         shown = follow_up(question, sent, record)
         if shown is not None and question.number not in followed:
             return Place(Screen.QUESTION, replace(current, follow_up=shown), answers)
-    changed = next(
-        (
-            q
-            for q in question_set.payload.questions
-            if q.type == QuestionType.CHANGED_CONSTRAINT
-        ),
-        None,
-    )
-    if changed is None or changed.number in first or choice == Choice.FINISH:
-        return Place(Screen.END, None, answers)
-    if choice == Choice.CHANGED_CONSTRAINT:
-        current = Current(changed, len(questions) + 1, len(questions), version)
-        return Place(Screen.QUESTION, current, answers)
-    return Place(Screen.CHANGED_CONSTRAINT_OR_FINISH, None, answers)
+    return Place(Screen.END, None, answers)
 
 
 def _after_the_break(competency: str, break_after: str) -> bool:

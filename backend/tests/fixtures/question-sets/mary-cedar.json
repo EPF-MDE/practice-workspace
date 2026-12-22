@@ -147,17 +147,6 @@
       },
       "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
       "follow_up_fallback": "In the link you just gave, show the line that does it."
-    },
-    {
-      "number": 10,
-      "competency": "C3",
-      "type": "changed-constraint",
-      "wording": "A warning that reaches nobody now shows no error at all. How would your Evidence Project find out, and how would you rank that harm?",
-      "expectation": {
-        "yes": "Names what stops holding and what to change first."
-      },
-      "follow_up": "At the desk: what would you measure to know it holds?",
-      "follow_up_fallback": "At the desk: what would you measure to know it holds?"
     }
   ]
 }

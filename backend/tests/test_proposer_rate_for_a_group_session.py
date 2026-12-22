@@ -61,8 +61,7 @@ def a_question_set() -> QuestionSetPayload:
         a_question(10 + index, competency, QuestionType.JUSTIFICATION)
         for index, competency in enumerate(COMPETENCIES)
     ]
-    changed = a_question(13, "C3", QuestionType.CHANGED_CONSTRAINT)
-    return QuestionSetPayload(questions=[*questions, *justifications, changed])
+    return QuestionSetPayload(questions=[*questions, *justifications])
 
 
 @dataclass(frozen=True)
@@ -100,7 +99,6 @@ def answers_of(student: Student, rng: random.Random) -> list[ToSend]:
             send(moments[2 * show], number, competency, False)
             send(moments[2 * show + 1], number, competency, True)
         send(moments[4], 10 + index, competency, False)
-    send(START + SESSION - timedelta(minutes=rng.randrange(2, 10)), 13, "C3", False)
     return sent
 
 
@@ -140,7 +138,7 @@ def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
         clock.advance(1)
 
     with_link_content = [a for a in to_send if LINK_CONTENT in a.answer.text]
-    assert (len(to_send), len(with_link_content)) == (380, 240)
+    assert (len(to_send), len(with_link_content)) == (360, 240)
     commons = [a.at for a in to_send if a.answer.question == 1]
     assert max(commons) - min(commons) <= COMMON_PEAK
     gaps = [b.at - a.at for a, b in pairwise(proposer.calls)]

@@ -16,7 +16,7 @@ Four rules hold everywhere:
 
 ## 1. Gather what every Student shares
 
-1. **The Course folder.** Its settings give the Scale, in order, whose last level is the top level, and the Calendar: turn the Reading Day, set in the Course's time zone, into one UTC instant. Before that instant, say that the questions are written after it, and stop. Its `eval.toml` gives the Eval's date, per Group its common question per Competency, with the point it is on, and its changed constraint, with the Competency it points towards, and the question type for each level of the Scale. Without `eval.toml`, the Course has no Eval: say so, and stop.
+1. **The Course folder.** Its settings give the Scale, in order, whose last level is the top level, and the Calendar: turn the Reading Day, set in the Course's time zone, into one UTC instant. Before that instant, say that the questions are written after it, and stop. Its `eval.toml` gives the Eval's date, per Group its common question per Competency, with the point it is on, and the question type for each level of the Scale. Without `eval.toml`, the Course has no Eval: say so, and stop.
 2. **The Store and its settings**: the repository (`WORKSPACE_REPOSITORY`), label (`WORKSPACE_STORE_LABEL`), Store App (`WORKSPACE_STORE_APP_SLUG`) and data branch (`WORKSPACE_DATA_BRANCH`, `workspace-data` by default).
 3. **The Engine**: a checkout of practice-workspace on the Instructor's machine, at the version the plugin's README names or later, with its settings filled in for this Course, the Course folder and the Store App's key included. Check that both commands answer from its `backend/`:
 
@@ -75,7 +75,7 @@ Each `FAILED` line is that Student's reason: they are **failed**. Never post a f
 
 ## 6. Export each set as Markdown
 
-For each Student posted, write `export/<login>.md` from `checked/<login>.json`, the set that was posted: the paper fallback if the Instance goes down. Under a title with the Student's login and Group, one heading per Competency, in order, then the changed constraint; under each, every question in order, as:
+For each Student posted, write `export/<login>.md` from `checked/<login>.json`, the set that was posted: the paper fallback if the Instance goes down. Under a title with the Student's login and Group, one heading per Competency, in order; under each, every question in order, as:
 
 ```markdown
 ### Question <number>: <type>, on <point> (<section>)

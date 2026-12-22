@@ -16,7 +16,13 @@ from app.store import (
     StoreUnavailable,
 )
 
-from .conftest import ADA_OF_WILLOW, GRACE_OF_CEDAR, SENDS, github_store
+from .conftest import (
+    ADA_OF_WILLOW,
+    GRACE_OF_CEDAR,
+    SENDS,
+    github_store,
+    question_set,
+)
 
 
 def test_first_sign_in_opens_one_labelled_issue_with_a_short_header(
@@ -225,6 +231,23 @@ def test_comments_by_another_app_are_not_sends(github: FakeGitHub) -> None:
     entries = github_store(github).record(ADA_OF_WILLOW).all(AnswerPayload)
 
     assert [e.payload.fields["sentence"] for e in entries] == ["mine"]
+
+
+def test_a_question_set_of_a_type_the_engine_dropped_is_skipped_and_the_rest_reads(
+    github: FakeGitHub,
+) -> None:
+    store = github_store(github)
+    SENDS[Kind.QUESTION_SET](store, ADA_OF_WILLOW)
+    store.send_question_set(ADA_OF_WILLOW, question_set("Regenerated"))
+    store.send_answer(ADA_OF_WILLOW, "C1", "guided-calculation", {"sentence": "mine"})
+    dropped = github.comments[401][1]
+    dropped["body"] = dropped["body"].replace('"type": "common"', '"type": "dropped"')
+
+    record = github_store(github).record(ADA_OF_WILLOW)
+
+    sent = record.question_set()
+    assert sent is not None and sent.version == 1
+    assert [e.payload.fields["sentence"] for e in record.all(AnswerPayload)] == ["mine"]
 
 
 def test_a_second_issue_for_the_same_student_drops_nothing_from_their_record(

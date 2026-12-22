@@ -9,7 +9,6 @@ import { DefocusSoFar, interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
 import { Rules } from "./Rules";
 import { SampleQuestion } from "./SampleQuestion";
-import { ChangedConstraintOrFinish } from "./ChangedConstraintOrFinish";
 import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
 import { useDefocus } from "./useDefocus";
 
@@ -22,7 +21,7 @@ export function OpenEval({ studentId }: { studentId: number }) {
     queryKey: QUESTION_KEY,
     queryFn: async () => (await EvalService.currentQuestion()).data,
   });
-  const onChosen = (next: EvalScreenOut) => {
+  const onPassedScreen = (next: EvalScreenOut) => {
     queryClient.setQueryData(QUESTION_KEY, next);
     setSent(false);
   };
@@ -52,7 +51,7 @@ export function OpenEval({ studentId }: { studentId: number }) {
         shown={shown}
         shownAt={current.dataUpdatedAt}
         onSent={onSent}
-        onChosen={onChosen}
+        onPassedScreen={onPassedScreen}
         studentId={studentId}
       />
       <DefocusSoFar seconds={watched.defocus.seconds_away} />
@@ -64,21 +63,20 @@ function Shown({
   shown,
   shownAt,
   onSent,
-  onChosen,
+  onPassedScreen,
   studentId,
 }: {
   shown: EvalScreenOut;
   shownAt: number;
   onSent: (next: EvalScreenOut) => void;
-  onChosen: (next: EvalScreenOut) => void;
+  onPassedScreen: (next: EvalScreenOut) => void;
   studentId: number;
 }) {
   if (shown.screen === "rules")
-    return <Rules rules={shown.rules ?? ""} onPassed={onChosen} />;
-  if (shown.screen === "sample") return <SampleQuestion onPassed={onChosen} />;
+    return <Rules rules={shown.rules ?? ""} onPassed={onPassedScreen} />;
+  if (shown.screen === "sample")
+    return <SampleQuestion onPassed={onPassedScreen} />;
   if (shown.screen === "end") return <EndScreen />;
-  if (shown.screen === "changed-constraint-or-finish")
-    return <ChangedConstraintOrFinish onChosen={onChosen} />;
   if (shown.screen === "break-next") return <BreakNext />;
   if (shown.screen === "no-question-set" || !shown.question)
     return <NoQuestionSet />;

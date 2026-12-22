@@ -139,12 +139,7 @@ def _build(given: Sequence[Given], facts: Facts) -> _Built:
     built = _Built()
     by_competency: dict[str, list[Given]] = {c: [] for c in COMPETENCIES}
     reached = 0
-    for index, question in enumerate(given):
-        is_last = index == len(given) - 1
-        if _is_changed_constraint(question):
-            if not is_last:
-                built.remove(question, "the changed constraint is not last in the set")
-            continue
+    for question in given:
         competency = question.competency
         if competency is None or competency not in COMPETENCIES:
             built.remove(question, f"{competency} is no Competency")
@@ -159,17 +154,7 @@ def _build(given: Sequence[Given], facts: Facts) -> _Built:
             by_competency[competency].append(question)
     for competency in COMPETENCIES:
         _build_competency(competency, by_competency[competency], facts, built)
-    last = given[-1] if given and _is_changed_constraint(given[-1]) else None
-    towards = facts.group.changed_constraint.towards
-    built.fill(Slot(towards, QuestionType.CHANGED_CONSTRAINT), last, facts)
     return built
-
-
-def _is_changed_constraint(question: Given) -> bool:
-    return (
-        isinstance(question, EvalQuestionPayload)
-        and question.type == QuestionType.CHANGED_CONSTRAINT
-    )
 
 
 def _type(question: Given) -> QuestionType | None:

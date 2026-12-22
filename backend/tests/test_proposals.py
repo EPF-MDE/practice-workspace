@@ -149,35 +149,6 @@ def test_a_quote_not_found_word_for_word_is_dropped_and_the_proposal_says_so(
     assert (found.quote, found.quote_dropped) == ("Names the evidence", False)
 
 
-def test_the_changed_constraint_is_proposed_yes_or_not_yet_towards_the_top_band(
-    test_settings: Settings,
-) -> None:
-    clock = Clock()
-    store = answered(clock)
-    stored_answer(
-        store,
-        clock,
-        "ada-willow",
-        10,
-        "It names what stops holding and what to change first.",
-    )
-    stored_answer(store, clock, "grace-cedar", 10, "I would change the cache.")
-    proposals = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
-
-    run(proposals, clock, 20)
-
-    [yes] = proposals_of(store, ADA)
-    [not_yet] = proposals_of(store, GRACE)
-    assert (yes.verdict, yes.level, yes.quote) == (
-        Verdict.YES,
-        None,
-        "It names what stops holding and what to change first.",
-    )
-    assert (not_yet.verdict, not_yet.level) == (Verdict.NOT_YET, None)
-
-
 def test_a_follow_up_is_read_against_its_question_with_its_first_answer(
     test_settings: Settings,
 ) -> None:
@@ -218,9 +189,16 @@ def test_a_justification_question_is_proposed_justified_yes_or_not_yet(
     justified = fixture_set("grace-cedar")
     justified["questions"][2]["type"] = "justification"
     justified["questions"][2]["expectation"] = {"yes": "Justifies the Basic point."}
+    justified_ada = fixture_set("ada-willow")
+    justified_ada["questions"][2] |= {
+        "type": "justification",
+        "expectation": {"yes": "Justifies the Basic point."},
+    }
     post_set(store, tmp_path, "grace-cedar", justified)
     stored_answer(store, clock, "grace-cedar", 3, "It justifies the basic point.")
     stored_answer(store, clock, "grace-cedar", 6, "It explains it.")
+    post_set(store, tmp_path, "ada-willow", justified_ada)
+    stored_answer(store, clock, "ada-willow", 3, "I would change the cache.")
     proposals = proposals_on(
         store, clock, Recording(clock), proposer_settings(test_settings)
     )
@@ -228,7 +206,10 @@ def test_a_justification_question_is_proposed_justified_yes_or_not_yet(
     run(proposals, clock, 20)
 
     found = {p.question: p for p in proposals_of(store, GRACE)}
+    [not_yet] = proposals_of(store, ADA)
     assert (found[3].verdict, found[3].level) == (Verdict.YES, None)
+    assert found[3].quote == "It justifies the basic point."
+    assert (not_yet.verdict, not_yet.level) == (Verdict.NOT_YET, None)
     assert found[6].verdict is None
 
 

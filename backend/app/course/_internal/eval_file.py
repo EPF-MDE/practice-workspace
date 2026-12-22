@@ -6,9 +6,15 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, PositiveInt, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    PositiveInt,
+    StringConstraints,
+    model_validator,
+)
 
 from .competencies import COMPETENCIES, competency_problems
 from .toml_file import read_toml
@@ -31,19 +37,21 @@ class CommonQuestion(BaseModel):
     wording: Text
 
 
-class ChangedConstraint(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    towards: Text
-    wording: Text
-
-
 class EvalGroup(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: Text
     common_questions: dict[str, CommonQuestion]
-    changed_constraint: ChangedConstraint
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_changed_constraint(cls, given: Any) -> Any:
+        if isinstance(given, dict) and "changed_constraint" in given:
+            raise ValueError(
+                "the Eval no longer has a changed constraint: "
+                "remove [groups.changed_constraint]"
+            )
+        return given
 
 
 class Eval(BaseModel):
@@ -102,12 +110,6 @@ def _competency_problems(described: Eval) -> list[str]:
         )
     for group in described.groups:
         problems += _common_question_problems(group)
-        towards = group.changed_constraint.towards
-        if towards not in COMPETENCIES:
-            problems.append(
-                f"{EVAL_FILE}: the Group {group.name}'s changed constraint points "
-                f"towards {towards}, which is no Competency"
-            )
     return problems
 
 
@@ -131,8 +133,7 @@ def _group_problems(described: Eval, groups: Collection[str]) -> list[str]:
     named = Counter(group.name for group in described.groups)
     return (
         [
-            f"{EVAL_FILE}: the Group {name} has no common question nor "
-            "changed constraint"
+            f"{EVAL_FILE}: the Group {name} has no common question"
             for name in groups
             if name not in named
         ]

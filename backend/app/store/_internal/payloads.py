@@ -127,11 +127,10 @@ class QuestionType(StrEnum):
     COURSE_MATERIAL = "course-material"
     COMMON = "common"
     JUSTIFICATION = "justification"
-    CHANGED_CONSTRAINT = "changed-constraint"
 
     @property
     def takes_a_verdict(self) -> bool:
-        return self in (QuestionType.JUSTIFICATION, QuestionType.CHANGED_CONSTRAINT)
+        return self == QuestionType.JUSTIFICATION
 
 
 class EvalQuestionPayload(BaseModel):

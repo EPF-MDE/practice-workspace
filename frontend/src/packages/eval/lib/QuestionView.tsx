@@ -16,7 +16,6 @@ function useSecondsSince(seconds: number, since: number) {
 function numbered(question: QuestionOut) {
   if (question.asked === "follow-up")
     return `Follow-up of question ${question.number} of ${question.total}`;
-  if (question.asked === "changed-constraint") return "Changed constraint";
   return `Question ${question.number} of ${question.total}`;
 }
 
@@ -40,11 +39,6 @@ export function QuestionView({
           {question.budget_minutes} minutes
         </p>
       </div>
-      {question.asked === "changed-constraint" && (
-        <p className="text-sm">
-          This question is optional, and taking it never counts against you.
-        </p>
-      )}
       <p className="whitespace-pre-line text-lg">{question.wording}</p>
       {question.link && (
         <p className="text-sm text-muted-foreground">

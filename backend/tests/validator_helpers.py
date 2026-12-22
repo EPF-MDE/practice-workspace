@@ -45,11 +45,7 @@ def broken(login: str, change: Callable[[QuestionSet], object]) -> QuestionSet:
 
 
 def questions(question_set: QuestionSet, competency: str) -> list[Question]:
-    return [
-        q
-        for q in question_set["questions"]
-        if q["competency"] == competency and q["type"] != "changed-constraint"
-    ]
+    return [q for q in question_set["questions"] if q["competency"] == competency]
 
 
 def the(question_set: QuestionSet, point: str, of_type: str | None = None) -> Question:

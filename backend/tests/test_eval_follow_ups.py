@@ -9,7 +9,7 @@ from eval_path_helpers import (
     Clock,
     Eval,
     answer,
-    answer_to_the_choice,
+    answer_every_question,
     fixture_set,
     post_sets,
     screen,
@@ -143,7 +143,7 @@ def test_no_question_but_a_show_question_brings_a_follow_up(
 ) -> None:
     eval_ = on_question_2(make_client, test_settings, store, Clock())
     ada = eval_.student(ADA)
-    shown, _ = answer_to_the_choice(eval_, ada, link=ANOTHER_LINK)
+    shown, _ = answer_every_question(eval_, ada, link=ANOTHER_LINK)
     asked = [(q["number"], q["asked"]) for q in shown]
 
     shows = [q["number"] for q in fixture_set(ADA_LOGIN)["questions"]]

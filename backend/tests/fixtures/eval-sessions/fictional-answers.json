@@ -36,10 +36,6 @@
     {
       "question": 9,
       "text": "I am not sure. I think the number grows."
-    },
-    {
-      "question": 10,
-      "text": "It names what stops holding: the cache. What to change first is its size."
     }
   ],
   "alan-willow": [
@@ -79,10 +75,6 @@
     {
       "question": 9,
       "text": "I am not sure. I think the number grows."
-    },
-    {
-      "question": 10,
-      "text": "I would keep the design as it is."
     }
   ],
   "margaret-willow": [
@@ -161,10 +153,6 @@
     {
       "question": 9,
       "text": "I am not sure. I think the number grows."
-    },
-    {
-      "question": 10,
-      "text": "It names what stops holding: the cache. What to change first is its size."
     }
   ],
   "katherine-cedar": [
@@ -243,10 +231,6 @@
     {
       "question": 9,
       "text": "The course material explains it from the readers' habits: when they change, the number changes."
-    },
-    {
-      "question": 10,
-      "text": "I would keep the design as it is."
     }
   ]
 }

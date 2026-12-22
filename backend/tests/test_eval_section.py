@@ -12,19 +12,13 @@ from app.settings import ConfigurationError, Settings
 
 WILLOW_C1 = "Willow's common question for C1, fixture-only."
 CEDAR_C2 = "Cedar's common question for C2, fixture-only."
-WILLOW_CHANGED = "Willow's changed constraint, fixture-only."
-CEDAR_CHANGED = "Cedar's changed constraint, fixture-only."
 RULES = "The rules screen, fixture-only."
 
 
-def group(name: str, questions: dict[str, str], changed: str) -> str:
-    return (
-        f'\n[[groups]]\nname = "{name}"\n'
-        + "".join(
-            f'\n[groups.common_questions.{c}]\npoint = "{c}.a"\nwording = "{wording}"\n'
-            for c, wording in questions.items()
-        )
-        + f'\n[groups.changed_constraint]\ntowards = "C1"\nwording = "{changed}"\n'
+def group(name: str, questions: dict[str, str]) -> str:
+    return f'\n[[groups]]\nname = "{name}"\n' + "".join(
+        f'\n[groups.common_questions.{c}]\npoint = "{c}.a"\nwording = "{wording}"\n'
+        for c, wording in questions.items()
     )
 
 
@@ -36,12 +30,10 @@ EVAL = (
     + group(
         "Willow",
         {"C1": WILLOW_C1, "C2": "Willow, C2.", "C3": "Willow, C3."},
-        WILLOW_CHANGED,
     )
     + group(
         "Cedar",
         {"C1": "Cedar, C1.", "C2": CEDAR_C2, "C3": "Cedar, C3."},
-        CEDAR_CHANGED,
     )
 )
 
@@ -114,11 +106,6 @@ def without_cedars_common_question_for_c2() -> str:
             id="a common question for a Competency that does not exist",
         ),
         pytest.param(
-            EVAL.replace('towards = "C1"', 'towards = "C7"', 1),
-            ["C7"],
-            id="a changed constraint towards a Competency that does not exist",
-        ),
-        pytest.param(
             EVAL.replace('point = "C2.a"', 'point = "C2.z"', 1),
             ["C2.z"],
             id="a point that does not exist",
@@ -159,7 +146,7 @@ def without_cedars_common_question_for_c2() -> str:
             id="a Competency with no positive minutes",
         ),
         pytest.param(
-            EVAL + group("Cedar", {"C1": "x", "C2": "y", "C3": "z"}, "w"),
+            EVAL + group("Cedar", {"C1": "x", "C2": "y", "C3": "z"}),
             ["Cedar", "twice"],
             id="a Group described twice",
         ),
@@ -195,9 +182,9 @@ def without_cedars_common_question_for_c2() -> str:
             id="an empty rules screen",
         ),
         pytest.param(
-            EVAL.replace(CEDAR_CHANGED, ""),
-            ["changed_constraint", "wording"],
-            id="a changed constraint with no text",
+            EVAL + '\n[groups.changed_constraint]\ntowards = "C1"\nwording = "x"\n',
+            ["remove [groups.changed_constraint]"],
+            id="a Group that still holds the constraint the Eval dropped",
         ),
     ],
 )
@@ -248,11 +235,11 @@ def every_get(client: TestClient) -> list[str]:
     )
 
 
-def test_no_api_response_gives_a_student_a_common_question_or_changed_constraint(
+def test_no_api_response_gives_a_student_a_common_question(
     make_client: MakeClient, test_settings: Settings, tmp_path: Path
 ) -> None:
     client = make_client(settings=on(test_settings, demo_with_eval(tmp_path)))
-    held_back = [WILLOW_C1, CEDAR_C2, WILLOW_CHANGED, CEDAR_CHANGED, RULES]
+    held_back = [WILLOW_C1, CEDAR_C2, RULES]
 
     for student in DEMO_COURSE.one_per_group:
         sign_in(client, student.github_id)

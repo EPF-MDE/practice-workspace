@@ -1,13 +1,11 @@
-import type { AnswerOut, PointOut, ProposalOut } from "@/client";
+import type { AnswerOut, ProposalOut } from "@/client";
 import { judged } from "./proposed";
 
 export function AnswerAndProposal({
   answer,
-  type,
   followUpLink,
 }: {
   answer: AnswerOut;
-  type: PointOut["type"];
   followUpLink?: string;
 }) {
   return (
@@ -37,7 +35,6 @@ export function AnswerAndProposal({
         {answer.proposal ? (
           <Proposal
             proposal={answer.proposal}
-            type={type}
             withLink={Boolean(answer.link ?? followUpLink)}
           />
         ) : (
@@ -54,11 +51,9 @@ function inWords(away: AnswerOut["defocus"][number]) {
 
 function Proposal({
   proposal,
-  type,
   withLink,
 }: {
   proposal: ProposalOut;
-  type: PointOut["type"];
   withLink: boolean;
 }) {
   const flags = [
@@ -68,7 +63,7 @@ function Proposal({
   return (
     <>
       <p>
-        {proposal.verdict ? judged(type, proposal.verdict) : proposal.level}
+        {proposal.verdict ? judged(proposal.verdict) : proposal.level}
         {flags.length > 0 && (
           <span className="ml-1 rounded bg-amber-100 px-1 text-amber-900">
             {flags.join(", ")}
