@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 
 import pytest
-from conftest import MakeClient
+from conftest import MakeClient, made_up_group
 from courses_under_test import DEMO_COURSE, CourseFolder
 from eval_path_helpers import Clock, answer, fixture_set, post_sets, screen, start_eval
 from proposal_helpers import (
@@ -16,7 +16,7 @@ from proposal_helpers import (
     stored_answer,
 )
 
-from app.roster import Repository, Student
+from app.roster import Student
 from app.settings import Settings
 from app.store import (
     EvalAnswerPayload,
@@ -128,10 +128,7 @@ def test_a_whole_groups_backlog_and_a_peak_of_answers_keep_both_caps(
 ) -> None:
     clock = Clock()
     store = InMemoryStore(clock=clock)
-    group = [
-        Student(5000 + n, f"student-{n}", f"Student {n}", "Willow", Repository(""))
-        for n in range(20)
-    ]
+    group = made_up_group(20)
     question_set = QuestionSetPayload.model_validate(fixture_set("ada-willow"))
     for student in group:
         store.send_question_set(student, question_set)

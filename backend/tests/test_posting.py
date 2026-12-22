@@ -4,12 +4,12 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import store_on
+from conftest import made_up_group, store_on
 from courses_under_test import TWO_GROUP_FIXTURE
 from fake_github import FakeGitHub
 
 from app.posting import QUESTION_SETS, Pace, main, post
-from app.roster import Repository, Student
+from app.roster import Student
 from app.settings import Settings
 from app.store import GitHubStore
 
@@ -240,10 +240,7 @@ def test_writes_keep_under_githubs_limits_with_a_margin(tmp_path: Path) -> None:
         base_url="https://api.github.com", transport=httpx.MockTransport(counted)
     )
     store = GitHubStore(http, github.repository, github.store_app_slug)
-    many = [
-        Student(5000 + n, f"student-{n}", f"Student {n}", "Willow", Repository("x/y"))
-        for n in range(260)
-    ]
+    many = made_up_group(260, "x/y")
     for student in many:
         write(tmp_path, student.github_login, question_set(questions=1))
 
