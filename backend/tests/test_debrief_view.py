@@ -164,6 +164,31 @@ def test_a_student_counts_once_with_the_latest_question_that_has_a_level(
     assert c1_b["pending"] == 1
 
 
+def test_a_later_question_taking_a_verdict_leaves_the_earlier_level_standing(
+    make_client: MakeClient,
+    test_settings: Settings,
+    store: InMemoryStore,
+    tmp_path: Path,
+) -> None:
+    post_the_same_set(
+        store,
+        tmp_path / "sets",
+        [_question(1, "common"), _question(2, "justification")],
+    )
+    eval_ = opened(make_client, test_settings, store)
+    for github_id in WILLOW:
+        answer(eval_.student(github_id), 1)
+        answer(eval_.student(github_id), 2)
+        propose(store, github_id, "C1", 1, point="C1.b", level="redo")
+        propose(store, github_id, "C1", 2, point="C1.b", verdict="not-yet")
+    eval_.change("Willow", "close")
+
+    c1_b = points(eval_)["C1.b"]
+
+    assert counts(c1_b) == {"not-yet": 0, "understand": 0, "redo": 3, "done": 0}
+    assert c1_b["pending"] == 0
+
+
 def test_yes_or_not_yet_proposals_are_left_out(
     make_client: MakeClient,
     test_settings: Settings,
