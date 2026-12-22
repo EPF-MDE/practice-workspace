@@ -16,7 +16,13 @@ from app.store import (
     StoreUnavailable,
 )
 
-from .conftest import ADA_OF_WILLOW, GRACE_OF_CEDAR, SENDS, github_store
+from .conftest import (
+    ADA_OF_WILLOW,
+    GRACE_OF_CEDAR,
+    SENDS,
+    github_store,
+    question_set,
+)
 
 
 def test_first_sign_in_opens_one_labelled_issue_with_a_short_header(
@@ -232,14 +238,15 @@ def test_a_question_set_of_a_type_the_engine_dropped_is_skipped_and_the_rest_rea
 ) -> None:
     store = github_store(github)
     SENDS[Kind.QUESTION_SET](store, ADA_OF_WILLOW)
+    store.send_question_set(ADA_OF_WILLOW, question_set("Regenerated"))
     store.send_answer(ADA_OF_WILLOW, "C1", "guided-calculation", {"sentence": "mine"})
-    older = github.comments[401][0]
-    older["body"] = older["body"].replace('"type": "common"', '"type": "dropped"')
+    dropped = github.comments[401][1]
+    dropped["body"] = dropped["body"].replace('"type": "common"', '"type": "dropped"')
 
     record = github_store(github).record(ADA_OF_WILLOW)
 
-    assert '"type": "dropped"' in older["body"]
-    assert record.question_set() is None
+    sent = record.question_set()
+    assert sent is not None and sent.version == 1
     assert [e.payload.fields["sentence"] for e in record.all(AnswerPayload)] == ["mine"]
 
 
