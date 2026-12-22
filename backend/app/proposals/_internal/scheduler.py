@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from app.closing import Scale
 from app.link_content import LinkReader
@@ -14,9 +15,16 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import Entry, EvalAnswerPayload, ProposalPayload, Store, StoreUnavailable
 
+from .chat_format import (
+    INSTRUCTIONS,
+    LabelledBatch,
+    ResponseUnreadable,
+    labelled,
+    read_reply,
+)
 from .loans import Loan, Queue
 from .pace import ProposalPace
-from .proposer import AnswerKey, Proposed, Proposer
+from .proposer import AnswerKey, ClaudeCode, Proposed, Proposer
 from .reading import (
     Thresholds,
     Waiting,
@@ -49,12 +57,23 @@ class _Ready:
     proposal: ProposalPayload
 
 
+@dataclass(frozen=True)
+class Batch:
+    id: str
+    instructions: str
+    document: dict[str, Any]
+
+
+class BatchUnknown(LookupError):
+    pass
+
+
 class Proposals:
     def __init__(
         self,
         store: Store,
         students: Callable[[], Iterable[Student]],
-        proposer: Proposer | None,
+        proposer: Proposer | ClaudeCode | None,
         scale: Scale,
         settings: Settings,
         clock: Callable[[], datetime],
@@ -69,6 +88,7 @@ class Proposals:
         self._being_read: list[_BeingRead] = []
         self._proposer = proposer
         self._scale = scale
+        self._levels = [level.id for level in scale.levels]
         self._clock = clock
         self._interval = timedelta(seconds=settings.proposer_minimum_interval_seconds)
         self._thresholds = Thresholds(
@@ -82,6 +102,29 @@ class Proposals:
         self._to_read: list[Callable[[], Iterable[Student]]] = [students]
         self._last_call: datetime | None = None
         self._lock = threading.Lock()
+
+    @property
+    def key(self) -> str | None:
+        return self._proposer.key if isinstance(self._proposer, ClaudeCode) else None
+
+    def lend(self) -> Batch | None:
+        with self._lock:
+            loan = self._queue.lend(self._clock())
+        if loan is None:
+            return None
+        return Batch(loan.id, INSTRUCTIONS, self._labelled(loan).document)
+
+    def take_reply(self, batch_id: str, text: str) -> int:
+        with self._lock:
+            loan = self._queue.loan(batch_id)
+        if loan is None:
+            raise BatchUnknown("The Instance knows no such batch: ask for the next.")
+        try:
+            proposed = read_reply(self._labelled(loan), text)
+        except ResponseUnreadable as error:
+            logger.warning("A reply could not be read: %s", error)
+            proposed = NOTHING_PROPOSED
+        return self._keep(loan, proposed)
 
     def queue(self, student: Student, answer: Entry[EvalAnswerPayload]) -> None:
         if self._proposer is None:
@@ -196,7 +239,7 @@ class Proposals:
             self._held.discard(key_of(ready.student, ready.proposal))
 
     def _call_if_due(self, now: datetime) -> None:
-        if self._proposer is None:
+        if self._proposer is None or isinstance(self._proposer, ClaudeCode):
             return
         if self._last_call is not None and now - self._last_call < self._interval:
             return
@@ -217,15 +260,20 @@ class Proposals:
     def _keep(self, loan: Loan, proposed: Proposed) -> int:
         valid = self._valid(loan, proposed)
         with self._lock:
-            first = self._queue.end(loan, valid.keys())
-            self._ready.extend(valid[key] for key in valid if key in first)
+            first_proposed = self._queue.end(loan, valid.keys())
+            self._ready.extend(
+                ready for key, ready in valid.items() if key in first_proposed
+            )
         if len(valid) < len(loan.answers):
             logger.warning(
                 "%d answers of %d got no valid proposal",
                 len(loan.answers) - len(valid),
                 len(loan.answers),
             )
-        return len(first)
+        return len(first_proposed)
+
+    def _labelled(self, loan: Loan) -> LabelledBatch:
+        return labelled(self._levels, [w.item for w in loan.answers])
 
     def _valid(self, loan: Loan, proposed: Proposed) -> dict[AnswerKey, _Ready]:
         by_key = {answer.key: answer for answer in proposed.answers}

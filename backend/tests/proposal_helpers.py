@@ -5,11 +5,13 @@ from datetime import datetime
 from typing import Any
 
 from courses_under_test import DEMO_COURSE
-from eval_path_helpers import ROSTER, Clock, fixture_set
+from eval_path_helpers import ROSTER, Clock, Eval, answer, fixture_set, screen
+from fastapi.testclient import TestClient
 
 from app.link_content import LinkContent, LinkReader
 from app.proposals import (
     AnswerKey,
+    ClaudeCode,
     FakeProposer,
     Proposals,
     Proposed,
@@ -31,6 +33,8 @@ READING_DAY = DEMO_COURSE.course.calendar.reading_day_at
 LEVELS = [level.id for level in SCALE.levels]
 INTERVAL = 30
 BY_LOGIN = {student.github_login: student for student in ROSTER}
+TEXT = "My project names the evidence, and the test shows where it holds."
+LINK = "https://github.com/ada-willow/lendly"
 
 
 def proposer_settings(settings: Settings, **update: object) -> Settings:
@@ -118,7 +122,7 @@ class Reads(Executor):
 def proposals_on(
     store: Store,
     clock: Clock,
-    proposer: Proposer | None,
+    proposer: Proposer | ClaudeCode | None,
     settings: Settings,
     links: LinkReader | None = None,
     reads: Executor | None = None,
@@ -140,6 +144,37 @@ def run(proposals: Proposals, clock: Clock, seconds: int) -> None:
     for _ in range(seconds):
         clock.advance(1)
         proposals.tick()
+
+
+def walk(
+    eval_: Eval,
+    student: TestClient,
+    proposals: Proposals,
+    clock: Clock,
+    meanwhile: Callable[[], object] = lambda: None,
+) -> list[str]:
+    responses = [student.get("/api/eval/session").text]
+    current = screen(student)
+    while current["screen"] != "end":
+        if current["screen"] == "break-next":
+            eval_.change("Willow", "pause")
+            eval_.change("Willow", "resume")
+        responses.append(student.get("/api/eval/question").text)
+        current = screen(student)
+        run(proposals, clock, 45)
+        meanwhile()
+        question = current["question"]
+        sent = answer(
+            student,
+            question["number"],
+            follow_up=question["asked"] == "follow-up",
+            text=TEXT,
+            link=LINK,
+        )
+        assert sent.status_code == 200, sent.text
+        responses.append(sent.text)
+        current = sent.json()
+    return [r.replace(str(clock.now.year), "") for r in responses]
 
 
 def proposals_of(store: Store, student: Student) -> list[ProposalPayload]:

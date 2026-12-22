@@ -52,14 +52,18 @@ class Queue:
         return self._loans.get(loan_id)
 
     def end(self, loan: Loan, proposed: Collection[AnswerKey]) -> set[AnswerKey]:
-        first = {w.item.key for w in self._unproposed if w.item.key in proposed}
-        self._unproposed = [w for w in self._unproposed if w.item.key not in first]
+        first_proposed = {
+            w.item.key for w in self._unproposed if w.item.key in proposed
+        }
+        self._unproposed = [
+            w for w in self._unproposed if w.item.key not in first_proposed
+        ]
         self._latest_loan = {
             key: latest
             for key, latest in self._latest_loan.items()
-            if latest is not loan and key not in first
+            if latest is not loan and key not in first_proposed
         }
-        return first
+        return first_proposed
 
     def _on_loan(self, waiting: Waiting, now: datetime) -> bool:
         latest = self._latest_loan.get(waiting.item.key)

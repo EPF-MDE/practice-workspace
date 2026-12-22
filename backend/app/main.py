@@ -47,6 +47,7 @@ from app.evidence_reading import (
 from app.link_content import HostedLinkReader, LinkReader
 from app.practice import SEND_TOO_LARGE, STORE_UNAVAILABLE
 from app.proposals import Proposals, proposer_for
+from app.proposals import router as proposals_router
 from app.repository_reading import (
     DirectoryReadings,
     GitHub,
@@ -376,6 +377,7 @@ def create_app(
     app.include_router(group_session.router)
     app.include_router(eval_path.router)
     app.include_router(dashboard.router)
+    app.include_router(proposals_router)
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, Any]:

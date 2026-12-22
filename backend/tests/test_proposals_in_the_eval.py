@@ -10,14 +10,15 @@ from eval_path_helpers import (
     screen,
     start_eval,
 )
-from fastapi.testclient import TestClient
 from proposal_helpers import (
     BY_LOGIN,
+    TEXT,
     Recording,
     proposals_of,
     proposals_on,
     proposer_settings,
     run,
+    walk,
 )
 
 from app.proposals import Proposals
@@ -25,8 +26,6 @@ from app.settings import Settings
 from app.store import InMemoryStore
 
 ADA_OF_WILLOW = BY_LOGIN["ada-willow"]
-TEXT = "My project names the evidence, and the test shows where it holds."
-LINK = "https://github.com/ada-willow/lendly"
 QUESTIONS = list(range(1, 10))
 FOLLOWED_UP = [2, 8]
 ANSWERS = len(QUESTIONS) + len(FOLLOWED_UP)
@@ -48,32 +47,6 @@ def started(
     eval_ = start_eval(make_client, settings, store, clock, proposals)
     eval_.change("Willow", "open")
     return eval_, proposals
-
-
-def walk(
-    eval_: Eval, student: TestClient, proposals: Proposals, clock: Clock
-) -> list[str]:
-    responses = [student.get("/api/eval/session").text]
-    current = screen(student)
-    while current["screen"] != "end":
-        if current["screen"] == "break-next":
-            eval_.change("Willow", "pause")
-            eval_.change("Willow", "resume")
-        responses.append(student.get("/api/eval/question").text)
-        current = screen(student)
-        run(proposals, clock, 45)
-        question = current["question"]
-        sent = answer(
-            student,
-            question["number"],
-            follow_up=question["asked"] == "follow-up",
-            text=TEXT,
-            link=LINK,
-        )
-        assert sent.status_code == 200, sent.text
-        responses.append(sent.text)
-        current = sent.json()
-    return [r.replace(str(clock.now.year), "") for r in responses]
 
 
 def test_with_the_proposer_failing_all_along_a_student_sees_no_change(

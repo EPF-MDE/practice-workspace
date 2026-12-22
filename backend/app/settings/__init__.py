@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     store_app_installation_id: str = ""
 
     proposer: Literal["auto", "fake", "off"] = "auto"
+    proposals_key: str = ""
     proposer_minimum_interval_seconds: float = Field(default=35.0, gt=0)
     proposer_token_budget_per_call: int = Field(default=60_000, gt=0)
     proposal_borderline_below: float = Field(default=0.3, ge=0, le=1)
