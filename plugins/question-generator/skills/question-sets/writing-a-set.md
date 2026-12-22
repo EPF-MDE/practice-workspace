@@ -48,6 +48,17 @@ The set's version is the Store's: it numbers each set it keeps.
 - It is on the Student's own Evidence Project, never on another Group's project. Only a `course-material` question may name one.
 - A `show` question asks the Student to show the point in their work; an `apply` question, to apply it to their Evidence Project; a `course-material` question works from the section it cites.
 
+## Do you understand what you are making?
+
+The Eval rehearses a job interview, where one question sits behind every other: does the candidate understand what they made, or did they only make it? Word every `show`, `apply` and `course-material` question, and every follow-up and its fallback wording, to ask that, in one of these ways:
+
+- **Why like that?** Ask why the Student's work does it this way, what it is for, what it buys them, or what made them choose it.
+- **Here is another design.** Name an alternative to what the Student did, one you make up from the point and the section, and ask what they think of it: what it would change, what it would cost, when it would be better. It is never another Group's project, and never the answer the expectation looks for, said outright.
+- **Did you make this yourself?** Ask what a Student who only learnt it by heart could not say: what breaks if this line goes, what they tried first, how they would explain it to a colleague.
+- **What is it for?** Tie the point to the idea behind the Evidence Project: what problem it solves there.
+
+The probe is how the question is asked, not what it is judged on. The Proposal reads the answer against the expectation alone, and the expectation still comes from the Banding Anchors only, one line per level. So pick, for each question, the probe whose answer the Banding Anchors can tell apart by level, and add no criterion they do not hold. A follow-up, written before any answer, digs further on the same point with another probe than its question's. The common question and the `justification` question keep their wording as above; their follow-ups take a probe like any other.
+
 ## The follow-up, written ahead
 
 Every question has one, as a Student can be asked it at the desk. The Student sees one only after a `show` question answered with a link.
