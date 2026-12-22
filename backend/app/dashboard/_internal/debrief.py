@@ -27,13 +27,13 @@ class DebriefOut(BaseModel):
     pending: int
 
 
-class Kept(NamedTuple):
+class ProposedLevel(NamedTuple):
     level: str
     reading_day: str | None
 
 
 class StudentsLevels(NamedTuple):
-    levels: dict[PointKey, Kept]
+    levels: dict[PointKey, ProposedLevel]
     pending: int
     pending_on_a_point: Counter[PointKey]
 
@@ -80,7 +80,7 @@ def students_levels(
     evidence = record.evidence_record()
     reading = Reading(None if evidence is None else evidence.payload, scale)
     answered = {a.payload.question for a in answers if not a.payload.follow_up}
-    levels: dict[PointKey, Kept] = {}
+    levels: dict[PointKey, ProposedLevel] = {}
     pending = 0
     pending_on_a_point: Counter[PointKey] = Counter()
     for question in question_set.payload.questions:
@@ -95,7 +95,7 @@ def students_levels(
             pending_on_a_point[point] += 1
         if proposal is None or proposal.level is None:
             continue
-        levels[point] = Kept(proposal.level, reading.level_of(question))
+        levels[point] = ProposedLevel(proposal.level, reading.level_of(question))
     return StudentsLevels(levels, pending, pending_on_a_point)
 
 
