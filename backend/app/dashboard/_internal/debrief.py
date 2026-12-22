@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from datetime import datetime, timedelta
+from typing import NamedTuple
 
 from pydantic import BaseModel
 
@@ -11,6 +12,8 @@ from app.group_session import GroupSession, SessionState
 from app.store import EvalAnswerPayload, ProposalPayload, Record
 
 from .rows import Reading, deciding, on_the_set
+
+type PointKey = tuple[str, str]
 
 
 class MissedPointOut(BaseModel):
@@ -24,6 +27,17 @@ class DebriefOut(BaseModel):
     pending: int
 
 
+class ProposedLevel(NamedTuple):
+    level: str
+    reading_day: str | None
+
+
+class StudentsLevels(NamedTuple):
+    levels: dict[PointKey, ProposedLevel]
+    pending: int
+    pending_on_a_point: Counter[PointKey]
+
+
 def debrief_is_due(
     session: GroupSession, length: timedelta, before_the_end: timedelta, now: datetime
 ) -> bool:
@@ -34,12 +48,16 @@ def debrief_is_due(
 
 
 def debrief(records: Iterable[tuple[Record, int | None]], scale: Scale) -> DebriefOut:
-    missed: Counter[tuple[str, str]] = Counter()
+    missed: Counter[PointKey] = Counter()
     pending = 0
     for record, version in records:
-        missed_by_one, pending_of_one = _missed_and_pending(record, version, scale)
-        missed.update(missed_by_one)
-        pending += pending_of_one
+        kept = students_levels(record, version, scale)
+        missed.update(
+            point
+            for point, (level, reading_day) in kept.levels.items()
+            if _missed(level, reading_day, scale)
+        )
+        pending += kept.pending
     return DebriefOut(
         points=[
             MissedPointOut(competency=competency, point=point, students=students)
@@ -51,33 +69,34 @@ def debrief(records: Iterable[tuple[Record, int | None]], scale: Scale) -> Debri
     )
 
 
-def _missed_and_pending(
+def students_levels(
     record: Record, version: int | None, scale: Scale
-) -> tuple[set[tuple[str, str]], int]:
+) -> StudentsLevels:
     question_set = None if version is None else record.question_set(version)
     if version is None or question_set is None:
-        return set(), 0
+        return StudentsLevels({}, 0, Counter())
     answers = on_the_set(record, EvalAnswerPayload, version)
     proposals = on_the_set(record, ProposalPayload, version)
     evidence = record.evidence_record()
     reading = Reading(None if evidence is None else evidence.payload, scale)
     answered = {a.payload.question for a in answers if not a.payload.follow_up}
-    levels: dict[tuple[str, str], bool] = {}
+    levels: dict[PointKey, ProposedLevel] = {}
     pending = 0
+    pending_on_a_point: Counter[PointKey] = Counter()
     for question in question_set.payload.questions:
         if question.number not in answered:
             continue
         proposal, follow_up_pending = deciding(question, answers, proposals)
         pending += (proposal is None) + follow_up_pending
-        if question.type.takes_a_verdict:
+        if question.type.takes_a_verdict or question.point is None:
             continue
-        if proposal is None or proposal.level is None or question.point is None:
+        point = (question.competency, question.point)
+        if proposal is None:
+            pending_on_a_point[point] += 1
+        if proposal is None or proposal.level is None:
             continue
-        reading_day = reading.level_of(question)
-        levels[(question.competency, question.point)] = _missed(
-            proposal.level, reading_day, scale
-        )
-    return {point for point, was_missed in levels.items() if was_missed}, pending
+        levels[point] = ProposedLevel(proposal.level, reading.level_of(question))
+    return StudentsLevels(levels, pending, pending_on_a_point)
 
 
 def _missed(level: str, reading_day: str | None, scale: Scale) -> bool:

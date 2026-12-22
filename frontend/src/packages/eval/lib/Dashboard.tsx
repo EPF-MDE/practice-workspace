@@ -71,7 +71,9 @@ export function Dashboard({ group }: { group: string }) {
           ))}
         </tbody>
       </table>
-      {dashboard.data.debrief && <Debrief debrief={dashboard.data.debrief} />}
+      {dashboard.data.debrief && (
+        <Debrief group={group} debrief={dashboard.data.debrief} />
+      )}
       {opened !== null && (
         <StudentDetail
           key={opened}

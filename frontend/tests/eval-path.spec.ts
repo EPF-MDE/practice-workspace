@@ -284,6 +284,18 @@ async function expectADebriefNamingNoStudent(line: Locator, name: string) {
   });
   await expect(debrief).toBeVisible();
   await expect(debrief).not.toContainText(name);
+  await debrief
+    .getByRole("link", { name: "The levels per point, to show the Group" })
+    .click();
+  const page = line.page();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /the levels per point$/ })
+  ).toBeVisible();
+  await expect(page.getByTestId("debrief-view-proposed")).toHaveText(
+    "Levels proposed by AI, not yet validated by the Instructor."
+  );
+  await expect(page.getByTestId("debrief-view-point").first()).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(name);
 }
 
 async function expectTheRowAt(row: Locator, question: string) {

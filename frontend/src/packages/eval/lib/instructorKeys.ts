@@ -14,3 +14,10 @@ export const studentDetailKey = (group: string, githubId: number) => [
   "students",
   githubId,
 ];
+
+export const debriefViewKey = (group: string) => [
+  "instructor",
+  "groups",
+  group,
+  "debrief",
+];
