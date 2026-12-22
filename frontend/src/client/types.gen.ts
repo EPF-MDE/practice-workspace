@@ -301,6 +301,24 @@ export type ClosingIn = {
 };
 
 /**
+ * CompetencyLevelsOut
+ */
+export type CompetencyLevelsOut = {
+    /**
+     * Competency
+     */
+    competency: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Points
+     */
+    points: Array<PointLevelsOut>;
+};
+
+/**
  * CompetencyOut
  */
 export type CompetencyOut = {
@@ -460,6 +478,24 @@ export type DebriefOut = {
      * Pending
      */
     pending: number;
+};
+
+/**
+ * DebriefViewOut
+ */
+export type DebriefViewOut = {
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Fewest Answers Shown
+     */
+    fewest_answers_shown: number;
+    /**
+     * Competencies
+     */
+    competencies: Array<CompetencyLevelsOut>;
 };
 
 /**
@@ -1124,6 +1160,24 @@ export type InstructorGroupSessionOut = {
 };
 
 /**
+ * LevelCountOut
+ */
+export type LevelCountOut = {
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Students
+     */
+    students: number;
+};
+
+/**
  * LevelOut
  */
 export type LevelOut = {
@@ -1382,6 +1436,28 @@ export type PointLevelNow = {
      * Since
      */
     since: string;
+};
+
+/**
+ * PointLevelsOut
+ */
+export type PointLevelsOut = {
+    /**
+     * Point
+     */
+    point: string;
+    /**
+     * Statement Html
+     */
+    statement_html: string;
+    /**
+     * Levels
+     */
+    levels: Array<LevelCountOut> | null;
+    /**
+     * Pending
+     */
+    pending: number;
 };
 
 /**
@@ -2870,6 +2946,36 @@ export type instructorDashboardResponses = {
 };
 
 export type instructorDashboardResponse = instructorDashboardResponses[keyof instructorDashboardResponses];
+
+export type instructorDebriefViewData = {
+    body?: never;
+    path: {
+        /**
+         * Group
+         */
+        group: string;
+    };
+    query?: never;
+    url: '/api/instructor/groups/{group}/debrief';
+};
+
+export type instructorDebriefViewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorDebriefViewError = instructorDebriefViewErrors[keyof instructorDebriefViewErrors];
+
+export type instructorDebriefViewResponses = {
+    /**
+     * Successful Response
+     */
+    200: DebriefViewOut;
+};
+
+export type instructorDebriefViewResponse = instructorDebriefViewResponses[keyof instructorDebriefViewResponses];
 
 export type instructorStudentDetailData = {
     body?: never;

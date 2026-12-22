@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { DebriefOut } from "@/client";
 
 function students(count: number) {
@@ -8,7 +9,13 @@ function answers(count: number) {
   return count === 1 ? "1 answer" : `${count} answers`;
 }
 
-export function Debrief({ debrief }: { debrief: DebriefOut }) {
+export function Debrief({
+  group,
+  debrief,
+}: {
+  group: string;
+  debrief: DebriefOut;
+}) {
   return (
     <section
       aria-labelledby="debrief-heading"
@@ -33,6 +40,13 @@ export function Debrief({ debrief }: { debrief: DebriefOut }) {
           Left out: {answers(debrief.pending)} still waiting for a proposal.
         </p>
       )}
+      <Link
+        className="mt-2 inline-block underline"
+        to="/instructor/debrief/$group"
+        params={{ group }}
+      >
+        The levels per point, to show the Group
+      </Link>
     </section>
   );
 }

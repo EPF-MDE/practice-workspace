@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from typing import Annotated
 
@@ -10,12 +10,13 @@ from pydantic import BaseModel, StringConstraints
 from app.auth import current_instructor
 from app.course import Course
 from app.eval_path import EvalPaths, progress
-from app.group_session import GroupSessions, SessionState, eval_with_group
+from app.group_session import GroupSession, GroupSessions, SessionState, eval_with_group
 from app.roster import RosterSource, Student
 from app.settings import Settings
 from app.store import DeskNotePayload, EvalAnswerPayload, Store
 
 from .debrief import DebriefOut, debrief, debrief_is_due
+from .debrief_view import DebriefViewOut, levels_per_point
 from .detail import StudentDetailOut, answer_of, detail
 from .rows import RowOut, not_started, on_the_set, row
 
@@ -55,7 +56,6 @@ def dashboard(group: str, request: Request) -> DashboardOut:
     clock: Callable[[], datetime] = request.app.state.clock
     now = clock()
     records = [store.record(student) for student in students]
-    settings: Settings = request.app.state.settings
     return DashboardOut(
         group=group,
         state=session.state,
@@ -76,13 +76,49 @@ def dashboard(group: str, request: Request) -> DashboardOut:
             ),
             course.scale,
         )
-        if debrief_is_due(
-            session,
-            timedelta(minutes=sum(described.minutes.values())),
-            timedelta(minutes=settings.debrief_minutes_before_the_end),
-            now,
-        )
+        if _debrief_is_due(request, session, described.minutes, now)
         else None,
+    )
+
+
+NOT_DUE = "The Debrief is not due yet: it is once the session's last minutes start."
+
+
+@router.get(
+    "/api/instructor/groups/{group}/debrief",
+    tags=["instructor"],
+    dependencies=[Depends(current_instructor)],
+)
+def debrief_view(group: str, request: Request) -> DebriefViewOut:
+    course: Course = request.app.state.course
+    described = eval_with_group(course, group)
+    sessions: GroupSessions = request.app.state.group_sessions
+    session = sessions.session(group)
+    clock: Callable[[], datetime] = request.app.state.clock
+    if not _debrief_is_due(request, session, described.minutes, clock()):
+        raise HTTPException(409, NOT_DUE)
+    roster: RosterSource = request.app.state.roster
+    store: Store = request.app.state.store
+    return levels_per_point(
+        course,
+        group,
+        (
+            (store.record(student), session.question_set_version(student.github_id))
+            for student in roster.current()
+            if student.group == group
+        ),
+    )
+
+
+def _debrief_is_due(
+    request: Request, session: GroupSession, minutes: Mapping[str, int], now: datetime
+) -> bool:
+    settings: Settings = request.app.state.settings
+    return debrief_is_due(
+        session,
+        timedelta(minutes=sum(minutes.values())),
+        timedelta(minutes=settings.debrief_minutes_before_the_end),
+        now,
     )
 
 
