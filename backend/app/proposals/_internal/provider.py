@@ -7,7 +7,7 @@ import httpx
 
 from app.settings import Settings
 
-from .chat_format import chat_request, read_reply
+from .chat_format import chat_request, read_completion
 from .fake import FakeProposer
 from .proposer import Proposed, Proposer, ToPropose
 
@@ -60,7 +60,7 @@ class ProviderProposer:
         if not response.is_success:
             raise ProviderFailed(f"The AI provider answered {response.status_code}")
         try:
-            return read_reply(request, response.json())
+            return read_completion(request, response.json())
         except ValueError as error:
             raise ProviderFailed(
                 f"The AI provider's response could not be read: {type(error).__name__}"

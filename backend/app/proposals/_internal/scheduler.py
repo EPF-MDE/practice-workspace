@@ -14,6 +14,7 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import Entry, EvalAnswerPayload, ProposalPayload, Store, StoreUnavailable
 
+from .loans import Loan, Queue
 from .pace import ProposalPace
 from .proposer import AnswerKey, Proposed, Proposer
 from .reading import (
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 TICK_SECONDS = 1.0
 LINKS_READ_AT_ONCE = 4
 READ_DEADLINE = timedelta(seconds=30)
+NOTHING_PROPOSED = Proposed((), {})
 
 
 @dataclass(frozen=True)
@@ -69,13 +71,12 @@ class Proposals:
         self._scale = scale
         self._clock = clock
         self._interval = timedelta(seconds=settings.proposer_minimum_interval_seconds)
-        self._token_budget = settings.proposer_token_budget_per_call
         self._thresholds = Thresholds(
             settings.proposal_borderline_below,
             settings.proposal_long_defocus_seconds,
         )
         self._pace = ProposalPace(store.writes_since)
-        self._waiting: list[Waiting] = []
+        self._queue = Queue(settings.proposer_token_budget_per_call)
         self._ready: deque[_Ready] = deque()
         self._held: set[AnswerKey] = set()
         self._to_read: list[Callable[[], Iterable[Student]]] = [students]
@@ -132,10 +133,7 @@ class Proposals:
 
     def _join_the_queue(self, waiting: Iterable[Waiting]) -> None:
         with self._lock:
-            self._waiting = sorted(
-                [*self._waiting, *waiting],
-                key=lambda w: (w.sent_at, w.item.key.github_id),
-            )
+            self._queue.join(waiting)
 
     def _link_reads(self) -> Executor:
         with self._lock:
@@ -202,52 +200,43 @@ class Proposals:
             return
         if self._last_call is not None and now - self._last_call < self._interval:
             return
-        batch = self._take_a_batch()
-        if not batch:
+        with self._lock:
+            loan = self._queue.lend(now)
+        if loan is None:
             return
         self._last_call = now
         try:
-            proposed = self._proposer.propose([w.item for w in batch])
+            proposed = self._proposer.propose([w.item for w in loan.answers])
         except Exception as error:
-            logger.warning("The Proposer failed on %d answers: %s", len(batch), error)
-            self._back_to_the_head(batch)
-            return
-        self._keep(batch, proposed)
-
-    def _take_a_batch(self) -> list[Waiting]:
-        with self._lock:
-            batch: list[Waiting] = []
-            tokens = 0
-            for waiting in self._waiting:
-                tokens += waiting.item.tokens
-                if batch and tokens > self._token_budget:
-                    break
-                batch.append(waiting)
-            self._waiting = self._waiting[len(batch) :]
-            return batch
-
-    def _keep(self, batch: list[Waiting], proposed: Proposed) -> None:
-        by_key = {answer.key: answer for answer in proposed.answers}
-        missing: list[Waiting] = []
-        ready: list[_Ready] = []
-        for waiting in batch:
-            answer = by_key.get(waiting.item.key)
-            summary = proposed.summaries.get(waiting.item.key.github_id)
-            payload = (
-                None
-                if answer is None or not summary
-                else proposal(waiting, answer, summary, self._scale, self._thresholds)
+            logger.warning(
+                "The Proposer failed on %d answers: %s", len(loan.answers), error
             )
-            if payload is None:
-                missing.append(waiting)
-            else:
-                ready.append(_Ready(waiting.student, waiting.competency, payload))
-        with self._lock:
-            self._ready.extend(ready)
-        if missing:
-            logger.warning("%d answers back to the head of the queue", len(missing))
-            self._back_to_the_head(missing)
+            proposed = NOTHING_PROPOSED
+        self._keep(loan, proposed)
 
-    def _back_to_the_head(self, batch: list[Waiting]) -> None:
+    def _keep(self, loan: Loan, proposed: Proposed) -> int:
+        valid = self._valid(loan, proposed)
         with self._lock:
-            self._waiting = [*batch, *self._waiting]
+            first = self._queue.end(loan, valid.keys())
+            self._ready.extend(valid[key] for key in valid if key in first)
+        if len(valid) < len(loan.answers):
+            logger.warning(
+                "%d answers of %d got no valid proposal",
+                len(loan.answers) - len(valid),
+                len(loan.answers),
+            )
+        return len(first)
+
+    def _valid(self, loan: Loan, proposed: Proposed) -> dict[AnswerKey, _Ready]:
+        by_key = {answer.key: answer for answer in proposed.answers}
+        valid: dict[AnswerKey, _Ready] = {}
+        for waiting in loan.answers:
+            key = waiting.item.key
+            answer = by_key.get(key)
+            summary = proposed.summaries.get(key.github_id)
+            if answer is None or not summary:
+                continue
+            payload = proposal(waiting, answer, summary, self._scale, self._thresholds)
+            if payload is not None:
+                valid[key] = _Ready(waiting.student, waiting.competency, payload)
+        return valid

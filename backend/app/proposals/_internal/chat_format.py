@@ -58,15 +58,19 @@ class ResponseUnreadable(ValueError):
 
 
 @dataclass(frozen=True)
-class ChatRequest:
-    body: dict[str, Any]
+class LabelledBatch:
+    document: dict[str, Any]
     answers: dict[str, ToPropose]
     students: dict[str, int]
 
 
-def chat_request(
-    model: str, levels: Sequence[str], batch: Sequence[ToPropose]
-) -> ChatRequest:
+@dataclass(frozen=True)
+class ChatRequest:
+    body: dict[str, Any]
+    batch: LabelledBatch
+
+
+def labelled(levels: Sequence[str], batch: Sequence[ToPropose]) -> LabelledBatch:
     students: dict[int, str] = {}
     for item in batch:
         students.setdefault(item.key.github_id, f"S{len(students) + 1}")
@@ -79,18 +83,26 @@ def chat_request(
             for answer_id, item in answers.items()
         ],
     }
+    return LabelledBatch(
+        document, answers, {label: github_id for github_id, label in students.items()}
+    )
+
+
+def chat_request(
+    model: str, levels: Sequence[str], batch: Sequence[ToPropose]
+) -> ChatRequest:
+    found = labelled(levels, batch)
+    document = json.dumps(found.document, ensure_ascii=False)
     body = {
         "model": model,
         "messages": [
             {"role": "system", "content": INSTRUCTIONS},
-            {"role": "user", "content": json.dumps(document, ensure_ascii=False)},
+            {"role": "user", "content": document},
         ],
         "response_format": {"type": "json_object"},
         "temperature": 0,
     }
-    return ChatRequest(
-        body, answers, {label: github_id for github_id, label in students.items()}
-    )
+    return ChatRequest(body, found)
 
 
 def _answer(answer_id: str, student: str, item: ToPropose) -> dict[str, Any]:
@@ -149,17 +161,22 @@ class _Completion(BaseModel):
     choices: list[_Choice] = Field(min_length=1)
 
 
-def read_reply(request: ChatRequest, completion: Any) -> Proposed:
+def read_completion(request: ChatRequest, completion: Any) -> Proposed:
     try:
         content = _Completion.model_validate(completion).choices[0].message.content
-        reply = _Reply.model_validate_json(_without_a_fence(content))
     except ValidationError as error:
-        raise ResponseUnreadable(
-            f"{error.error_count()} problems in the AI provider's response"
-        ) from None
+        raise ResponseUnreadable(_problems(error)) from None
+    return read_reply(request.batch, content)
+
+
+def read_reply(batch: LabelledBatch, text: str) -> Proposed:
+    try:
+        reply = _Reply.model_validate_json(_without_a_fence(text))
+    except ValidationError as error:
+        raise ResponseUnreadable(_problems(error)) from None
     answers: dict[AnswerKey, ProposedAnswer] = {}
     for found in reply.proposals:
-        item = request.answers.get(found.answer)
+        item = batch.answers.get(found.answer)
         if item is None or item.key in answers:
             continue
         answers[item.key] = ProposedAnswer(
@@ -172,11 +189,15 @@ def read_reply(request: ChatRequest, completion: Any) -> Proposed:
             found.link_read,
         )
     summaries = {
-        request.students[s.student]: s.summary
+        batch.students[s.student]: s.summary
         for s in reply.summaries
-        if s.student in request.students
+        if s.student in batch.students
     }
     return Proposed(list(answers.values()), summaries)
+
+
+def _problems(error: ValidationError) -> str:
+    return f"{error.error_count()} problems in its format"
 
 
 def _without_a_fence(content: str) -> str:
