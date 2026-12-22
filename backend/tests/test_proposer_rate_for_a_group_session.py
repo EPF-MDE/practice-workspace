@@ -4,12 +4,13 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 
 import pytest
+from conftest import made_up_group
 from courses_under_test import DEMO_COURSE, CourseFolder
 from eval_path_helpers import START, Clock
 from proposal_helpers import LEVELS, SCALE, Timed
 
 from app.proposals import FakeProposer, Proposals
-from app.roster import Repository, Student
+from app.roster import Student
 from app.settings import Settings
 from app.store import (
     EvalAnswerPayload,
@@ -107,10 +108,7 @@ def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
 ) -> None:
     clock = Clock()
     store = InMemoryStore(clock=clock)
-    students = [
-        Student(5000 + n, f"student-{n}", f"Student {n}", "Willow", Repository(""))
-        for n in range(GROUP)
-    ]
+    students = made_up_group(GROUP)
     for student in students:
         store.send_question_set(student, a_question_set())
     rng = random.Random(20)

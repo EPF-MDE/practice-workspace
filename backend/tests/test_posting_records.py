@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import store_on
+from conftest import made_up_group, store_on
 from courses_under_test import TWO_GROUP_FIXTURE
 from fake_github import FakeGitHub
 from test_posting import FakeClock
@@ -380,10 +380,7 @@ def test_first_records_keep_under_githubs_limits_with_their_frozen_readings(
         base_url="https://api.github.com", transport=httpx.MockTransport(counted)
     )
     store = GitHubStore(http, github.repository, github.store_app_slug)
-    many = [
-        Student(5000 + n, f"student-{n}", f"Student {n}", "Willow", Repository("x/y"))
-        for n in range(150)
-    ]
+    many = made_up_group(150, "x/y")
     for student in many:
         store_reading(github, student, AFTER_THE_READING_DAY)
         write(tmp_path, student.github_login, record(student))

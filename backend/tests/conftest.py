@@ -20,7 +20,7 @@ from app.evidence_panel import (
 from app.main import create_app
 from app.proposals import Proposals
 from app.repository_reading import RepositoryReading, StudentToRead
-from app.roster import RosterSource
+from app.roster import Repository, RosterSource, Student
 from app.settings import Settings
 from app.store import GitHubStore, InMemoryStore, Store
 
@@ -187,3 +187,12 @@ def c1_levels(**by_point: str | tuple[str, str]) -> dict[str, Any]:
 @pytest.fixture
 def info_logs(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="app")
+
+
+def made_up_group(size: int, repository: str = "") -> list[Student]:
+    return [
+        Student(
+            5000 + n, f"student-{n}", f"Student {n}", "Willow", Repository(repository)
+        )
+        for n in range(size)
+    ]
