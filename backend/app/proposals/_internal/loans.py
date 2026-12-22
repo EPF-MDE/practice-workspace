@@ -8,7 +8,7 @@ from uuid import uuid4
 from .proposer import AnswerKey
 from .reading import Waiting
 
-LOAN = timedelta(minutes=3)
+LOAN_LASTS = timedelta(minutes=3)
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ class Queue:
             answers.append(waiting)
         if not answers:
             return None
-        loan = Loan(uuid4().hex, tuple(answers), now + LOAN)
+        loan = Loan(uuid4().hex, tuple(answers), now + LOAN_LASTS)
         self._loans[loan.id] = loan
         self._latest_loan |= {w.item.key: loan for w in answers}
         return loan
