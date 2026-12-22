@@ -23,6 +23,7 @@ from .states import (
 
 NO_EVAL = "This Course has no Eval."
 NO_SUCH_GROUP = "This Course has no such Group."
+NOT_OPEN = "Your Group's session is not open: the Instructor opens it."
 PAUSED = "Your Group's session is paused: it resumes when the Instructor says so."
 CLOSED = "Your Group's session is closed."
 NO_BACK_AT = "Say when the Group is back from the break, as HH:MM."
@@ -31,7 +32,7 @@ NO_BACK_AT = "Say when the Group is back from the break, as HH:MM."
 class GroupSessionOut(BaseModel):
     group: str
     state: SessionState
-    opens_at: str
+    eval_day: str
     changes: list[Change]
     back_at: str | None
 
@@ -69,21 +70,18 @@ def _eval_of(course: Course) -> Eval:
 
 def eval_with_group(course: Course, group: str) -> Eval:
     described = _eval_of(course)
-    if course.eval_opens_at(group) is None:
+    if group not in course.groups:
         raise HTTPException(404, NO_SUCH_GROUP)
     return described
 
 
 def _group_session(request: Request, group: str) -> GroupSessionOut:
-    course = _course_with_eval(request)
-    opens_at = course.eval_opens_at(group)
-    if opens_at is None:
-        raise HTTPException(404, NO_SUCH_GROUP)
+    described = eval_with_group(request.app.state.course, group)
     session = _sessions(request).session(group)
     return GroupSessionOut(
         group=group,
         state=session.state,
-        opens_at=course.calendar.in_course_time(opens_at),
+        eval_day=described.date.strftime("%-d %B %Y"),
         changes=changes_from(session.state),
         back_at=session.back_at,
     )
@@ -117,9 +115,7 @@ def student_in_open_session(
 ) -> Student:
     group_session = _group_session(request, student.group)
     if group_session.state == SessionState.NOT_OPEN:
-        raise HTTPException(
-            409, f"Your Group's session opens on {group_session.opens_at}."
-        )
+        raise HTTPException(409, NOT_OPEN)
     if group_session.state == SessionState.PAUSED:
         raise HTTPException(409, PAUSED)
     if group_session.state == SessionState.CLOSED:

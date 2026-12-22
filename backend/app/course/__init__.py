@@ -103,16 +103,6 @@ class Course:
     def roster_names_evidence_projects(self) -> bool:
         return self.read_when_none_declared == WhenNoneDeclared.ROSTER
 
-    def eval_opens_at(self, group: str) -> datetime | None:
-        if self.eval is None:
-            return None
-        held = next((g for g in self.eval.groups if g.name == group), None)
-        if held is None:
-            return None
-        return datetime.combine(
-            self.eval.date, held.session, tzinfo=self.calendar.time_zone
-        )
-
 
 @dataclass(frozen=True)
 class Loading:

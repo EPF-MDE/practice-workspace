@@ -87,7 +87,7 @@ function GroupLine({ session }: { session: InstructorGroupSessionOut }) {
       <div className="flex-1">
         <p className="font-medium">{session.group}</p>
         <p className="text-sm text-muted-foreground">
-          Opens on {session.opens_at}
+          On {session.eval_day}, when you open it
         </p>
       </div>
       <p data-testid="group-session-state">{STATE_IN_WORDS[session.state]}</p>

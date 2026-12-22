@@ -16,7 +16,7 @@ Four rules hold everywhere:
 
 ## 1. Gather what every Student shares
 
-1. **The Course folder.** Its settings give the Scale, in order, whose last level is the top level, and the Calendar: turn the Reading Day, set in the Course's time zone, into one UTC instant. Before that instant, say that the questions are written after it, and stop. Its `eval.toml` gives the Eval's date, per Group its session time, its common question per Competency, with the point it is on, and its changed constraint, with the Competency it points towards, and the question type for each level of the Scale. Without `eval.toml`, the Course has no Eval: say so, and stop.
+1. **The Course folder.** Its settings give the Scale, in order, whose last level is the top level, and the Calendar: turn the Reading Day, set in the Course's time zone, into one UTC instant. Before that instant, say that the questions are written after it, and stop. Its `eval.toml` gives the Eval's date, per Group its common question per Competency, with the point it is on, and its changed constraint, with the Competency it points towards, and the question type for each level of the Scale. Without `eval.toml`, the Course has no Eval: say so, and stop.
 2. **The Store and its settings**: the repository (`WORKSPACE_REPOSITORY`), label (`WORKSPACE_STORE_LABEL`), Store App (`WORKSPACE_STORE_APP_SLUG`) and data branch (`WORKSPACE_DATA_BRANCH`, `workspace-data` by default).
 3. **The Engine**: a checkout of practice-workspace on the Instructor's machine, at the version the plugin's README names or later, with its settings filled in for this Course, the Course folder and the Store App's key included. Check that both commands answer from its `backend/`:
 
@@ -27,7 +27,7 @@ Four rules hold everywhere:
 
    Ask the Instructor for whatever you cannot find.
 4. **The Students.** "Every Student", the default, is the whole Roster. A list names the Students to regenerate: those only, and the others' sets stay as they are. Take each Student's numeric GitHub id, login and Group from the Roster. A name that is not on the Roster goes in the report as failed. Confirm the list with the Instructor.
-5. **The Group sessions.** A set is used only if it is in the Store when its Group's session opens: one posted later is not used in that session. For each Group whose session, the Eval's date at its session time in the Course's time zone, has already started, tell the Instructor that its Students' sets would not be used, and leave them out unless the Instructor says to go on.
+5. **The Group sessions.** A set is used only if it is in the Store when its Group's session opens: one posted later is not used in that session. The Course folder gives the Eval's date and no time per Group. On that date or later, in the Course's time zone, ask the Instructor which Groups' sessions have already opened: tell them that those Students' sets would not be used, and leave them out unless the Instructor says to go on.
 6. **The working folder**, new for this run and outside every repository (`git -C <folder> rev-parse` fails there): `records/`, `written/`, `checked/` and `export/`. It holds Students' personal data: give the Instructor its path, to delete once the grades are final.
 
 ## 2. Sort the Students

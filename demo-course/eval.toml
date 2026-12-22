@@ -29,7 +29,6 @@ not-yet = "on-the-course-material"
 
 [[groups]]
 name = "Willow"
-session = 09:00:00
 
 [groups.common_questions.C1]
 point = "C1.b"
@@ -49,7 +48,6 @@ wording = "The library now promises every reader an answer within 1 second, not 
 
 [[groups]]
 name = "Cedar"
-session = 14:00:00
 
 [groups.common_questions.C1]
 point = "C1.b"

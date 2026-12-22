@@ -17,9 +17,9 @@ CEDAR_CHANGED = "Cedar's changed constraint, fixture-only."
 RULES = "The rules screen, fixture-only."
 
 
-def group(name: str, session: str, questions: dict[str, str], changed: str) -> str:
+def group(name: str, questions: dict[str, str], changed: str) -> str:
     return (
-        f'\n[[groups]]\nname = "{name}"\nsession = {session}\n'
+        f'\n[[groups]]\nname = "{name}"\n'
         + "".join(
             f'\n[groups.common_questions.{c}]\npoint = "{c}.a"\nwording = "{wording}"\n'
             for c, wording in questions.items()
@@ -35,13 +35,11 @@ EVAL = (
     'understand = "on-the-course-material"\nnot-yet = "on-the-course-material"\n'
     + group(
         "Willow",
-        "09:00:00",
         {"C1": WILLOW_C1, "C2": "Willow, C2.", "C3": "Willow, C3."},
         WILLOW_CHANGED,
     )
     + group(
         "Cedar",
-        "14:00:00",
         {"C1": "Cedar, C1.", "C2": CEDAR_C2, "C3": "Cedar, C3."},
         CEDAR_CHANGED,
     )
@@ -161,7 +159,7 @@ def without_cedars_common_question_for_c2() -> str:
             id="a Competency with no positive minutes",
         ),
         pytest.param(
-            EVAL + group("Cedar", "15:00:00", {"C1": "x", "C2": "y", "C3": "z"}, "w"),
+            EVAL + group("Cedar", {"C1": "x", "C2": "y", "C3": "z"}, "w"),
             ["Cedar", "twice"],
             id="a Group described twice",
         ),
@@ -181,9 +179,9 @@ def without_cedars_common_question_for_c2() -> str:
             id="a break after the last Competency",
         ),
         pytest.param(
-            without_lines("session = 14"),
-            ["session"],
-            id="a Group with no session time",
+            EVAL.replace('name = "Cedar"', 'name = "Cedar"\nsession = 14:00:00'),
+            ["session", "is no part of an Eval"],
+            id="a Group given a session time",
         ),
         pytest.param(without_lines("date = "), ["date"], id="no date"),
         pytest.param(
