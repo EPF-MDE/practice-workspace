@@ -7,7 +7,7 @@ MINUTE = timedelta(minutes=1)
 HOUR = timedelta(hours=1)
 PROPOSALS_UP_TO_PER_MINUTE = 60
 PROPOSALS_UP_TO_PER_HOUR = 400
-BETWEEN_TWO_PROPOSALS = HOUR / PROPOSALS_UP_TO_PER_HOUR
+BETWEEN_TWO_PROPOSALS = timedelta(seconds=3)
 
 
 class ProposalPace:
