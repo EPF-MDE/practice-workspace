@@ -5,7 +5,7 @@ import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
 from desk_helpers import detail_of, note
-from eval_path_helpers import ADA, Clock, answer, choose, post_set, screen, start_eval
+from eval_path_helpers import ADA, Clock, answer, post_set, screen, start_eval
 from proposal_helpers import (
     BY_LOGIN,
     Recording,
@@ -19,9 +19,9 @@ from app.settings import Settings
 from app.store import InMemoryStore
 
 LINK = "https://github.com/ada-willow/lendly"
-FULLEST_EVAL_ANSWERS = 19
+FULLEST_EVAL_ANSWERS = 18
 DESK_NOTES = 1
-AT_MOST_PER_STUDENT = 39
+AT_MOST_PER_STUDENT = 37
 GROUP_OF_20 = 20
 
 
@@ -55,11 +55,10 @@ def the_fullest_set() -> dict[str, Any]:
         for c, (competency, of_it) in enumerate(points.items())
         for i, (point, kind) in enumerate(zip(of_it, kinds, strict=True))
     ]
-    changed = question(13, "C3", "C3.c", "changed-constraint")
-    return {"questions": [*questions, changed]}
+    return {"questions": questions}
 
 
-def test_the_fullest_eval_and_a_desk_note_make_at_most_39_writes_and_polling_none(
+def test_the_fullest_eval_and_a_desk_note_make_at_most_37_writes_and_polling_none(
     make_client: MakeClient, test_settings: Settings, tmp_path: Path
 ) -> None:
     clock = Clock()
@@ -84,16 +83,13 @@ def test_the_fullest_eval_and_a_desk_note_make_at_most_39_writes_and_polling_non
         polled = eval_.instructor.get("/api/instructor/groups/Willow/dashboard")
         assert polled.status_code == 200, polled.text
         detail_of(eval_.instructor, ADA)
-        if current["screen"] == "changed-constraint-or-finish":
-            sent = choose(ada, "changed-constraint")
-        else:
-            shown = current["question"]
-            sent = answer(
-                ada,
-                shown["number"],
-                follow_up=shown["asked"] == "follow-up",
-                link=LINK,
-            )
+        shown = current["question"]
+        sent = answer(
+            ada,
+            shown["number"],
+            follow_up=shown["asked"] == "follow-up",
+            link=LINK,
+        )
         assert sent.status_code == 200, sent.text
         current = sent.json()
     assert note(eval_.instructor, ADA, 2, follow_up=True).status_code == 200
@@ -103,4 +99,4 @@ def test_the_fullest_eval_and_a_desk_note_make_at_most_39_writes_and_polling_non
     assert len(proposals_of(store, BY_LOGIN["ada-willow"])) == FULLEST_EVAL_ANSWERS
     assert writes == 2 * FULLEST_EVAL_ANSWERS + DESK_NOTES
     assert writes <= AT_MOST_PER_STUDENT
-    assert GROUP_OF_20 * writes <= 780
+    assert GROUP_OF_20 * writes <= 740

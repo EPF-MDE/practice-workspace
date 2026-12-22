@@ -42,10 +42,6 @@ wording = "A pull request breaks the loan page's layout, and Lendly's three requ
 point = "C3.a"
 wording = "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Which do you read first, and why?"
 
-[groups.changed_constraint]
-towards = "C1"
-wording = "The library now promises every reader an answer within 1 second, not 5. What in your Evidence Project's design stops holding, and what would you change first?"
-
 [[groups]]
 name = "Cedar"
 
@@ -60,7 +56,3 @@ wording = "A pull request sends a warning text with an empty town name, and ever
 [groups.common_questions.C3]
 point = "C3.a"
 wording = "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Which do you read first, and why?"
-
-[groups.changed_constraint]
-towards = "C3"
-wording = "A warning that reaches nobody now shows no error at all. How would your Evidence Project find out, and how would you rank that harm?"

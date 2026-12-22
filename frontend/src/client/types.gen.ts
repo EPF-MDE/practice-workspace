@@ -148,7 +148,7 @@ export type AnsweredQuestionOut = {
 /**
  * Asked
  */
-export type Asked = 'question' | 'follow-up' | 'changed-constraint';
+export type Asked = 'question' | 'follow-up';
 
 /**
  * AtTheDeskIn
@@ -280,11 +280,6 @@ export type CheckPointsSent = {
      */
     sent_at: string;
 };
-
-/**
- * Choice
- */
-export type Choice = 'changed-constraint' | 'finish';
 
 /**
  * ClosingIn
@@ -745,13 +740,6 @@ export type EvalAnswerIn = {
      * Dont Know
      */
     dont_know?: boolean;
-};
-
-/**
- * EvalChoiceIn
- */
-export type EvalChoiceIn = {
-    choice: Choice;
 };
 
 /**
@@ -1553,7 +1541,7 @@ export type QuestionOut = {
 /**
  * QuestionType
  */
-export type QuestionType = 'show' | 'apply' | 'course-material' | 'common' | 'justification' | 'changed-constraint';
+export type QuestionType = 'show' | 'apply' | 'course-material' | 'common' | 'justification';
 
 /**
  * ReasonIn
@@ -1673,7 +1661,7 @@ export type RowOut = {
 /**
  * Screen
  */
-export type Screen = 'rules' | 'sample' | 'question' | 'break-next' | 'changed-constraint-or-finish' | 'end' | 'no-question-set';
+export type Screen = 'rules' | 'sample' | 'question' | 'break-next' | 'end' | 'no-question-set';
 
 /**
  * SelfAssessment
@@ -2690,31 +2678,6 @@ export type evalPassScreenResponses = {
 };
 
 export type evalPassScreenResponse = evalPassScreenResponses[keyof evalPassScreenResponses];
-
-export type evalChooseChangedConstraintOrFinishData = {
-    body: EvalChoiceIn;
-    path?: never;
-    query?: never;
-    url: '/api/eval/choice';
-};
-
-export type evalChooseChangedConstraintOrFinishErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type evalChooseChangedConstraintOrFinishError = evalChooseChangedConstraintOrFinishErrors[keyof evalChooseChangedConstraintOrFinishErrors];
-
-export type evalChooseChangedConstraintOrFinishResponses = {
-    /**
-     * Successful Response
-     */
-    200: EvalScreenOut;
-};
-
-export type evalChooseChangedConstraintOrFinishResponse = evalChooseChangedConstraintOrFinishResponses[keyof evalChooseChangedConstraintOrFinishResponses];
 
 export type evalHeartbeatData = {
     body: HeartbeatIn;

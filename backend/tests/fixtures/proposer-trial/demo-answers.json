@@ -162,15 +162,18 @@
       "question": {
         "number": 10,
         "competency": "C1",
-        "type": "changed-constraint",
-        "wording": "The library now promises every reader an answer within 1 second, not 5. What in your Evidence Project's design stops holding, and what would you change first?",
+        "point": "C1.a",
+        "reading_day_level": "not-yet",
+        "type": "justification",
+        "section": "closing",
+        "wording": "In C1, Solid's criteria are there and the Basic point is not: justify why the number comes before the design. Without a justification, the Band is Needs Work.",
         "expectation": {
-          "yes": "Names what stops holding and what to change first."
+          "yes": "Justifies the Basic point with a reason of their own."
         },
-        "follow_up": "At the desk: what would you measure to know it holds?",
-        "follow_up_fallback": "At the desk: what would you measure to know it holds?"
+        "follow_up": "At the desk: which step of your answer would you check first?",
+        "follow_up_fallback": "At the desk: which step of your answer would you check first?"
       },
-      "answer": "It names what stops holding and what to change first: the cache in front of the loans."
+      "answer": "It justifies the basic point with a reason of its own: the number says which design is enough."
     }
   ]
 }

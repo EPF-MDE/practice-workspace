@@ -85,8 +85,9 @@ def _move_to_another_groups_project(s: QuestionSet) -> None:
     q["wording"] = q["wording"].replace("Lendly", "Skywatch")
 
 
-def _move_the_changed_constraint_first(s: QuestionSet) -> None:
-    s["questions"].insert(0, s["questions"].pop())
+def _end_the_set_with_a_question_of_a_type_the_eval_dropped(s: QuestionSet) -> None:
+    dropped = {"number": 10, "competency": "C1", "type": "dropped", "wording": "x"}
+    s["questions"].append(dropped)
 
 
 def _drop_the_common_question(s: QuestionSet) -> None:
@@ -120,7 +121,7 @@ BROKEN_WAYS: list[tuple[str, Callable[[QuestionSet], None], int]] = [
     ("ida-willow", _cite_a_section_that_does_not_exist, 1),
     ("margaret-willow", _aim_at_no_point, 1),
     ("margaret-willow", _move_to_another_groups_project, 1),
-    ("grace-cedar", _move_the_changed_constraint_first, 2),
+    ("grace-cedar", _end_the_set_with_a_question_of_a_type_the_eval_dropped, 1),
     ("alan-willow", _drop_the_common_question, 1),
     ("alan-willow", _move_the_common_question_after_a_drawn_one, 2),
     ("alan-willow", _give_a_question_no_type_there_is, 1),
@@ -190,16 +191,13 @@ def test_points_declared_and_not_verified_come_before_points_proven() -> None:
     assert sorted(drawn) == ["C1.c", "C1.d"]
 
 
-def test_the_justification_ends_its_competency_and_the_changed_constraint_the_set() -> (
-    None
-):
+def test_the_justification_ends_its_competency() -> None:
     result = checked(
         "katherine-cedar", broken("katherine-cedar", _drop_the_justification)
     )
     built = result.question_set
 
     assert questions(built, "C1")[-1]["type"] == "justification"
-    assert built["questions"][-1]["type"] == "changed-constraint"
     assert [q["type"] for q in built["questions"]].count("justification") == 1
 
 

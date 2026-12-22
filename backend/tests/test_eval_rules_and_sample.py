@@ -33,8 +33,7 @@ def passed(student: TestClient, screen_passed: str) -> dict[str, Any]:
 
 
 def offered_questions(login: str) -> int:
-    questions = fixture_set(login)["questions"]
-    return sum(q["type"] != "changed-constraint" for q in questions)
+    return len(fixture_set(login)["questions"])
 
 
 @pytest.mark.parametrize(

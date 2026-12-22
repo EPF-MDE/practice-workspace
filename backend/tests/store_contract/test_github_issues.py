@@ -227,6 +227,22 @@ def test_comments_by_another_app_are_not_sends(github: FakeGitHub) -> None:
     assert [e.payload.fields["sentence"] for e in entries] == ["mine"]
 
 
+def test_a_question_set_of_a_type_the_engine_dropped_is_skipped_and_the_rest_reads(
+    github: FakeGitHub,
+) -> None:
+    store = github_store(github)
+    SENDS[Kind.QUESTION_SET](store, ADA_OF_WILLOW)
+    store.send_answer(ADA_OF_WILLOW, "C1", "guided-calculation", {"sentence": "mine"})
+    older = github.comments[401][0]
+    older["body"] = older["body"].replace('"type": "common"', '"type": "dropped"')
+
+    record = github_store(github).record(ADA_OF_WILLOW)
+
+    assert '"type": "dropped"' in older["body"]
+    assert record.question_set() is None
+    assert [e.payload.fields["sentence"] for e in record.all(AnswerPayload)] == ["mine"]
+
+
 def test_a_second_issue_for_the_same_student_drops_nothing_from_their_record(
     github: FakeGitHub,
 ) -> None:

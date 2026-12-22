@@ -17,7 +17,6 @@ from app.store import EvalAnswerPayload, Store
 from .memory import EvalPaths
 from .path import (
     Asked,
-    Choice,
     Current,
     Place,
     Screen,
@@ -30,7 +29,6 @@ NOT_THE_CURRENT_QUESTION = (
     "This question's answer is already sent: it cannot be reopened nor sent twice."
 )
 NOT_THIS_SCREEN = "This screen is not the one shown now: follow the page."
-NOT_THE_CHOICE = "There is no choice to make now: answer the question shown."
 SAY_WHY_FIRST = "Say why you left the Eval before you send this answer."
 NO_ANSWER = 'Write your answer, or send "I don\'t know".'
 DONT_KNOW_ALONE = '"I don\'t know" is sent with no text and no link.'
@@ -77,10 +75,6 @@ class EvalAnswerIn(BaseModel):
     dont_know: bool = False
 
 
-class EvalChoiceIn(BaseModel):
-    choice: Choice
-
-
 router = APIRouter()
 
 
@@ -111,14 +105,10 @@ def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     sessions: GroupSessions = request.app.state.group_sessions
     session = sessions.session(student.group)
     record = store.record(student)
-    choice = paths_of(request).choice(
-        student, session.question_set_version(student.github_id)
-    )
     found = place(
         record,
         session,
         _eval(request).break_after,
-        choice,
         paths_of(request).passed(student),
     )
     return found, session
@@ -222,21 +212,6 @@ def pass_screen(
         if found.screen != passed.screen:
             raise HTTPException(409, NOT_THIS_SCREEN)
         paths_of(request).pass_screen(student, passed.screen)
-    return _screen(request, student)
-
-
-@router.post("/api/eval/choice", tags=["eval"])
-def choose_changed_constraint_or_finish(
-    chosen: EvalChoiceIn,
-    request: Request,
-    student: Student = Depends(student_in_open_session),
-) -> EvalScreenOut:
-    with paths_of(request).sending(student):
-        found, session = place_of(request, student)
-        version = session.question_set_version(student.github_id)
-        if found.screen != Screen.CHANGED_CONSTRAINT_OR_FINISH or version is None:
-            raise HTTPException(409, NOT_THE_CHOICE)
-        paths_of(request).choose(student, version, chosen.choice)
     return _screen(request, student)
 
 

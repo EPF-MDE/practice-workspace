@@ -20,7 +20,6 @@ from eval_path_helpers import (
     START,
     Clock,
     answer,
-    answer_to_the_choice,
     post_set,
     post_sets,
     screen,
@@ -261,20 +260,6 @@ def test_students_not_started_finished_or_without_a_set_are_told_apart(
     assert len(during["alan-willow"]["points"]) == 9
     assert during["ida-willow"]["points"] == []
     assert student(IDA_WITHOUT_A_SET).group == "Willow"
-
-
-def test_a_student_choosing_the_changed_constraint_or_to_finish_is_answering(
-    make_client: MakeClient, test_settings: Settings, store: InMemoryStore
-) -> None:
-    post_sets(store)
-    eval_ = start_eval(make_client, test_settings, store, Clock())
-    eval_.change("Willow", "open")
-
-    _, shown = answer_to_the_choice(eval_, eval_.student(ADA))
-    row = rows(eval_.instructor)["ada-willow"]
-
-    assert shown["screen"] == "changed-constraint-or-finish"
-    assert (row["stage"], row["current"]) == ("answering", None)
 
 
 @pytest.mark.parametrize("who", [None, ADA])

@@ -103,6 +103,6 @@ def test_proposals_keep_every_write_under_githubs_limits_with_a_margin(
     run(proposals, clock, 3600)
 
     times = written_at(store, EVERY_SET)
-    assert len(times) == 2 * 60
+    assert len(times) == 2 * 54
     assert most_in_a_window(times, timedelta(minutes=1)) <= GITHUB_PER_MINUTE - 10
     assert most_in_a_window(times, timedelta(hours=1)) <= GITHUB_PER_HOUR - 50

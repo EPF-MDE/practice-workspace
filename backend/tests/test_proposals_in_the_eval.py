@@ -6,7 +6,6 @@ from eval_path_helpers import (
     Clock,
     Eval,
     answer,
-    choose,
     post_sets,
     screen,
     start_eval,
@@ -30,8 +29,7 @@ TEXT = "My project names the evidence, and the test shows where it holds."
 LINK = "https://github.com/ada-willow/lendly"
 QUESTIONS = list(range(1, 10))
 FOLLOWED_UP = [2, 8]
-CHANGED_CONSTRAINT = 10
-ANSWERS = len(QUESTIONS) + len(FOLLOWED_UP) + 1
+ANSWERS = len(QUESTIONS) + len(FOLLOWED_UP)
 
 
 @pytest.fixture
@@ -64,17 +62,14 @@ def walk(
         responses.append(student.get("/api/eval/question").text)
         current = screen(student)
         run(proposals, clock, 45)
-        if current["screen"] == "changed-constraint-or-finish":
-            sent = choose(student, "changed-constraint")
-        else:
-            question = current["question"]
-            sent = answer(
-                student,
-                question["number"],
-                follow_up=question["asked"] == "follow-up",
-                text=TEXT,
-                link=LINK,
-            )
+        question = current["question"]
+        sent = answer(
+            student,
+            question["number"],
+            follow_up=question["asked"] == "follow-up",
+            text=TEXT,
+            link=LINK,
+        )
         assert sent.status_code == 200, sent.text
         responses.append(sent.text)
         current = sent.json()
@@ -146,7 +141,7 @@ def test_an_eval_makes_two_writes_per_answer_and_none_for_polling(
     assert store.writes - before == 2 * answers
 
 
-def test_a_follow_up_and_the_changed_constraint_each_get_a_proposal_of_their_own(
+def test_a_follow_up_gets_a_proposal_of_its_own(
     make_client: MakeClient, test_settings: Settings
 ) -> None:
     clock = Clock()
@@ -161,12 +156,7 @@ def test_a_follow_up_and_the_changed_constraint_each_get_a_proposal_of_their_own
 
     found = proposals_of(store, ADA_OF_WILLOW)
     assert [p.question for p in found if p.follow_up] == FOLLOWED_UP
-    assert [p.question for p in found if not p.follow_up] == [
-        *QUESTIONS,
-        CHANGED_CONSTRAINT,
-    ]
-    assert [p.question for p in found if p.verdict is not None] == [CHANGED_CONSTRAINT]
-    assert [p.question for p in found if p.level is None] == [CHANGED_CONSTRAINT]
+    assert [p.question for p in found if not p.follow_up] == QUESTIONS
 
 
 def test_after_a_restart_stored_answers_without_a_proposal_are_queued_again(

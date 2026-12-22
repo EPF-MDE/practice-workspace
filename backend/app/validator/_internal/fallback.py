@@ -7,14 +7,8 @@ from .slots import Given, Slot, wordings
 from .wording import leaked, plain, sentences
 
 _VERDICT_EXPECTATION = {
-    QuestionType.JUSTIFICATION: {
-        Verdict.YES: "The answer justifies the point, as its proof asks.",
-        Verdict.NOT_YET: "The answer does not justify the point yet.",
-    },
-    QuestionType.CHANGED_CONSTRAINT: {
-        Verdict.YES: "The answer moves the design towards the top Band.",
-        Verdict.NOT_YET: "The answer does not move the design yet.",
-    },
+    Verdict.YES: "The answer justifies the point, as its proof asks.",
+    Verdict.NOT_YET: "The answer does not justify the point yet.",
 }
 
 
@@ -29,7 +23,7 @@ def fallback(slot: Slot, given: Given | None, facts: Facts) -> EvalQuestionPaylo
         point=slot.point,
         reading_day_level=slot.level,
         type=slot.type,
-        section=(facts.section_of(slot.competency, slot.point) if slot.point else None),
+        section=facts.section_of(slot.competency, slot.point),
         wording=wording,
         expectation={},
         follow_up=follow_up,
@@ -44,8 +38,6 @@ def fallback(slot: Slot, given: Given | None, facts: Facts) -> EvalQuestionPaylo
 def _proof_and_to_get_there(
     slot: Slot, given: Given | None, facts: Facts
 ) -> tuple[str, str]:
-    if slot.point is None:
-        return "", ""
     point = facts.points(slot.competency)[slot.point]
     proof = plain(point.proof_html) or plain(point.statement_html)
     level = slot.level
@@ -60,8 +52,6 @@ def _wording(slot: Slot, proof: str, to_get_there: str, facts: Facts) -> str:
     match slot.type:
         case QuestionType.COMMON:
             return facts.group.common_questions[slot.competency].wording
-        case QuestionType.CHANGED_CONSTRAINT:
-            return facts.group.changed_constraint.wording
         case QuestionType.SHOW:
             return f"Show where your Evidence Project holds this proof: {proof}"
         case QuestionType.APPLY:
@@ -104,10 +94,7 @@ def _follow_ups(slot: Slot, proof: str, link: str | None) -> tuple[str | None, s
             else f"In the link you gave in your Self-assessment, show where: {proof}"
         )
         return written, f"In the link you gave, show where: {proof}"
-    if slot.point is None:
-        desk = "At the desk: which part of your answer would you change first, and why?"
-    else:
-        desk = f"At the desk: what in your answer would show this? {proof}"
+    desk = f"At the desk: what in your answer would show this? {proof}"
     return desk, desk
 
 
@@ -121,7 +108,7 @@ def _expectation(
         if all(kept.values()) and not leaked(wordings(question), own):
             return kept
     if slot.type.takes_a_verdict:
-        return {v.value: text for v, text in _VERDICT_EXPECTATION[slot.type].items()}
+        return {v.value: text for v, text in _VERDICT_EXPECTATION.items()}
     return {
         level.id: (
             f"An answer at the level '{level.label}' of the Scale, "

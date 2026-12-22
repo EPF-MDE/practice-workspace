@@ -3,7 +3,6 @@ import {
   type AnsweredQuestionOut,
   type FollowUpOut,
   InstructorService,
-  type PointOut,
   type StudentDetailOut,
 } from "@/client";
 import { Button } from "@/components/ui/button";
@@ -88,7 +87,6 @@ function AnsweredQuestion({
       <Expectations expectation={answered.expectation} />
       <AnswerAndProposal
         answer={answered.answer}
-        type={point.type}
         followUpLink={followUp?.link}
       />
       {answered.to_ask_at_the_desk && (
@@ -103,9 +101,7 @@ function AnsweredQuestion({
         notes={answered.answer.desk_notes}
         toAsk={answered.to_ask_at_the_desk ?? ""}
       />
-      {followUp && (
-        <FollowUpShown {...where} followUp={followUp} type={point.type} />
-      )}
+      {followUp && <FollowUpShown {...where} followUp={followUp} />}
     </li>
   );
 }
@@ -158,14 +154,12 @@ function Expectations({
 
 function FollowUpShown({
   followUp,
-  type,
   ...where
 }: {
   group: string;
   githubId: number;
   question: number;
   followUp: FollowUpOut;
-  type: PointOut["type"];
 }) {
   return (
     <div className="flex flex-col gap-3 border-l-4 pl-4">
@@ -177,7 +171,6 @@ function FollowUpShown({
         <>
           <AnswerAndProposal
             answer={followUp.answer}
-            type={type}
             followUpLink={followUp.link}
           />
           <DeskNotes

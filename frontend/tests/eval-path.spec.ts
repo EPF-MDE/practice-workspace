@@ -225,19 +225,6 @@ async function answerUntil(
   return followUps;
 }
 
-async function takeTheChangedConstraintToTheEnd(student: Page) {
-  const choice = student.getByTestId("eval-changed-constraint-or-finish");
-  await expect(choice).toContainText("never counts against you");
-  await choice
-    .getByRole("button", { name: "Take the changed constraint" })
-    .click();
-  await expect(student.getByTestId("eval-question-number")).toHaveText(
-    "Changed constraint"
-  );
-  await sendAnswer(student, { text: "I would add a second queue." });
-  await expect(student.getByTestId("eval-end")).toBeVisible();
-}
-
 async function aDeskNoteKeptThroughARefusal(instructor: Page, detail: Locator) {
   const first = detail.locator(
     '[data-testid="detail-answer"][data-question="1"]'
@@ -307,7 +294,7 @@ async function expectTheRowAt(row: Locator, question: string) {
 }
 
 for (const group of Object.keys(NAMES) as GroupName[]) {
-  test(`a Student of ${group} reads the rules, tries the sample question, then goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, a pause and the changed constraint, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
+  test(`a Student of ${group} reads the rules, tries the sample question, then goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, and a pause, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
@@ -350,13 +337,12 @@ for (const group of Object.keys(NAMES) as GroupName[]) {
     await pauseWhileHereThenAway(student, line);
 
     followUps.push(
-      ...(await answerUntil(student, "eval-changed-constraint-or-finish", {
+      ...(await answerUntil(student, "eval-end", {
         text: "I would read the one that harms most.",
         link: proof,
       }))
     );
     expect(new Set(followUps)).toEqual(new Set([proof]));
-    await takeTheChangedConstraintToTheEnd(student);
     await settleAtTheDesk(instructor, row, NAMES[group]);
     await expectADebriefNamingNoStudent(line, NAMES[group]);
   });

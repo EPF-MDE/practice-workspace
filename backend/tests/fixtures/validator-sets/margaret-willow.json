@@ -152,18 +152,6 @@
       "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
       "follow_up_fallback": "In the link you just gave, show the line that does it.",
       "follow_up_link": "https://github.com/margaret-willow/lendly/blob/main/README.md"
-    },
-    {
-      "number": 10,
-      "competency": "C1",
-      "type": "changed-constraint",
-      "wording": "The library now promises every reader an answer within 1 second, not 5. What in your Evidence Project's design stops holding, and what would you change first?",
-      "expectation": {
-        "yes": "Moves the design towards the top Band.",
-        "not-yet": "Leaves the design as it was."
-      },
-      "follow_up": "At the desk: what would you measure first?",
-      "follow_up_fallback": "At the desk: what would you measure first?"
     }
   ]
 }
