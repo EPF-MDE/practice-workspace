@@ -1475,7 +1475,7 @@ export type PointOut = {
     /**
      * Point
      */
-    point: string | null;
+    point: string;
     type: QuestionType;
     /**
      * Pending

@@ -148,8 +148,15 @@ def test_a_refused_file_writes_nothing_for_its_student_and_stops_no_other(
         {"number": 1},
         {"type": "an-essay"},
         {"wording": None},
+        {"point": None},
     ],
-    ids=["no-such-competency", "a-number-twice", "no-such-type", "no-wording"],
+    ids=[
+        "no-such-competency",
+        "a-number-twice",
+        "no-such-type",
+        "no-wording",
+        "no-point",
+    ],
 )
 def test_a_question_set_that_does_not_hold_is_refused(
     tmp_path: Path, github: FakeGitHub, question: dict[str, Any]

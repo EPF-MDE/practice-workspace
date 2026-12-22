@@ -137,7 +137,7 @@ class EvalQuestionPayload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
     number: int
     competency: str
-    point: str | None = None
+    point: str
     reading_day_level: str | None = None
     type: QuestionType
     section: str | None = None
@@ -194,7 +194,7 @@ type ByAI = Literal["AI"]
 class ProposalPayload(OnAnEvalQuestion):
     KIND = Kind.PROPOSAL
     by: ByAI
-    point: str | None = None
+    point: str
     level: str | None = None
     verdict: Verdict | None = None
     quote: str | None = None

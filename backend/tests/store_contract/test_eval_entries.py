@@ -77,6 +77,7 @@ def test_a_question_set_too_large_for_one_entry_is_refused_and_stores_nothing(
             EvalQuestionPayload(
                 number=n,
                 competency="C1",
+                point="C1.a",
                 type=QuestionType.COURSE_MATERIAL,
                 wording="w" * 2_000,
                 expectation={"done": "e" * 2_000},
@@ -100,6 +101,7 @@ def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
         "by": "AI",
         "question_set_version": 1,
         "question": 1,
+        "point": "C1.b",
         "summary": "s",
         "quote_dropped": True,
     }
@@ -116,7 +118,7 @@ def test_a_proposal_holds_a_level_or_a_verdict_never_both_nor_neither() -> None:
 def test_a_proposal_not_marked_as_ais_is_refused() -> None:
     marked = ProposalPayload.model_validate(
         {"by": "AI", "question_set_version": 1, "question": 1, "summary": "s"}
-        | {"level": "done", "quote": "q"}
+        | {"point": "C1.b", "level": "done", "quote": "q"}
     )
 
     assert marked.stored()["by"] == "AI"
@@ -133,6 +135,7 @@ def test_a_proposal_holds_a_quote_or_says_it_was_dropped_but_not_both() -> None:
         "by": "AI",
         "question_set_version": 1,
         "question": 1,
+        "point": "C1.b",
         "summary": "s",
         "level": "done",
     }
@@ -207,7 +210,9 @@ def test_an_eval_entry_whose_competency_is_not_its_questions_is_refused(
             ADA_OF_WILLOW,
             competency,
             ProposalPayload.model_validate(
-                about | {"by": "AI", "level": "done", "quote": "q", "summary": "s"}
+                about
+                | {"by": "AI", "point": "C1.a", "level": "done"}
+                | {"quote": "q", "summary": "s"}
             ),
         )
     with pytest.raises(NotInTheQuestionSet):

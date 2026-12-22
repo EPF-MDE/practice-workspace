@@ -164,7 +164,6 @@ def read_reply(request: ChatRequest, completion: Any) -> Proposed:
             continue
         answers[item.key] = ProposedAnswer(
             item.key,
-            item.question.point,
             found.level,
             found.verdict,
             found.quote,
