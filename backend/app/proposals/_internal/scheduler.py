@@ -241,16 +241,7 @@ class Proposals:
             loan = self._queue.lend(now)
         if loan is None:
             return
-        try:
-            proposed = self._proposer.propose([w.item for w in loan.answers])
-        except Exception as error:
-            logger.warning(
-                "The Proposer failed on %d answers: %s", len(loan.answers), error
-            )
-            with self._lock:
-                self._queue.take_back(loan)
-            return
-        self._keep(loan, proposed)
+        self._keep(loan, self._proposer.propose([w.item for w in loan.answers]))
 
     def _keep(self, loan: Loan, proposed: Proposed) -> int:
         valid = self._valid(loan, proposed)

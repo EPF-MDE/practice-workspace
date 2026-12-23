@@ -90,7 +90,7 @@ def test_answers_are_read_in_order_of_sending_up_to_the_budget_per_call(
     assert len(proposals_of(store, ADA)) + len(proposals_of(store, GRACE)) == 18
 
 
-def test_an_answer_missing_or_whose_call_failed_goes_back_to_the_head(
+def test_an_answer_missing_from_a_reply_goes_back_to_the_head(
     test_settings: Settings,
 ) -> None:
     clock = Clock()
@@ -98,7 +98,7 @@ def test_an_answer_missing_or_whose_call_failed_goes_back_to_the_head(
     for question in (1, 2, 3):
         stored_answer(store, clock, "ada-willow", question, STRONG)
     first = AnswerKey(ADA.github_id, 1, 1, False)
-    proposer = Recording(clock, failing=1, dropping={first})
+    proposer = Recording(clock, dropping={first})
     proposals = proposals_on(store, clock, proposer, test_settings)
     proposals.tick()
     stored_answer(store, clock, "ada-willow", 4, STRONG)
@@ -108,24 +108,8 @@ def test_an_answer_missing_or_whose_call_failed_goes_back_to_the_head(
 
     batches = [[item.key.question for item in c.batch] for c in proposer.calls]
     assert batches[0] == [1, 2, 3]
-    assert batches[1] == [1, 2, 3, 4]
-    assert batches[2] == [1]
+    assert batches[1] == [1, 4]
     assert sorted(p.question for p in proposals_of(store, ADA)) == [1, 2, 3, 4]
-
-
-def test_a_call_that_raises_counts_as_no_failure_of_its_answers(
-    test_settings: Settings,
-) -> None:
-    clock = Clock()
-    store = answered(clock)
-    for question in (1, 2):
-        stored_answer(store, clock, "ada-willow", question, STRONG)
-    proposer = Recording(clock, failing=3)
-    proposals = proposals_on(store, clock, proposer, test_settings)
-
-    run(proposals, clock, 20)
-
-    assert [len(call.batch) for call in proposer.calls] == [2, 2, 2, 2]
 
 
 def test_a_quote_not_found_word_for_word_is_dropped_and_the_proposal_says_so(

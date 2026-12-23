@@ -60,16 +60,15 @@ class Timed:
 @dataclass
 class Recording:
     clock: Clock
-    failing: int = 0
+    silent: bool = False
     dropping: set[AnswerKey] = field(default_factory=set)
     quoting: str | None = None
     calls: list[Call] = field(default_factory=list)
 
     def propose(self, batch: Sequence[ToPropose]) -> Proposed:
         self.calls.append(Call(self.clock(), list(batch)))
-        if self.failing:
-            self.failing -= 1
-            raise RuntimeError("the call failed")
+        if self.silent:
+            return Proposed((), {})
         proposed = FakeProposer(LEVELS).propose(batch)
         answers = [a for a in proposed.answers if a.key not in self.dropping]
         self.dropping = set()

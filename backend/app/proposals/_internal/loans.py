@@ -64,10 +64,6 @@ class Queue:
         self._fail([key for key, current in self._on_loan.items() if current is loan])
         return first_proposed
 
-    def take_back(self, loan: Loan) -> None:
-        for waiting in loan.answers:
-            del self._on_loan[waiting.item.key]
-
     def _fail(self, keys: Iterable[AnswerKey]) -> None:
         for key in keys:
             del self._on_loan[key]
