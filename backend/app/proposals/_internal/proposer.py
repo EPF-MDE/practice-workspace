@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from app.store import DefocusPayload, EvalQuestionPayload, Verdict
@@ -63,3 +63,8 @@ class Proposed:
 
 class Proposer(Protocol):
     def propose(self, batch: Sequence[ToPropose]) -> Proposed: ...
+
+
+@dataclass(frozen=True)
+class ClaudeCode:
+    key: str = field(repr=False)

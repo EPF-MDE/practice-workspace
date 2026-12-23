@@ -7,9 +7,9 @@ import httpx
 
 from app.settings import Settings
 
-from .chat_format import chat_request, read_reply
+from .chat_format import chat_request, read_completion
 from .fake import FakeProposer
-from .proposer import Proposed, Proposer, ToPropose
+from .proposer import ClaudeCode, Proposed, Proposer, ToPropose
 
 CALL_TIMEOUT_SECONDS = 120.0
 PROVIDER_SETTINGS = ("ai_provider_url", "ai_provider_model", "ai_provider_key")
@@ -60,19 +60,23 @@ class ProviderProposer:
         if not response.is_success:
             raise ProviderFailed(f"The AI provider answered {response.status_code}")
         try:
-            return read_reply(request, response.json())
+            return read_completion(request, response.json())
         except ValueError as error:
             raise ProviderFailed(
                 f"The AI provider's response could not be read: {type(error).__name__}"
             ) from None
 
 
-def proposer_for(settings: Settings, levels: Sequence[str]) -> Proposer | None:
+def proposer_for(
+    settings: Settings, levels: Sequence[str]
+) -> Proposer | ClaudeCode | None:
     provider_named = any(getattr(settings, name) for name in PROVIDER_SETTINGS)
     if provider_named:
         settings.require("Proposals by the AI provider", *PROVIDER_SETTINGS)
     if settings.proposer == "off":
         return None
+    if settings.proposer == "auto" and settings.proposals_key:
+        return ClaudeCode(settings.proposals_key)
     if settings.proposer == "auto" and provider_named:
         return ProviderProposer.of(settings, levels)
     if settings.proposer == "fake" or settings.sign_in == "fake":

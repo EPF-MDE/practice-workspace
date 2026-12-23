@@ -32,6 +32,7 @@ NOTICE = (
     "repository only the Instructor reads, and it is deleted after the verdict."
 )
 ONLY_THE_INSTRUCTOR = "Only the Instructor may do this."
+WRONG_KEY = "This key is missing or wrong."
 INSTRUCTOR_LOGIN = "the Instructor"
 INSTRUCTOR_HOME = "/instructor"
 REFUSAL = (
@@ -219,6 +220,14 @@ def current_instructor(request: Request) -> None:
     if not _is_instructor(request, github_id):
         raise HTTPException(403, ONLY_THE_INSTRUCTOR)
     request.state.login = INSTRUCTOR_LOGIN
+
+
+def require_key(request: Request, key: str) -> None:
+    scheme, _, sent = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not secrets.compare_digest(
+        sent.encode("latin-1"), key.encode()
+    ):
+        raise HTTPException(401, WRONG_KEY)
 
 
 def _sign_session_again(request: Request, student: Student) -> None:
