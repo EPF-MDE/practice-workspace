@@ -28,7 +28,6 @@ from .proposer import AnswerKey, ClaudeCode, Proposed, Proposer
 from .reading import (
     Thresholds,
     Waiting,
-    key_of,
     proposal,
     reads_its_link,
     to_wait,
@@ -98,7 +97,7 @@ class Proposals:
         self._pace = ProposalPace(store.writes_since)
         self._queue = Queue(settings.proposer_token_budget_per_call)
         self._ready: deque[_Ready] = deque()
-        self._held: set[AnswerKey] = set()
+        self._taken_in: set[AnswerKey] = set()
         self._to_read: list[Callable[[], Iterable[Student]]] = [students]
         self._last_call: datetime | None = None
         self._lock = threading.Lock()
@@ -164,8 +163,8 @@ class Proposals:
 
     def _hold(self, found: Iterable[Waiting]) -> None:
         with self._lock:
-            new = [w for w in found if w.item.key not in self._held]
-            self._held.update(w.item.key for w in new)
+            new = [w for w in found if w.item.key not in self._taken_in]
+            self._taken_in.update(w.item.key for w in new)
         to_read = [w for w in new if self._links and reads_its_link(w.item)]
         self._join_the_queue([w for w in new if w not in to_read])
         given_up_at = self._clock() + READ_DEADLINE
@@ -236,7 +235,6 @@ class Proposals:
             return
         with self._lock:
             self._pace.written(now)
-            self._held.discard(key_of(ready.student, ready.proposal))
 
     def _call_if_due(self, now: datetime) -> None:
         if self._proposer is None or isinstance(self._proposer, ClaudeCode):

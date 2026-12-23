@@ -1,11 +1,14 @@
+from typing import Any
+
 import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
 from dashboard_helpers import label
 from eval_path_helpers import ADA, Clock, post_sets
 from machine_helpers import TOP, keyed, on_the_day, texts
-from proposal_helpers import walk
+from proposal_helpers import BY_LOGIN, proposals_of, walk
 
+from app.roster import Student
 from app.settings import Settings
 from app.store import InMemoryStore
 
@@ -84,3 +87,31 @@ def test_closing_a_session_lends_its_waiting_answers_and_none_twice(
     assert day.machine.has_nothing_to_read()
     assert day.point("ada-willow", 2)["level"] == label(TOP)
     assert day.point("alan-willow", 1)["level"] == label(TOP)
+
+
+class LaggingStore(InMemoryStore):
+    stale_listing: Any = None
+
+    def records(self, students: list[Student]) -> Any:
+        return self.stale_listing or super().records(students)
+
+
+def test_a_closing_that_reads_a_stale_listing_stores_no_second_proposal(
+    make_client: MakeClient, test_settings: Settings
+) -> None:
+    clock = Clock()
+    store = LaggingStore(clock=clock)
+    post_sets(store)
+    day = on_the_day(make_client, keyed(test_settings), clock, store)
+    day.send(ADA, "Twice as many.")
+    before_the_proposal = store.records([BY_LOGIN["ada-willow"]])
+    day.machine.work()
+    day.pass_time(10)
+
+    store.stale_listing = before_the_proposal
+    assert day.eval_.change("Willow", "close") == 200
+    day.pass_time(1)
+    day.machine.work()
+    day.pass_time(10)
+
+    assert len(proposals_of(store, BY_LOGIN["ada-willow"])) == 1
