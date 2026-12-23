@@ -107,10 +107,9 @@ def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     session = session_of(request, record)
     paths = paths_of(request)
     found = place(record, session, _eval(request).break_after, paths.passed(student))
-    if found.current is not None:
-        found = with_the_break_offered(
-            found, session, paths.shown(student, found.current)
-        )
+    found = with_the_break_offered(
+        found, session, lambda current: paths.shown(student, current)
+    )
     return found, session
 
 

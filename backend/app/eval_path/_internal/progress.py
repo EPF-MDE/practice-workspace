@@ -34,10 +34,9 @@ def progress(
         break_after,
         paths.passed(record.student),
     )
-    if found.current is not None:
-        found = with_the_break_offered(
-            found, session, paths.shown(record.student, found.current)
-        )
+    found = with_the_break_offered(
+        found, session, lambda current: paths.shown(record.student, current)
+    )
     current = found.current
     if found.screen == Screen.NO_QUESTION_SET:
         return Progress(version, found.screen, started=False)

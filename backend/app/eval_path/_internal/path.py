@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -112,7 +112,9 @@ def place(
 
 
 def with_the_break_offered(
-    found: Place, session: GroupSession, shown_at: datetime | None
+    found: Place,
+    session: GroupSession,
+    shown_at: Callable[[Current], datetime | None],
 ) -> Place:
     current = found.current
     if (
@@ -121,7 +123,7 @@ def with_the_break_offered(
         or found.screen != Screen.QUESTION
         or current is None
         or current.follow_up is not None
-        or shown_at is not None
+        or shown_at(current) is not None
     ):
         return found
     competencies = {a.competency for a in found.answers}
