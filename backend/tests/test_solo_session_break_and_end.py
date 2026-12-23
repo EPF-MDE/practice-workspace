@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
@@ -129,3 +131,18 @@ def test_at_the_end_of_the_evals_date_a_running_session_closes_and_keeps_its_ans
     assert back(ada).status_code == 409
     kept = eval_.instructor.get(f"/api/instructor/students/{ADA}/defocus").json()
     assert [a["question"] for a in kept] == [1, 2, 3]
+
+
+def test_the_evals_date_ends_at_midnight_in_the_courses_time_zone_not_in_utc(
+    make_client: MakeClient, test_settings: Settings, store: InMemoryStore
+) -> None:
+    post_sets(store)
+    eval_ = start_eval(make_client, test_settings, store, Clock(ON_THE_DAY))
+    ada = started(eval_, ADA)
+
+    eval_.clock.now = datetime(2099, 4, 20, 21, 59, 59, tzinfo=UTC)
+    before_midnight_in_paris = session(ada)["state"]
+    eval_.clock.now = datetime(2099, 4, 20, 22, 0, tzinfo=UTC)
+
+    assert before_midnight_in_paris == "open"
+    assert session(ada)["state"] == "closed"
