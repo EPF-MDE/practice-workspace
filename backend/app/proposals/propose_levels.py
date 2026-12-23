@@ -82,6 +82,7 @@ def propose_levels(
     instance = _Instance(outside.http, arguments.address, settings.proposals_key)
     with contextlib.suppress(FileNotFoundError):
         outside.start(["caffeinate", "-i", "-w", str(os.getpid())])
+    wait = FIRST_WAIT
     try:
         while True:
             batch = _until_it_works(instance.next_batch, outside)
@@ -89,7 +90,12 @@ def propose_levels(
                 outside.sleep(SECONDS_BEFORE_ASKING_AGAIN)
                 continue
             try:
-                _say(_propose(batch, instance, outside))
+                if _propose(batch, instance, outside):
+                    wait = FIRST_WAIT
+                else:
+                    _say(f"Asking for the next batch in {wait} s")
+                    outside.sleep(wait)
+                    wait = _longer(wait)
             except _DropTheBatch as reason:
                 _say(f"{reason}; batch dropped, asking for the next")
     except _Stop as reason:
@@ -100,19 +106,20 @@ def propose_levels(
         return 0
 
 
-def _propose(batch: Batch, instance: _Instance, outside: Outside) -> str:
+def _propose(batch: Batch, instance: _Instance, outside: Outside) -> int:
     taken_at = outside.now()
     read_by = taken_at + SECONDS_TO_READ_A_BATCH
     reply = _until_it_works(
         lambda: _ask_claude(batch, read_by - outside.now(), outside), outside, read_by
     )
     kept = _until_it_works(lambda: instance.hand_back(batch, reply.result), outside)
-    return (
+    _say(
         f"Answers read: {len(batch.document['answers'])}"
         f" in {outside.now() - taken_at:.0f} s;"
         f" tokens: {reply.usage.tokens_in} in, {reply.usage.output_tokens} out;"
         f" Proposals kept: {kept}"
     )
+    return kept
 
 
 def _until_it_works[T](
@@ -127,7 +134,11 @@ def _until_it_works[T](
                 raise _DropTheBatch(str(failure)) from None
             _say(f"{failure}; trying again in {wait} s")
         outside.sleep(wait)
-        wait = min(2 * wait, LONGEST_WAIT)
+        wait = _longer(wait)
+
+
+def _longer(wait: int) -> int:
+    return min(2 * wait, LONGEST_WAIT)
 
 
 class _Instance:
@@ -141,7 +152,9 @@ class _Instance:
     def next_batch(self) -> Batch | None:
         answer = self._post(self._batches)
         batch = None if answer.status_code == 204 else self._read(answer, Batch)
-        self._has_answered = True
+        if not self._has_answered:
+            _say(f"Connected to {self._address}: its answers are read as they come")
+            self._has_answered = True
         return batch
 
     def hand_back(self, batch: Batch, reply: str) -> int:

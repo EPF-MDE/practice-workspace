@@ -40,7 +40,8 @@ def test_an_instance_that_does_not_answer_is_asked_again_after_longer_waits(
 
     assert command.waits[:8] == [5, 10, 20, 40, 60, 60, 60, 5]
     assert command.day.point("ada-willow", 1)["level"] == label(TOP)
-    errors = capsys.readouterr().out.splitlines()[:8]
+    lines = capsys.readouterr().out.splitlines()
+    errors = [line for line in lines if "trying again" in line][:8]
     for line, wait in zip(errors, command.waits[:8], strict=True):
         assert ADDRESS in line
         assert f"{wait} s" in line
@@ -78,7 +79,7 @@ def test_a_call_to_claude_that_fails_is_made_again_on_the_same_batch(
         (87, 63),
     ]
     assert command.day.point("ada-willow", 1)["level"] == label(TOP)
-    signed_out, crashed, *_ = capsys.readouterr().out.splitlines()
+    _connected, signed_out, crashed, *_ = capsys.readouterr().out.splitlines()
     assert NOT_SIGNED_IN in signed_out
     assert "7" in crashed
 
@@ -123,4 +124,15 @@ def test_a_refused_reply_is_dropped_and_the_command_goes_on(command: Command) ->
     assert command.run(seconds=240) == 0
 
     assert [call.at for call in command.calls] == [0, 183]
+    assert command.day.point("ada-willow", 1)["level"] == label(TOP)
+
+
+def test_replies_that_keep_nothing_are_asked_for_again_after_longer_waits(
+    command: Command,
+) -> None:
+    command.claude = [printed("No level.")] * 5
+
+    command.run(seconds=300)
+
+    assert command.waits[:6] == [5, 10, 20, 40, 60, 5]
     assert command.day.point("ada-willow", 1)["level"] == label(TOP)

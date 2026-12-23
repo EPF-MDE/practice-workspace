@@ -7,7 +7,7 @@ from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
 from dashboard_helpers import label
 from machine_helpers import KEY, TOP
-from propose_levels_helpers import Command, a_command
+from propose_levels_helpers import ADDRESS, Command, a_command
 
 from app.settings import Settings
 
@@ -35,7 +35,8 @@ def test_the_levels_reach_the_dashboard_and_an_answer_sent_later_is_read_too(
     assert exit_code == 0
     assert [day.point("ada-willow", n)["level"] for n in (1, 2)] == [label(TOP)] * 2
     assert day.point("alan-willow", 1)["level"] == label(TOP)
-    first, later, _stopped = capsys.readouterr().out.splitlines()
+    connected, first, later, _stopped = capsys.readouterr().out.splitlines()
+    assert ADDRESS in connected
     assert re.findall(r"\d+", first) == ["2", "3", "1302", "40", "2"]
     assert re.findall(r"\d+", later) == ["1", "3", "1302", "40", "1"]
 
