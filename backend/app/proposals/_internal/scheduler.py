@@ -252,7 +252,9 @@ class Proposals:
             logger.warning(
                 "The Proposer failed on %d answers: %s", len(loan.answers), error
             )
-            proposed = NOTHING_PROPOSED
+            with self._lock:
+                self._queue.take_back(loan)
+            return
         self._keep(loan, proposed)
 
     def _keep(self, loan: Loan, proposed: Proposed) -> int:
