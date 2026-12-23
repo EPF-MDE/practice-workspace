@@ -63,7 +63,7 @@ def test_a_whole_groups_proposals_ready_at_once_are_written_at_a_steady_pace(
     clock = Clock()
     store = InMemoryStore(clock=clock)
     post_sets(store)
-    proposer = Recording(clock, failing=10_000)
+    proposer = Recording(clock, silent=True)
     proposals = proposals_on(store, clock, proposer, test_settings)
     eval_ = start_eval(make_client, test_settings, store, clock, proposals)
     eval_.change("Willow", "open")
@@ -73,7 +73,7 @@ def test_a_whole_groups_proposals_ready_at_once_are_written_at_a_steady_pace(
             sent = answer(student, screen(student)["question"]["number"], text=TEXT)
             assert sent.status_code == 200
             run(proposals, clock, 10)
-    proposer.failing = 0
+    proposer.silent = False
     run(proposals, clock, 30)
     margaret = BY_LOGIN["margaret-willow"]
     waiting = 15 - sum(len(proposals_of(store, BY_LOGIN[s])) for s in WILLOW)

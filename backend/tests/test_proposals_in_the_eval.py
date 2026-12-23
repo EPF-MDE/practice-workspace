@@ -48,20 +48,20 @@ def started(
     return eval_, proposals
 
 
-def test_with_the_proposer_failing_all_along_a_student_sees_no_change(
+def test_with_the_proposer_silent_all_along_a_student_sees_no_change(
     make_client: MakeClient, test_settings: Settings
 ) -> None:
     seen = []
-    for failing in (0, 10_000):
+    for silent in (False, True):
         clock = Clock()
         store = InMemoryStore(clock=clock)
         post_sets(store)
         eval_, proposals = started(
-            make_client, test_settings, store, clock, Recording(clock, failing)
+            make_client, test_settings, store, clock, Recording(clock, silent)
         )
         seen.append(walk(eval_, eval_.student(ADA), proposals, clock))
         run(proposals, clock, 600)
-        assert bool(proposals_of(store, ADA_OF_WILLOW)) == (failing == 0)
+        assert bool(proposals_of(store, ADA_OF_WILLOW)) == (not silent)
 
     assert seen[0] == seen[1]
 
@@ -138,7 +138,7 @@ def test_after_a_restart_stored_answers_without_a_proposal_are_queued_again(
     store = InMemoryStore(clock=clock)
     post_sets(store)
     eval_, proposals = started(
-        make_client, test_settings, store, clock, Recording(clock, failing=10_000)
+        make_client, test_settings, store, clock, Recording(clock, silent=True)
     )
     walk(eval_, eval_.student(ADA), proposals, clock)
     assert proposals_of(store, ADA_OF_WILLOW) == []
@@ -160,7 +160,7 @@ def test_once_the_session_is_closed_its_unproposed_answers_are_queued_again(
     )
     run(proposals, clock, 1)
     other, others_proposals = started(
-        make_client, test_settings, store, clock, Recording(clock, failing=10_000)
+        make_client, test_settings, store, clock, Recording(clock, silent=True)
     )
     walk(other, other.student(ADA), others_proposals, clock)
     run(proposals, clock, 600)
