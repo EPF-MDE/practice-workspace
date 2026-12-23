@@ -203,8 +203,17 @@ def change_group_session(
         raise HTTPException(409, str(refused)) from refused
     if change == Change.CLOSE:
         proposals: Proposals = request.app.state.proposals
-        proposals.queue_unproposed(_students_of(request, group))
+        proposals.queue_unproposed(_in_the_group_session(request, group))
     return _instructor_group_session(request, group)
+
+
+def _in_the_group_session(request: Request, group: str) -> list[Student]:
+    store: Store = request.app.state.store
+    return [
+        student
+        for student in _students_of(request, group)
+        if standing(solo_of(store.record(student))) != SoloStanding.STARTED
+    ]
 
 
 def _students_of(request: Request, group: str) -> list[Student]:
