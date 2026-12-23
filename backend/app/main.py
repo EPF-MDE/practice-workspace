@@ -318,6 +318,7 @@ def create_app(
     app.state.clock = clock
     app.state.confirmations = Confirmations()
     app.state.group_sessions = group_session.GroupSessions()
+    app.state.solo_sessions = group_session.SoloSessions(app.state.store)
     app.state.eval_paths = eval_path.EvalPaths()
     app.state.proposals = proposals or default_proposals(
         settings, app.state.course, app.state.store, app.state.roster, clock

@@ -5,7 +5,15 @@ import pytest
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
 from desk_helpers import detail_of, note
-from eval_path_helpers import ADA, Clock, answer, post_set, screen, start_eval
+from eval_path_helpers import (
+    ADA,
+    Clock,
+    answer,
+    pass_the_rules_and_the_sample,
+    post_set,
+    screen,
+    start_eval,
+)
 from proposal_helpers import (
     BY_LOGIN,
     Recording,
@@ -14,6 +22,7 @@ from proposal_helpers import (
     proposer_settings,
     run,
 )
+from solo_session_helpers import ON_THE_DAY, allow, back, start, take_break
 
 from app.settings import Settings
 from app.store import InMemoryStore
@@ -22,6 +31,8 @@ LINK = "https://github.com/ada-willow/lendly"
 FULLEST_EVAL_ANSWERS = 18
 DESK_NOTES = 1
 AT_MOST_PER_STUDENT = 37
+SOLO_SESSION_WRITES = 4
+AT_MOST_IN_A_SOLO_SESSION = 41
 GROUP_OF_20 = 20
 
 
@@ -100,3 +111,45 @@ def test_the_fullest_eval_and_a_desk_note_make_at_most_37_writes_and_polling_non
     assert writes == 2 * FULLEST_EVAL_ANSWERS + DESK_NOTES
     assert writes <= AT_MOST_PER_STUDENT
     assert GROUP_OF_20 * writes <= 740
+
+
+def test_the_fullest_eval_in_a_solo_session_beside_a_group_makes_at_most_41_writes(
+    make_client: MakeClient, test_settings: Settings, tmp_path: Path
+) -> None:
+    clock = Clock(ON_THE_DAY)
+    store = InMemoryStore(clock=clock)
+    post_set(store, tmp_path / "sets", "ada-willow", the_fullest_set())
+    proposals = proposals_on(
+        store, clock, Recording(clock), proposer_settings(test_settings)
+    )
+    eval_ = start_eval(make_client, test_settings, store, clock, proposals)
+    eval_.change("Willow", "open")
+    before = store.writes
+
+    allow(eval_, ADA)
+    ada = eval_.student(ADA, ready=False)
+    assert start(ada).status_code == start(ada).status_code == 200
+    pass_the_rules_and_the_sample(ada)
+    current = screen(ada)
+    while current["screen"] != "end":
+        if current["screen"] == "break-offered":
+            assert take_break(ada).status_code == 200
+            assert back(ada).status_code == 200
+            current = screen(ada)
+            continue
+        run(proposals, clock, 45)
+        polled = eval_.instructor.get("/api/instructor/groups/Willow/dashboard")
+        assert polled.status_code == 200, polled.text
+        shown = current["question"]
+        sent = answer(
+            ada, shown["number"], follow_up=shown["asked"] == "follow-up", link=LINK
+        )
+        assert sent.status_code == 200, sent.text
+        current = sent.json()
+    assert note(eval_.instructor, ADA, 2, follow_up=True).status_code == 200
+    run(proposals, clock, 600)
+
+    writes = store.writes - before
+    assert writes == 2 * FULLEST_EVAL_ANSWERS + DESK_NOTES + SOLO_SESSION_WRITES
+    assert writes <= AT_MOST_IN_A_SOLO_SESSION
+    assert GROUP_OF_20 * AT_MOST_PER_STUDENT + writes <= 781

@@ -62,6 +62,7 @@ from app.store._internal.payloads import (
     QuestionType,
     ReadingDayLevelPayload,
     SelfAssessmentPayload,
+    SoloSessionPayload,
     Standing,
     Verdict,
     Verification,
@@ -109,6 +110,7 @@ __all__ = [
     "Record",
     "SelfAssessmentPayload",
     "SendTooLarge",
+    "SoloSessionPayload",
     "Store",
     "StoreUnavailable",
     "Standing",
@@ -289,6 +291,11 @@ class InMemoryStore:
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]:
         return self._append(student, competency, None, note)
+
+    def send_solo_session(
+        self, student: Student, session: SoloSessionPayload
+    ) -> Entry[SoloSessionPayload]:
+        return self._append(student, EVERY_COMPETENCY, None, session)
 
     def send_evidence_record(
         self,

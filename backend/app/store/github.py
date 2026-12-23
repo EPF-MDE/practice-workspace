@@ -59,6 +59,7 @@ from app.store._internal.payloads import (
     QuestionPayload,
     QuestionSetPayload,
     SelfAssessmentPayload,
+    SoloSessionPayload,
     WithdrawalPayload,
 )
 
@@ -335,6 +336,11 @@ class GitHubStore:
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]:
         return self._append(student, competency, None, note)
+
+    def send_solo_session(
+        self, student: Student, session: SoloSessionPayload
+    ) -> Entry[SoloSessionPayload]:
+        return self._append(student, EVERY_COMPETENCY, None, session)
 
     def send_evidence_record(
         self,

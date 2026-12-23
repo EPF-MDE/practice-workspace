@@ -2,18 +2,24 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
-from typing import Annotated
+from typing import Annotated, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
 from app.auth import current_instructor
 from app.course import Course
-from app.eval_path import EvalPaths, progress
-from app.group_session import GroupSession, GroupSessions, SessionState, eval_with_group
+from app.eval_path import EvalPaths, Progress, Screen, progress
+from app.group_session import (
+    GroupSession,
+    GroupSessions,
+    SessionState,
+    eval_with_group,
+    session_of,
+)
 from app.roster import RosterSource, Student
 from app.settings import Settings
-from app.store import DeskNotePayload, EvalAnswerPayload, Store
+from app.store import DeskNotePayload, EvalAnswerPayload, Record, Store
 
 from .debrief import DebriefOut, debrief, debrief_is_due
 from .debrief_view import DebriefViewOut, levels_per_point
@@ -39,46 +45,71 @@ router = APIRouter()
 def dashboard(group: str, request: Request) -> DashboardOut:
     course: Course = request.app.state.course
     described = eval_with_group(course, group)
-    roster: RosterSource = request.app.state.roster
-    students = [s for s in roster.current() if s.group == group]
     sessions: GroupSessions = request.app.state.group_sessions
-    session = sessions.session(group)
+    group_session = sessions.session(group)
     paths: EvalPaths = request.app.state.eval_paths
-    if session.state == SessionState.NOT_OPEN:
-        return DashboardOut(
-            group=group,
-            state=session.state,
-            rows=[
-                not_started(student, paths.at_the_desk(student)) for student in students
-            ],
-        )
-    store: Store = request.app.state.store
-    clock: Callable[[], datetime] = request.app.state.clock
-    now = clock()
-    records = [store.record(student) for student in students]
+    now = _now(request)
+    followed = _followed(request, group)
     return DashboardOut(
         group=group,
-        state=session.state,
+        state=group_session.state,
         rows=[
-            row(
-                record,
-                progress(record, session, described.break_after, paths, now),
-                course.scale,
-                dict(described.minutes),
-                paths.at_the_desk(record.student),
-            )
-            for record in records
+            _row(it, course, described.minutes, paths.at_the_desk(it.record.student))
+            for it in followed
         ],
         debrief=debrief(
-            (
-                (record, session.question_set_version(record.student.github_id))
-                for record in records
-            ),
-            course.scale,
+            ((it.record, it.counted_version) for it in followed), course.scale
         )
-        if _debrief_is_due(request, session, described.minutes, now)
+        if _debrief_is_due(request, group_session, described.minutes, now)
         else None,
     )
+
+
+class _Followed(NamedTuple):
+    record: Record
+    session: GroupSession
+    progress: Progress
+
+    @property
+    def counted_version(self) -> int | None:
+        if self.session.solo and self.progress.screen != Screen.END:
+            return None
+        return self.session.question_set_version(self.record.student.github_id)
+
+
+def _followed(request: Request, group: str) -> list[_Followed]:
+    course: Course = request.app.state.course
+    described = eval_with_group(course, group)
+    roster: RosterSource = request.app.state.roster
+    store: Store = request.app.state.store
+    paths: EvalPaths = request.app.state.eval_paths
+    now = _now(request)
+    followed = []
+    for student in roster.current():
+        if student.group != group:
+            continue
+        record = store.record(student)
+        session = session_of(request, record)
+        found = progress(record, session, described.break_after, paths, now)
+        followed.append(_Followed(record, session, found))
+    return followed
+
+
+def _row(
+    followed: _Followed, course: Course, minutes: Mapping[str, int], at_the_desk: bool
+) -> RowOut:
+    student = followed.record.student
+    if followed.session.state == SessionState.NOT_OPEN:
+        return not_started(student, at_the_desk)
+    shown = row(
+        followed.record, followed.progress, course.scale, dict(minutes), at_the_desk
+    )
+    return shown.model_copy(update={"solo_session": followed.session.solo})
+
+
+def _now(request: Request) -> datetime:
+    clock: Callable[[], datetime] = request.app.state.clock
+    return clock()
 
 
 NOT_DUE = "The Debrief is not due yet: it is once the session's last minutes start."
@@ -94,19 +125,12 @@ def debrief_view(group: str, request: Request) -> DebriefViewOut:
     described = eval_with_group(course, group)
     sessions: GroupSessions = request.app.state.group_sessions
     session = sessions.session(group)
-    clock: Callable[[], datetime] = request.app.state.clock
-    if not _debrief_is_due(request, session, described.minutes, clock()):
+    if not _debrief_is_due(request, session, described.minutes, _now(request)):
         raise HTTPException(409, NOT_DUE)
-    roster: RosterSource = request.app.state.roster
-    store: Store = request.app.state.store
     return levels_per_point(
         course,
         group,
-        (
-            (store.record(student), session.question_set_version(student.github_id))
-            for student in roster.current()
-            if student.group == group
-        ),
+        ((it.record, it.counted_version) for it in _followed(request, group)),
     )
 
 
@@ -148,11 +172,11 @@ def _student_of(request: Request, group: str, github_id: int) -> Student:
 def _detail(request: Request, group: str, student: Student) -> StudentDetailOut:
     course: Course = request.app.state.course
     store: Store = request.app.state.store
-    sessions: GroupSessions = request.app.state.group_sessions
     paths: EvalPaths = request.app.state.eval_paths
+    record = store.record(student)
     return detail(
-        store.record(student),
-        sessions.session(group).question_set_version(student.github_id),
+        record,
+        session_of(request, record).question_set_version(student.github_id),
         course.scale,
         paths.at_the_desk(student),
     )
@@ -177,13 +201,13 @@ def save_desk_note(
 ) -> StudentDetailOut:
     student = _student_of(request, group, github_id)
     store: Store = request.app.state.store
-    sessions: GroupSessions = request.app.state.group_sessions
-    version = sessions.session(group).question_set_version(github_id)
+    record = store.record(student)
+    version = session_of(request, record).question_set_version(github_id)
     answered = (
         None
         if version is None
         else answer_of(
-            on_the_set(store.record(student), EvalAnswerPayload, version),
+            on_the_set(record, EvalAnswerPayload, version),
             note.question,
             note.follow_up,
         )

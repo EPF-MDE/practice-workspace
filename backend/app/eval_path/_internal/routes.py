@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.course import Course, Eval
-from app.group_session import GroupSession, GroupSessions, student_in_open_session
+from app.group_session import GroupSession, session_of, student_in_open_session
 from app.proposals import Proposals
 from app.roster import Student
 from app.store import EvalAnswerPayload, Store
@@ -23,6 +23,7 @@ from .path import (
     place,
     seconds_spent,
     waiting_for_reason,
+    with_the_break_offered,
 )
 
 NOT_THE_CURRENT_QUESTION = (
@@ -64,7 +65,7 @@ class EvalScreenOut(BaseModel):
 
 
 class PassedIn(BaseModel):
-    screen: Literal[Screen.RULES, Screen.SAMPLE]
+    screen: Literal[Screen.RULES, Screen.SAMPLE, Screen.BREAK_OFFERED]
 
 
 class EvalAnswerIn(BaseModel):
@@ -102,14 +103,12 @@ def _eval(request: Request) -> Eval:
 
 def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     store: Store = request.app.state.store
-    sessions: GroupSessions = request.app.state.group_sessions
-    session = sessions.session(student.group)
     record = store.record(student)
-    found = place(
-        record,
-        session,
-        _eval(request).break_after,
-        paths_of(request).passed(student),
+    session = session_of(request, record)
+    paths = paths_of(request)
+    found = place(record, session, _eval(request).break_after, paths.passed(student))
+    found = with_the_break_offered(
+        found, session, lambda current: paths.shown(student, current)
     )
     return found, session
 
@@ -211,7 +210,10 @@ def pass_screen(
         found, _ = place_of(request, student)
         if found.screen != passed.screen:
             raise HTTPException(409, NOT_THIS_SCREEN)
-        paths_of(request).pass_screen(student, passed.screen)
+        if found.current is not None and passed.screen == Screen.BREAK_OFFERED:
+            paths_of(request).shown_at(student, found.current, now_of(request))
+        else:
+            paths_of(request).pass_screen(student, passed.screen)
     return _screen(request, student)
 
 

@@ -67,6 +67,7 @@ class RowOut(BaseModel):
     github_login: str
     stage: Stage
     at_the_desk: bool
+    solo_session: bool = False
     current: CurrentQuestionOut | None = None
     defocus_seconds: int = 0
     record: Standing | None = None
@@ -78,6 +79,7 @@ _STAGES = {
     Screen.SAMPLE: Stage.NOT_STARTED,
     Screen.QUESTION: Stage.ANSWERING,
     Screen.BREAK_NEXT: Stage.WAITING_FOR_THE_BREAK,
+    Screen.BREAK_OFFERED: Stage.ANSWERING,
     Screen.END: Stage.FINISHED,
     Screen.NO_QUESTION_SET: Stage.NO_QUESTION_SET,
 }

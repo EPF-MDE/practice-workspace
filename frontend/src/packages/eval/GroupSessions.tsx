@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { Dashboard } from "./lib/Dashboard";
 import { NoEvalPage, Notice } from "./lib/Notice";
+import { SoloSessionStudents } from "./lib/SoloSessionStudents";
 import { FOLLOW_EVERY_MS, refusal } from "./lib/status";
 
 const GROUPS_KEY = ["instructor", "groups"];
@@ -108,7 +109,15 @@ function GroupLine({ session }: { session: InstructorGroupSessionOut }) {
           {session.without_evidence_record.join(", ")}
         </output>
       )}
-      {session.state !== "not-open" && <Dashboard group={session.group} />}
+      <SoloSessionStudents
+        group={session.group}
+        students={session.students}
+        groupsKey={GROUPS_KEY}
+      />
+      {(session.state !== "not-open" ||
+        session.students.some((s) => s.solo_session === "started")) && (
+        <Dashboard group={session.group} />
+      )}
     </li>
   );
 }

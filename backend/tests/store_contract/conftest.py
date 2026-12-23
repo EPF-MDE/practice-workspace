@@ -27,6 +27,7 @@ from app.store import (
     QuestionType,
     ReadingToFreeze,
     SelfAssessmentPayload,
+    SoloSessionPayload,
     Standing,
     Store,
 )
@@ -154,6 +155,7 @@ TO_FREEZE = [ReadingToFreeze(LENDLY, READING), ReadingToFreeze(NOTES, b"{}\n")]
 
 SHOWN = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)
 ANSWERED = datetime(2026, 6, 1, 9, 7, 30, tzinfo=UTC)
+BREAK_STARTED = datetime(2026, 6, 1, 10, 30, tzinfo=UTC)
 
 SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
     Kind.ANSWER: lambda s, who: s.send_answer(
@@ -232,6 +234,15 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
     ),
     Kind.EVIDENCE_RECORD: lambda s, who: s.send_evidence_record(
         who, evidence_record(), TO_FREEZE
+    ),
+    Kind.SOLO_SESSION: lambda s, who: s.send_solo_session(
+        who,
+        SoloSessionPayload(
+            allowed_at=SHOWN,
+            started_at=ANSWERED,
+            question_set_version=2,
+            break_started_at=BREAK_STARTED,
+        ),
     ),
     Kind.DESK_NOTE: lambda s, who: with_question_set(s, who).send_desk_note(
         who,

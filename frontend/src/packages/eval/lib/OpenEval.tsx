@@ -9,6 +9,7 @@ import { DefocusSoFar, interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
 import { Rules } from "./Rules";
 import { SampleQuestion } from "./SampleQuestion";
+import { BreakOffered } from "./SoloSession";
 import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
 import { useDefocus } from "./useDefocus";
 
@@ -78,6 +79,8 @@ function Shown({
     return <SampleQuestion onPassed={onPassedScreen} />;
   if (shown.screen === "end") return <EndScreen />;
   if (shown.screen === "break-next") return <BreakNext />;
+  if (shown.screen === "break-offered")
+    return <BreakOffered onPassed={onPassedScreen} />;
   if (shown.screen === "no-question-set" || !shown.question)
     return <NoQuestionSet />;
   return (

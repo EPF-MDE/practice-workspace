@@ -69,7 +69,15 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
 
     assert landed.url.path == "/instructor"
     assert client.get("/api/instructor").json() == {"github_id": INSTRUCTOR}
-    assert client.get("/api/instructor/groups").json() == {
+    groups = client.get("/api/instructor/groups").json()
+    students = {g["group"]: g.pop("students") for g in groups["groups"]}
+    assert students["Willow"][0] == {
+        "github_id": WILLOW_STUDENT,
+        "name": "Ada Lovelace",
+        "solo_session": "not-allowed",
+    }
+    assert {len(s) for s in students.values()} == {11, 7}
+    assert groups == {
         "break_after": "C2",
         "groups": [
             {
@@ -78,6 +86,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
                 "eval_day": EVAL_DAY,
                 "changes": ["open"],
                 "back_at": None,
+                "solo_session": None,
                 "without_question_set": [],
                 "without_evidence_record": [],
             },
@@ -87,6 +96,7 @@ def test_the_instructor_signs_in_off_the_roster_and_sees_every_group(
                 "eval_day": EVAL_DAY,
                 "changes": ["open"],
                 "back_at": None,
+                "solo_session": None,
                 "without_question_set": [],
                 "without_evidence_record": [],
             },
@@ -248,6 +258,7 @@ def test_a_students_page_gives_the_evals_day_and_no_time(
             "eval_day": EVAL_DAY,
             "changes": ["open"],
             "back_at": None,
+            "solo_session": None,
         }
 
 
