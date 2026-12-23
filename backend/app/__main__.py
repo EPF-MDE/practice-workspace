@@ -7,7 +7,7 @@ from collections.abc import Callable
 from app.content import banding_anchor_report
 from app.course import load_course
 from app.evidence_reading import write_records
-from app.proposals import propose_levels, trial
+from app.proposals import propose_levels
 from app.repository_reading import read_repositories
 from app.settings import Settings
 from app.store import Store
@@ -34,14 +34,6 @@ def main(
             formatter_class=argparse.RawDescriptionHelpFormatter,
         )
     )
-    trial.add_arguments(
-        commands.add_parser(
-            trial.NAME,
-            help=trial.HELP,
-            description=trial.USAGE,
-            formatter_class=argparse.RawDescriptionHelpFormatter,
-        )
-    )
     propose_levels.add_arguments(
         commands.add_parser(
             propose_levels.NAME,
@@ -59,8 +51,6 @@ def main(
         )
     )
     arguments = parser.parse_args(argv)
-    if arguments.command == trial.NAME:
-        return trial.main(arguments, settings or Settings())
     if arguments.command == propose_levels.NAME:
         return propose_levels.propose_levels(arguments, settings or Settings(), outside)
     if arguments.command == read_repositories.NAME:

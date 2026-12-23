@@ -17,9 +17,6 @@ export async function inTheWindow(student: Page, there: boolean) {
 async function theRules(student: Page, row: Locator) {
   const rules = student.getByTestId("eval-rules");
   await expect(rules).toContainText("Every resource is allowed");
-  await expect(rules).toContainText(
-    "The AI provider may not keep what it reads"
-  );
   await expect(student.getByTestId("eval-question")).toHaveCount(0);
   await expect(row).toHaveAttribute("data-stage", "not-started");
   await rules.getByRole("button", { name: "I have read the rules" }).click();

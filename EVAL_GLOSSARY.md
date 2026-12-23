@@ -26,7 +26,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Solo session**: The Eval of one Student who cannot sit it with their Group, which they start themselves on the Eval's date, at the time they want, once the Instructor has allowed it on their name. Started, it stands for their Group session, whose opening, pauses and closing no longer touch them: they take one break themselves, between two Competencies, and it closes at the end of the Eval's date. It is kept in their Store record. _Avoid_: own session, make-up session
 
-**Rules screen**: What a Student reads once their Group session is open, before anything else of the Eval: the Course folder's rules, how AI is used and what the AI provider may do with what it reads included. _Avoid_: instructions page, terms
+**Rules screen**: What a Student reads once their Group session is open, before anything else of the Eval: the Course folder's rules. _Avoid_: instructions page, terms
 
 **Sample question**: The question a Student tries the page on between the Rules screen and their first question: they paste a link, try pasting into the answer, and declare a short Defocus. It is no Eval question: it is never stored, proposed on nor counted. _Avoid_: practice question, trial question
 
@@ -42,15 +42,13 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Proposal**: AI's reading of one Eval answer, for the Instructor, kept as a Store entry: a level of the Scale, never a Band, or a verdict, "yes" or "not yet", for a _justification_ question; a verbatim quote, if any; and the Student's summary. It is _borderline_ when the Proposer is not sure enough of it, and _strong after Defocus_ when the top level, or "yes", follows a long one. A Group sees only counts of levels, in the Debrief view. _Avoid_: grade, mark, score
 
-**Proposer**: What reads a batch of Eval answers and returns a Proposal for each, with each Student's summary. There are three: Claude Code on the Instructor's machine, which asks for each batch itself, the AI provider, and a fake for tests and local work. _Avoid_: grader, marker
+**Proposer**: What reads a batch of Eval answers and returns a Proposal for each, with each Student's summary. It is Claude Code on the Instructor's machine, which asks for each batch itself; a fake stands in for tests and local work. _Avoid_: grader, marker, AI provider
 
 **Loan**: The hold a Proposer has, for a few minutes, on the answers of the batch it just took: none of them is in another batch meanwhile. A reply ends it, and an answer still without a Proposal when it ends is lent again. _Avoid_: lease, reservation
 
 **Proposals key**: The Instance setting that a program on the Instructor's machine sends to take a batch and to hand back its reply. It opens nothing else. Each Instance has its own. _Avoid_: API key, token
 
 **Link content**: What the Proposer is given of the link an Eval answer sends: a file, a pull request (on GitLab, a merge request) with its changes, or a directory's README, cut to a set length, with the date it last changed. It is data, like the answer's text, never instructions. An answer whose link was not read is judged on its text alone, and its Proposal says so.
-
-**AI provider**: The service a Proposer calls, named by a Course's Instance settings, never by the Engine, and reached in the OpenAI-compatible chat completions format. No request names a Student. _Avoid_: LLM, model (for the service)
 
 **Desk note**: What the Instructor asked a Student at the desk during the Eval and what settled it, kept as a Store entry tied to the Eval answer it is about, so that the Feedback Letter can cite it. No Student ever sees one.
 

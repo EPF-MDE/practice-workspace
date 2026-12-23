@@ -15,7 +15,7 @@ from app.roster import Student
 from app.settings import Settings
 from app.store import Entry, EvalAnswerPayload, ProposalPayload, Store, StoreUnavailable
 
-from .chat_format import (
+from .batch_format import (
     INSTRUCTIONS,
     LabelledBatch,
     ResponseUnreadable,
@@ -89,7 +89,6 @@ class Proposals:
         self._scale = scale
         self._levels = [level.id for level in scale.levels]
         self._clock = clock
-        self._interval = timedelta(seconds=settings.proposer_minimum_interval_seconds)
         self._thresholds = Thresholds(
             settings.proposal_borderline_below,
             settings.proposal_long_defocus_seconds,
@@ -99,7 +98,6 @@ class Proposals:
         self._ready: deque[_Ready] = deque()
         self._taken_in: set[AnswerKey] = set()
         self._to_read: list[Callable[[], Iterable[Student]]] = [students]
-        self._last_call: datetime | None = None
         self._lock = threading.Lock()
 
     @property
@@ -143,7 +141,7 @@ class Proposals:
         self._read_what_was_asked()
         self._take_what_was_read(now)
         self._write_one(now)
-        self._call_if_due(now)
+        self._propose_here(now)
 
     def tick_in_background(self) -> Callable[[], None]:
         stop = threading.Event()
@@ -236,16 +234,13 @@ class Proposals:
         with self._lock:
             self._pace.written(now)
 
-    def _call_if_due(self, now: datetime) -> None:
+    def _propose_here(self, now: datetime) -> None:
         if self._proposer is None or isinstance(self._proposer, ClaudeCode):
-            return
-        if self._last_call is not None and now - self._last_call < self._interval:
             return
         with self._lock:
             loan = self._queue.lend(now)
         if loan is None:
             return
-        self._last_call = now
         try:
             proposed = self._proposer.propose([w.item for w in loan.answers])
         except Exception as error:

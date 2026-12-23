@@ -31,16 +31,9 @@ from app.store import (
 SCALE = DEMO_COURSE.course.scale
 READING_DAY = DEMO_COURSE.course.calendar.reading_day_at
 LEVELS = [level.id for level in SCALE.levels]
-INTERVAL = 30
 BY_LOGIN = {student.github_login: student for student in ROSTER}
 TEXT = "My project names the evidence, and the test shows where it holds."
 LINK = "https://github.com/ada-willow/lendly"
-
-
-def proposer_settings(settings: Settings, **update: object) -> Settings:
-    return settings.model_copy(
-        update={"proposer_minimum_interval_seconds": INTERVAL, **update}
-    )
 
 
 @dataclass
@@ -76,7 +69,7 @@ class Recording:
         self.calls.append(Call(self.clock(), list(batch)))
         if self.failing:
             self.failing -= 1
-            raise RuntimeError("the provider answered 503")
+            raise RuntimeError("the call failed")
         proposed = FakeProposer(LEVELS).propose(batch)
         answers = [a for a in proposed.answers if a.key not in self.dropping]
         self.dropping = set()

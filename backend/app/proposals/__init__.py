@@ -1,3 +1,4 @@
+from ._internal.choice import proposer_for
 from ._internal.fake import FakeProposer
 from ._internal.proposer import (
     AnswerKey,
@@ -7,7 +8,6 @@ from ._internal.proposer import (
     Proposer,
     ToPropose,
 )
-from ._internal.provider import ProviderFailed, ProviderProposer, proposer_for
 from ._internal.routes import router
 from ._internal.scheduler import Proposals
 
@@ -19,8 +19,6 @@ __all__ = [
     "Proposed",
     "ProposedAnswer",
     "Proposer",
-    "ProviderFailed",
-    "ProviderProposer",
     "ToPropose",
     "proposer_for",
     "router",

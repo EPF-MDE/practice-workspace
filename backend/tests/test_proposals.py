@@ -1,7 +1,5 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import timedelta
-from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -9,12 +7,10 @@ from courses_under_test import DEMO_COURSE, CourseFolder
 from eval_path_helpers import Clock, fixture_set, post_set, post_sets
 from proposal_helpers import (
     BY_LOGIN,
-    INTERVAL,
     LEVELS,
     Recording,
     proposals_of,
     proposals_on,
-    proposer_settings,
     run,
     stored_answer,
 )
@@ -47,9 +43,7 @@ def test_every_stored_answer_gets_one_proposal_with_a_level_of_the_scale(
     store = answered(clock)
     for question in (1, 2, 3):
         stored_answer(store, clock, "ada-willow", question, STRONG)
-    proposals = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
+    proposals = proposals_on(store, clock, Recording(clock), test_settings)
 
     run(proposals, clock, 60)
 
@@ -63,7 +57,7 @@ def test_every_stored_answer_gets_one_proposal_with_a_level_of_the_scale(
     assert all(p.verdict is None and p.summary.count("\n") in (1, 2) for p in found)
 
 
-def test_one_call_at_most_every_interval_in_order_of_sending_up_to_the_budget(
+def test_answers_are_read_in_order_of_sending_up_to_the_budget_per_call(
     test_settings: Settings,
 ) -> None:
     clock = Clock()
@@ -73,7 +67,7 @@ def test_one_call_at_most_every_interval_in_order_of_sending_up_to_the_budget(
         store,
         clock,
         proposer,
-        proposer_settings(test_settings, proposer_token_budget_per_call=200),
+        test_settings.model_copy(update={"proposer_token_budget_per_call": 200}),
     )
     proposals.tick()
     sent = []
@@ -85,11 +79,9 @@ def test_one_call_at_most_every_interval_in_order_of_sending_up_to_the_budget(
             stored_answer(store, clock, login, question, STRONG)
     proposals.queue_unproposed([ADA, GRACE])
 
-    run(proposals, clock, 20 * INTERVAL)
+    run(proposals, clock, 60)
 
-    gaps = [b.at - a.at for a, b in pairwise(proposer.calls)]
     assert len(proposer.calls) > 2
-    assert all(gap >= timedelta(seconds=INTERVAL) for gap in gaps)
     assert all(
         len(c.batch) == 1 or sum(item.tokens for item in c.batch) <= 200
         for c in proposer.calls
@@ -107,12 +99,12 @@ def test_an_answer_missing_or_whose_call_failed_goes_back_to_the_head(
         stored_answer(store, clock, "ada-willow", question, STRONG)
     first = AnswerKey(ADA.github_id, 1, 1, False)
     proposer = Recording(clock, failing=1, dropping={first})
-    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, proposer, test_settings)
     proposals.tick()
     stored_answer(store, clock, "ada-willow", 4, STRONG)
     proposals.queue_unproposed([ADA])
 
-    run(proposals, clock, 4 * INTERVAL)
+    run(proposals, clock, 20)
 
     batches = [[item.key.question for item in c.batch] for c in proposer.calls]
     assert batches[0] == [1, 2, 3]
@@ -129,9 +121,9 @@ def test_a_call_that_raises_counts_as_no_failure_of_its_answers(
     for question in (1, 2):
         stored_answer(store, clock, "ada-willow", question, STRONG)
     proposer = Recording(clock, failing=3)
-    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, proposer, test_settings)
 
-    run(proposals, clock, 4 * INTERVAL)
+    run(proposals, clock, 20)
 
     assert [len(call.batch) for call in proposer.calls] == [2, 2, 2, 2]
 
@@ -146,7 +138,7 @@ def test_a_quote_not_found_word_for_word_is_dropped_and_the_proposal_says_so(
         store,
         clock,
         Recording(clock, quoting="names the evidence"),
-        proposer_settings(test_settings),
+        test_settings,
     )
     run(proposals, clock, 20)
     stored_answer(store, clock, "grace-cedar", 1, STRONG)
@@ -154,7 +146,7 @@ def test_a_quote_not_found_word_for_word_is_dropped_and_the_proposal_says_so(
         store,
         clock,
         Recording(clock, quoting="Names the evidence"),
-        proposer_settings(test_settings),
+        test_settings,
     )
     run(kept, clock, 20)
 
@@ -181,7 +173,7 @@ def test_a_follow_up_is_read_against_its_question_with_its_first_answer(
         store, clock, "ada-willow", 2, "Where it shows: line 12.", follow_up=True
     )
     proposer = Recording(clock)
-    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, proposer, test_settings)
 
     run(proposals, clock, 20)
 
@@ -214,9 +206,7 @@ def test_a_justification_question_is_proposed_justified_yes_or_not_yet(
     stored_answer(store, clock, "grace-cedar", 6, "It explains it.")
     post_set(store, tmp_path, "ada-willow", justified_ada)
     stored_answer(store, clock, "ada-willow", 3, "I would change the cache.")
-    proposals = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
+    proposals = proposals_on(store, clock, Recording(clock), test_settings)
 
     run(proposals, clock, 20)
 
@@ -246,11 +236,9 @@ def test_a_band_is_never_stored_as_a_proposal_and_its_answer_waits_its_turn(
     store = answered(clock)
     stored_answer(store, clock, "ada-willow", 1, STRONG)
     proposer = Recording(clock)
-    proposals = proposals_on(
-        store, clock, ProposingABand(proposer), proposer_settings(test_settings)
-    )
+    proposals = proposals_on(store, clock, ProposingABand(proposer), test_settings)
 
-    run(proposals, clock, 3 * INTERVAL)
+    run(proposals, clock, 3)
 
     assert proposals_of(store, ADA) == []
     assert len(proposer.calls) == 3
