@@ -25,6 +25,8 @@ repository() {
   git ls-files -z | xargs -0 node scripts/check-adr-numbers.js
   step "Repository: Markdown (no hard-wrapped paragraph or list item)"
   git ls-files -z '*.md' | xargs -0 node scripts/check-markdown-wraps.js
+  step "Repository: glossary (no entry over 80 words in EVAL_GLOSSARY.md)"
+  node scripts/check-glossary-entries.js EVAL_GLOSSARY.md
   step "Repository: changesets (the Version workflow can parse each, until its action bundles @changesets/parse 1.1.0)"
   git ls-files -z '.changeset/*.md' | xargs -0 node scripts/check-changesets.js
   step "Repository: names (none the glossary retired)"
