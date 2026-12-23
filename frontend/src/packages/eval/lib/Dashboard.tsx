@@ -213,8 +213,7 @@ function Point({
   return (
     <li className="rounded-md border px-2 py-1" data-testid="dashboard-point">
       <span className="font-medium">
-        {point.question}
-        {point.point && ` ${point.point}`}:
+        {point.question} {point.point}:
       </span>{" "}
       <span className={point.pending ? "italic" : undefined}>
         {proposed(point)}

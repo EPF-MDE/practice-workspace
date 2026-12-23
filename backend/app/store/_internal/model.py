@@ -288,7 +288,7 @@ def _check_it_reads_its_question(
             f"a {question.type} question takes "
             + ("a verdict" if question.type.takes_a_verdict else "a level of the Scale")
         )
-    if question.point is not None and proposal.point != question.point:
+    if proposal.point != question.point:
         raise NotWhatItsQuestionAsks(
             f"question {question.number} is on the point {question.point}"
         )

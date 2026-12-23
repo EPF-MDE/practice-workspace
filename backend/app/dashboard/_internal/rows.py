@@ -49,7 +49,7 @@ class CurrentQuestionOut(BaseModel):
 class PointOut(BaseModel):
     question: int
     competency: str
-    point: str | None
+    point: str
     type: QuestionType
     pending: bool
     level: str | None = None
@@ -164,7 +164,7 @@ class Reading:
 
     def level_of(self, question: EvalQuestionPayload) -> str | None:
         competency = self._competencies.get(question.competency)
-        if competency is None or question.point is None:
+        if competency is None:
             return None
         return next(
             (p.level for p in competency.points if p.point == question.point), None

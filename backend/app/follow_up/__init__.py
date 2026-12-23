@@ -34,7 +34,7 @@ def follow_up(
 
 def _self_assessment_link(record: Record, question: EvalQuestionPayload) -> str | None:
     assessment = record.latest(SelfAssessmentPayload, question.competency)
-    if assessment is None or question.point is None:
+    if assessment is None:
         return None
     rated = assessment.payload.levels.get(question.point)
     return None if rated is None else rated.link

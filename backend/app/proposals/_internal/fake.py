@@ -54,7 +54,6 @@ class FakeProposer:
             verdict = Verdict.YES if share == 1 else Verdict.NOT_YET
             return ProposedAnswer(
                 item.key,
-                item.question.point,
                 None,
                 verdict,
                 quote,
@@ -66,7 +65,6 @@ class FakeProposer:
             reached = min(reached, len(self._levels) - 2)
         return ProposedAnswer(
             item.key,
-            item.question.point,
             self._levels[reached],
             None,
             quote,

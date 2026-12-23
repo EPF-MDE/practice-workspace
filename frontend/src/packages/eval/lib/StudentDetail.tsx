@@ -80,8 +80,8 @@ function AnsweredQuestion({
       data-question={point.question}
     >
       <h3 className="font-medium">
-        Question {point.question}, {point.competency}
-        {point.point && ` (${point.point})`}: {proposed(point)}
+        Question {point.question}, {point.competency} ({point.point}):{" "}
+        {proposed(point)}
       </h3>
       <p>{answered.wording}</p>
       <Expectations expectation={answered.expectation} />

@@ -47,7 +47,6 @@ class ToPropose:
 @dataclass(frozen=True)
 class ProposedAnswer:
     key: AnswerKey
-    point: str | None
     level: str | None
     verdict: Verdict | None
     quote: str | None

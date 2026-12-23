@@ -181,7 +181,6 @@ def read_reply(batch: LabelledBatch, text: str) -> Proposed:
             continue
         answers[item.key] = ProposedAnswer(
             item.key,
-            item.question.point,
             found.level,
             found.verdict,
             found.quote,

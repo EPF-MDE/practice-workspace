@@ -88,7 +88,7 @@ def students_levels(
             continue
         proposal, follow_up_pending = deciding(question, answers, proposals)
         pending += (proposal is None) + follow_up_pending
-        if question.type.takes_a_verdict or question.point is None:
+        if question.type.takes_a_verdict:
             continue
         point = (question.competency, question.point)
         if proposal is None:

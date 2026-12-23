@@ -84,6 +84,7 @@ def question_set(wording: str = "Why a queue?") -> QuestionSetPayload:
             EvalQuestionPayload(
                 number=1,
                 competency="C1",
+                point="C1.b",
                 type=QuestionType.COMMON,
                 section="the-queue",
                 wording=wording,

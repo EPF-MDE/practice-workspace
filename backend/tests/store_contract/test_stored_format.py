@@ -63,6 +63,7 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
             {
                 "number": 1,
                 "competency": "C1",
+                "point": "C1.b",
                 "type": "common",
                 "section": "the-queue",
                 "wording": "Why a queue?",

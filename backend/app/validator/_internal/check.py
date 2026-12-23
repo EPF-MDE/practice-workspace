@@ -59,7 +59,7 @@ class _Built:
             self.questions.append(given)
             return
         built = fallback(slot, given, facts)
-        if built.point and built.type == QuestionType.SHOW and not built.follow_up_link:
+        if built.type == QuestionType.SHOW and not built.follow_up_link:
             self.without_a_link.add(built.point)
         self.questions.append(built)
         self.replaced.append((given, why or "", built))
