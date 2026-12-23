@@ -32,6 +32,7 @@ THE_PAYLOADS_IT_TAKES = {
     "QuestionType",
     "ReadingToFreeze",
     "SelfAssessmentPayload",
+    "SoloSessionPayload",
     "Standing",
     "Verdict",
     "WithdrawalPayload",

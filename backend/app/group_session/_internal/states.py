@@ -65,6 +65,7 @@ class GroupSession:
     back_at: str | None = None
     question_sets: Mapping[int, int | None] = field(default_factory=dict)
     opened_at: datetime | None = None
+    solo: bool = False
 
     def question_set_version(self, github_id: int) -> int | None:
         return self.question_sets.get(github_id)

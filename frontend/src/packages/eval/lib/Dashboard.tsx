@@ -160,6 +160,11 @@ function NameCell({ row }: { row: RowOut }) {
   return (
     <td className="p-2 align-top">
       <p className="font-medium">{row.name}</p>
+      {row.solo_session && (
+        <p className="text-xs font-medium" data-testid="dashboard-solo-session">
+          In a Solo session
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         {row.record ? RECORD_IN_WORDS[row.record] : "No record"}
       </p>

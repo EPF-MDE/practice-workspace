@@ -24,6 +24,8 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Group session**: The time one Group takes the Eval in, which the Instructor opens, pauses, resumes and closes: _not open_, then _open_ and _paused_ in turn, then _closed_. The Course folder gives it no time: a school may set which Group comes when, and change it. A Student's _break_ is the first pause that starts once they are on the Competency the Course folder names. _Avoid_: exam session, sitting
 
+**Solo session**: The Eval of one Student who cannot sit it with their Group, which they start themselves on the Eval's date, at the time they want, once the Instructor has allowed it on their name. Started, it stands for their Group session, whose opening, pauses and closing no longer touch them: they take one break themselves, between two Competencies, and it closes at the end of the Eval's date. It is kept in their Store record. _Avoid_: own session, make-up session
+
 **Rules screen**: What a Student reads once their Group session is open, before anything else of the Eval: the Course folder's rules, how AI is used and what the AI provider may do with what it reads included. _Avoid_: instructions page, terms
 
 **Sample question**: The question a Student tries the page on between the Rules screen and their first question: they paste a link, try pasting into the answer, and declare a short Defocus. It is no Eval question: it is never stored, proposed on nor counted. _Avoid_: practice question, trial question
@@ -32,7 +34,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Eval draft**: What a Student has typed for the question shown, its text and link, not yet sent. It is never in the Store.
 
-**Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. A reload or a crash is one too, counted from the page's last _heartbeat_, its regular sign of life. None counts while the Group session is paused or the Student is _at the desk_. It never lowers a Band by itself.
+**Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. A reload or a crash is one too, counted from the page's last _heartbeat_, its regular sign of life. None counts while their session is paused or the Student is _at the desk_. It never lowers a Band by itself.
 
 **At the desk**: The Instructor's mark on a Student who is with them during the Eval; no Defocus counts while it is on.
 
@@ -52,7 +54,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Desk note**: What the Instructor asked a Student at the desk during the Eval and what settled it, kept as a Store entry tied to the Eval answer it is about, so that the Feedback Letter can cite it. No Student ever sees one.
 
-**Dashboard**: The Instructor's live view of a Group session, with one row per Student of the Group: where they are in the Eval, the time spent against their Competency's budget, their total Defocus and, for each question answered, its Proposal against the Reading Day level, above (↑), the same (=) or below (↓). Never a Student's Home page. _Avoid_: monitor, overview
+**Dashboard**: The Instructor's live view of a Group session, with one row per Student of the Group, a Student in a Solo session marked: where they are in the Eval, the time spent against their Competency's budget, their total Defocus and, for each question answered, its Proposal against the Reading Day level, above (↑), the same (=) or below (↓). Never a Student's Home page. _Avoid_: monitor, overview
 
 **Debrief**: What the Instructor holds with a Group once its session ends. The Dashboard prepares it from the session's last minutes, with the Group's most missed points, naming no Student, and a link to the Debrief view. A Student _missed_ a point when the level proposed for it is below its Reading Day level, or is the Scale's lowest. _Avoid_: wrap-up
 

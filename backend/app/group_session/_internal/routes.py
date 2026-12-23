@@ -1,32 +1,39 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from datetime import datetime, time
+from datetime import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.auth import current_instructor, current_student
-from app.course import Course, Eval
+from app.course import Course
 from app.evidence_reading import EvidenceReading, without_its_facts
 from app.proposals import Proposals
 from app.roster import RosterSource, Student
-from app.store import EvalAnswerPayload, Record, Store
+from app.store import Record, Store
 
-from .states import (
-    Change,
-    ChangeRefused,
-    GroupSessions,
-    SessionState,
-    changes_from,
+from .sessions import (
+    eval_day_of,
+    eval_of,
+    eval_with_group,
+    group_sessions_of,
+    now_of,
+    session_of,
 )
+from .solo import SoloStanding, question_set_held_to, solo_of, standing
+from .states import Change, ChangeRefused, SessionState, changes_from
 
-NO_EVAL = "This Course has no Eval."
-NO_SUCH_GROUP = "This Course has no such Group."
 NOT_OPEN = "Your Group's session is not open: the Instructor opens it."
 PAUSED = "Your Group's session is paused: it resumes when the Instructor says so."
 CLOSED = "Your Group's session is closed."
+SOLO_PAUSED = "You are on your break: say when you are back."
+SOLO_CLOSED = "Your Eval is closed: the Eval's date is over."
 NO_BACK_AT = "Say when the Group is back from the break, as HH:MM."
+
+
+class SoloSessionOut(BaseModel):
+    started: bool
+    can_start: bool
 
 
 class GroupSessionOut(BaseModel):
@@ -35,11 +42,19 @@ class GroupSessionOut(BaseModel):
     eval_day: str
     changes: list[Change]
     back_at: str | None
+    solo_session: SoloSessionOut | None = None
+
+
+class GroupStudentOut(BaseModel):
+    github_id: int
+    name: str
+    solo_session: SoloStanding
 
 
 class InstructorGroupSessionOut(GroupSessionOut):
     without_question_set: list[str]
     without_evidence_record: list[str]
+    students: list[GroupStudentOut]
 
 
 class GroupSessionsOut(BaseModel):
@@ -51,33 +66,9 @@ class ChangeIn(BaseModel):
     back_at: time | None = None
 
 
-def _sessions(request: Request) -> GroupSessions:
-    sessions: GroupSessions = request.app.state.group_sessions
-    return sessions
-
-
-def _course_with_eval(request: Request) -> Course:
-    course: Course = request.app.state.course
-    _eval_of(course)
-    return course
-
-
-def _eval_of(course: Course) -> Eval:
-    if course.eval is None:
-        raise HTTPException(404, NO_EVAL)
-    return course.eval
-
-
-def eval_with_group(course: Course, group: str) -> Eval:
-    described = _eval_of(course)
-    if group not in course.groups:
-        raise HTTPException(404, NO_SUCH_GROUP)
-    return described
-
-
 def _group_session(request: Request, group: str) -> GroupSessionOut:
     described = eval_with_group(request.app.state.course, group)
-    session = _sessions(request).session(group)
+    session = group_sessions_of(request).session(group)
     return GroupSessionOut(
         group=group,
         state=session.state,
@@ -87,39 +78,74 @@ def _group_session(request: Request, group: str) -> GroupSessionOut:
     )
 
 
+def group_student(record: Record) -> GroupStudentOut:
+    return GroupStudentOut(
+        github_id=record.student.github_id,
+        name=record.student.name,
+        solo_session=standing(solo_of(record)),
+    )
+
+
 def _instructor_group_session(
     request: Request, group: str
 ) -> InstructorGroupSessionOut:
-    session = _sessions(request).session(group)
-    students = (
-        [] if session.state == SessionState.NOT_OPEN else _students_of(request, group)
-    )
+    session = group_sessions_of(request).session(group)
+    students = _students_of(request, group)
+    store: Store = request.app.state.store
+    records = [store.record(student) for student in students]
+    in_session = [] if session.state == SessionState.NOT_OPEN else students
     evidence_reading: EvidenceReading = request.app.state.evidence_reading
     return InstructorGroupSessionOut(
         **_group_session(request, group).model_dump(),
         without_question_set=[
             student.name
-            for student in students
+            for student in in_session
             if session.question_set_version(student.github_id) is None
         ],
         without_evidence_record=[
             student.name
-            for student in students
+            for student in in_session
             if without_its_facts(evidence_reading.record(student.github_login))
         ],
+        students=[group_student(record) for record in records],
+    )
+
+
+def student_session_of(request: Request, student: Student) -> GroupSessionOut:
+    shown = _group_session(request, student.group)
+    store: Store = request.app.state.store
+    record = store.record(student)
+    solo = solo_of(record)
+    if solo is None:
+        return shown
+    started = solo.started_at is not None
+    if started:
+        session = session_of(request, record)
+        shown = shown.model_copy(
+            update={
+                "state": session.state,
+                "changes": [],
+                "back_at": None,
+            }
+        )
+    can_start = not started and eval_day_of(request).is_today(now_of(request))
+    return shown.model_copy(
+        update={"solo_session": SoloSessionOut(started=started, can_start=can_start)}
     )
 
 
 def student_in_open_session(
     request: Request, student: Student = Depends(current_student)
 ) -> Student:
-    group_session = _group_session(request, student.group)
-    if group_session.state == SessionState.NOT_OPEN:
+    eval_with_group(request.app.state.course, student.group)
+    store: Store = request.app.state.store
+    session = session_of(request, store.record(student))
+    if session.state == SessionState.NOT_OPEN:
         raise HTTPException(409, NOT_OPEN)
-    if group_session.state == SessionState.PAUSED:
-        raise HTTPException(409, PAUSED)
-    if group_session.state == SessionState.CLOSED:
-        raise HTTPException(409, CLOSED)
+    if session.state == SessionState.PAUSED:
+        raise HTTPException(409, SOLO_PAUSED if session.solo else PAUSED)
+    if session.state == SessionState.CLOSED:
+        raise HTTPException(409, SOLO_CLOSED if session.solo else CLOSED)
     return student
 
 
@@ -130,7 +156,7 @@ router = APIRouter()
 def student_session(
     request: Request, student: Student = Depends(current_student)
 ) -> GroupSessionOut:
-    return _group_session(request, student.group)
+    return student_session_of(request, student)
 
 
 @router.get(
@@ -139,9 +165,9 @@ def student_session(
     dependencies=[Depends(current_instructor)],
 )
 def group_sessions(request: Request) -> GroupSessionsOut:
-    course = _course_with_eval(request)
+    course: Course = request.app.state.course
     return GroupSessionsOut(
-        break_after=_eval_of(course).break_after,
+        break_after=eval_of(course).break_after,
         groups=[_instructor_group_session(request, group) for group in course.groups],
     )
 
@@ -158,18 +184,18 @@ def change_group_session(
     back_at = body.back_at if body else None
     if change == Change.PAUSE and back_at is None:
         raise HTTPException(422, NO_BACK_AT)
+    sessions = group_sessions_of(request)
     question_sets = (
         _question_sets_read_again(request, group)
         if change == Change.OPEN
-        and change in changes_from(_sessions(request).session(group).state)
+        and change in changes_from(sessions.session(group).state)
         else None
     )
-    clock: Callable[[], datetime] = request.app.state.clock
     try:
-        _sessions(request).change(
+        sessions.change(
             group,
             change,
-            clock(),
+            now_of(request),
             back_at=back_at.strftime("%H:%M") if back_at else None,
             question_sets=question_sets,
         )
@@ -189,14 +215,6 @@ def _students_of(request: Request, group: str) -> list[Student]:
 def _question_sets_read_again(request: Request, group: str) -> dict[int, int | None]:
     store: Store = request.app.state.store
     return {
-        record.student.github_id: _question_set_held_to(record)
+        record.student.github_id: question_set_held_to(record)
         for record in store.read_again(_students_of(request, group))
     }
-
-
-def _question_set_held_to(record: Record) -> int | None:
-    answers = record.all(EvalAnswerPayload)
-    if answers:
-        return answers[-1].payload.question_set_version
-    newest = record.question_set()
-    return None if newest is None else newest.version

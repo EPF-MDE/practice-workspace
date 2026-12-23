@@ -25,6 +25,7 @@ from app.store._internal.payloads import (
     QuestionPayload,
     QuestionSetPayload,
     SelfAssessmentPayload,
+    SoloSessionPayload,
     UnreadablePayload,
     WithdrawalPayload,
     read_payload,
@@ -112,6 +113,8 @@ def _line(
             return (
                 f"**Desk note** on the Eval answer to {_answered(competency, payload)}"
             )
+        case SoloSessionPayload():
+            return f"**Solo session** for the Eval {v}: {_solo(payload)}"
         case EvidenceRecordPayload(nothing_to_read=True):
             return (
                 f"**Evidence reading's record**, {payload.standing} {v}: "
@@ -154,6 +157,16 @@ def _proposed(proposal: ProposalPayload) -> str:
         if raised
     ]
     return ", ".join([said, *flags])
+
+
+def _solo(session: SoloSessionPayload) -> str:
+    if session.break_ended_at is not None:
+        return "back from the break"
+    if session.break_started_at is not None:
+        return "on the break"
+    if session.started_at is not None:
+        return f"started, on question set version {session.question_set_version}"
+    return "allowed by the Instructor"
 
 
 def _for(competency: str | None) -> str:

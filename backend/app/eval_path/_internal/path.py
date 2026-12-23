@@ -33,6 +33,7 @@ class Screen(StrEnum):
     SAMPLE = "sample"
     QUESTION = "question"
     BREAK_NEXT = "break-next"
+    BREAK_OFFERED = "break-offered"
     END = "end"
     NO_QUESTION_SET = "no-question-set"
 
@@ -99,7 +100,7 @@ def place(
         sent = first.get(question.number)
         if sent is None:
             reached = {q.competency for q in questions if q.number in first}
-            if _waits_for_the_break(
+            if not session.solo and _waits_for_the_break(
                 current, reached, answers, session.pauses, break_after
             ):
                 return Place(Screen.BREAK_NEXT, current, answers)
@@ -108,6 +109,25 @@ def place(
         if shown is not None and question.number not in followed:
             return Place(Screen.QUESTION, replace(current, follow_up=shown), answers)
     return Place(Screen.END, None, answers)
+
+
+def with_the_break_offered(
+    found: Place, session: GroupSession, shown_at: datetime | None
+) -> Place:
+    current = found.current
+    if (
+        not session.solo
+        or session.pauses
+        or found.screen != Screen.QUESTION
+        or current is None
+        or current.follow_up is not None
+        or shown_at is not None
+    ):
+        return found
+    competencies = {a.competency for a in found.answers}
+    if not competencies or current.question.competency in competencies:
+        return found
+    return replace(found, screen=Screen.BREAK_OFFERED)
 
 
 def _after_the_break(competency: str, break_after: str) -> bool:

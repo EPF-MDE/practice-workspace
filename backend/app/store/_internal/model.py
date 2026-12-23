@@ -31,6 +31,7 @@ from app.store._internal.payloads import (
     QuestionPayload,
     QuestionSetPayload,
     SelfAssessmentPayload,
+    SoloSessionPayload,
     Standing,
     WithdrawalPayload,
 )
@@ -427,6 +428,10 @@ class Store(Protocol):
     def send_desk_note(
         self, student: Student, competency: str, note: DeskNotePayload
     ) -> Entry[DeskNotePayload]: ...
+
+    def send_solo_session(
+        self, student: Student, session: SoloSessionPayload
+    ) -> Entry[SoloSessionPayload]: ...
 
     def send_evidence_record(
         self,

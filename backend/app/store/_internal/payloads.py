@@ -30,6 +30,7 @@ class Kind(StrEnum):
     PROPOSAL = "proposal"
     DESK_NOTE = "desk-note"
     EVIDENCE_RECORD = "evidence-record"
+    SOLO_SESSION = "solo-session"
 
 
 Host = Literal["github", "gitlab", "other"]
@@ -219,6 +220,15 @@ class DeskNotePayload(OnAnEvalQuestion):
     settled_by: str
 
 
+class SoloSessionPayload(Payload):
+    KIND = Kind.SOLO_SESSION
+    allowed_at: datetime
+    started_at: datetime | None = None
+    question_set_version: int | None = None
+    break_started_at: datetime | None = None
+    break_ended_at: datetime | None = None
+
+
 class Verification(StrEnum):
     PROVEN = "proven"
     DECLARED_NOT_VERIFIED = "declared, not verified"
@@ -293,6 +303,7 @@ _PAYLOADS: dict[Kind, type[Payload]] = {
         ProposalPayload,
         DeskNotePayload,
         EvidenceRecordPayload,
+        SoloSessionPayload,
     )
 }
 

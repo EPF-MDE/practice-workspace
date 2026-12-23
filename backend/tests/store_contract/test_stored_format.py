@@ -113,6 +113,12 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
         "asked": "Which line bounds the retry?",
         "settled_by": "Showed line 12, été",
     },
+    Kind.SOLO_SESSION: {
+        "allowed_at": "2026-06-01T09:00:00Z",
+        "started_at": "2026-06-01T09:07:30Z",
+        "question_set_version": 2,
+        "break_started_at": "2026-06-01T10:30:00Z",
+    },
 }
 
 _ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE}

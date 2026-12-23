@@ -1070,6 +1070,7 @@ export type GroupSessionOut = {
      * Back At
      */
     back_at: string | null;
+    solo_session?: SoloSessionOut | null;
 };
 
 /**
@@ -1084,6 +1085,21 @@ export type GroupSessionsOut = {
      * Groups
      */
     groups: Array<InstructorGroupSessionOut>;
+};
+
+/**
+ * GroupStudentOut
+ */
+export type GroupStudentOut = {
+    /**
+     * Github Id
+     */
+    github_id: number;
+    /**
+     * Name
+     */
+    name: string;
+    solo_session: SoloStanding;
 };
 
 /**
@@ -1149,6 +1165,7 @@ export type InstructorGroupSessionOut = {
      * Back At
      */
     back_at: string | null;
+    solo_session?: SoloSessionOut | null;
     /**
      * Without Question Set
      */
@@ -1157,6 +1174,10 @@ export type InstructorGroupSessionOut = {
      * Without Evidence Record
      */
     without_evidence_record: Array<string>;
+    /**
+     * Students
+     */
+    students: Array<GroupStudentOut>;
 };
 
 /**
@@ -1367,7 +1388,7 @@ export type PassedIn = {
     /**
      * Screen
      */
-    screen: 'rules' | 'sample';
+    screen: 'rules' | 'sample' | 'break-offered';
 };
 
 /**
@@ -1722,6 +1743,10 @@ export type RowOut = {
      * At The Desk
      */
     at_the_desk: boolean;
+    /**
+     * Solo Session
+     */
+    solo_session?: boolean;
     current?: CurrentQuestionOut | null;
     /**
      * Defocus Seconds
@@ -1737,7 +1762,7 @@ export type RowOut = {
 /**
  * Screen
  */
-export type Screen = 'rules' | 'sample' | 'question' | 'break-next' | 'end' | 'no-question-set';
+export type Screen = 'rules' | 'sample' | 'question' | 'break-next' | 'break-offered' | 'end' | 'no-question-set';
 
 /**
  * SelfAssessment
@@ -1873,6 +1898,25 @@ export type SignedInInstructor = {
      */
     github_id: number;
 };
+
+/**
+ * SoloSessionOut
+ */
+export type SoloSessionOut = {
+    /**
+     * Started
+     */
+    started: boolean;
+    /**
+     * Can Start
+     */
+    can_start: boolean;
+};
+
+/**
+ * SoloStanding
+ */
+export type SoloStanding = 'not-allowed' | 'allowed' | 'started';
 
 /**
  * Stage
@@ -2689,6 +2733,68 @@ export type instructorChangeGroupSessionResponses = {
 
 export type instructorChangeGroupSessionResponse = instructorChangeGroupSessionResponses[keyof instructorChangeGroupSessionResponses];
 
+export type instructorAllowSoloSessionData = {
+    body?: never;
+    path: {
+        /**
+         * Github Id
+         */
+        github_id: number;
+    };
+    query?: never;
+    url: '/api/instructor/students/{github_id}/solo-session';
+};
+
+export type instructorAllowSoloSessionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type instructorAllowSoloSessionError = instructorAllowSoloSessionErrors[keyof instructorAllowSoloSessionErrors];
+
+export type instructorAllowSoloSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: GroupStudentOut;
+};
+
+export type instructorAllowSoloSessionResponse = instructorAllowSoloSessionResponses[keyof instructorAllowSoloSessionResponses];
+
+export type evalStartSoloSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/solo-session';
+};
+
+export type evalStartSoloSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: GroupSessionOut;
+};
+
+export type evalStartSoloSessionResponse = evalStartSoloSessionResponses[keyof evalStartSoloSessionResponses];
+
+export type evalEndSoloBreakData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/solo-session/back';
+};
+
+export type evalEndSoloBreakResponses = {
+    /**
+     * Successful Response
+     */
+    200: GroupSessionOut;
+};
+
+export type evalEndSoloBreakResponse = evalEndSoloBreakResponses[keyof evalEndSoloBreakResponses];
+
 export type evalCurrentQuestionData = {
     body?: never;
     path?: never;
@@ -2916,6 +3022,20 @@ export type evalSaveDraftResponses = {
 };
 
 export type evalSaveDraftResponse = evalSaveDraftResponses[keyof evalSaveDraftResponses];
+
+export type evalTakeSoloBreakData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/solo-session/break';
+};
+
+export type evalTakeSoloBreakResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type instructorDashboardData = {
     body?: never;

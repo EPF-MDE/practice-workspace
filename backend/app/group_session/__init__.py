@@ -1,12 +1,24 @@
-from ._internal.routes import eval_with_group, router, student_in_open_session
+from fastapi import APIRouter
+
+from ._internal import routes, solo_routes
+from ._internal.routes import student_in_open_session
+from ._internal.sessions import eval_with_group, session_of
+from ._internal.solo import SoloRefused, SoloSessions
 from ._internal.states import GroupSession, GroupSessions, Pause, SessionState
+
+router = APIRouter()
+router.include_router(routes.router)
+router.include_router(solo_routes.router)
 
 __all__ = [
     "GroupSession",
     "GroupSessions",
     "Pause",
     "SessionState",
+    "SoloRefused",
+    "SoloSessions",
     "eval_with_group",
     "router",
+    "session_of",
     "student_in_open_session",
 ]

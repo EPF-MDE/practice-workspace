@@ -7,7 +7,7 @@ from app.group_session import GroupSession
 from app.store import Record
 
 from .memory import EvalPaths
-from .path import Current, Screen, place, seconds_spent
+from .path import Current, Screen, place, seconds_spent, with_the_break_offered
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,10 @@ def progress(
         break_after,
         paths.passed(record.student),
     )
+    if found.current is not None:
+        found = with_the_break_offered(
+            found, session, paths.shown(record.student, found.current)
+        )
     current = found.current
     if found.screen == Screen.NO_QUESTION_SET:
         return Progress(version, found.screen, started=False)
