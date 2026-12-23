@@ -33,6 +33,13 @@ export function StartSoloSession({
   const starting = useSessionChange(
     async () => (await EvalService.startSoloSession()).data
   );
+  if (solo.day_over)
+    return (
+      <p data-testid="eval-solo-session">
+        The Instructor let you take the Eval in a Solo session, on {evalDay}:
+        that date is over, so it can no longer start.
+      </p>
+    );
   if (!solo.can_start)
     return (
       <p data-testid="eval-solo-session">

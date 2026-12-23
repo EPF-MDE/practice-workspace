@@ -1911,6 +1911,10 @@ export type SoloSessionOut = {
      * Can Start
      */
     can_start: boolean;
+    /**
+     * Day Over
+     */
+    day_over: boolean;
 };
 
 /**

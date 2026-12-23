@@ -14,6 +14,7 @@ from eval_path_helpers import (
 )
 from solo_session_helpers import (
     ON_THE_DAY,
+    SECONDS_TO_MIDNIGHT,
     THE_DAY_BEFORE,
     allow,
     carry_on,
@@ -85,12 +86,31 @@ def test_before_the_evals_date_the_page_says_when_and_the_start_is_refused(
 
     assert (shown["eval_day"], shown["solo_session"]) == (
         "20 April 2099",
-        {"started": False, "can_start": False},
+        {"started": False, "can_start": False, "day_over": False},
     )
     assert refused.status_code == 409
     assert "20 April 2099" in refused.json()["detail"]
     eval_.clock.advance(60)
-    assert session(ada)["solo_session"] == {"started": False, "can_start": True}
+    assert session(ada)["solo_session"] == {
+        "started": False,
+        "can_start": True,
+        "day_over": False,
+    }
+
+
+def test_after_the_evals_date_the_page_says_it_is_over_and_the_start_is_refused(
+    make_client: MakeClient, test_settings: Settings, store: InMemoryStore
+) -> None:
+    post_sets(store)
+    eval_ = start_eval(make_client, test_settings, store, Clock(ON_THE_DAY))
+    allow(eval_, ADA)
+    ada = eval_.student(ADA, ready=False)
+    eval_.clock.advance(SECONDS_TO_MIDNIGHT)
+
+    shown = session(ada)["solo_session"]
+
+    assert shown == {"started": False, "can_start": False, "day_over": True}
+    assert start(ada).status_code == 409
 
 
 @pytest.mark.parametrize(
@@ -121,7 +141,11 @@ def test_a_solo_session_runs_to_its_end_whatever_its_groups_session(
         shown = sent.json()
 
     assert session(ada)["state"] == "open"
-    assert session(ada)["solo_session"] == {"started": True, "can_start": False}
+    assert session(ada)["solo_session"] == {
+        "started": True,
+        "can_start": False,
+        "day_over": False,
+    }
     assert (
         len(eval_.instructor.get(f"/api/instructor/students/{ADA}/defocus").json()) == 9
     )
@@ -178,7 +202,11 @@ def test_a_student_with_no_question_set_cannot_start(
     refused = start(ada)
 
     assert refused.status_code == 409
-    assert session(ada)["solo_session"] == {"started": False, "can_start": True}
+    assert session(ada)["solo_session"] == {
+        "started": False,
+        "can_start": True,
+        "day_over": False,
+    }
 
 
 def test_the_groups_session_no_longer_touches_a_started_student(

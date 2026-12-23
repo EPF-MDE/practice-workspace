@@ -34,6 +34,7 @@ NO_BACK_AT = "Say when the Group is back from the break, as HH:MM."
 class SoloSessionOut(BaseModel):
     started: bool
     can_start: bool
+    day_over: bool
 
 
 class GroupSessionOut(BaseModel):
@@ -128,10 +129,13 @@ def student_session_of(request: Request, student: Student) -> GroupSessionOut:
                 "back_at": None,
             }
         )
-    can_start = not started and eval_day_of(request).is_today(now_of(request))
-    return shown.model_copy(
-        update={"solo_session": SoloSessionOut(started=started, can_start=can_start)}
+    day, now = eval_day_of(request), now_of(request)
+    solo_session = SoloSessionOut(
+        started=started,
+        can_start=not started and day.is_today(now),
+        day_over=day.is_over(now),
     )
+    return shown.model_copy(update={"solo_session": solo_session})
 
 
 def student_in_open_session(
