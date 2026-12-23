@@ -127,13 +127,13 @@ class Proposals:
             return None
         return Batch(loan.id, INSTRUCTIONS, self._labelled(loan).document)
 
-    def status(self, records: Iterable[Record]) -> ProposalsStatus:
+    def status(self, records: Iterable[Record], now: datetime) -> ProposalsStatus:
         with self._lock:
             asked_at = self._last_asked_at
         return ProposalsStatus(
             last_batch_asked_seconds_ago=None
             if asked_at is None
-            else int((self._clock() - asked_at).total_seconds()),
+            else int((now - asked_at).total_seconds()),
             answers_waiting=sum(1 for record in records for _ in unproposed(record)),
         )
 

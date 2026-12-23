@@ -56,7 +56,7 @@ def dashboard(group: str, request: Request) -> DashboardOut:
     return DashboardOut(
         group=group,
         state=group_session.state,
-        proposals=proposals.status(it.record for it in followed),
+        proposals=proposals.status((it.record for it in followed), now),
         rows=[
             _row(it, course, described.minutes, paths.at_the_desk(it.record.student))
             for it in followed
