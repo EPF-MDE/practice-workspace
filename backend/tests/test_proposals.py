@@ -121,6 +121,21 @@ def test_an_answer_missing_or_whose_call_failed_goes_back_to_the_head(
     assert sorted(p.question for p in proposals_of(store, ADA)) == [1, 2, 3, 4]
 
 
+def test_a_call_that_raises_counts_as_no_failure_of_its_answers(
+    test_settings: Settings,
+) -> None:
+    clock = Clock()
+    store = answered(clock)
+    for question in (1, 2):
+        stored_answer(store, clock, "ada-willow", question, STRONG)
+    proposer = Recording(clock, failing=3)
+    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+
+    run(proposals, clock, 4 * INTERVAL)
+
+    assert [len(call.batch) for call in proposer.calls] == [2, 2, 2, 2]
+
+
 def test_a_quote_not_found_word_for_word_is_dropped_and_the_proposal_says_so(
     test_settings: Settings,
 ) -> None:
