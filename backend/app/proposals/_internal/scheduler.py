@@ -128,7 +128,8 @@ class Proposals:
         return Batch(loan.id, INSTRUCTIONS, self._labelled(loan).document)
 
     def status(self, records: Iterable[Record]) -> ProposalsStatus:
-        asked_at = self._last_asked_at
+        with self._lock:
+            asked_at = self._last_asked_at
         return ProposalsStatus(
             last_batch_asked_seconds_ago=None
             if asked_at is None
