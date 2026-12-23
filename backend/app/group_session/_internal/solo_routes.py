@@ -15,7 +15,6 @@ from .routes import (
     student_session_of,
 )
 from .sessions import eval_day_of, eval_of, now_of, solo_sessions_of
-from .solo import SoloRefused
 
 NOT_ON_THE_ROSTER = "No Student on the Roster has this GitHub id."
 
@@ -43,10 +42,7 @@ def allow_solo_session(github_id: int, request: Request) -> GroupStudentOut:
 def start_solo_session(
     request: Request, student: Student = Depends(current_student)
 ) -> GroupSessionOut:
-    try:
-        solo_sessions_of(request).start(student, eval_day_of(request), now_of(request))
-    except SoloRefused as refused:
-        raise HTTPException(refused.status, str(refused)) from refused
+    solo_sessions_of(request).start(student, eval_day_of(request), now_of(request))
     return student_session_of(request, student)
 
 
@@ -57,8 +53,5 @@ def end_solo_break(
     now = now_of(request)
     if eval_day_of(request).is_over(now):
         raise HTTPException(409, SOLO_CLOSED)
-    try:
-        solo_sessions_of(request).end_break(student, now)
-    except SoloRefused as refused:
-        raise HTTPException(refused.status, str(refused)) from refused
+    solo_sessions_of(request).end_break(student, now)
     return student_session_of(request, student)

@@ -6,6 +6,8 @@ from enum import StrEnum
 from threading import Lock
 from zoneinfo import ZoneInfo
 
+from fastapi import HTTPException
+
 from app.roster import Student
 from app.store import (
     EVERY_COMPETENCY,
@@ -22,12 +24,6 @@ class SoloStanding(StrEnum):
     NOT_ALLOWED = "not-allowed"
     ALLOWED = "allowed"
     STARTED = "started"
-
-
-class SoloRefused(Exception):
-    def __init__(self, status: int, said: str) -> None:
-        super().__init__(said)
-        self.status = status
 
 
 NOT_ALLOWED = "The Instructor has not allowed you a Solo session."
@@ -126,14 +122,14 @@ class SoloSessions:
             [record] = self._store.read_again([student])
             solo = solo_of(record)
             if solo is None:
-                raise SoloRefused(403, NOT_ALLOWED)
+                raise HTTPException(403, NOT_ALLOWED)
             if solo.started_at is not None:
                 return
             if not day.is_today(now):
-                raise SoloRefused(409, NOT_THE_DAY.format(day=day.in_words()))
+                raise HTTPException(409, NOT_THE_DAY.format(day=day.in_words()))
             version = question_set_held_to(record)
             if version is None or record.question_set(version) is None:
-                raise SoloRefused(409, NO_QUESTION_SET)
+                raise HTTPException(409, NO_QUESTION_SET)
             self._send(
                 student,
                 solo.model_copy(
@@ -145,14 +141,14 @@ class SoloSessions:
         with self._lock:
             solo = self._started(student)
             if solo.break_started_at is not None:
-                raise SoloRefused(409, BREAK_TAKEN)
+                raise HTTPException(409, BREAK_TAKEN)
             self._send(student, solo.model_copy(update={"break_started_at": now}))
 
     def end_break(self, student: Student, now: datetime) -> None:
         with self._lock:
             solo = self._started(student)
             if solo.break_started_at is None or solo.break_ended_at is not None:
-                raise SoloRefused(409, NOT_ON_BREAK)
+                raise HTTPException(409, NOT_ON_BREAK)
             self._send(student, solo.model_copy(update={"break_ended_at": now}))
 
     def closes_now(self, student: Student) -> bool:
@@ -165,7 +161,7 @@ class SoloSessions:
     def _started(self, student: Student) -> SoloSessionPayload:
         solo = solo_of(self._store.record(student))
         if solo is None or solo.started_at is None:
-            raise SoloRefused(409, NOT_STARTED)
+            raise HTTPException(409, NOT_STARTED)
         return solo
 
     def _send(self, student: Student, solo: SoloSessionPayload) -> SoloSessionPayload:

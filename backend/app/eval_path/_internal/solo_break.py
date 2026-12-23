@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from app.group_session import SoloRefused, SoloSessions, student_in_open_session
+from app.group_session import solo_sessions_of, student_in_open_session
 from app.roster import Student
 
 from .path import Screen
@@ -15,12 +15,8 @@ router = APIRouter()
 def take_solo_break(
     request: Request, student: Student = Depends(student_in_open_session)
 ) -> None:
-    solo_sessions: SoloSessions = request.app.state.solo_sessions
     with paths_of(request).sending(student):
         found, _ = place_of(request, student)
         if found.screen != Screen.BREAK_OFFERED:
             raise HTTPException(409, NOT_THIS_SCREEN)
-        try:
-            solo_sessions.take_break(student, now_of(request))
-        except SoloRefused as refused:
-            raise HTTPException(refused.status, str(refused)) from refused
+        solo_sessions_of(request).take_break(student, now_of(request))
