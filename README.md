@@ -99,6 +99,17 @@ npm run demo
 
 Then open <http://localhost:8000/auth/login?github_id=1001> to sign in as a fictional Student. Any id in [`demo-course/roster.csv`](./demo-course/roster.csv) works, and <http://localhost:8000/auth/login?github_id=9001> signs in as the Instructor, who opens each Group's session of the Eval; a Student follows theirs at <http://localhost:8000/eval>. Sign-in is faked, and nothing is kept once the server stops.
 
+## Rehearse the Eval
+
+After `npm run setup`, `npm run rehearse` measures how long an Eval answer takes to get its Proposal, with the real Claude Code. It needs Claude Code installed and signed in, and it uses your subscription. It starts the Demo course on a free port with 17 fictional Students in one Group, opens their session, starts the `propose-levels` command, and sends their 17 answers to the [Common question](./scripts/rehearsal/common-question.json). One answer tries to manipulate Claude.
+
+```sh
+npm run rehearse                  # the 17 answers at once
+npm run rehearse -- --over 300    # spread over 5 minutes
+```
+
+It prints, for each answer, the time from sent to shown on the Dashboard, and how that splits between waiting for a batch, Claude and the 3 seconds between two Proposals; then each batch's size, duration and tokens. A Dashboard open in a browser asks every 10 seconds, so add up to 10 seconds to what it prints. The Instance is left running, with the address where you read the Proposals. Ctrl-C stops it.
+
 ## Screenshots
 
 After `npm run setup`, `npm run screenshots` builds the front end, starts the Demo course on a free port with fake sign-in, walks a Path with [agent-browser](https://github.com/vercel-labs/agent-browser), and saves the screenshots below to [`docs/screenshots/`](./docs/screenshots/). If agent-browser finds no Chrome, `npx agent-browser install` downloads one.
