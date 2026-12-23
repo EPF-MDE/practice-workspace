@@ -1,7 +1,6 @@
 import random
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from itertools import pairwise
 
 import pytest
 from conftest import made_up_group
@@ -21,7 +20,6 @@ from app.store import (
     QuestionType,
 )
 
-INTERVAL_SECONDS = 35
 TOKEN_BUDGET_PER_CALL = 60_000
 WITHIN = timedelta(minutes=2)
 GROUP = 20
@@ -103,7 +101,7 @@ def answers_of(student: Student, rng: random.Random) -> list[ToSend]:
     return sent
 
 
-def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
+def test_a_group_of_20_over_3_hours_keeps_the_budget_and_the_delay(
     test_settings: Settings,
 ) -> None:
     clock = Clock()
@@ -118,7 +116,6 @@ def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
     proposer = Timed(FakeProposer(LEVELS), clock)
     settings = test_settings.model_copy(
         update={
-            "proposer_minimum_interval_seconds": INTERVAL_SECONDS,
             "proposer_token_budget_per_call": TOKEN_BUDGET_PER_CALL,
         }
     )
@@ -139,8 +136,6 @@ def test_a_group_of_20_over_3_hours_keeps_the_interval_and_the_budget(
     assert (len(to_send), len(with_link_content)) == (360, 240)
     commons = [a.at for a in to_send if a.answer.question == 1]
     assert max(commons) - min(commons) <= COMMON_PEAK
-    gaps = [b.at - a.at for a, b in pairwise(proposer.calls)]
-    assert min(gaps) >= timedelta(seconds=INTERVAL_SECONDS)
     assert max(call.tokens for call in proposer.calls) <= TOKEN_BUDGET_PER_CALL
     late = []
     for student in students:

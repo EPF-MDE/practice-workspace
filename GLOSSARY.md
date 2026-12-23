@@ -12,7 +12,7 @@ The engine a course runs so that each Student practises its Competencies on thei
 
 **Instance**: One course's running Practice workspace: a released version of the Engine, that course's Course folder, and its own apps, secrets and Store. _Avoid_: deployment, tenant
 
-**Instance settings**: What an Instance is given in its environment rather than in its Course folder: its secrets, its GitHub Apps, its Store's repository, PostHog, its public URL, its tldraw licence key, its AI provider and the Instructor's numeric GitHub id. They hold none of the Course's material.
+**Instance settings**: What an Instance is given in its environment rather than in its Course folder: its secrets, its GitHub Apps, its Store's repository, PostHog, its public URL, its tldraw licence key, its Proposals key and the Instructor's numeric GitHub id. They hold none of the Course's material.
 
 **Course**: A taught course that runs an Instance. Its material and what it says of its Students stay in its own repository, never here. _Avoid_: class, module
 

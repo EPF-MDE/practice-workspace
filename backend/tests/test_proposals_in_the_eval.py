@@ -16,7 +16,6 @@ from proposal_helpers import (
     Recording,
     proposals_of,
     proposals_on,
-    proposer_settings,
     run,
     walk,
 )
@@ -43,7 +42,7 @@ def started(
     clock: Clock,
     proposer: Recording,
 ) -> tuple[Eval, Proposals]:
-    proposals = proposals_on(store, clock, proposer, proposer_settings(settings))
+    proposals = proposals_on(store, clock, proposer, settings)
     eval_ = start_eval(make_client, settings, store, clock, proposals)
     eval_.change("Willow", "open")
     return eval_, proposals
@@ -144,9 +143,7 @@ def test_after_a_restart_stored_answers_without_a_proposal_are_queued_again(
     walk(eval_, eval_.student(ADA), proposals, clock)
     assert proposals_of(store, ADA_OF_WILLOW) == []
 
-    after_the_restart = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
+    after_the_restart = proposals_on(store, clock, Recording(clock), test_settings)
     run(after_the_restart, clock, 600)
 
     assert len(proposals_of(store, ADA_OF_WILLOW)) == ANSWERS
@@ -181,7 +178,7 @@ def test_with_no_proposer_an_eval_writes_its_answers_and_nothing_more(
     clock = Clock()
     store = InMemoryStore(clock=clock)
     post_sets(store)
-    proposals = proposals_on(store, clock, None, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, None, test_settings)
     eval_ = start_eval(make_client, test_settings, store, clock, proposals)
     eval_.change("Willow", "open")
     before = store.writes
@@ -194,16 +191,16 @@ def test_with_no_proposer_an_eval_writes_its_answers_and_nothing_more(
     assert store.writes - before == ANSWERS
 
 
-def test_without_an_ai_provider_the_eval_runs_and_its_answers_wait(
+def test_with_github_sign_in_and_no_key_the_eval_runs_and_its_answers_wait(
     make_client: MakeClient, test_settings: Settings
 ) -> None:
     clock = Clock()
     store = InMemoryStore(clock=clock)
     post_sets(store)
-    no_provider = test_settings.model_copy(
+    no_key = test_settings.model_copy(
         update={"sign_in": "github", "repository_reading": "fake"}
     )
-    eval_ = start_eval(make_client, no_provider, store, clock)
+    eval_ = start_eval(make_client, no_key, store, clock)
     eval_.change("Willow", "open")
     ada = eval_.student(ADA)
 

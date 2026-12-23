@@ -15,7 +15,7 @@ from eval_path_helpers import (
     screen,
     start_eval,
 )
-from proposal_helpers import Recording, proposals_on, proposer_settings, run
+from proposal_helpers import Recording, proposals_on, run
 
 from app.settings import Settings
 from app.store import InMemoryStore
@@ -227,7 +227,7 @@ def test_the_proposer_is_given_the_follow_up_wording_the_student_was_shown(
     store = InMemoryStore(clock=clock)
     post_sets(store)
     proposer = Recording(clock)
-    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, proposer, test_settings)
     eval_ = start_eval(make_client, test_settings, store, clock, proposals)
     eval_.change("Willow", "open")
     self_assessed(make_client, store, self_assessment_link, clock)

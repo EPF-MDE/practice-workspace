@@ -15,7 +15,6 @@ from proposal_helpers import (
     Timed,
     proposals_of,
     proposals_on,
-    proposer_settings,
     run,
     stored_answer,
 )
@@ -58,9 +57,7 @@ def proposed(
         )
     proposer = Timed(FakeProposer(LEVELS), clock)
     reads = reads or Reads()
-    proposals = proposals_on(
-        store, clock, proposer, proposer_settings(settings), links, reads
-    )
+    proposals = proposals_on(store, clock, proposer, settings, links, reads)
     run(proposals, clock, seconds)
     return store, clock, proposer, reads
 
@@ -128,7 +125,7 @@ def slow(settings: Settings) -> tuple[InMemoryStore, Proposals, Reads, Clock]:
         store,
         clock,
         FakeProposer(LEVELS),
-        proposer_settings(settings),
+        settings,
         Links({LENDLY: PROOF}),
         reads,
     )
@@ -222,7 +219,7 @@ def test_a_student_sends_a_linked_answer_before_its_link_is_read(
         store,
         clock,
         FakeProposer(LEVELS),
-        proposer_settings(test_settings),
+        test_settings,
         links,
         reads,
     )

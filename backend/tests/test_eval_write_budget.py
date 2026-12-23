@@ -19,7 +19,6 @@ from proposal_helpers import (
     Recording,
     proposals_of,
     proposals_on,
-    proposer_settings,
     run,
 )
 from solo_session_helpers import ON_THE_DAY, allow, back, start, take_break
@@ -75,9 +74,7 @@ def test_the_fullest_eval_and_a_desk_note_make_at_most_37_writes_and_polling_non
     clock = Clock()
     store = InMemoryStore(clock=clock)
     post_set(store, tmp_path / "sets", "ada-willow", the_fullest_set())
-    proposals = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
+    proposals = proposals_on(store, clock, Recording(clock), test_settings)
     eval_ = start_eval(make_client, test_settings, store, clock, proposals)
     eval_.change("Willow", "open")
     ada = eval_.student(ADA)
@@ -119,9 +116,7 @@ def test_the_fullest_eval_in_a_solo_session_beside_a_group_makes_at_most_41_writ
     clock = Clock(ON_THE_DAY)
     store = InMemoryStore(clock=clock)
     post_set(store, tmp_path / "sets", "ada-willow", the_fullest_set())
-    proposals = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
+    proposals = proposals_on(store, clock, Recording(clock), test_settings)
     eval_ = start_eval(make_client, test_settings, store, clock, proposals)
     eval_.change("Willow", "open")
     before = store.writes

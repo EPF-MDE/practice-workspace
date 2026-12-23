@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -64,12 +63,6 @@ class LabelledBatch:
     students: dict[str, int]
 
 
-@dataclass(frozen=True)
-class ChatRequest:
-    body: dict[str, Any]
-    batch: LabelledBatch
-
-
 def labelled(levels: Sequence[str], batch: Sequence[ToPropose]) -> LabelledBatch:
     students: dict[int, str] = {}
     for item in batch:
@@ -86,23 +79,6 @@ def labelled(levels: Sequence[str], batch: Sequence[ToPropose]) -> LabelledBatch
     return LabelledBatch(
         document, answers, {label: github_id for github_id, label in students.items()}
     )
-
-
-def chat_request(
-    model: str, levels: Sequence[str], batch: Sequence[ToPropose]
-) -> ChatRequest:
-    found = labelled(levels, batch)
-    document = json.dumps(found.document, ensure_ascii=False)
-    body = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": INSTRUCTIONS},
-            {"role": "user", "content": document},
-        ],
-        "response_format": {"type": "json_object"},
-        "temperature": 0,
-    }
-    return ChatRequest(body, found)
 
 
 def _answer(answer_id: str, student: str, item: ToPropose) -> dict[str, Any]:
@@ -147,26 +123,6 @@ class _Reply(BaseModel):
     model_config = ConfigDict(extra="ignore")
     proposals: list[_Proposal]
     summaries: list[_Summary]
-
-
-class _Message(BaseModel):
-    content: str
-
-
-class _Choice(BaseModel):
-    message: _Message
-
-
-class _Completion(BaseModel):
-    choices: list[_Choice] = Field(min_length=1)
-
-
-def read_completion(request: ChatRequest, completion: Any) -> Proposed:
-    try:
-        content = _Completion.model_validate(completion).choices[0].message.content
-    except ValidationError as error:
-        raise ResponseUnreadable(_problems(error)) from None
-    return read_reply(request.batch, content)
 
 
 def read_reply(batch: LabelledBatch, text: str) -> Proposed:

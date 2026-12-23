@@ -11,7 +11,6 @@ from proposal_helpers import (
     Recording,
     proposals_of,
     proposals_on,
-    proposer_settings,
     run,
     stored_answer,
 )
@@ -65,7 +64,7 @@ def test_a_whole_groups_proposals_ready_at_once_are_written_at_a_steady_pace(
     store = InMemoryStore(clock=clock)
     post_sets(store)
     proposer = Recording(clock, failing=10_000)
-    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, proposer, test_settings)
     eval_ = start_eval(make_client, test_settings, store, clock, proposals)
     eval_.change("Willow", "open")
     for login in WILLOW:
@@ -109,7 +108,7 @@ def test_17_proposals_ready_at_once_are_stored_in_under_a_minute(
     for login, number in questions[:17]:
         stored_answer(store, clock, login, number, TEXT)
     proposer = Recording(clock)
-    proposals = proposals_on(store, clock, proposer, proposer_settings(test_settings))
+    proposals = proposals_on(store, clock, proposer, test_settings)
 
     run(proposals, clock, 300)
 
@@ -143,7 +142,7 @@ def test_a_whole_groups_backlog_and_a_peak_of_answers_keep_both_caps(
         store,
         clock,
         proposer,
-        proposer_settings(test_settings, proposer_token_budget_per_call=1_000_000),
+        test_settings.model_copy(update={"proposer_token_budget_per_call": 1_000_000}),
     )
 
     def send(student: Student, question: EvalQuestionPayload, follow_up: bool) -> None:
@@ -184,9 +183,7 @@ def test_proposals_keep_every_write_under_githubs_limits_with_a_margin(
     clock = Clock()
     store = InMemoryStore(clock=clock)
     post_sets(store)
-    proposals = proposals_on(
-        store, clock, Recording(clock), proposer_settings(test_settings)
-    )
+    proposals = proposals_on(store, clock, Recording(clock), test_settings)
     for login in EVERY_SET:
         for question in fixture_set(login)["questions"]:
             stored_answer(store, clock, login, question["number"], TEXT)

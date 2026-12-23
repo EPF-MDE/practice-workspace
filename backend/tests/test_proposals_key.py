@@ -77,15 +77,6 @@ def test_the_key_opens_the_two_routes(
     assert both(client, f"Bearer {key}".encode()) == [204, 410]
 
 
-def test_with_the_key_set_the_ai_provider_is_not_the_one_to_propose(
-    make_client: MakeClient, test_settings: Settings
-) -> None:
-    provider = {f"ai_provider_{name}": "fictional" for name in ("url", "model", "key")}
-    client = make_client(settings=keyed(test_settings, **provider))
-
-    assert both(client, f"Bearer {KEY}") == [204, 410]
-
-
 def test_the_key_opens_no_other_route(
     make_client: MakeClient, test_settings: Settings
 ) -> None:
