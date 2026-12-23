@@ -30,11 +30,10 @@ class SoloRefused(Exception):
         self.status = status
 
 
-NOT_ALLOWED = "The Instructor has not let you start your own Eval."
+NOT_ALLOWED = "The Instructor has not allowed you a Solo session."
 NOT_THE_DAY = "You can start your Eval on {day} only, at the time you want."
 NO_QUESTION_SET = "Your questions are not ready: tell the Instructor, then start again."
 NOT_STARTED = "Your Eval has not started: start it first."
-NO_BREAK_NOW = "The break is taken between two Competencies, before a question."
 BREAK_TAKEN = "You have already taken your break: it is taken once."
 NOT_ON_BREAK = "You are not on your break."
 
