@@ -4,6 +4,7 @@ import {
   type AgainstReadingDay,
   InstructorService,
   type PointOut,
+  type ProposalsStatus,
   type RowOut,
   type Stage,
   type Standing,
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AtTheDesk } from "./AtTheDesk";
 import { Debrief } from "./Debrief";
+import { answers } from "./counts";
 import { REFRESH_EVERY_MS, dashboardKey } from "./instructorKeys";
 import { minutesAndSeconds } from "./minutesAndSeconds";
 import { proposed } from "./proposed";
@@ -54,6 +56,7 @@ export function Dashboard({ group }: { group: string }) {
   if (!dashboard.data) return null;
   return (
     <div className="w-full overflow-x-auto">
+      <StatusLine status={dashboard.data.proposals} />
       <table
         className="w-full text-left text-sm"
         aria-label={`Students of ${group}`}
@@ -84,6 +87,25 @@ export function Dashboard({ group }: { group: string }) {
       )}
     </div>
   );
+}
+
+function StatusLine({ status }: { status: ProposalsStatus }) {
+  const seconds = status.last_batch_asked_seconds_ago;
+  return (
+    <p className="p-2 text-sm" data-testid="dashboard-status-line">
+      Claude Code:{" "}
+      {seconds === null
+        ? "no batch asked for since the Instance started"
+        : `last batch asked for ${ago(seconds)}`}
+      , {answers(status.answers_waiting)} waiting
+    </p>
+  );
+}
+
+function ago(seconds: number) {
+  return seconds < 60
+    ? `${seconds} s ago`
+    : `${Math.floor(seconds / 60)} min ago`;
 }
 
 function DashboardHead() {

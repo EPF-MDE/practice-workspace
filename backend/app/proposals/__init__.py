@@ -9,13 +9,14 @@ from ._internal.proposer import (
     ToPropose,
 )
 from ._internal.routes import router
-from ._internal.scheduler import Proposals
+from ._internal.scheduler import Proposals, ProposalsStatus
 
 __all__ = [
     "AnswerKey",
     "ClaudeCode",
     "FakeProposer",
     "Proposals",
+    "ProposalsStatus",
     "Proposed",
     "ProposedAnswer",
     "Proposer",

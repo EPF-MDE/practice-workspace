@@ -17,6 +17,7 @@ from app.group_session import (
     eval_with_group,
     session_of,
 )
+from app.proposals import Proposals, ProposalsStatus
 from app.roster import RosterSource, Student
 from app.settings import Settings
 from app.store import DeskNotePayload, EvalAnswerPayload, Record, Store
@@ -30,6 +31,7 @@ from .rows import RowOut, not_started, on_the_set, row
 class DashboardOut(BaseModel):
     group: str
     state: SessionState
+    proposals: ProposalsStatus
     rows: list[RowOut]
     debrief: DebriefOut | None = None
 
@@ -48,11 +50,13 @@ def dashboard(group: str, request: Request) -> DashboardOut:
     sessions: GroupSessions = request.app.state.group_sessions
     group_session = sessions.session(group)
     paths: EvalPaths = request.app.state.eval_paths
+    proposals: Proposals = request.app.state.proposals
     now = _now(request)
     followed = _followed(request, group)
     return DashboardOut(
         group=group,
         state=group_session.state,
+        proposals=proposals.status(it.record for it in followed),
         rows=[
             _row(it, course, described.minutes, paths.at_the_desk(it.record.student))
             for it in followed

@@ -459,6 +459,7 @@ export type DashboardOut = {
      */
     group: string;
     state: SessionState;
+    proposals: ProposalsStatus;
     /**
      * Rows
      */
@@ -1565,6 +1566,20 @@ export type ProposalOut = {
      * Summary
      */
     summary: string;
+};
+
+/**
+ * ProposalsStatus
+ */
+export type ProposalsStatus = {
+    /**
+     * Last Batch Asked Seconds Ago
+     */
+    last_batch_asked_seconds_ago: number | null;
+    /**
+     * Answers Waiting
+     */
+    answers_waiting: number;
 };
 
 /**

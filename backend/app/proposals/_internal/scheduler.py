@@ -13,7 +13,14 @@ from app.closing import Scale
 from app.link_content import LinkReader
 from app.roster import Student
 from app.settings import Settings
-from app.store import Entry, EvalAnswerPayload, ProposalPayload, Store, StoreUnavailable
+from app.store import (
+    Entry,
+    EvalAnswerPayload,
+    ProposalPayload,
+    Record,
+    Store,
+    StoreUnavailable,
+)
 
 from .batch_format import (
     INSTRUCTIONS,
@@ -63,6 +70,12 @@ class Batch:
     document: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class ProposalsStatus:
+    last_batch_asked_seconds_ago: int | None
+    answers_waiting: int
+
+
 class BatchUnknown(LookupError):
     pass
 
@@ -98,6 +111,7 @@ class Proposals:
         self._ready: deque[_Ready] = deque()
         self._taken_in: set[AnswerKey] = set()
         self._to_read: list[Callable[[], Iterable[Student]]] = [students]
+        self._last_asked_at: datetime | None = None
         self._lock = threading.Lock()
 
     @property
@@ -105,11 +119,22 @@ class Proposals:
         return self._proposer.key if isinstance(self._proposer, ClaudeCode) else None
 
     def lend(self) -> Batch | None:
+        now = self._clock()
         with self._lock:
-            loan = self._queue.lend(self._clock())
+            self._last_asked_at = now
+            loan = self._queue.lend(now)
         if loan is None:
             return None
         return Batch(loan.id, INSTRUCTIONS, self._labelled(loan).document)
+
+    def status(self, records: Iterable[Record]) -> ProposalsStatus:
+        asked_at = self._last_asked_at
+        return ProposalsStatus(
+            last_batch_asked_seconds_ago=None
+            if asked_at is None
+            else int((self._clock() - asked_at).total_seconds()),
+            answers_waiting=sum(1 for record in records for _ in unproposed(record)),
+        )
 
     def take_reply(self, batch_id: str, text: str) -> int:
         with self._lock:
