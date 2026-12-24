@@ -7,7 +7,7 @@ An agent writes most of the Engine's code, and reads the comments around it as t
 - A comment is any `//`, `/* */` or JSX `{/* */}` comment in TS and JS, any `#` comment or docstring in Python, and any `#` line in a shell script but its shebang. A tool's directive is not a comment: `@ts-expect-error`, `@ts-check`, a `@type` annotation, `oxlint-disable`, `biome-ignore`, `noqa`, `type: ignore` and the like.
 - `lint-rules/comments.js` (the oxlint rule `comments/no-comments`) checks TS and JS. `scripts/check-comments.py` checks Python and shell, because ruff has no such rule. `npm run check` runs both, and so does the pre-commit hook on the files it is given.
 - `lint-rules/comments-baseline.json` is the ratchet: how many comments each file may still hold, 0 for a file it does not list. More fails the check, and so does fewer, until the entry is lowered: the count only goes down. An entry for a file that no longer exists fails too.
-- Configuration files keep their comments: the workflows, TOML, the Dockerfile and `tsconfig.json`. Neither check reads them.
+- Configuration files keep their comments: the workflows, TOML and `tsconfig.json`. Neither check reads them.
 - The generated client in `frontend/src/client/` is out of the ban: it is written by `npm --prefix frontend run generate-client`, and its descriptions come from the back end's routes and models.
 - The `/delete-comment` skill repeats the pass on any part of the Engine that grows comments again.
 

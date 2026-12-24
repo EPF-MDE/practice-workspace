@@ -1,7 +1,7 @@
 import { firstLines } from "./lineNumbers";
 
 type TextPiece = { kind: "text"; html: string };
-export type SchemaPiece = { kind: "schema"; html: string };
+type SchemaPiece = { kind: "schema"; html: string };
 export type Excerpt = { html: string; firstLine?: number; wraps: boolean };
 export type CodePiece = {
   kind: "code";
