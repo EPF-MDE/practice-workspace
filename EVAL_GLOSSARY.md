@@ -34,6 +34,10 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Eval draft**: What a Student has typed for the question shown, its text and link, not yet sent. It is never in the Store.
 
+**Ending**: What a Student sees once their Eval is over, after their last answer or when their session closes first: the questions they answered other than "I don't know", each as its point's statement with their answer under it, to choose one for their Can-do; then that Can-do alone. It never shows a level, a quote, an expectation or a question's wording. _Avoid_: end screen, results
+
+**Can-do**: The sentence a Student ends their Eval on, "I can ...", in their own words, with the Eval answer they chose as its proof. It is sent once, and kept as a Store entry that names the question, whose answer is not copied. It is what the Student says of themselves: neither the Instructor nor AI has checked it. _Avoid_: achievement, takeaway
+
 **Defocus**: A time a Student spends outside the Eval's window during a question, with the reason they declare, kept with the Eval answer it interrupted. A reload or a crash is one too, counted from the page's last _heartbeat_, its regular sign of life. None counts while their session is paused or the Student is _at the desk_. It never lowers a Band by itself.
 
 **At the desk**: The Instructor's mark on a Student who is with them during the Eval; no Defocus counts while it is on.

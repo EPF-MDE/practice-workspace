@@ -31,6 +31,7 @@ class Kind(StrEnum):
     DESK_NOTE = "desk-note"
     EVIDENCE_RECORD = "evidence-record"
     SOLO_SESSION = "solo-session"
+    CAN_DO = "can-do"
 
 
 Host = Literal["github", "gitlab", "other"]
@@ -157,6 +158,9 @@ class QuestionSetPayload(Payload):
 class OnAnEvalQuestion(Payload):
     question_set_version: int
     question: int
+
+
+class OnAnEvalAnswer(OnAnEvalQuestion):
     follow_up: bool = False
 
 
@@ -166,7 +170,7 @@ class DefocusPayload(BaseModel):
     reason: str = ""
 
 
-class EvalAnswerPayload(OnAnEvalQuestion):
+class EvalAnswerPayload(OnAnEvalAnswer):
     KIND = Kind.EVAL_ANSWER
     text: str = ""
     link: str | None = None
@@ -192,7 +196,7 @@ class Verdict(StrEnum):
 type ByAI = Literal["AI"]
 
 
-class ProposalPayload(OnAnEvalQuestion):
+class ProposalPayload(OnAnEvalAnswer):
     KIND = Kind.PROPOSAL
     by: ByAI
     point: str
@@ -214,10 +218,15 @@ class ProposalPayload(OnAnEvalQuestion):
         return self
 
 
-class DeskNotePayload(OnAnEvalQuestion):
+class DeskNotePayload(OnAnEvalAnswer):
     KIND = Kind.DESK_NOTE
     asked: str
     settled_by: str
+
+
+class CanDoPayload(OnAnEvalQuestion):
+    KIND = Kind.CAN_DO
+    i_can: str = Field(pattern=r"\S")
 
 
 class SoloSessionPayload(Payload):
@@ -304,6 +313,7 @@ _PAYLOADS: dict[Kind, type[Payload]] = {
         DeskNotePayload,
         EvidenceRecordPayload,
         SoloSessionPayload,
+        CanDoPayload,
     )
 }
 
