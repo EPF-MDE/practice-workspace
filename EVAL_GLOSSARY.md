@@ -52,7 +52,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Desk note**: What the Instructor asked a Student at the desk during the Eval and what settled it, kept as a Store entry tied to the Eval answer it is about, so that the Feedback Letter can cite it. No Student ever sees one.
 
-**Dashboard**: The Instructor's live view of a Group session, with one row per Student of the Group, a Student in a Solo session marked: where they are in the Eval, the time spent against their Competency's budget, their total Defocus and, for each question answered, its Proposal against the Reading Day level, above (↑), the same (=) or below (↓). Never a Student's Home page. _Avoid_: monitor, overview
+**Dashboard**: The Instructor's live view of a Group session, with one row per Student of the Group, a Student in a Solo session marked: where they are in the Eval, the time spent against their Competency's budget, their total Defocus and, for each question answered, its Proposal against the Reading Day level: above (↑), the same (=) or below (↓). Never a Student's Home page. Its _status line_: when Claude Code last asked for a batch, how many answers wait. _Avoid_: monitor, overview
 
 **Debrief**: What the Instructor holds with a Group once its session ends. The Dashboard prepares it from the session's last minutes, with the Group's most missed points, naming no Student, and a link to the Debrief view. A Student _missed_ a point when the level proposed for it is below its Reading Day level, or is the Scale's lowest. _Avoid_: wrap-up
 
