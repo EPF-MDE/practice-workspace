@@ -20,12 +20,12 @@ from app.group_session import (
 from app.proposals import Proposals, ProposalsStatus
 from app.roster import RosterSource, Student
 from app.settings import Settings
-from app.store import DeskNotePayload, EvalAnswerPayload, Record, Store
+from app.store import DeskNotePayload, Record, Store
 
 from .debrief import DebriefOut, debrief, debrief_is_due
 from .debrief_view import DebriefViewOut, levels_per_point
-from .detail import StudentDetailOut, answer_of, detail
-from .rows import RowOut, not_started, on_the_set, row
+from .detail import StudentDetailOut, detail
+from .rows import OnTheSet, RowOut, not_started, row
 
 
 class DashboardOut(BaseModel):
@@ -207,14 +207,10 @@ def save_desk_note(
     store: Store = request.app.state.store
     record = store.record(student)
     version = session_of(request, record).question_set_version(github_id)
+    course: Course = request.app.state.course
+    on_the_set = OnTheSet.of(record, version, course.scale)
     answered = (
-        None
-        if version is None
-        else answer_of(
-            on_the_set(record, EvalAnswerPayload, version),
-            note.question,
-            note.follow_up,
-        )
+        None if on_the_set is None else on_the_set.answer(note.question, note.follow_up)
     )
     if version is None or answered is None or answered.competency is None:
         raise HTTPException(404, NO_SUCH_ANSWER)
