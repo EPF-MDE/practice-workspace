@@ -1,5 +1,33 @@
 # practice-workspace
 
+## 0.3.2
+
+### Patch Changes
+
+- [#404](https://github.com/EPF-MDE/practice-workspace/pull/404) [`52d8278`](https://github.com/EPF-MDE/practice-workspace/commit/52d8278c668ce1a6b9768a3df892571814c5c6dd) - The `feedback-letter` plugin builds version 3 of the Feedback Letter, sent after the Eval: each Competency's final Band, what each point's final level rests on, and one next step. The skill first proposes each point's final level in the chat, one Student at a time, from the Reading Day level, the Student's Eval answer, the Desk notes and AI's Proposal; the Instructor validates or corrects them, and only then is the letter drafted. Every version of the letter now reads its points from the Course folder alone, no longer from moodle-publisher's grid.
+  
+  **For a Course:** the letter now reads its points, their order and their statements from the Course folder alone, and `publisher.json` is no longer needed: check that the Course folder's points match what your Students see elsewhere, such as on Moodle. Once the Eval is over, ask `/feedback-letter:feedback-letter` for version 3.
+
+- [#402](https://github.com/EPF-MDE/practice-workspace/pull/402) [`6c67652`](https://github.com/EPF-MDE/practice-workspace/commit/6c67652d99c479a4dde35541673671df4c94cd85) - Each question of the Eval asks the Student for one thing. The Validator replaces a question whose wording, Follow-up or fallback wording holds more than one question mark or a numbered list, and its own Fallback questions now ask one thing too, in the second person. In each Competency, the two drawn questions are asked from the course material to the Student's own work: `course-material`, then `apply`, then `show`. The `question-generator` plugin writes them that way, and its Follow-ups, not its questions, ask whether the Student understands what they made.
+  
+  **For a Course:** an `eval.toml` with a common question that holds more than one question mark or a numbered list is now refused, and the Instance does not start on it. Before you upgrade, reword each one so that it asks one thing, and list the data it gives with letters or bullets. `python -m app verify <Course folder>` names each one left. Move the `question-generator` plugin to the same version. A question set already in the Store is served as it was written: write it again, before the Group's session, to give it the new order and wordings.
+
+- [#400](https://github.com/EPF-MDE/practice-workspace/pull/400) [`4fae8a2`](https://github.com/EPF-MDE/practice-workspace/commit/4fae8a2c17d7d2e7390cd24cf41865a351ee68e2) - A Student's detail, on the Instructor's Dashboard, shows each question, its Follow-up and what to ask at the desk with their line breaks, as the Student's page does. A question in numbered parts was one block of text.
+
+- [#402](https://github.com/EPF-MDE/practice-workspace/pull/402) [`6c67652`](https://github.com/EPF-MDE/practice-workspace/commit/6c67652d99c479a4dde35541673671df4c94cd85) - The Eval ends on what the Student showed. After their last answer, or when their session closes first, a Student sees each question they answered, as its point's statement with their own answer under it, chooses one, and finishes "I can ..." in their own words. The last screen shows that sentence and its proof, large, then the debrief and the Feedback Letter. It says that no answer is validated yet, and shows no level, no expectation and no question's wording.
+  
+  The question screen is quieter: the time in whole minutes, as a guide, one line for the place, no Defocus counter, and a link field that shows when the question calls for a link, and behind "Add a link" otherwise. What is recorded does not change.
+  
+  **For a Course:** there is nothing to set. Read your points' statements as a Student will at the end of their Eval. The Store takes a new entry kind, `can-do`, with the Question set's version, the question's number and the sentence, `i_can`: one more write per Student, so at most 760 for a Group of 20 and 802 with one Student in a Solo session beside it. An older Engine leaves these entries out. The API adds `GET /api/eval/ending` and `POST /api/eval/can-do`, which answer once a Student's Eval is over, and `calls_for_a_link` on a question, which no longer holds `competency_title`.
+
+- [#397](https://github.com/EPF-MDE/practice-workspace/pull/397) [`d017ad8`](https://github.com/EPF-MDE/practice-workspace/commit/d017ad827bc634191633a04d7530688253cf84c3) - The Engine drops two settings it never read, `WORKSPACE_STORE_APP_CLIENT_ID` and `WORKSPACE_STORE_APP_CLIENT_SECRET`: nobody signs in through the Store App.
+  
+  **For a Course:** remove them from the Instance's settings if they are there. An Instance that still has them starts and runs as before.
+
+- [#402](https://github.com/EPF-MDE/practice-workspace/pull/402) [`6c67652`](https://github.com/EPF-MDE/practice-workspace/commit/6c67652d99c479a4dde35541673671df4c94cd85) - During the Eval, the Instructor's Dashboard opens on a Call list: the Students to call to the desk, most urgent first, each with why, the point and the question to ask. A Student is called when they have no question set, or for a proposal that is strong after a long Defocus, borderline, "not yet" on a justification, or below the Reading Day level. A desk note settles its answer. The table of every Student is one click below. A Student's detail now reads each answer against one criterion, the level its question aims at, with AI's proposal on the side it falls on; the whole question, the other levels, the Defocus and the follow-up open on one click.
+  
+  **For a Course:** `GET /api/instructor/groups/{group}/dashboard` gains `call_list`, with `to_call` and `at_the_desk`. In `GET /api/instructor/groups/{group}/students/{github_id}`, each answer gains `criterion`, `proposal` and `against_criterion`. The criterion comes from `[question_types]` in `eval.toml` and from each point's Band, so there is nothing to do.
+
 ## 0.3.1
 
 ### Patch Changes
