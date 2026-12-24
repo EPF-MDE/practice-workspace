@@ -6,6 +6,7 @@ from functools import cached_property
 
 from pydantic import BaseModel, ConfigDict
 
+from app.band import BASIC, at_the_edge
 from app.content import Page, Point
 from app.course import COMPETENCIES, Course, EvalGroup
 from app.course import QuestionType as CourseQuestionType
@@ -21,7 +22,6 @@ from app.evidence_reading import (
 from app.roster import Student
 from app.store import QuestionType, Verdict
 
-from .band import BASIC, at_the_edge
 from .wording import sentences
 
 DRAWN_IN_ORDER = (

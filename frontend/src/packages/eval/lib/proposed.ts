@@ -5,12 +5,13 @@ const VERDICT_IN_WORDS: Record<Verdict, string> = {
   "not-yet": "not yet",
 };
 
-export function judged(verdict: Verdict) {
-  return `justified: ${VERDICT_IN_WORDS[verdict]}`;
+export function inWords({
+  level,
+  verdict,
+}: Pick<PointOut, "level" | "verdict">) {
+  return verdict ? `justified: ${VERDICT_IN_WORDS[verdict]}` : (level ?? "");
 }
 
 export function proposed(point: PointOut) {
-  if (point.pending) return "proposal pending";
-  if (point.verdict) return judged(point.verdict);
-  return point.level ?? "";
+  return point.pending ? "proposal pending" : inWords(point);
 }

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { type DeskNoteOut, InstructorService } from "@/client";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "./ErrorAlert";
-import { studentDetailKey } from "./instructorKeys";
+import { dashboardKey, studentDetailKey } from "./instructorKeys";
 
 type OnAnAnswer = {
   group: string;
@@ -15,8 +15,9 @@ type OnAnAnswer = {
 export function DeskNotes({
   notes,
   toAsk,
+  formOpen,
   ...answer
-}: OnAnAnswer & { notes: DeskNoteOut[]; toAsk: string }) {
+}: OnAnAnswer & { notes: DeskNoteOut[]; toAsk: string; formOpen: boolean }) {
   return (
     <div
       className="flex flex-col gap-2 text-sm"
@@ -42,7 +43,7 @@ export function DeskNotes({
           ))}
         </ul>
       )}
-      <details>
+      <details open={formOpen}>
         <summary className="cursor-pointer font-medium">
           {notes.length > 0 ? "Add another desk note" : "Add a desk note"}
         </summary>
@@ -72,6 +73,7 @@ function useSaveDeskNote(
     onSuccess: (detail) => {
       queryClient.setQueryData(studentDetailKey(group, githubId), detail);
       saved();
+      return queryClient.invalidateQueries({ queryKey: dashboardKey(group) });
     },
   });
 }
@@ -86,7 +88,7 @@ function DeskNoteForm({ toAsk, ...answer }: OnAnAnswer & { toAsk: string }) {
   const what = answer.followUp ? "the follow-up's answer" : "this answer";
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 pt-2"
       aria-label={`Desk note on ${what}`}
       onSubmit={(event) => {
         event.preventDefault();

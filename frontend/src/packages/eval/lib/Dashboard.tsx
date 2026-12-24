@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/packages/shared/errorMessage";
 import { AtTheDesk } from "./AtTheDesk";
+import { CallList, type Opened, type Opening } from "./CallList";
 import { Debrief } from "./Debrief";
 import { answers } from "./counts";
 import { REFRESH_EVERY_MS, dashboardKey } from "./instructorKeys";
@@ -40,7 +41,7 @@ const AGAINST_IN_WORDS: Record<AgainstReadingDay, string> = {
 };
 
 export function Dashboard({ group }: { group: string }) {
-  const [opened, setOpened] = useState<number | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
   const dashboard = useQuery({
     queryKey: dashboardKey(group),
     queryFn: async () =>
@@ -55,44 +56,77 @@ export function Dashboard({ group }: { group: string }) {
     );
   if (!dashboard.data) return null;
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="flex w-full flex-col gap-3">
       <StatusLine status={dashboard.data.proposals} />
-      <table
-        className="w-full text-left text-sm"
-        aria-label={`Students of ${group}`}
-      >
-        <DashboardHead />
-        <tbody className="divide-y">
-          {dashboard.data.rows.map((row) => (
-            <StudentRow
-              key={row.github_login}
-              group={group}
-              row={row}
-              opened={opened === row.github_id}
-              onOpen={(open) => setOpened(open ? row.github_id : null)}
-            />
-          ))}
-        </tbody>
-      </table>
-      {dashboard.data.debrief && (
-        <Debrief group={group} debrief={dashboard.data.debrief} />
-      )}
-      {opened !== null && (
+      <CallList
+        group={group}
+        list={dashboard.data.call_list}
+        answersWaiting={dashboard.data.proposals.answers_waiting}
+        opened={opened}
+        onOpen={setOpened}
+      />
+      {opened && (
         <StudentDetail
-          key={opened}
+          key={opened.githubId}
           group={group}
-          githubId={opened}
+          githubId={opened.githubId}
+          question={opened.question}
           onClose={() => setOpened(null)}
         />
       )}
+      <EveryStudent
+        group={group}
+        rows={dashboard.data.rows}
+        opened={opened}
+        onOpen={setOpened}
+      />
+      {dashboard.data.debrief && (
+        <Debrief group={group} debrief={dashboard.data.debrief} />
+      )}
     </div>
+  );
+}
+
+function EveryStudent({
+  group,
+  rows,
+  opened,
+  onOpen,
+}: Opening & { rows: RowOut[] }) {
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm font-medium">
+        Every Student
+      </summary>
+      <div className="overflow-x-auto">
+        <table
+          className="w-full text-left text-sm"
+          aria-label={`Students of ${group}`}
+        >
+          <DashboardHead />
+          <tbody className="divide-y">
+            {rows.map((row) => (
+              <StudentRow
+                key={row.github_login}
+                group={group}
+                row={row}
+                opened={opened?.githubId === row.github_id}
+                onOpen={(open) =>
+                  onOpen(open ? { githubId: row.github_id } : null)
+                }
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 
 function StatusLine({ status }: { status: ProposalsStatus }) {
   const seconds = status.last_batch_asked_seconds_ago;
   return (
-    <p className="p-2 text-sm" data-testid="dashboard-status-line">
+    <p className="text-sm" data-testid="dashboard-status-line">
       Claude Code:{" "}
       {seconds === null
         ? "no batch asked for since the Instance started"

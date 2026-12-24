@@ -21,6 +21,7 @@ const PORT_VARIABLES = [
   "PRACTICE_WORKSPACE_TEST_PORT",
   "PRACTICE_WORKSPACE_READS_NOTHING_TEST_PORT",
   "PRACTICE_WORKSPACE_EVAL_PATH_TEST_PORT",
+  "PRACTICE_WORKSPACE_CALL_LIST_TEST_PORT",
 ] as const;
 type PortVariable = (typeof PORT_VARIABLES)[number];
 
@@ -43,6 +44,8 @@ const readingNothing = resolve(
 );
 const READS_NOTHING = /reads-nothing\.spec\.ts/;
 const EVAL_PATH = /eval-(path|ending)\.spec\.ts/;
+const CALL_LIST = /eval-call-list\.spec\.ts/;
+const ON_THEIR_OWN_INSTANCE = [READS_NOTHING, EVAL_PATH, CALL_LIST];
 const DRAWS_WITH_THE_MOUSE = new RegExp(DRAWING_WITH_THE_MOUSE);
 const DRAWING_TEST_TIMEOUT = 120_000;
 
@@ -129,6 +132,11 @@ const evalPath = instance(
     WORKSPACE_DEBRIEF_MINUTES_BEFORE_THE_END: A_DAY_IN_MINUTES,
   })
 );
+const callList = instance(
+  demoCourse,
+  "PRACTICE_WORKSPACE_CALL_LIST_TEST_PORT",
+  aGroupPerRun
+);
 
 export default defineConfig({
   testDir: "./tests",
@@ -141,13 +149,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: [READS_NOTHING, EVAL_PATH],
+      testIgnore: ON_THEIR_OWN_INSTANCE,
       grepInvert: DRAWS_WITH_THE_MOUSE,
       use: { ...devices["Desktop Chrome"], baseURL: demo.baseURL },
     },
     {
       name: "chromium, drawing with the mouse",
-      testIgnore: [READS_NOTHING, EVAL_PATH],
+      testIgnore: ON_THEIR_OWN_INSTANCE,
       grep: DRAWS_WITH_THE_MOUSE,
       timeout: DRAWING_TEST_TIMEOUT,
       use: { ...devices["Desktop Chrome"], baseURL: demo.baseURL },
@@ -162,6 +170,16 @@ export default defineConfig({
       testMatch: EVAL_PATH,
       use: { ...devices["Desktop Chrome"], baseURL: evalPath.baseURL },
     },
+    {
+      name: "chromium, the Call list, on an Instance whose Proposals wait for no other test's",
+      testMatch: CALL_LIST,
+      use: { ...devices["Desktop Chrome"], baseURL: callList.baseURL },
+    },
   ],
-  webServer: [demo.webServer, nothing.webServer, evalPath.webServer],
+  webServer: [
+    demo.webServer,
+    nothing.webServer,
+    evalPath.webServer,
+    callList.webServer,
+  ],
 });

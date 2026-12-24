@@ -23,6 +23,11 @@ export type Access = {
 };
 
 /**
+ * AgainstCriterion
+ */
+export type AgainstCriterion = 'falls-short' | 'meets' | 'goes-beyond';
+
+/**
  * AgainstReadingDay
  */
 export type AgainstReadingDay = 'above' | 'same' | 'below';
@@ -147,6 +152,9 @@ export type AnsweredOut = {
  */
 export type AnsweredQuestionOut = {
     point: PointOut;
+    criterion?: CriterionOut | null;
+    proposal?: ProposalOut | null;
+    against_criterion?: AgainstCriterion | null;
     /**
      * Wording
      */
@@ -205,6 +213,37 @@ export type AwayIn = {
      */
     seconds: number;
 };
+
+/**
+ * CallListOut
+ */
+export type CallListOut = {
+    /**
+     * At The Desk
+     */
+    at_the_desk: Array<StudentAtTheDeskOut>;
+    /**
+     * To Call
+     */
+    to_call: Array<StudentToCallOut>;
+};
+
+/**
+ * CallOut
+ */
+export type CallOut = {
+    reason: CallReason;
+    point?: PointOut | null;
+    /**
+     * To Ask At The Desk
+     */
+    to_ask_at_the_desk?: string | null;
+};
+
+/**
+ * CallReason
+ */
+export type CallReason = 'no-question-set' | 'strong-after-defocus' | 'borderline' | 'below-reading-day';
 
 /**
  * CanDoIn
@@ -489,6 +528,21 @@ export type CourseOut = {
 };
 
 /**
+ * CriterionOut
+ */
+export type CriterionOut = {
+    /**
+     * Level
+     */
+    level?: string | null;
+    verdict?: Verdict | null;
+    /**
+     * Expectation
+     */
+    expectation: string;
+};
+
+/**
  * CurrentQuestionOut
  */
 export type CurrentQuestionOut = {
@@ -524,6 +578,7 @@ export type DashboardOut = {
     group: string;
     state: SessionState;
     proposals: ProposalsStatus;
+    call_list: CallListOut;
     /**
      * Rows
      */
@@ -2110,6 +2165,21 @@ export type Stored = {
 };
 
 /**
+ * StudentAtTheDeskOut
+ */
+export type StudentAtTheDeskOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Github Id
+     */
+    github_id: number;
+    call?: CallOut | null;
+};
+
+/**
  * StudentDetailOut
  */
 export type StudentDetailOut = {
@@ -2137,6 +2207,21 @@ export type StudentDetailOut = {
      * Answers
      */
     answers?: Array<AnsweredQuestionOut>;
+};
+
+/**
+ * StudentToCallOut
+ */
+export type StudentToCallOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Github Id
+     */
+    github_id: number;
+    call: CallOut;
 };
 
 /**
