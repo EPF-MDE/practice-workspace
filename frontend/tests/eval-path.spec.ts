@@ -9,6 +9,7 @@ import {
   sayWhy,
   toTheDefocus,
 } from "./helpers/eval-defocus";
+import { chooseFinishAndSend, theLastScreen } from "./helpers/eval-ending";
 import { inTheWindow, readTheRulesAndTryTheSample } from "./helpers/eval-start";
 import { type GroupName, groupForThisRun } from "./helpers/group-per-run";
 import { expect, test } from "./helpers/test";
@@ -50,7 +51,9 @@ async function sendAnswer(student: Page, answer: Record<string, string>) {
     await student.getByRole("button", { name: "Send", exact: true }).click();
   }
   await student.getByRole("button", { name: "Yes, send it" }).click();
-  await expect(student.getByText("Answer saved.")).toBeVisible();
+  await expect(
+    student.getByText("Answer saved.").or(student.getByTestId("eval-end"))
+  ).toBeVisible();
   await expect(
     student.locator(
       `[data-testid="eval-question"][data-number="${number}"][data-asked="${asked}"]`
@@ -176,6 +179,14 @@ async function sendAfterALinkRefused(student: Page) {
   );
   await student.getByLabel("Link (optional)").fill("https://example.org/me");
   await sendAnswer(student, {});
+}
+
+async function endOnACanDo(student: Page) {
+  const choices = student.getByTestId("eval-choice");
+  await expect(choices).toHaveCount(8);
+  await expect(student.locator('[data-number="2"]')).toHaveCount(0);
+  await chooseFinishAndSend(student, choices.first());
+  await theLastScreen(student, "Not a link, then.");
 }
 
 async function openTheGroup(line: Locator) {
@@ -327,7 +338,7 @@ async function expectTheRowAt(row: Locator, question: string) {
 }
 
 for (const group of Object.keys(NAMES) as GroupName[]) {
-  test(`a Student of ${group} reads the rules, tries the sample question, then goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, and a pause, to the end screen, then the Instructor settles a point at the desk and reads the debrief`, async ({
+  test(`a Student of ${group} reads the rules, tries the sample question, then goes from the first question, through a blocked paste, a Defocus, a reload keeping the draft, a follow-up, and a pause, to their Can-do, then the Instructor settles a point at the desk and reads the debrief`, async ({
     browser,
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
@@ -375,6 +386,7 @@ for (const group of Object.keys(NAMES) as GroupName[]) {
       }))
     );
     expect(new Set(followUps)).toEqual(new Set([proof]));
+    await endOnACanDo(student);
     await settleAtTheDesk(instructor, row, NAMES[group]);
     await expectADebriefNamingNoStudent(line, NAMES[group]);
   });

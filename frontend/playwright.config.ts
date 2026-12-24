@@ -42,7 +42,7 @@ const readingNothing = resolve(
   "../backend/tests/fixtures/courses/reads-nothing"
 );
 const READS_NOTHING = /reads-nothing\.spec\.ts/;
-const EVAL_PATH = /eval-path\.spec\.ts/;
+const EVAL_PATH = /eval-(path|ending)\.spec\.ts/;
 const DRAWS_WITH_THE_MOUSE = new RegExp(DRAWING_WITH_THE_MOUSE);
 const DRAWING_TEST_TIMEOUT = 120_000;
 

@@ -6,35 +6,48 @@ import { AnswerForm } from "./AnswerForm";
 import { questionKey } from "./asked";
 import { useCopyToast } from "./clipboard";
 import { interruption } from "./DefocusPanel";
+import { Ending } from "./Ending";
 import { QuestionView } from "./QuestionView";
 import { Rules } from "./Rules";
 import { SampleQuestion } from "./SampleQuestion";
 import { BreakOffered } from "./SoloSession";
-import { BreakNext, EndScreen, NoQuestionSet } from "./Screens";
+import { BreakNext, NoQuestionSet } from "./Screens";
 import { useDefocus } from "./useDefocus";
 
 const QUESTION_KEY = ["eval", "question"];
 
-export function OpenEval({ studentId }: { studentId: number }) {
+function useShownScreen() {
   const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
   const current = useQuery({
     queryKey: QUESTION_KEY,
     queryFn: async () => (await EvalService.currentQuestion()).data,
   });
-  const onPassedScreen = (next: EvalScreenOut) => {
+  const show = (next: EvalScreenOut, afterAnAnswer: boolean) => {
     queryClient.setQueryData(QUESTION_KEY, next);
-    setSent(false);
+    setSent(afterAnAnswer);
   };
+  return {
+    current,
+    sent,
+    onSent: (next: EvalScreenOut) => show(next, true),
+    onPassedScreen: (next: EvalScreenOut) => show(next, false),
+  };
+}
+
+export function OpenEval({
+  studentId,
+  solo,
+}: {
+  studentId: number;
+  solo: boolean;
+}) {
+  const { current, sent, onSent, onPassedScreen } = useShownScreen();
   const shownQuestion =
     current.data?.screen === "question" && current.data.question
       ? questionKey(current.data.question)
       : null;
   const watched = useDefocus(shownQuestion);
-  const onSent = (next: EvalScreenOut) => {
-    queryClient.setQueryData(QUESTION_KEY, next);
-    setSent(true);
-  };
   if (current.error) return <p role="alert">{errorMessage(current.error)}</p>;
   const shown = current.data;
   if (!shown) return null;
@@ -43,6 +56,14 @@ export function OpenEval({ studentId }: { studentId: number }) {
     `${shownQuestion}-${watched.defocus.seconds_away}`
   );
   if (interrupted) return interrupted;
+  if (shown.screen === "end")
+    return (
+      <Ending
+        studentId={studentId}
+        over="That was your last question."
+        solo={solo}
+      />
+    );
   return (
     <>
       <output className="min-h-5 text-sm text-muted-foreground">
@@ -76,7 +97,6 @@ function Shown({
     return <Rules rules={shown.rules ?? ""} onPassed={onPassedScreen} />;
   if (shown.screen === "sample")
     return <SampleQuestion onPassed={onPassedScreen} />;
-  if (shown.screen === "end") return <EndScreen />;
   if (shown.screen === "break-next") return <BreakNext />;
   if (shown.screen === "break-offered")
     return <BreakOffered onPassed={onPassedScreen} />;

@@ -22,6 +22,7 @@ export const A_STUDENT_PER_GROUP = {
 export type GroupName = keyof typeof A_STUDENT_PER_GROUP;
 
 const RUNS_PER_GROUP = 20;
+const GROUPS_PER_RUN = 2;
 const FIXTURES = ["repository-readings", "question-sets", "evidence-records"];
 const COURSE_SETTINGS = ["course.toml", "eval.toml"];
 
@@ -32,19 +33,24 @@ const idOfTheGroupsStudent = (githubId: number, run: number) =>
 const loginOfTheGroupsStudent = (login: string, run: number) =>
   loginForRun(login, RUNS_PER_STUDENT + run);
 
-export function groupForThisRun(group: GroupName, testInfo: TestInfo) {
-  const run = runOf(testInfo);
-  if (run >= RUNS_PER_GROUP)
+export function groupForThisRun(
+  group: GroupName,
+  testInfo: TestInfo,
+  { another = false } = {}
+) {
+  if (runOf(testInfo) >= RUNS_PER_GROUP)
     throw new Error(
-      `Run ${run} has no Group: the test Course holds ${RUNS_PER_GROUP} runs per Group`
+      `Run ${runOf(testInfo)} has no Group: the test Course holds ${RUNS_PER_GROUP} runs per Group`
     );
+  const run = runOf(testInfo) + (another ? RUNS_PER_GROUP : 0);
   return {
     name: groupForRun(group, run),
     studentId: idOfTheGroupsStudent(A_STUDENT_PER_GROUP[group].githubId, run),
   };
 }
 
-const runs = () => Array.from({ length: RUNS_PER_GROUP }, (_, run) => run);
+const runs = () =>
+  Array.from({ length: RUNS_PER_GROUP * GROUPS_PER_RUN }, (_, run) => run);
 
 function tablesOfEachGroup(settings: string) {
   const tables = new Map<string, string>();
