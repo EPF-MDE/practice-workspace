@@ -5,6 +5,8 @@ import {
   awayLongEnoughToCount,
   staleHeartbeatLast,
   defocusCounted,
+  defocusRecorded,
+  sayWhy,
   toTheDefocus,
 } from "./helpers/eval-defocus";
 import { inTheWindow, readTheRulesAndTryTheSample } from "./helpers/eval-start";
@@ -30,6 +32,12 @@ async function change(line: Locator, button: string) {
   await line.getByRole("button", { name: button }).click();
 }
 
+async function fillTheLink(student: Page, link: string) {
+  const addALink = student.getByRole("button", { name: "Add a link" });
+  if (await addALink.count()) await addALink.click();
+  await student.getByLabel("Link (optional)").fill(link);
+}
+
 async function sendAnswer(student: Page, answer: Record<string, string>) {
   const shown = student.getByTestId("eval-question");
   const number = await shown.getAttribute("data-number");
@@ -38,8 +46,7 @@ async function sendAnswer(student: Page, answer: Record<string, string>) {
     await student.getByRole("button", { name: "I don't know" }).click();
   } else {
     if (answer.text) await student.getByLabel("Your answer").fill(answer.text);
-    if (answer.link)
-      await student.getByLabel("Link (optional)").fill(answer.link);
+    if (answer.link) await fillTheLink(student, answer.link);
     await student.getByRole("button", { name: "Send", exact: true }).click();
   }
   await student.getByRole("button", { name: "Yes, send it" }).click();
@@ -57,13 +64,26 @@ async function leaveTheWindowAndSayWhy(student: Page) {
   await inTheWindow(student, true);
   const panel = student.getByTestId("eval-defocus-panel");
   await expect(panel).toContainText("You spent 0:30 outside the Eval. Why?");
-  await expect(student.getByLabel("Your answer")).toHaveCount(0);
-  await panel.getByLabel("Why you left the Eval").fill("Read the docs.");
-  await panel.getByRole("button", { name: "Back to the question" }).click();
-  await expect(student.getByTestId("eval-defocus")).toHaveAttribute(
-    "data-seconds",
-    "30"
+  await sayWhy(student, "Read the docs.");
+}
+
+async function theQuestionStandsAlone(student: Page) {
+  await expect(student.getByTestId("eval-question")).toHaveAttribute(
+    "data-number",
+    "1"
   );
+  await expect(student.getByTestId("eval-question-number")).toHaveText(
+    "C1, question 1 of 9"
+  );
+  const heading = student.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(/^Eval, Group /);
+  expect((await heading.boundingBox())?.width).toBeLessThanOrEqual(1);
+  const time = student.getByTestId("eval-time");
+  await expect(time).toContainText("0 min on C1.");
+  await student.clock.fastForward("00:30");
+  await expect(time).toContainText("0 min on C1.");
+  await student.clock.fastForward("00:30");
+  await expect(time).toContainText("1 min on C1.");
 }
 
 const TYPED = "Typed by hand";
@@ -106,23 +126,22 @@ async function aLinkIsPasted(student: Page) {
     PASTED_LINK
   );
   const link = student.getByLabel("Link (optional)");
-  await link.click();
+  await expect(link).toHaveCount(0);
+  await student.getByRole("button", { name: "Add a link" }).click();
+  await expect(link).toBeFocused();
   await link.press("ControlOrMeta+v");
   await expect(link).toHaveValue(PASTED_LINK);
 }
 
-async function reloadCountsADefocus(student: Page) {
+type Recorded = () => Promise<number>;
+
+async function reloadCountsADefocus(student: Page, recorded: Recorded) {
+  const before = await recorded();
   await student.reload();
   await expect(student.getByTestId("eval-question")).toBeVisible();
   await expect(student.getByLabel("Your answer")).toHaveValue(TYPED);
   await expect(student.getByLabel("Link (optional)")).toHaveValue(PASTED_LINK);
-  await expect
-    .poll(async () =>
-      Number(
-        await student.getByTestId("eval-defocus").getAttribute("data-seconds")
-      )
-    )
-    .toBeGreaterThan(30);
+  await expect.poll(recorded).toBeGreaterThan(before);
 }
 
 async function aSecondTabIsRefused(student: Page) {
@@ -135,12 +154,14 @@ async function aSecondTabIsRefused(student: Page) {
   await second.close();
 }
 
-async function defocus(student: Page) {
+async function defocus(student: Page, recorded: Recorded) {
   await pasteAndDropAreBlockedButCopyWorks(student);
   await aLinkIsPasted(student);
   await leaveTheWindowAndSayWhy(student);
+  expect(await recorded()).toBe(30);
   await aHeartbeatThatNeverAnswersHoldsNothingUp(student);
-  await reloadCountsADefocus(student);
+  expect(await recorded()).toBe(36);
+  await reloadCountsADefocus(student, recorded);
   await aSecondTabIsRefused(student);
 }
 
@@ -168,9 +189,8 @@ async function openTheGroup(line: Locator) {
 async function pauseWhileWritingAndAway(student: Page, line: Locator) {
   const yourAnswer = student.getByLabel("Your answer");
   await yourAnswer.fill("Half an answer");
-  await expect(student.getByTestId("eval-defocus")).toHaveCount(0);
   await inTheWindow(student, false);
-  await awayLongEnoughToCount();
+  await student.clock.fastForward("00:10");
   await change(line, "Pause");
   await expect(line.getByTestId("group-session-state")).toHaveText("Paused");
   await inTheWindow(student, true);
@@ -178,14 +198,17 @@ async function pauseWhileWritingAndAway(student: Page, line: Locator) {
   await staleHeartbeatLast(student);
   const counted = defocusCounted(student);
   await change(line, "Resume");
-  await expect(yourAnswer).toHaveValue("Half an answer");
-  await expect(student.getByTestId("eval-defocus")).toBeVisible();
   expect((await counted).seconds_since_back).toBeGreaterThan(0);
+  await sayWhy(student, "Took the break early.");
+  await expect(yourAnswer).toHaveValue("Half an answer");
 }
 
-async function pauseWhileHereThenAway(student: Page, line: Locator) {
-  const soFar = student.getByTestId("eval-defocus");
-  const before = Number(await soFar.getAttribute("data-seconds"));
+async function pauseWhileHereThenAway(
+  student: Page,
+  line: Locator,
+  recorded: Recorded
+) {
+  const before = await recorded();
   await change(line, "Pause");
   await expect(student.getByTestId("eval-break")).toBeVisible();
   await inTheWindow(student, false);
@@ -196,9 +219,7 @@ async function pauseWhileHereThenAway(student: Page, line: Locator) {
   await inTheWindow(student, true);
   expect((await sent).postDataJSON().seconds).toBeGreaterThan(1);
   await expect(student.getByTestId("eval-question")).toBeVisible();
-  await expect
-    .poll(async () => Number(await soFar.getAttribute("data-seconds")))
-    .toBeGreaterThan(before);
+  await expect.poll(recorded).toBeGreaterThan(before);
 }
 
 async function answerUntil(
@@ -311,7 +332,9 @@ for (const group of Object.keys(NAMES) as GroupName[]) {
   }, testInfo) => {
     test.setTimeout(WITH_TWO_DASHBOARD_POLLS_MS);
     const instructor = await signedIn(browser, INSTRUCTOR_GITHUB_ID);
-    const { name, studentId } = groupForThisRun(group, testInfo);
+    const ofThisRun = groupForThisRun(group, testInfo);
+    const { name, studentId } = ofThisRun;
+    const recorded = () => defocusRecorded(instructor, ofThisRun);
     const line = instructor.getByRole("listitem", {
       name: `Group ${name}`,
       exact: true,
@@ -324,16 +347,13 @@ for (const group of Object.keys(NAMES) as GroupName[]) {
     await student.clock.install();
     await student.goto("/eval");
     await readTheRulesAndTryTheSample(student, row);
-    const question = student.getByTestId("eval-question");
-    await expect(question).toHaveAttribute("data-number", "1");
     await expectTheRowAt(row, "Question 1 of 9, C1");
-    await expect(student.getByTestId("eval-question-number")).toHaveText(
-      "Question 1 of 9"
-    );
-    await defocus(student);
+    await theQuestionStandsAlone(student);
+    await defocus(student, recorded);
     await sendAfterALinkRefused(student);
     await expectTheRowAt(row, "Question 2 of 9, C1");
     await expect(row.getByTestId("dashboard-point")).toHaveText([/^1 C1\.b: /]);
+    await expect(student.getByLabel("Link (optional)")).toBeVisible();
     await sendAnswer(student, { dontKnow: "yes" });
     const proof = "https://example.org/my-proof";
     const followUps = await answerUntil(student, "eval-break-next", {
@@ -343,10 +363,10 @@ for (const group of Object.keys(NAMES) as GroupName[]) {
 
     await takeTheBreak(student, line);
     await expect(student.getByTestId("eval-question-number")).toHaveText(
-      "Question 7 of 9"
+      "C3, question 7 of 9"
     );
     await pauseWhileWritingAndAway(student, line);
-    await pauseWhileHereThenAway(student, line);
+    await pauseWhileHereThenAway(student, line, recorded);
 
     followUps.push(
       ...(await answerUntil(student, "eval-end", {

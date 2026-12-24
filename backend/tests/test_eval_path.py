@@ -18,6 +18,7 @@ from app.settings import Settings
 from app.store import InMemoryStore
 
 ADA_LOGIN = "ada-willow"
+A_LINK = "https://github.com/ada-willow/lendly/pull/7"
 
 
 @pytest.fixture
@@ -46,7 +47,26 @@ def test_a_student_answers_one_question_at_a_time_to_the_end_screen(
         (q["wording"], q["competency"]) for q in questions
     ]
     assert {q["budget_minutes"] for q in shown} == {50}
-    assert shown[0]["competency_title"] == DEMO_COURSE.course.competencies["C1"].title
+
+
+def test_a_question_says_whether_it_calls_for_a_link_and_never_its_type(
+    make_client: MakeClient, test_settings: Settings, store: InMemoryStore
+) -> None:
+    post_sets(store)
+    eval_ = start_eval(make_client, test_settings, store, Clock())
+    eval_.change("Willow", "open")
+
+    shown, _ = answer_every_question(eval_, eval_.student(ADA), link=A_LINK)
+
+    types = {q["number"]: q["type"] for q in fixture_set(ADA_LOGIN)["questions"]}
+    called = {(types[q["number"]], q["asked"]): q["calls_for_a_link"] for q in shown}
+    assert called == {
+        ("common", "question"): False,
+        ("show", "question"): True,
+        ("show", "follow-up"): True,
+        ("course-material", "question"): False,
+        ("apply", "question"): True,
+    }
 
 
 def test_no_student_response_holds_what_the_question_set_keeps_for_the_instructor(
@@ -79,8 +99,8 @@ def test_no_student_response_holds_what_the_question_set_keeps_for_the_instructo
         "asked",
         "wording",
         "link",
+        "calls_for_a_link",
         "competency",
-        "competency_title",
         "budget_minutes",
         "seconds_spent",
         "question_set_version",

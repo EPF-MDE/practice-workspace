@@ -1709,13 +1709,13 @@ export type QuestionOut = {
      */
     link?: string | null;
     /**
+     * Calls For A Link
+     */
+    calls_for_a_link: boolean;
+    /**
      * Competency
      */
     competency: string;
-    /**
-     * Competency Title
-     */
-    competency_title: string;
     /**
      * Budget Minutes
      */

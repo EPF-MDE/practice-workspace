@@ -5,7 +5,7 @@ import { errorMessage } from "@/packages/shared/errorMessage";
 import { AnswerForm } from "./AnswerForm";
 import { questionKey } from "./asked";
 import { useCopyToast } from "./clipboard";
-import { DefocusSoFar, interruption } from "./DefocusPanel";
+import { interruption } from "./DefocusPanel";
 import { QuestionView } from "./QuestionView";
 import { Rules } from "./Rules";
 import { SampleQuestion } from "./SampleQuestion";
@@ -45,9 +45,9 @@ export function OpenEval({ studentId }: { studentId: number }) {
   if (interrupted) return interrupted;
   return (
     <>
-      {sent && (
-        <output className="text-sm text-muted-foreground">Answer saved.</output>
-      )}
+      <output className="min-h-5 text-sm text-muted-foreground">
+        {sent && "Answer saved."}
+      </output>
       <Shown
         shown={shown}
         shownAt={current.dataUpdatedAt}
@@ -55,7 +55,6 @@ export function OpenEval({ studentId }: { studentId: number }) {
         onPassedScreen={onPassedScreen}
         studentId={studentId}
       />
-      <DefocusSoFar seconds={watched.defocus.seconds_away} />
     </>
   );
 }
@@ -124,6 +123,7 @@ function Question({
           asked: question.asked,
           kept: question.draft,
         }}
+        callsForALink={question.calls_for_a_link}
         onSent={onSent}
       />
       {toast}

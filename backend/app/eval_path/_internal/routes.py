@@ -50,8 +50,8 @@ class QuestionOut(BaseModel):
     asked: Asked
     wording: str
     link: str | None = None
+    calls_for_a_link: bool
     competency: str
-    competency_title: str
     budget_minutes: int
     seconds_spent: int
     question_set_version: int
@@ -150,8 +150,8 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
             asked=current.asked,
             wording=current.wording,
             link=current.link,
+            calls_for_a_link=current.calls_for_a_link,
             competency=competency,
-            competency_title=course_of(request).competencies[competency].title,
             budget_minutes=_eval(request).minutes[competency],
             seconds_spent=seconds_spent(
                 competency, found.answers, shown_at, now, session.pauses

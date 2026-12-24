@@ -57,20 +57,6 @@ export function DefocusPanel({
   );
 }
 
-export function DefocusSoFar({ seconds }: { seconds: number }) {
-  if (seconds === 0) return null;
-  return (
-    <p
-      className="text-sm text-muted-foreground"
-      data-testid="eval-defocus"
-      data-seconds={seconds}
-    >
-      {minutesAndSeconds(seconds)} outside the Eval during this question, kept
-      with its answer.
-    </p>
-  );
-}
-
 function ReasonForm({
   onExplain,
 }: {

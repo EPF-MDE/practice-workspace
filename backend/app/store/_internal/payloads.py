@@ -134,6 +134,10 @@ class QuestionType(StrEnum):
     def takes_a_verdict(self) -> bool:
         return self == QuestionType.JUSTIFICATION
 
+    @property
+    def calls_for_a_link(self) -> bool:
+        return self in (QuestionType.SHOW, QuestionType.APPLY)
+
 
 class EvalQuestionPayload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
