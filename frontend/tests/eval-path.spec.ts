@@ -267,6 +267,8 @@ async function withNumberedParts(instructor: Page) {
 }
 
 async function expectEachPartOnItsLine(detail: Locator) {
+  for (const onDemand of await detail.getByText(/^The whole question/).all())
+    await onDemand.click();
   const first = detail.getByTestId("detail-answer").first();
   await expect
     .poll(async () => (await first.innerText()).split(IN_PARTS).length - 1)
