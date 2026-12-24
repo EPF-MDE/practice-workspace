@@ -348,6 +348,7 @@ for (const group of Object.keys(NAMES) as GroupName[]) {
       exact: true,
     });
     await openTheGroup(line);
+    await line.getByText("Every Student", { exact: true }).click();
 
     const row = line.getByRole("row", { name: NAMES[group] });
     await expect(row).toHaveAttribute("data-stage", "not-started");
