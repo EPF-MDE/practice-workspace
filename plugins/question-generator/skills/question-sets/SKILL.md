@@ -60,7 +60,7 @@ From the Engine's `backend/`, naming the Students whose two files are there:
 uv run python -m app.validator <working folder>/written --records <working folder>/records --out <working folder>/checked --only <login>,<login>
 ```
 
-It writes to `checked/` each set that passes, after replacing each question that fails with its fallback question, and prints each replacement. A line `<login>: FAILED, <reason>` is a Student whose set cannot be built: they are **failed**, with that reason, and nothing of theirs is posted. Keep every line of its output for the report.
+It writes to `checked/` each set that passes, after replacing each question that fails with its fallback question and putting each Competency's drawn questions in order, and prints each replacement. A line `<login>: FAILED, <reason>` is a Student whose set cannot be built: they are **failed**, with that reason, and nothing of theirs is posted. Keep every line of its output for the report.
 
 ## 5. Post the sets that passed
 
