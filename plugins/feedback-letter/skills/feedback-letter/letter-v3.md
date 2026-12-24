@@ -13,7 +13,7 @@ What the skill proposes to the Instructor, point by point, and what they validat
 - **A point with no question at the Eval keeps its Reading Day level**, the validated record's.
 - **A point with a question** starts from its Reading Day level, and the Eval confirms or moves it. What it rests on, in this order: the question asked; the Student's Eval answer, and their answer to its Follow-up; what a Desk note on that answer settled; then AI's Proposal on it. Say where these disagree. A Proposal only informs the Instructor: it is never a decision.
 - **Work done after the Reading Day** can support an answer, but is not worth the top level: a level that rests on it is at the last level but one at most.
-- **"Solid, to be justified" is settled**: when the Instructor accepts the Student's justification of the Basic point, that point is above the lowest level and the Band is Solid; otherwise it is Needs Work. Version 3 never names "Solid, to be justified" as a Band.
+- **"Solid, to be justified" is settled**: when the Instructor accepts the Student's justification of the Basic point, the Band is Solid, even where Outstanding's line holds, as [band-rule.md](./band-rule.md)'s exception says; otherwise it is Needs Work. Version 3 never names "Solid, to be justified" as a Band.
 - **A Student absent from the Eval**, with no Eval answer: only proofs count, the points whose verification in the record is `proven`, and the Band is Basic at most: at least one proven point gives **Basic**, none gives **Not Evaluable**.
 - **A Student with no validated record** is named to the Instructor, who says what to do: never guess.
 
