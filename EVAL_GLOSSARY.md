@@ -8,9 +8,11 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Common question**: A Competency's first question, the same word for word for every Student of a Group, given by the Course folder.
 
+**One ask**: The rule that a question, its Follow-up and its fallback wording each ask the Student for one thing. The Course folder's check, for a Common question, and the Validator, for a Question set, refuse a wording with more than one question mark or with a numbered list. Data the question gives may be a list, with letters or bullets. _Avoid_: single question, atomic question
+
 **Follow-up**: The question a Question set writes ahead after each of its questions, with a _fallback wording_ for a link other than the one it was written from. A Student is shown one only after a _show_ question, about the link they sent or the one in their Self-assessment; every other is the Instructor's, to ask at the desk. It is not numbered nor counted in the total: it is its question's follow-up.
 
-**Question type**: What an Eval question asks for, one of five: _show_, _apply to the Evidence Project_, _on the course material_, _common_ (a Common question) and _justification_. The Course folder maps each level of the Scale to one of the first three. A _justification_ question asks the Student to justify the Basic point of a Competency whose Provisional Band is "Solid, to be justified": with the justification the Band is Solid, without it Needs Work.
+**Question type**: What an Eval question asks for, one of five, in the order asked: _common_ (a Common question), _on the course material_, _apply to the Evidence Project_, _show_ and _justification_. The Course folder maps each level of the Scale to one of the middle three. A _justification_ question asks the Student to justify the Basic point of a Competency whose Provisional Band is "Solid, to be justified": with the justification the Band is Solid, without it Needs Work.
 
 **Question set**: One Student's generated questions for the Eval, for every Competency, kept as one Store entry, which a newer one supersedes as a whole. It is made only before the Group's Eval: a Group session serves the set it read when it opened. _Avoid_: exam paper, quiz
 
@@ -18,7 +20,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Validator**: The Engine command that stands in for the Instructor's review of each Question set, with no AI call: it checks the set against the Student's Evidence reading record and the Course folder, gives back one that passes, and reports each question it replaced or removed and each Student whose set cannot be built.
 
-**Fallback question**: What the Validator puts in place of a question that fails, built from the point's `proof` and _to get there_ in the Course folder.
+**Fallback question**: What the Validator puts in place of a question that fails, built from the point's statement or its `proof` in the Course folder, said to the Student as "you".
 
 ### Its sessions and answers
 

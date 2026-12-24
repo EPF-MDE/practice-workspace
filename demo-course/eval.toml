@@ -26,6 +26,7 @@ redo = "apply-to-the-evidence-project"
 understand = "on-the-course-material"
 not-yet = "on-the-course-material"
 
+# Each common question asks for one thing: one question mark at most, and no numbered list.
 [[groups]]
 name = "Willow"
 
@@ -35,11 +36,11 @@ wording = "On a school holiday, Lendly's readers send twice as many loans in the
 
 [groups.common_questions.C2]
 point = "C2.a"
-wording = "A pull request breaks the loan page's layout, and Lendly's three required jobs all pass. Which job could have stopped it, and what would it check?"
+wording = "A pull request breaks the loan page's layout, and Lendly's three required jobs all pass. What would a job have to check to stop it?"
 
 [groups.common_questions.C3]
 point = "C3.a"
-wording = "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Which do you read first, and why?"
+wording = "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Explain which one you would read first."
 
 [[groups]]
 name = "Cedar"
@@ -50,8 +51,8 @@ wording = "The town grows to 30,000 subscribers. Derive the new number Skywatch 
 
 [groups.common_questions.C2]
 point = "C2.a"
-wording = "A pull request sends a warning text with an empty town name, and every required job of Skywatch passes. Which job could have stopped it, and what would it check?"
+wording = "A pull request sends a warning text with an empty town name, and every required job of Skywatch passes. What would a job have to check to stop it?"
 
 [groups.common_questions.C3]
 point = "C3.a"
-wording = "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Which do you read first, and why?"
+wording = "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Explain which one you would read first."

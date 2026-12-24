@@ -14,6 +14,8 @@ On 21 December 2026 the Instructor removed the changed constraint: until then, a
 
 On 22 December 2026 the Instructor chose Claude Code as the only Proposer of a real Instance. Until then the Instance called an AI service itself, over an OpenAI-style API, with its address and key in the Instance settings and a minimum time between two calls to stay under that service's limits. A fake Proposer stays, for tests and local work.
 
+On 24 December 2026 the Instructor decided that each question asks for one thing: a wording that asks for several measures how the Student reads it, not the point. The Validator, and the Course folder's check for a Common question, refuse one with more than one question mark or with a numbered list; what a script cannot see, such as two instructions joined by "and", is left to the writer. Until then every question also carried a probe, which asked whether the Student understands what they made and which nobody judged: the Follow-up asks it now, and is judged like its question. The two drawn questions are chosen as before, but asked in ascending order, from the course material to the Student's own work: _on the course material_, then _apply to the Evidence Project_, then _show_.
+
 ## Considered options
 
 - **The Instructor reviews every generated question.** A few hundred questions in the days before the Eval, and the same again for each regenerated Student. Rejected.

@@ -54,7 +54,7 @@
       "competency": "C2",
       "point": "C2.a",
       "type": "common",
-      "wording": "A pull request breaks the loan page's layout, and Lendly's three required jobs all pass. Which job could have stopped it, and what would it check?",
+      "wording": "A pull request breaks the loan page's layout, and Lendly's three required jobs all pass. What would a job have to check to stop it?",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",
@@ -66,6 +66,23 @@
     },
     {
       "number": 5,
+      "competency": "C2",
+      "point": "C2.c",
+      "reading_day_level": "not-yet",
+      "type": "course-material",
+      "section": "what-the-gate-misses",
+      "wording": "From the course material: explain how a release waits for a signal before production.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 6,
       "competency": "C2",
       "point": "C2.b",
       "reading_day_level": "done",
@@ -83,28 +100,11 @@
       "follow_up_link": "https://github.com/alan-willow/lendly/blob/main/README.md"
     },
     {
-      "number": 6,
-      "competency": "C2",
-      "point": "C2.c",
-      "reading_day_level": "not-yet",
-      "type": "course-material",
-      "section": "what-the-gate-misses",
-      "wording": "From the course material: explain how a release waits for a signal before production.",
-      "expectation": {
-        "done": "Names the evidence and where it shows.",
-        "redo": "Applies it to the Evidence Project.",
-        "understand": "Explains it from the course material.",
-        "not-yet": "Says what is missing."
-      },
-      "follow_up": "At the desk: which step of your answer would you check first?",
-      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
-    },
-    {
       "number": 7,
       "competency": "C3",
       "point": "C3.a",
       "type": "common",
-      "wording": "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Which do you read first, and why?",
+      "wording": "Lendly logged two errors yesterday: one 500 times for 2 readers, one 30 times for 30 readers. Explain which one you would read first.",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",

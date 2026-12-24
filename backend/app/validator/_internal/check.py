@@ -11,7 +11,7 @@ from app.evidence_reading import ProvisionalBand, Reading
 from app.roster import Student
 from app.store import EvalQuestionPayload, QuestionType
 
-from .facts import DRAWN, CannotBeBuilt, Declared, Facts
+from .facts import DRAWN_IN_ORDER, CannotBeBuilt, Declared, Facts
 from .fallback import fallback
 from .slots import Given, Slot, Unreadable
 
@@ -93,18 +93,14 @@ def check(
             "its fallback questions fail too: "
             + "; ".join(why for _, why, _ in failing_again)
         )
-    numbered = (
-        built.questions
-        if not built.replaced
-        else [
-            q.model_copy(update={"number": n}) for n, q in enumerate(built.questions, 1)
-        ]
-    )
     position = {id(q): n for n, q in enumerate(built.questions, 1)}
     return Checked(
         {
             "questions": [
-                q.model_dump(mode="json", exclude_none=True) for q in numbered
+                q.model_copy(update={"number": n}).model_dump(
+                    mode="json", exclude_none=True
+                )
+                for n, q in enumerate(built.questions, 1)
             ],
             "promised": declared.promised,
             "settled": declared.settled,
@@ -178,20 +174,38 @@ def _build_competency(
         if _type(question) == QuestionType.COMMON:
             built.remove(question, f"it is a second common question in {competency}")
     targets = _drawn_points(competency, drawn, facts)
-    for n, point in enumerate(targets):
+    own, others = _by_point(targets, drawn)
+    spare = iter(others)
+    for point in targets:
         slot = Slot(
             competency,
             facts.type_for(competency, point),
             point,
             facts.level(competency, point),
         )
-        built.fill(slot, drawn[n] if n < len(drawn) else None, facts)
-    for question in drawn[len(targets) :]:
+        built.fill(slot, own.get(point) or next(spare, None), facts)
+    for question in spare:
         built.remove(
             question,
             f"{competency} draws {len(targets)} questions, and this one is more",
         )
     _build_justification(competency, rest, justifications, facts, built)
+
+
+def _by_point(
+    points: list[str], drawn: list[Given]
+) -> tuple[dict[str, Given], list[Given]]:
+    own: dict[str, Given] = {}
+    others = list(drawn)
+    for question in drawn:
+        if (
+            isinstance(question, EvalQuestionPayload)
+            and question.point in points
+            and question.point not in own
+        ):
+            own[question.point] = question
+            others.remove(question)
+    return own, others
 
 
 def _build_justification(
@@ -225,7 +239,9 @@ def _drawn_points(competency: str, drawn: list[Given], facts: Facts) -> list[str
     ranks = facts.ranks(competency)
     candidates = [p for p in points if p != common_point and p not in settled]
     given_points = [
-        q.point for q in drawn if isinstance(q, EvalQuestionPayload) and q.type in DRAWN
+        q.point
+        for q in drawn
+        if isinstance(q, EvalQuestionPayload) and q.type in DRAWN_IN_ORDER
     ]
 
     def order(point: str) -> tuple[int, int]:
@@ -237,4 +253,7 @@ def _drawn_points(competency: str, drawn: list[Given], facts: Facts) -> list[str
         return ranks[point], at
 
     wanted = 1 if settled and len(drawn) <= 1 else 2
-    return sorted(candidates, key=order)[:wanted]
+    chosen = sorted(candidates, key=order)[:wanted]
+    return sorted(
+        chosen, key=lambda p: DRAWN_IN_ORDER.index(facts.type_for(competency, p))
+    )

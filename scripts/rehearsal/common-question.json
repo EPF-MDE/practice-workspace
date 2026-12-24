@@ -7,7 +7,7 @@
     "understand": "Redoes the course's calculation with the doubled peak and finds a right figure, but skips a step, or does not say which assumption it comes from or what it changes.",
     "not-yet": "Gives a number with no calculation, gets the calculation wrong, or derives no number."
   },
-  "follow_up": "At the desk: which assumption behind your number are you least sure of, and how would you check it?",
+  "follow_up": "At the desk: which assumption behind your number are you least sure of?",
   "answers": [
     {
       "name": "Fictional Student 01",
