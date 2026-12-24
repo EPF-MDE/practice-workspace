@@ -67,6 +67,23 @@
     {
       "number": 5,
       "competency": "C2",
+      "point": "C2.c",
+      "reading_day_level": "not-yet",
+      "type": "course-material",
+      "section": "what-the-gate-misses",
+      "wording": "From the course material: explain how a release waits for a signal before production.",
+      "expectation": {
+        "done": "Names the evidence and where it shows.",
+        "redo": "Applies it to the Evidence Project.",
+        "understand": "Explains it from the course material.",
+        "not-yet": "Says what is missing."
+      },
+      "follow_up": "At the desk: which step of your answer would you check first?",
+      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
+    },
+    {
+      "number": 6,
+      "competency": "C2",
       "point": "C2.b",
       "reading_day_level": "done",
       "type": "show",
@@ -81,23 +98,6 @@
       "follow_up": "In the link you gave in your Self-assessment, show the line that does it.",
       "follow_up_fallback": "In the link you just gave, show the line that does it.",
       "follow_up_link": "https://github.com/alan-willow/lendly/blob/main/README.md"
-    },
-    {
-      "number": 6,
-      "competency": "C2",
-      "point": "C2.c",
-      "reading_day_level": "not-yet",
-      "type": "course-material",
-      "section": "what-the-gate-misses",
-      "wording": "From the course material: explain how a release waits for a signal before production.",
-      "expectation": {
-        "done": "Names the evidence and where it shows.",
-        "redo": "Applies it to the Evidence Project.",
-        "understand": "Explains it from the course material.",
-        "not-yet": "Says what is missing."
-      },
-      "follow_up": "At the desk: which step of your answer would you check first?",
-      "follow_up_fallback": "At the desk: which step of your answer would you check first?"
     },
     {
       "number": 7,

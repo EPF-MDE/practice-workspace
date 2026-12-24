@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from app.course import more_than_one_ask
 from app.store import EvalQuestionPayload, QuestionType
 
-from .facts import DRAWN, NEEDS_WORK, Facts
+from .facts import DRAWN_IN_ORDER, NEEDS_WORK, Facts
 from .wording import leaked, names_a_project, sentences
 
-WITH_A_SECTION = (*DRAWN, QuestionType.JUSTIFICATION)
+WITH_A_SECTION = (*DRAWN_IN_ORDER, QuestionType.JUSTIFICATION)
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,11 @@ class Slot:
         if q.type != self.type:
             return f"it is of type {q.type}, where the set calls for a {self._what}"
         if q.point == self.point:
-            if self.type in DRAWN and self.level and q.reading_day_level != self.level:
+            if (
+                self.type in DRAWN_IN_ORDER
+                and self.level
+                and q.reading_day_level != self.level
+            ):
                 return (
                     f"its Reading Day level is {q.reading_day_level}, "
                     f"the record's is {self.level}"

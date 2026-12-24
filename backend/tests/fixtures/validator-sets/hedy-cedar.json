@@ -18,11 +18,11 @@
     {
       "number": 2,
       "competency": "C1",
-      "point": "C1.c",
-      "reading_day_level": "redo",
-      "type": "apply",
+      "point": "C1.d",
+      "reading_day_level": "not-yet",
+      "type": "course-material",
       "section": "the-number-changes",
-      "wording": "Apply to your Evidence Project, Skywatch: how one part is sized from the number?",
+      "wording": "From the course material: explain where a design stops holding.",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",
@@ -35,11 +35,11 @@
     {
       "number": 3,
       "competency": "C1",
-      "point": "C1.d",
-      "reading_day_level": "not-yet",
-      "type": "course-material",
+      "point": "C1.c",
+      "reading_day_level": "redo",
+      "type": "apply",
       "section": "the-number-changes",
-      "wording": "From the course material: explain where a design stops holding.",
+      "wording": "Apply to your Evidence Project, Skywatch: how one part is sized from the number?",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",

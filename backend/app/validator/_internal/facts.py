@@ -24,7 +24,11 @@ from app.store import QuestionType, Verdict
 from .band import BASIC, at_the_edge
 from .wording import sentences
 
-DRAWN = (QuestionType.SHOW, QuestionType.APPLY, QuestionType.COURSE_MATERIAL)
+DRAWN_IN_ORDER = (
+    QuestionType.COURSE_MATERIAL,
+    QuestionType.APPLY,
+    QuestionType.SHOW,
+)
 NEEDS_WORK = ProvisionalBand.NEEDS_WORK.value
 _BY_COURSE_TYPE = {
     CourseQuestionType.SHOW: QuestionType.SHOW,

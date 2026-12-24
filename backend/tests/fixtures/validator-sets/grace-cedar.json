@@ -67,11 +67,11 @@
     {
       "number": 5,
       "competency": "C2",
-      "point": "C2.b",
-      "reading_day_level": "redo",
-      "type": "apply",
-      "section": "read-the-pipeline",
-      "wording": "Apply to your Evidence Project, Skywatch: how a job becomes required before a merge?",
+      "point": "C2.c",
+      "reading_day_level": "not-yet",
+      "type": "course-material",
+      "section": "what-the-gate-misses",
+      "wording": "From the course material: explain how a release waits for a signal before production.",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",
@@ -84,11 +84,11 @@
     {
       "number": 6,
       "competency": "C2",
-      "point": "C2.c",
-      "reading_day_level": "not-yet",
-      "type": "course-material",
-      "section": "what-the-gate-misses",
-      "wording": "From the course material: explain how a release waits for a signal before production.",
+      "point": "C2.b",
+      "reading_day_level": "redo",
+      "type": "apply",
+      "section": "read-the-pipeline",
+      "wording": "Apply to your Evidence Project, Skywatch: how a job becomes required before a merge?",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",
