@@ -65,4 +65,4 @@ Each Competency ends on **one next step**: one concrete thing for the Student to
 
 ## Nothing to read
 
-A validated record with `nothing_to_read` holds no Reading Day level. The final levels then come from the Eval alone, validated as above, and the letter has the same shape. For a Student also absent from the Eval, every Competency is Not Evaluable: the letter is the opening, one short paragraph that says so, and the closing.
+A validated record with `nothing_to_read` holds no Reading Day level. Name the Student to the Instructor before proposing any level, as for a Student with no validated record, and do what they say: never guess. For a Student also absent from the Eval, every Competency is Not Evaluable: the letter is the opening, one short paragraph that says so, and the closing.
