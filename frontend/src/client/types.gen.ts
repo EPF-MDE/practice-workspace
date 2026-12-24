@@ -23,6 +23,11 @@ export type Access = {
 };
 
 /**
+ * AgainstCriterion
+ */
+export type AgainstCriterion = 'falls-short' | 'meets' | 'goes-beyond';
+
+/**
  * AgainstReadingDay
  */
 export type AgainstReadingDay = 'above' | 'same' | 'below';
@@ -129,6 +134,9 @@ export type AnsweredDefocusOut = {
  */
 export type AnsweredQuestionOut = {
     point: PointOut;
+    criterion?: CriterionOut | null;
+    proposal?: ProposalOut | null;
+    against_criterion?: AgainstCriterion | null;
     /**
      * Wording
      */
@@ -453,6 +461,21 @@ export type CourseOut = {
      */
     scale: Array<LevelOut>;
     read_when_none_declared: WhenNoneDeclared;
+};
+
+/**
+ * CriterionOut
+ */
+export type CriterionOut = {
+    /**
+     * Level
+     */
+    level?: string | null;
+    verdict?: Verdict | null;
+    /**
+     * Expectation
+     */
+    expectation: string;
 };
 
 /**

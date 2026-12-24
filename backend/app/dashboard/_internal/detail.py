@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from app.closing import Scale
+from app.course import Course, Eval
 from app.follow_up import follow_up
 from app.store import (
     DefocusPayload,
@@ -15,6 +15,7 @@ from app.store import (
     Verdict,
 )
 
+from .criterion import AgainstCriterion, Criteria, CriterionOut
 from .rows import OnTheSet, PointOut
 
 
@@ -57,6 +58,9 @@ class FollowUpOut(BaseModel):
 
 class AnsweredQuestionOut(BaseModel):
     point: PointOut
+    criterion: CriterionOut | None = None
+    proposal: ProposalOut | None = None
+    against_criterion: AgainstCriterion | None = None
     wording: str
     expectation: list[ExpectationOut]
     answer: AnswerOut
@@ -74,7 +78,11 @@ class StudentDetailOut(BaseModel):
 
 
 def detail(
-    record: Record, version: int | None, scale: Scale, at_the_desk: bool
+    record: Record,
+    version: int | None,
+    course: Course,
+    described: Eval,
+    at_the_desk: bool,
 ) -> StudentDetailOut:
     student = record.student
     out = StudentDetailOut(
@@ -83,11 +91,11 @@ def detail(
         github_login=student.github_login,
         at_the_desk=at_the_desk,
     )
-    on_the_set = OnTheSet.of(record, version, scale)
+    on_the_set = OnTheSet.of(record, version, course.scale)
     if on_the_set is None:
         return out
     proposals = on_the_set.proposals
-    shown = _Shown(record, on_the_set)
+    shown = _Shown(record, on_the_set, Criteria(course, described, student.group))
     return out.model_copy(
         update={
             "summary": proposals[-1].payload.summary if proposals else None,
@@ -108,17 +116,27 @@ def to_ask_at_the_desk(
 
 
 class _Shown:
-    def __init__(self, record: Record, on_the_set: OnTheSet) -> None:
+    def __init__(
+        self, record: Record, on_the_set: OnTheSet, criteria: Criteria
+    ) -> None:
         self._record = record
         self._on_the_set = on_the_set
+        self._criteria = criteria
 
     def question(
         self, question: EvalQuestionPayload, first: EvalAnswerPayload
     ) -> AnsweredQuestionOut:
         shown = follow_up(question, first, self._record)
         after = self._on_the_set.answer(question.number, follow_up=True)
+        criterion = self._criteria.of(question)
+        proposal = self._on_the_set.deciding(question.number).proposal
         return AnsweredQuestionOut(
             point=self._on_the_set.point_of(question),
+            criterion=None if criterion is None else criterion.shown,
+            proposal=None if proposal is None else self._proposal(proposal),
+            against_criterion=None
+            if criterion is None or proposal is None
+            else criterion.against(proposal),
             wording=question.wording,
             expectation=[
                 ExpectationOut(

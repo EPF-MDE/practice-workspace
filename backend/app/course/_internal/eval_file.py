@@ -16,6 +16,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.store import QuestionType as AskedType
+
 from .competencies import COMPETENCIES, competency_problems
 from .toml_file import read_toml
 
@@ -28,6 +30,13 @@ class QuestionType(StrEnum):
     SHOW = "show"
     APPLY_TO_THE_EVIDENCE_PROJECT = "apply-to-the-evidence-project"
     ON_THE_COURSE_MATERIAL = "on-the-course-material"
+
+
+_AS_ASKED = {
+    QuestionType.SHOW: AskedType.SHOW,
+    QuestionType.APPLY_TO_THE_EVIDENCE_PROJECT: AskedType.APPLY,
+    QuestionType.ON_THE_COURSE_MATERIAL: AskedType.COURSE_MATERIAL,
+}
 
 
 class CommonQuestion(BaseModel):
@@ -63,6 +72,9 @@ class Eval(BaseModel):
     minutes: dict[str, PositiveInt]
     question_types: dict[str, QuestionType]
     groups: tuple[EvalGroup, ...]
+
+    def asked_at(self, level: str) -> AskedType:
+        return _AS_ASKED[self.question_types[level]]
 
 
 @dataclass(frozen=True)

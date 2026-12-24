@@ -49,3 +49,18 @@ def at_the_edge(
         if 0 <= moved <= top
         and band_by_the_rule({**ranks, point: moved}, bands, top) != now
     }
+
+
+def lowest_rank_for_its_band(
+    point: str, bands: Mapping[str, str], top: int
+) -> int | None:
+    every_point_at_the_top = dict.fromkeys(bands, top)
+    highest = band_by_the_rule(every_point_at_the_top, bands, top)
+    if highest is None or point not in bands:
+        return None
+    return next(
+        rank
+        for rank in range(top + 1)
+        if band_by_the_rule({**every_point_at_the_top, point: rank}, bands, top)
+        == highest
+    )

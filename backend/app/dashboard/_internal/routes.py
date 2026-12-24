@@ -188,7 +188,8 @@ def _detail(request: Request, group: str, student: Student) -> StudentDetailOut:
     return detail(
         record,
         session_of(request, record).question_set_version(student.github_id),
-        course.scale,
+        course,
+        eval_with_group(course, group),
         paths.at_the_desk(student),
     )
 
