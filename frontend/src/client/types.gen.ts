@@ -1951,6 +1951,10 @@ export type Sent = {
  */
 export type SentOut = {
     /**
+     * Follow Up
+     */
+    follow_up: boolean;
+    /**
      * Text
      */
     text: string;

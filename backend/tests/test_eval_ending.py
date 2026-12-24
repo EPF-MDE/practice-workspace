@@ -83,14 +83,28 @@ def test_the_ending_lists_each_question_answered_under_its_points_statement(
                     {
                         "number": 1,
                         "statement_html": statement_of("C1", "C1.b"),
-                        "sent": [{"text": "Four thousand loans.", "link": None}],
+                        "sent": [
+                            {
+                                "follow_up": False,
+                                "text": "Four thousand loans.",
+                                "link": None,
+                            }
+                        ],
                     },
                     {
                         "number": 2,
                         "statement_html": statement_of("C1", "C1.a"),
                         "sent": [
-                            {"text": "In the load test.", "link": LINK},
-                            {"text": "Line 12 bounds it.", "link": None},
+                            {
+                                "follow_up": False,
+                                "text": "In the load test.",
+                                "link": LINK,
+                            },
+                            {
+                                "follow_up": True,
+                                "text": "Line 12 bounds it.",
+                                "link": None,
+                            },
                         ],
                     },
                 ],
@@ -102,7 +116,13 @@ def test_the_ending_lists_each_question_answered_under_its_points_statement(
                     {
                         "number": 4,
                         "statement_html": statement_of("C2", "C2.a"),
-                        "sent": [{"text": "The layout job.", "link": None}],
+                        "sent": [
+                            {
+                                "follow_up": False,
+                                "text": "The layout job.",
+                                "link": None,
+                            }
+                        ],
                     }
                 ],
             },
@@ -165,7 +185,9 @@ def test_the_can_do_ends_the_eval_with_its_proof_alone_and_a_restart_keeps_it(
         "competencies": [],
         "can_do": {
             "i_can": "say why a habit moves the number",
-            "sent": [{"text": "The queue holds them.", "link": None}],
+            "sent": [
+                {"follow_up": False, "text": "The queue holds them.", "link": None}
+            ],
         },
     }
     assert writes() == before + 1
@@ -207,7 +229,7 @@ def test_a_session_closed_before_the_end_gives_the_same_ending(
     assert sent.status_code == 200
     assert ending(ada)["can_do"] == {
         "i_can": "size a queue",
-        "sent": [{"text": "Four thousand loans.", "link": None}],
+        "sent": [{"follow_up": False, "text": "Four thousand loans.", "link": None}],
     }
 
 

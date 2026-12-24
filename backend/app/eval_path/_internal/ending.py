@@ -42,6 +42,7 @@ class EndingScreen(StrEnum):
 
 
 class SentOut(BaseModel):
+    follow_up: bool
     text: str
     link: str | None = None
 
@@ -127,7 +128,9 @@ def _ended(request: Request, student: Student) -> Ended:
 
 
 def _sent(answered: Answered) -> list[SentOut]:
-    return [SentOut(text=a.text, link=a.link) for a in answered.sent]
+    return [
+        SentOut(follow_up=a.follow_up, text=a.text, link=a.link) for a in answered.sent
+    ]
 
 
 def _out(course: Course, group: str, over: Ended) -> EndingOut:

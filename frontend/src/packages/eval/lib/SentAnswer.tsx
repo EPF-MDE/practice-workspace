@@ -14,8 +14,8 @@ export function SentAnswer({
     <blockquote
       className={cn("flex flex-col gap-3 border-l-2 pl-4", className)}
     >
-      {sent.map(({ text, link }) => (
-        <div key={`${text}${link}`} className="flex flex-col gap-1">
+      {sent.map(({ follow_up, text, link }) => (
+        <div key={String(follow_up)} className="flex flex-col gap-1">
           <p
             className={cn(
               "wrap-anywhere",

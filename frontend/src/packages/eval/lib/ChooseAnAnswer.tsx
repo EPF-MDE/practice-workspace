@@ -110,7 +110,7 @@ function Choice({
         variant="outline"
         size="sm"
         className="self-start"
-        aria-describedby={statement}
+        aria-describedby={statement_html ? statement : undefined}
         onClick={onChoose}
       >
         Choose this answer
