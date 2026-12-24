@@ -20,7 +20,7 @@ The language of the Eval, the Path a Student follows at the end of a Course. The
 
 **Validator**: The Engine command that stands in for the Instructor's review of each Question set, with no AI call: it checks the set against the Student's Evidence reading record and the Course folder, gives back one that passes, and reports each question it replaced or removed and each Student whose set cannot be built.
 
-**Fallback question**: What the Validator puts in place of a question that fails, built from the point's `proof` and _to get there_ in the Course folder.
+**Fallback question**: What the Validator puts in place of a question that fails, built from the point's statement or its `proof` in the Course folder, said to the Student as "you".
 
 ### Its sessions and answers
 
