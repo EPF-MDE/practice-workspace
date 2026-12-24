@@ -243,7 +243,7 @@ export type CallOut = {
 /**
  * CallReason
  */
-export type CallReason = 'no-question-set' | 'strong-after-defocus' | 'borderline' | 'below-reading-day';
+export type CallReason = 'no-question-set' | 'strong-after-defocus' | 'borderline' | 'not-justified' | 'below-reading-day';
 
 /**
  * CanDoIn

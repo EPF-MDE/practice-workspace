@@ -2,18 +2,17 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from call_list_helpers import open_willow, sent
+from call_list_helpers import JUSTIFIED, open_on, open_willow, sent
 from conftest import MakeClient
 from courses_under_test import DEMO_COURSE, CourseFolder
 from dashboard_helpers import label, propose
 from desk_helpers import answered, detail_of
-from eval_path_helpers import ADA, Eval, fixture_set, post_set, post_sets
+from eval_path_helpers import ADA, Eval, fixture_set, post_sets
 
 from app.settings import Settings
 from app.store import InMemoryStore
 
 LENDLY = "https://github.com/ada-willow/lendly"
-JUSTIFIED = {"yes": "Gives the reason.", "not-yet": "Gives no reason."}
 
 
 @pytest.fixture
@@ -32,21 +31,6 @@ def eval_(
 def shown(eval_: Eval, question: int = 1) -> dict[str, Any]:
     found: dict[str, Any] = answered(detail_of(eval_.instructor, ADA))[question]
     return found
-
-
-def open_on(
-    make_client: MakeClient,
-    settings: Settings,
-    store: InMemoryStore,
-    folder: Path,
-    **first_question: Any,
-) -> Eval:
-    held = fixture_set("ada-willow")
-    held["questions"][0] |= first_question
-    post_set(store, folder, "ada-willow", held)
-    eval_ = open_willow(make_client, settings, store)
-    sent(eval_, ADA, 1)
-    return eval_
 
 
 @pytest.mark.parametrize(

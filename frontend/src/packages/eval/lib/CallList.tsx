@@ -9,6 +9,8 @@ const WHY: Record<CallReason, (level: string, readingDay: string) => string> = {
   "strong-after-defocus": (level) =>
     `AI proposes “${level}” after a long Defocus.`,
   borderline: (level) => `AI proposes “${level}” and is not sure of it.`,
+  "not-justified": (level) =>
+    `AI proposes “${level}”: without a justification, the Band is Needs Work.`,
   "below-reading-day": (level, readingDay) =>
     `AI proposes “${level}”, below their Reading Day level, “${readingDay}”.`,
 };
