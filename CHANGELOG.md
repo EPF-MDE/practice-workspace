@@ -1,5 +1,158 @@
 # practice-workspace
 
+## 0.3.1
+
+### Patch Changes
+
+- [#359](https://github.com/EPF-MDE/practice-workspace/pull/359) [`630b4cb`](https://github.com/EPF-MDE/practice-workspace/commit/630b4cb795e0fbf07150eea55a7240acafa6b3f5) - `verify`, and an Instance at start, now refuse a Competency with no closing step, and a Competency with no point at all, like one without exactly one Basic point, at least one Solid point and exactly one Outstanding point.
+  
+  **For a Course:** each Competency's Markdown file needs a step with `kind=closing`, and its points: exactly one Basic, at least one Solid and exactly one Outstanding, each with its `reading=` and a `::: proof`. Run `verify` on your Course folder before you upgrade: an Instance will not start on a Competency that has neither.
+
+- [#388](https://github.com/EPF-MDE/practice-workspace/pull/388) [`fbdeee4`](https://github.com/EPF-MDE/practice-workspace/commit/fbdeee488e8c9280e7f1546de38a1357678351ce) - A Student who cannot sit the Eval with their Group can take it in a Solo session. On the Group sessions page, the Instructor allows it on the Student's name. On the Eval's date, that Student's Eval page shows a button that starts it, whatever the state of their Group's session. They take one break when they want, between two Competencies. The session ends after their last answer, or at midnight in the Course's time zone at the latest. The Dashboard marks them in their Group's rows, and the Debrief leaves them out until they have finished.
+  
+  **For a Course:** this adds new stored data, a `solo-session` entry in a Student's record. Each one is written when the Instructor allows a Solo session, when the Student starts it, and when their break starts and ends. That makes at most 4 more writes for such a Student. An older Engine skips these entries. Nothing to change in your Course folder: the Eval's date in `eval.toml` and `[calendar] time_zone` set the day.
+  
+  **For a Course:** the API gains `POST /api/instructor/students/{github_id}/solo-session`, `POST /api/eval/solo-session`, `POST /api/eval/solo-session/break` and `POST /api/eval/solo-session/back`. `GET /api/eval/session` gains a `solo_session` field, `GET /api/instructor/groups` a `students` list per Group, and a Dashboard row a `solo_session` mark. Nothing to change if you use only the Engine's own pages.
+
+- [#390](https://github.com/EPF-MDE/practice-workspace/pull/390) [`5dc0410`](https://github.com/EPF-MDE/practice-workspace/commit/5dc0410168ff79c3564336d4712421035e19d81a) - During the Eval, an answer that keeps failing to get a valid Proposal no longer holds up the answers behind it. After 3 failures it goes to the end of the queue and is lent alone, until a reply gives it a valid Proposal. Closing a Group session no longer stores a second Proposal for an answer whose first one GitHub does not list yet.
+
+- [#367](https://github.com/EPF-MDE/practice-workspace/pull/367) [`1ae2d76`](https://github.com/EPF-MDE/practice-workspace/commit/1ae2d76a9b8411e5a9e88abf71e7ec651fa03cb6) - C3.b now credits a course branch for code that sends errors with an identity when the Student received it at their merge base, even if the course later deleted that code from the branch. Reading such a Student costs one more GitHub request per refresh.
+
+- [#368](https://github.com/EPF-MDE/practice-workspace/pull/368) [`bfcebec`](https://github.com/EPF-MDE/practice-workspace/commit/bfcebec6d684a4c4e4cb0c1dc38c98d0cadebd62) - C3.b is no longer credited to a course branch when the Student's changes since that branch list 300 files or more: GitHub shows no more than 300 files of a compare, so the reading cannot show the course's error identity code came unchanged. The Student's own code still earns C3.b as before.
+
+- [#394](https://github.com/EPF-MDE/practice-workspace/pull/394) [`3d065d7`](https://github.com/EPF-MDE/practice-workspace/commit/3d065d78629ba2c4f47400d2de32a6ceb91473aa) - Claude Code on the Instructor's machine is now the only Proposer of a real Instance. The AI provider, which the Instance called itself, is removed, with its settings, the minimum interval between two calls and the `try-the-ai-provider` command. `WORKSPACE_PROPOSER` on `auto` now means Claude Code when `WORKSPACE_PROPOSALS_KEY` is set, the fake with fake sign-in and no key, and nothing otherwise.
+  
+  **For a Course:** without the key, a real Instance proposes no level.
+  
+  - Remove `WORKSPACE_AI_PROVIDER_URL`, `WORKSPACE_AI_PROVIDER_MODEL`, `WORKSPACE_AI_PROVIDER_KEY` and `WORKSPACE_PROPOSER_MINIMUM_INTERVAL_SECONDS` from the Instance's settings. An Instance that still has them starts and ignores them.
+  - Set `WORKSPACE_PROPOSALS_KEY`, one long random value per Instance.
+  - During the Eval, run `uv run python -m app propose-levels https://<the Instance's address>` on the Instructor's machine, with the same key.
+  - If the `rules` of your `eval.toml` speak of an AI provider, take that line out: it is no longer true.
+
+- [#351](https://github.com/EPF-MDE/practice-workspace/pull/351) [`e26f243`](https://github.com/EPF-MDE/practice-workspace/commit/e26f243d2738437e46f231a103c6711877685e8d) - A Defocus around a pause is charged from when the Student left until they are back, less the pause: no more the time before they left, nor the seconds the page takes to notice "Resume". The page sends its heartbeats and Defocus one at a time, in order, so a reload's Defocus is no longer lost to a heartbeat sent beside it.
+  
+  **For a Course:** the Eval's API changed. `POST /api/eval/defocus` and `POST /api/eval/heartbeat` take a new `seconds_since_back`, how long ago the Student came back, and `seconds` on `/api/eval/defocus` now takes fractions of a second. Nothing to do: the page sends them, and no stored data changes.
+
+- [#360](https://github.com/EPF-MDE/practice-workspace/pull/360) [`b6f7c59`](https://github.com/EPF-MDE/practice-workspace/commit/b6f7c59342bef80680d91a1ce0f94f603373956f) - The `error-identity` reading now finds the code a course branch brings in. When a Student has no code of their own that sends errors to the named tool with an identity, but their default branch is built on a course branch, such as a Fallback Branch, whose code does, the Evidence panel shows the point as received from that branch, as it already does for `job-present`. The code of the first Fallback Branch, the one the others are built on, gives no fact.
+
+- [#363](https://github.com/EPF-MDE/practice-workspace/pull/363) [`9fa74c2`](https://github.com/EPF-MDE/practice-workspace/commit/9fa74c2603ec2194c1f8ef48013d87ca84ab1330) - The `error-identity` reading no longer credits a course branch with code the Student did not keep. When the default branch is built on a course branch whose code sends errors to the named tool with an identity, the Evidence panel shows the point as received from that branch only for the files the Student left with that code: not a file they deleted or renamed, nor one where they removed a line that sends the identity. Code the branch added after the commit the Student's branch was built on is no longer counted either. A Student who only edited around that code still receives the point.
+
+- [#357](https://github.com/EPF-MDE/practice-workspace/pull/357) [`bb9e470`](https://github.com/EPF-MDE/practice-workspace/commit/bb9e470efa35b56daf92d3718be3d13b70246751) - A local Instance on fake readings (`WORKSPACE_STORE=memory` with fake sign-in) puts its fake question sets in the Store at once, however many there are, instead of keeping to GitHub's write pace and waiting a minute for each 30 sets before it serves.
+
+- [#377](https://github.com/EPF-MDE/practice-workspace/pull/377) [`82679b6`](https://github.com/EPF-MDE/practice-workspace/commit/82679b6f646edaea65684674a5c1a988f967b85b) - The Question generator now words each drawn question of the Eval, and each Follow-up it writes, as a job interview would: on top of what the question asks for, why the Student's work does it that way, what they think of another design, whether they could explain it without having learnt it by heart, and what it is for in their Evidence Project. Each answer is still read against the point's expectation, written from its Banding Anchors only. The Common question and the _justification_ question keep their wording, and a Fallback question the Validator puts in place of a failing one keeps its plain wording.
+
+- [#341](https://github.com/EPF-MDE/practice-workspace/pull/341) [`b50b7b8`](https://github.com/EPF-MDE/practice-workspace/commit/b50b7b8b746b08ebedb1239d4ac6a046c5cb433c) - Before the first question of the Eval, a Student reads the rules screen, with the Course folder's `rules` text from `eval.toml`, then tries the page on a sample question: they paste their Evidence Project's link, try pasting into the answer and declare a short Defocus. The sample is never stored, proposed on nor counted, and the first question's clock starts only after it. A Student who has already stored an answer goes straight to their question.
+  
+  **For a Course:** the Eval API has a new endpoint, `POST /api/eval/passed`, and `GET /api/eval/question` can now answer the screens `rules` (with the `rules` text) and `sample`. The `rules` text of `eval.toml` is now shown to Students, before their first question: check it reads well there.
+
+- [#356](https://github.com/EPF-MDE/practice-workspace/pull/356) [`428f922`](https://github.com/EPF-MDE/practice-workspace/commit/428f92241b3ced2f6039d814b0ca431344ef1868) - The Evidence panel checks the link a Student gives for each point they rate at the top level: whether it exists, is on their Evidence Project, is their own work and dates from before the Reading Day. Each shows as verified or "not verified", never "invalid", beside the point at the closing step. The check refuses nothing, changes no level and stores nothing: it is worked out from the latest Self-assessment each time the panel is read. A link that is not on the Evidence Project, or one the Engine cannot read, is never opened.
+  
+  **For a Course:** the Evidence panel's API gains `link_checks`, one per point rated at the top level with a link. Nothing to do: the check reads GitHub with the Instance's GitHub App, as the Repository reading already does. Its own work is a file or commit whose last commit is the Student's and, for a file or a folder, whose content differs from the same file or folder on the Course's branches (`course_branch_prefix`, or the upstream's default branch).
+
+- [#375](https://github.com/EPF-MDE/practice-workspace/pull/375) [`ae74bc9`](https://github.com/EPF-MDE/practice-workspace/commit/ae74bc9aa4d315ad0337090bac30e7ff2565beee) - The Eval no longer has a changed constraint, the last, optional question for Students aiming at the top Band. A Student who sends their last answer goes straight to the end screen, and only a _justification_ question is still proposed as "yes" or "not yet".
+  
+  **For a Course:** remove `[groups.changed_constraint]` from every `[[groups]]` of `eval.toml`, in the same change as the new version: `verify`, and an Instance at start, refuse a Course folder that still has one, and say to remove it. A question set written before must be written again: one that holds a `changed-constraint` question is reported by the validator and refused when posted, and one already in the Store is skipped as if it was never sent. In the API, `POST /api/eval/choice` and the screen `changed-constraint-or-finish` are gone.
+
+- [#373](https://github.com/EPF-MDE/practice-workspace/pull/373) [`4f568ba`](https://github.com/EPF-MDE/practice-workspace/commit/4f568ba9ce0d3ee0151e3d21e879c7441ef9ea8b) - `eval.toml` no longer gives a time per Group. The Instructor already opens each Group's session by hand, and the time was only displayed, so a Course whose school sets which Group comes when had to invent it. A Student whose session is not open reads the Eval's date, and that the Instructor opens the session.
+  
+  **For a Course:** remove `session` from every `[[groups]]` of `eval.toml`, in the same change as the new version: `verify`, and an Instance at start, refuse a Course folder that still has one. In the API, `eval_day` ("20 April 2099") replaces `opens_at` in `GET /api/eval/session` and `GET /api/instructor/groups`.
+
+- [#383](https://github.com/EPF-MDE/practice-workspace/pull/383) [`3798387`](https://github.com/EPF-MDE/practice-workspace/commit/379838721f514890a6d0efa876f184305f525af9) - During the Eval, Proposals ready together reach the Dashboard 3 seconds apart, no longer 9: 17 of them take about 50 seconds instead of almost two and a half minutes. Students' answers still go first, and the caps on writes to the Store stay at 60 a minute and 400 an hour.
+
+- [#389](https://github.com/EPF-MDE/practice-workspace/pull/389) [`a7c7aa6`](https://github.com/EPF-MDE/practice-workspace/commit/a7c7aa6273c27ae6a6fcd19528eb76243f1dddba) - A new Engine command, `propose-levels`, has Claude Code propose a level for each Eval answer while the Group session runs. It runs on the Instructor's machine, with their own Claude subscription: it takes the answers from the Instance batch by batch, has Claude Code read them with no tool, and hands the reply back. The Dashboard shows the Proposals. When the network or Claude fails, it tries again by itself. It never prints an answer's text.
+  
+  **For a Course:** set `WORKSPACE_PROPOSALS_KEY` on the Instance, and give it the same value on the Instructor's machine, in the environment or in the `.env` of the Engine's checkout. Install Claude Code on that machine and sign in. Before the first Group session, run `uv run python -m app propose-levels https://<the Instance's address>` in `backend/`, and leave it running; Ctrl-C stops it. Stored data does not change.
+
+- [#382](https://github.com/EPF-MDE/practice-workspace/pull/382) [`dd712e0`](https://github.com/EPF-MDE/practice-workspace/commit/dd712e014706f38e85d66aebe739c31636a8981b) - Every question of a Question set is on a point, and the engine no longer allows for one that is not.
+  
+  **For a Course:** posting Question sets now refuses a set with a question that has no `point`, where before only the Validator refused one. The Dashboard API's `point` on each question is now always a string, never null. A Question set you write as `writing-a-set.md` says already gives each question its point, so there is nothing to change.
+
+- [#393](https://github.com/EPF-MDE/practice-workspace/pull/393) [`ac58165`](https://github.com/EPF-MDE/practice-workspace/commit/ac581650600fd62135a246415b793de0290e9a92) - `npm run rehearse`, in the Engine's checkout, rehearses the Eval's Proposals on the Instructor's machine with the real Claude Code. 17 fictional Students answer the Common question on a local Instance, and the script prints how long each answer took to get its Proposal, and the tokens used. It leaves the Instance running, so that the Instructor can read the Proposals. The README says how.
+
+- [#354](https://github.com/EPF-MDE/practice-workspace/pull/354) [`cf31abf`](https://github.com/EPF-MDE/practice-workspace/commit/cf31abfbac34fee2657f70779b00cbcd67c7e19e) - The Repository reading now runs, for each point, the reading its `::: point` names with `reading=`, with its parameters, and holds no point, branch or tool of a Course in its code. A point can have any id the Course folder gives it. Beside each fact, the Evidence panel says in one sentence what that reading does not see. A `declared-link` point is not looked for in the repository: the panel says to show it at the Eval, followed by the point's proof, in place of the sentence that named one Course's tool. The `error-identity` reading now also knows code that names the user with `set_user` or `setUser`, as well as `identify` and `distinct_id`. The files a Student changed are no longer a point of C1: they show above the points, tied to none, only for a Competency with `show_changed_files = true`.
+  
+  **For a Course:** stored Repository readings get a new version, which names the readings and parameters each was made for. Nothing is rewritten: a stored reading of an earlier version still reads as before, and a record that rests on a frozen reading still reads it. But a live Evidence panel treats a stored reading made for other readings or parameters than the Course folder now names, or one of an earlier version, as not read yet. Before the Reading Day it reads the repository again on the Student's next visit. After it, `python -m app read-repositories` reads again only a reading made before the Reading Day, so that no reading made since is replaced by later commits: name a Student with `--only` to read theirs again. Keep the `reading=` lines of the previous release's changeset to keep what the Engine read until now, with one difference: `environments` and `fix-in-production` now find a deployment by the exact name of its environment, case aside, where the Engine found any environment whose name held `prod` or `stag`. If your Students' repositories deploy to an environment named otherwise, `prod` or `staging-eu` for instance, write those names in `environments=`, and the production one in `environment=`. Set `show_changed_files = true` on the Competency whose changed files the panel showed, C1 until now, or they no longer show.
+
+- [#345](https://github.com/EPF-MDE/practice-workspace/pull/345) [`1072e34`](https://github.com/EPF-MDE/practice-workspace/commit/1072e346ee75ce74f5f2789474312a07838ddbeb) - The Course folder now says which branches are the Course's, which reading each point uses, and the Instructor's Banding Anchors. `verify` and an Instance's start check them. The Repository reading takes its course branches and Fallback Branches from the Course folder and holds none in its code. When a fact comes from a course branch, the Evidence panel names that branch, such as "the course's branch `course-2026-fallback-ci`". The two facts that only the Clean Bench and PostHog Fallback Branches gave are no longer written. Stored readings read as before.
+  
+  **For a Course:** a Course folder that worked before is refused, by `verify` and at the Instance's start, until each of its points names its reading. Every problem is listed at once, with its Competency and point.
+  
+  - **Branches, per Group, in `course.toml`, beside `upstream`** (both optional):
+  
+    ```toml
+    [[groups]]
+    name = "Willow"
+    block = "willow"
+    upstream = "example-course/lendly"
+    course_branch_prefix = "course-2026"
+    fallback_branches = [
+      "course-2026",
+      "course-2026-fallback-clean-bench",
+      "course-2026-fallback-ci",
+      "course-2026-fallback-ready-to-deploy",
+      "course-2026-fallback-posthog",
+    ]
+    ```
+  
+    These keep what the Engine did until now. Every branch starting with `course_branch_prefix` is a course branch. `fallback_branches` is ordered, the first being the one the others are built on; it needs `course_branch_prefix` and `upstream`, and each of its branches starts with the prefix. Without the two settings, only the upstream's default branch is a course branch.
+  
+  - **A reading on each `::: point`**, inside its braces, with every parameter it takes. To keep what the Engine reads today:
+  
+    | Point | Its line                                                                         |
+    | ----- | -------------------------------------------------------------------------------- |
+    | C2.a  | `::: point {#C2.a band=… reading=job-present job=architecture}`                  |
+    | C2.b  | `::: point {#C2.b band=… reading=red-then-green}`                                |
+    | C2.c  | `::: point {#C2.c band=… reading=merge-rule}`                                    |
+    | C2.d  | `::: point {#C2.d band=… reading=deploy-after-tests deploy=deploy tests=test}`   |
+    | C2.e  | `::: point {#C2.e band=… reading=environments environments=staging\|production}` |
+    | C3.b  | `::: point {#C3.b band=… reading=error-identity tool=posthog}`                   |
+    | C3.e  | `::: point {#C3.e band=… reading=fix-in-production environment=production}`      |
+    | other | `reading=declared-link`, on every other point, C1's included                     |
+  
+    `verify` also refuses a point with no `::: proof` block. It refuses a Competency with points that does not have exactly one Basic point, at least one Solid point and exactly one Outstanding point.
+  
+  - **`show_changed_files`, per Competency** (`[competencies.C1]`, `show_changed_files = true`): whether the files the Student changed are shown, false by default. Set it on C1, whose changed files the Evidence panel shows today.
+  
+  - **A Banding Anchor**, optional, in an `::: instructor` block inside its `::: point`, which an Instance never loads nor serves:
+  
+    ```text
+    ::: instructor
+    ::: model-answer {level=understand}
+    …one for each level of the Scale except the lowest…
+    :::
+  
+    ::: near-misses
+    …
+    :::
+  
+    ::: follow-up
+    …the question to ask…
+    :::
+  
+    ::: variant {group=Willow}
+    …optional: what this Group's answer adds…
+    :::
+    :::
+    ```
+  
+    `verify` reports a point with no Banding Anchor, each part one lacks and a variant for no Group of the Course, and still succeeds. These blocks are refused outside an `::: instructor` block.
+
+- [#396](https://github.com/EPF-MDE/practice-workspace/pull/396) [`38798a2`](https://github.com/EPF-MDE/practice-workspace/commit/38798a20b2d55f1865e20edbdc2de84f126c9de8) - During the Eval, a line above the Dashboard's table says when Claude Code last asked for a batch, or that it has not asked since the Instance started, and how many of the Group's answers wait for a Proposal. An Instructor who forgot to start `propose-levels`, or whose machine dropped out, sees it there. The count includes the answers Claude Code is reading and those of a Student in a Solo session.
+  
+  **For a Course:** `GET /api/instructor/groups/{group}/dashboard` gains `proposals`, with `last_batch_asked_seconds_ago` and `answers_waiting`. There is nothing to do.
+
+- [#379](https://github.com/EPF-MDE/practice-workspace/pull/379) [`03abc14`](https://github.com/EPF-MDE/practice-workspace/commit/03abc1481d0f5ed5e846a6b12fecba23d282ca6d) - The Dashboard's Debrief links to the Debrief view, a page to project to a Group: for each point, grouped by Competency, its statement and how many Students are at each level of the Scale, with no name. A point with fewer than 3 Students with a level shows that it has too few, and the page says the levels are proposed by AI, not yet validated.
+  
+  **For a Course:** a new Instructor-only API, `GET /api/instructor/groups/{group}/debrief`, answers the Debrief view, and 409 until the Debrief is due. Nothing to set up: it reads the Proposals already stored.
+
+- [#343](https://github.com/EPF-MDE/practice-workspace/pull/343) [`1acfd64`](https://github.com/EPF-MDE/practice-workspace/commit/1acfd6419219149595faa8775a603fc6f6b5d690) - From a Group session's last 45 minutes, and once it is closed, the Instructor's dashboard lists the Group's most missed points for the debrief, with how many Students missed each, naming none, and how many answers still wait for a proposal.
+  
+  **For a Course:** a new Instance setting, `WORKSPACE_DEBRIEF_MINUTES_BEFORE_THE_END` (45 by default): how long before the session's planned end the list shows. The end is planned from the Group's opening, adding the minutes of every Competency in `eval.toml` and every pause. The Instructor's dashboard API, `GET /api/instructor/groups/{group}/dashboard`, gains a `debrief` field, null until the list shows. Nothing to do unless another length suits.
+
+- [#384](https://github.com/EPF-MDE/practice-workspace/pull/384) [`2031b7c`](https://github.com/EPF-MDE/practice-workspace/commit/2031b7c5cc761b74f40b04ba107a757c41738f80) - An Instance can now lend its Eval answers to a program on the Instructor's machine, which proposes their levels. The program takes the next batch, with the instructions to follow, and hands back the raw reply; the Instance checks each level, verdict and quote, and the Dashboard shows the Proposals. The Instance puts no Student's name, login, id or Reading Day level in a batch, but a Student's own answer or link can hold a name. A batch that gets no reply is lent again after 3 minutes, a late reply still counts, and the first valid Proposal of an answer wins. The program is the Engine command `propose-levels`.
+  
+  **For a Course:** a new Instance setting, `WORKSPACE_PROPOSALS_KEY`, empty by default. With `WORKSPACE_PROPOSER` on `auto` and a key, the answers wait for `propose-levels`. When you set it, use a long random value, such as the output of `openssl rand -hex 32`, and a different one for each Instance. It opens two new routes, `POST /api/proposals/batches` and `POST /api/proposals/batches/{id}/reply`, and no other; without it they answer 404. Stored data does not change.
+
 ## 0.3.0
 
 ### Minor Changes
