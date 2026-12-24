@@ -51,9 +51,8 @@ function Intro({ over }: { over: string }) {
       </h2>
       <p>{over} Every answer you sent is stored.</p>
       <p>
-        Above each answer is the point of the Course it was about. The
-        Instructor has not read your answers yet, so nothing here says that one
-        is right.
+        Above each answer is the point of the Course it was about. No answer is
+        validated yet, so nothing here says that one is right.
       </p>
     </div>
   );

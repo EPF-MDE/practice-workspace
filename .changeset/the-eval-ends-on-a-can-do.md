@@ -2,7 +2,7 @@
 "practice-workspace": patch
 ---
 
-The Eval ends on what the Student showed. After their last answer, or when their session closes first, a Student sees each question they answered, as its point's statement with their own answer under it, chooses one, and finishes "I can ..." in their own words. The last screen shows that sentence and its proof, large, then the debrief and the Feedback Letter. It says that the Instructor has not read the answers yet, and shows no level, no expectation and no question's wording.
+The Eval ends on what the Student showed. After their last answer, or when their session closes first, a Student sees each question they answered, as its point's statement with their own answer under it, chooses one, and finishes "I can ..." in their own words. The last screen shows that sentence and its proof, large, then the debrief and the Feedback Letter. It says that no answer is validated yet, and shows no level, no expectation and no question's wording.
 
 The question screen is quieter: the time in whole minutes, as a guide, one line for the place, no Defocus counter, and a link field that shows when the question calls for a link, and behind "Add a link" otherwise. What is recorded does not change.
 

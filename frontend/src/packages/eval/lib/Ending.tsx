@@ -48,7 +48,7 @@ function CanDo({ canDo, solo }: { canDo: CanDoOut; solo: boolean }) {
         <SentAnswer sent={canDo.sent} className="text-lg leading-relaxed" />
       </figure>
       <div className="text-sm text-muted-foreground">
-        <p>The Instructor has not read your answers yet.</p>
+        <p>No answer is validated yet.</p>
         <WhatComesNext solo={solo} />
       </div>
     </section>
