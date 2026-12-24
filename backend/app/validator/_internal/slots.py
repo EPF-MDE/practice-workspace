@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.course import more_than_one_ask
 from app.store import EvalQuestionPayload, QuestionType
 
 from .facts import DRAWN, NEEDS_WORK, Facts
@@ -42,6 +43,7 @@ class Slot:
                     _missing_field,
                     _written_without_a_link,
                     _section,
+                    _one_ask,
                     _leak,
                     _project,
                 )
@@ -121,6 +123,17 @@ def _section(q: EvalQuestionPayload, facts: Facts) -> str | None:
 
 def wordings(q: EvalQuestionPayload) -> list[str]:
     return [w for w in (q.wording, q.follow_up, q.follow_up_fallback) if w]
+
+
+def _one_ask(q: EvalQuestionPayload, facts: Facts) -> str | None:
+    for part, wording in (
+        ("its wording", q.wording),
+        ("its follow-up", q.follow_up),
+        ("its fallback wording", q.follow_up_fallback),
+    ):
+        if why := more_than_one_ask(wording or ""):
+            return f"{part} asks more than one thing: {why}"
+    return None
 
 
 def _leak(q: EvalQuestionPayload, facts: Facts) -> str | None:

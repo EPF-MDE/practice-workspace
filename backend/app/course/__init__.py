@@ -30,6 +30,7 @@ from ._internal.eval_file import (
     eval_problems,
     read_eval,
 )
+from ._internal.one_ask import more_than_one_ask
 from ._internal.settings_file import WhenNoneDeclared, read_settings
 
 __all__ = [
@@ -46,6 +47,7 @@ __all__ = [
     "QuestionType",
     "WhenNoneDeclared",
     "load_course",
+    "more_than_one_ask",
     "router",
 ]
 

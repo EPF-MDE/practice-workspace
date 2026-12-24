@@ -17,6 +17,7 @@ from pydantic import (
 )
 
 from .competencies import COMPETENCIES, competency_problems
+from .one_ask import more_than_one_ask
 from .toml_file import read_toml
 
 EVAL_FILE = "eval.toml"
@@ -126,7 +127,12 @@ def _common_question_problems(group: EvalGroup) -> list[str]:
             f"{competency}, which is no Competency"
         )
 
-    return competency_problems(set(group.common_questions), missing, unknown)
+    return competency_problems(set(group.common_questions), missing, unknown) + [
+        f"{EVAL_FILE}: the Group {group.name}'s common question for {competency} "
+        f"asks more than one thing: {why}"
+        for competency, question in group.common_questions.items()
+        if (why := more_than_one_ask(question.wording))
+    ]
 
 
 def _group_problems(described: Eval, groups: Collection[str]) -> list[str]:
