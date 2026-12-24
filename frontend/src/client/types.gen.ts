@@ -189,6 +189,37 @@ export type AwayIn = {
 };
 
 /**
+ * CallListOut
+ */
+export type CallListOut = {
+    /**
+     * At The Desk
+     */
+    at_the_desk: Array<StudentAtTheDeskOut>;
+    /**
+     * To Call
+     */
+    to_call: Array<StudentToCallOut>;
+};
+
+/**
+ * CallOut
+ */
+export type CallOut = {
+    reason: CallReason;
+    point?: PointOut | null;
+    /**
+     * To Ask At The Desk
+     */
+    to_ask_at_the_desk?: string | null;
+};
+
+/**
+ * CallReason
+ */
+export type CallReason = 'no-question-set' | 'strong-after-defocus' | 'borderline' | 'below-reading-day';
+
+/**
  * CanvasBlock
  */
 export type CanvasBlock = {
@@ -460,6 +491,7 @@ export type DashboardOut = {
     group: string;
     state: SessionState;
     proposals: ProposalsStatus;
+    call_list: CallListOut;
     /**
      * Rows
      */
@@ -2011,6 +2043,21 @@ export type Stored = {
 };
 
 /**
+ * StudentAtTheDeskOut
+ */
+export type StudentAtTheDeskOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Github Id
+     */
+    github_id: number;
+    call?: CallOut | null;
+};
+
+/**
  * StudentDetailOut
  */
 export type StudentDetailOut = {
@@ -2038,6 +2085,21 @@ export type StudentDetailOut = {
      * Answers
      */
     answers?: Array<AnsweredQuestionOut>;
+};
+
+/**
+ * StudentToCallOut
+ */
+export type StudentToCallOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Github Id
+     */
+    github_id: number;
+    call: CallOut;
 };
 
 /**

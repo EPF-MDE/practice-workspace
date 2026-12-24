@@ -22,6 +22,7 @@ from app.roster import RosterSource, Student
 from app.settings import Settings
 from app.store import DeskNotePayload, Record, Store
 
+from .call_list import CallListOut, call_list
 from .debrief import DebriefOut, debrief, debrief_is_due
 from .debrief_view import DebriefViewOut, levels_per_point
 from .detail import StudentDetailOut, detail
@@ -32,6 +33,7 @@ class DashboardOut(BaseModel):
     group: str
     state: SessionState
     proposals: ProposalsStatus
+    call_list: CallListOut
     rows: list[RowOut]
     debrief: DebriefOut | None = None
 
@@ -57,6 +59,11 @@ def dashboard(group: str, request: Request) -> DashboardOut:
         group=group,
         state=group_session.state,
         proposals=proposals.status((it.record for it in followed), now),
+        call_list=call_list(
+            ((it.record, it.session) for it in followed),
+            paths.at_the_desk,
+            course.scale,
+        ),
         rows=[
             _row(it, course, described.minutes, paths.at_the_desk(it.record.student))
             for it in followed

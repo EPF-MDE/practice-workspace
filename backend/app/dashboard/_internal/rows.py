@@ -218,6 +218,14 @@ class OnTheSet:
             followed_up and after_follow_up is None,
         )
 
+    def settled_at_the_desk(self, question: int) -> bool:
+        proposal = self.deciding(question).proposal
+        read_the_follow_up = proposal is not None and proposal.follow_up
+        return bool(
+            self.notes_on(question, follow_up=True)
+            or (not read_the_follow_up and self.notes_on(question, follow_up=False))
+        )
+
     def point_of(self, question: EvalQuestionPayload) -> PointOut:
         return _point_of(question, self.deciding(question.number), self.reading)
 

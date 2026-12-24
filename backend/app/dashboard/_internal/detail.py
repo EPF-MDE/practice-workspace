@@ -99,6 +99,14 @@ def detail(
     )
 
 
+def to_ask_at_the_desk(
+    question: EvalQuestionPayload, first: EvalAnswerPayload, record: Record
+) -> str | None:
+    if follow_up(question, first, record) is not None:
+        return None
+    return question.follow_up or question.follow_up_fallback
+
+
 class _Shown:
     def __init__(self, record: Record, on_the_set: OnTheSet) -> None:
         self._record = record
@@ -108,7 +116,6 @@ class _Shown:
         self, question: EvalQuestionPayload, first: EvalAnswerPayload
     ) -> AnsweredQuestionOut:
         shown = follow_up(question, first, self._record)
-        to_ask = question.follow_up or question.follow_up_fallback
         after = self._on_the_set.answer(question.number, follow_up=True)
         return AnsweredQuestionOut(
             point=self._on_the_set.point_of(question),
@@ -127,7 +134,7 @@ class _Shown:
                 link=shown.link,
                 answer=None if after is None else self._answer(after.payload),
             ),
-            to_ask_at_the_desk=to_ask if shown is None else None,
+            to_ask_at_the_desk=to_ask_at_the_desk(question, first, self._record),
         )
 
     def _answer(self, answer: EvalAnswerPayload) -> AnswerOut:
