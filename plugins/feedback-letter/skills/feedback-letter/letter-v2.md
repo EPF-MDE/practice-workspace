@@ -15,7 +15,7 @@ The Course's rules for version 2 win over this file on the opening, the closing 
 
 **Provisional Band: <Band>**, from <the points that give it>. <The Eval will confirm or move it.>
 
-### <point id>: <the point's statement, from the grid>
+### <point id>: <the point's statement, from the Course folder>
 
 <the entry>
 
@@ -28,7 +28,7 @@ The Course's rules for version 2 win over this file on the opening, the closing 
 <the closing>
 ```
 
-One section per Competency of the record, and one entry for **every** point the record gives it, in the grid's order.
+One section per Competency of the record, and one entry for **every** point the record gives it, in the Course folder's order.
 
 ## The Provisional Band line
 
