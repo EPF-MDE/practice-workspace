@@ -15,6 +15,7 @@ const NAMES: Record<GroupName, string> = {
   Willow: "Ada Lovelace",
   Cedar: "Grace Hopper",
 };
+const IN_PARTS = "Two parts:\n1. Which number decides?\n2. What holds it?";
 const DASHBOARD_FOLLOWS_WITHIN = { timeout: 15_000 };
 const WITH_TWO_DASHBOARD_POLLS_MS = 60_000;
 
@@ -249,6 +250,32 @@ async function aDeskNoteKeptThroughARefusal(instructor: Page, detail: Locator) {
   await expect(form.getByLabel("What settled it")).toHaveValue("");
 }
 
+async function withNumberedParts(instructor: Page) {
+  await instructor.route(
+    "**/api/instructor/groups/*/students/*",
+    async (route) => {
+      const response = await route.fetch();
+      const detail = await response.json();
+      const [first] = detail.answers;
+      first.wording = IN_PARTS;
+      first.to_ask_at_the_desk = IN_PARTS;
+      for (const { follow_up: followUp } of detail.answers)
+        if (followUp) followUp.wording = IN_PARTS;
+      await route.fulfill({ response, json: detail });
+    }
+  );
+}
+
+async function expectEachPartOnItsLine(detail: Locator) {
+  const first = detail.getByTestId("detail-answer").first();
+  await expect
+    .poll(async () => (await first.innerText()).split(IN_PARTS).length - 1)
+    .toBe(2);
+  await expect
+    .poll(async () => (await detail.innerText()).split(IN_PARTS).length - 1)
+    .toBeGreaterThan(2);
+}
+
 async function takeTheBreak(student: Page, line: Locator) {
   const question = student.getByTestId("eval-question");
   await line.getByLabel("Back at").fill("11:15");
@@ -265,6 +292,7 @@ async function settleAtTheDesk(instructor: Page, row: Locator, name: string) {
   const atTheDesk = row.getByRole("button", { name: "At the desk" });
   await atTheDesk.click();
   await expect(atTheDesk).toHaveAttribute("aria-pressed", "true");
+  await withNumberedParts(instructor);
   await row.getByRole("button", { name: "Detail" }).click();
   const detail = instructor.getByRole("region", { name: `${name}'s detail` });
   await expect(
@@ -273,6 +301,7 @@ async function settleAtTheDesk(instructor: Page, row: Locator, name: string) {
   await expect(detail.getByTestId("detail-answer").first()).toContainText(
     "Not a link, then."
   );
+  await expectEachPartOnItsLine(detail);
   await aDeskNoteKeptThroughARefusal(instructor, detail);
   await detail.getByRole("button", { name: "At the desk" }).click();
   await expect(atTheDesk).toHaveAttribute("aria-pressed", "false");

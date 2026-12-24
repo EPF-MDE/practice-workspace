@@ -83,14 +83,14 @@ function AnsweredQuestion({
         Question {point.question}, {point.competency} ({point.point}):{" "}
         {proposed(point)}
       </h3>
-      <p>{answered.wording}</p>
+      <p className="whitespace-pre-line">{answered.wording}</p>
       <Expectations expectation={answered.expectation} />
       <AnswerAndProposal
         answer={answered.answer}
         followUpLink={followUp?.link}
       />
       {answered.to_ask_at_the_desk && (
-        <p className="text-sm" data-testid="detail-to-ask">
+        <p className="whitespace-pre-line text-sm" data-testid="detail-to-ask">
           <span className="font-medium">To ask at the desk: </span>
           {answered.to_ask_at_the_desk}
         </p>
@@ -163,7 +163,7 @@ function FollowUpShown({
 }) {
   return (
     <div className="flex flex-col gap-3 border-l-4 pl-4">
-      <p className="text-sm">
+      <p className="whitespace-pre-line text-sm">
         <span className="font-medium">Follow-up shown: </span>
         {followUp.wording} ({followUp.link})
       </p>
