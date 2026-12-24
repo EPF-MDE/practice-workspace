@@ -12,7 +12,7 @@ export function Debrief({
   return (
     <section
       aria-labelledby="debrief-heading"
-      className="mt-4 rounded-md border p-3 text-sm"
+      className="rounded-md border p-3 text-sm"
     >
       <h3 id="debrief-heading" className="font-medium">
         Most missed points, for the debrief

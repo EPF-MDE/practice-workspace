@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalEndDefocusData, evalEndDefocusErrors, evalEndDefocusResponses, evalEndSoloBreakData, evalEndSoloBreakResponses, evalExplainDefocusData, evalExplainDefocusErrors, evalExplainDefocusResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalPassScreenData, evalPassScreenErrors, evalPassScreenResponses, evalSaveDraftData, evalSaveDraftErrors, evalSaveDraftResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStartSoloSessionData, evalStartSoloSessionResponses, evalStudentSessionData, evalStudentSessionResponses, evalTakeSoloBreakData, evalTakeSoloBreakResponses, healthHealthData, healthHealthResponses, instructorAllowSoloSessionData, instructorAllowSoloSessionErrors, instructorAllowSoloSessionResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorDashboardData, instructorDashboardErrors, instructorDashboardResponses, instructorDebriefViewData, instructorDebriefViewErrors, instructorDebriefViewResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, instructorSaveDeskNoteData, instructorSaveDeskNoteErrors, instructorSaveDeskNoteResponses, instructorStudentDetailData, instructorStudentDetailErrors, instructorStudentDetailResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
+import type { courseCourseData, courseCourseResponses, courseImageData, courseImageErrors, courseImageResponses, evalCurrentQuestionData, evalCurrentQuestionResponses, evalEndDefocusData, evalEndDefocusErrors, evalEndDefocusResponses, evalEndingData, evalEndingResponses, evalEndSoloBreakData, evalEndSoloBreakResponses, evalExplainDefocusData, evalExplainDefocusErrors, evalExplainDefocusResponses, evalHeartbeatData, evalHeartbeatErrors, evalHeartbeatResponses, evalPassScreenData, evalPassScreenErrors, evalPassScreenResponses, evalSaveDraftData, evalSaveDraftErrors, evalSaveDraftResponses, evalSendCanDoData, evalSendCanDoErrors, evalSendCanDoResponses, evalSendEvalAnswerData, evalSendEvalAnswerErrors, evalSendEvalAnswerResponses, evalStartSoloSessionData, evalStartSoloSessionResponses, evalStudentSessionData, evalStudentSessionResponses, evalTakeSoloBreakData, evalTakeSoloBreakResponses, healthHealthData, healthHealthResponses, instructorAllowSoloSessionData, instructorAllowSoloSessionErrors, instructorAllowSoloSessionResponses, instructorAnsweredDefocusData, instructorAnsweredDefocusErrors, instructorAnsweredDefocusResponses, instructorChangeGroupSessionData, instructorChangeGroupSessionErrors, instructorChangeGroupSessionResponses, instructorDashboardData, instructorDashboardErrors, instructorDashboardResponses, instructorDebriefViewData, instructorDebriefViewErrors, instructorDebriefViewResponses, instructorGroupSessionsData, instructorGroupSessionsResponses, instructorMarkAtTheDeskData, instructorMarkAtTheDeskErrors, instructorMarkAtTheDeskResponses, instructorSaveDeskNoteData, instructorSaveDeskNoteErrors, instructorSaveDeskNoteResponses, instructorStudentDetailData, instructorStudentDetailErrors, instructorStudentDetailResponses, practiceAskQuestionData, practiceAskQuestionErrors, practiceAskQuestionResponses, practiceCheckProjectAccessData, practiceCheckProjectAccessErrors, practiceCheckProjectAccessResponses, practiceCloseCompetencyData, practiceCloseCompetencyErrors, practiceCloseCompetencyResponses, practiceCompetencyPageData, practiceCompetencyPageErrors, practiceCompetencyPageResponses, practiceDeclareEvidenceProjectData, practiceDeclareEvidenceProjectErrors, practiceDeclareEvidenceProjectResponses, practiceDraftEvidencePlanData, practiceDraftEvidencePlanErrors, practiceDraftEvidencePlanResponses, practiceEvidencePanelViewData, practiceEvidencePanelViewErrors, practiceEvidencePanelViewResponses, practiceMyDrawingData, practiceMyDrawingErrors, practiceMyDrawingResponses, practiceRefreshEvidencePanelData, practiceRefreshEvidencePanelErrors, practiceRefreshEvidencePanelResponses, practiceSendAnswerData, practiceSendAnswerErrors, practiceSendAnswerResponses, practiceSendDrawingData, practiceSendDrawingErrors, practiceSendDrawingResponses, practiceSendEvidencePlanData, practiceSendEvidencePlanErrors, practiceSendEvidencePlanResponses, practiceSendSelfAssessmentData, practiceSendSelfAssessmentErrors, practiceSendSelfAssessmentResponses, practiceTickMissedCheckPointsData, practiceTickMissedCheckPointsErrors, practiceTickMissedCheckPointsResponses, practiceWithdrawEvidenceProjectData, practiceWithdrawEvidenceProjectErrors, practiceWithdrawEvidenceProjectResponses, sessionInstructorData, sessionInstructorResponses, sessionMeData, sessionMeResponses, sessionRefusalData, sessionRefusalResponses, sessionSignInPageData, sessionSignInPageResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -438,6 +438,32 @@ export class EvalService {
             responseType: 'json',
             url: '/api/eval/solo-session/break',
             ...options
+        });
+    }
+    
+    /**
+     * Ending
+     */
+    public static ending<ThrowOnError extends boolean = true>(options?: Options<evalEndingData, ThrowOnError>) {
+        return (options?.client ?? client).get<evalEndingResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/eval/ending',
+            ...options
+        });
+    }
+    
+    /**
+     * Send Can Do
+     */
+    public static sendCanDo<ThrowOnError extends boolean = true>(options: Options<evalSendCanDoData, ThrowOnError>) {
+        return (options.client ?? client).post<evalSendCanDoResponses, evalSendCanDoErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/eval/can-do',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

@@ -16,7 +16,10 @@ from pydantic import (
     model_validator,
 )
 
+from app.store import QuestionType as AskedType
+
 from .competencies import COMPETENCIES, competency_problems
+from .one_ask import more_than_one_ask
 from .toml_file import read_toml
 
 EVAL_FILE = "eval.toml"
@@ -28,6 +31,13 @@ class QuestionType(StrEnum):
     SHOW = "show"
     APPLY_TO_THE_EVIDENCE_PROJECT = "apply-to-the-evidence-project"
     ON_THE_COURSE_MATERIAL = "on-the-course-material"
+
+
+_AS_ASKED = {
+    QuestionType.SHOW: AskedType.SHOW,
+    QuestionType.APPLY_TO_THE_EVIDENCE_PROJECT: AskedType.APPLY,
+    QuestionType.ON_THE_COURSE_MATERIAL: AskedType.COURSE_MATERIAL,
+}
 
 
 class CommonQuestion(BaseModel):
@@ -63,6 +73,9 @@ class Eval(BaseModel):
     minutes: dict[str, PositiveInt]
     question_types: dict[str, QuestionType]
     groups: tuple[EvalGroup, ...]
+
+    def asked_at(self, level: str) -> AskedType:
+        return _AS_ASKED[self.question_types[level]]
 
 
 @dataclass(frozen=True)
@@ -126,7 +139,12 @@ def _common_question_problems(group: EvalGroup) -> list[str]:
             f"{competency}, which is no Competency"
         )
 
-    return competency_problems(set(group.common_questions), missing, unknown)
+    return competency_problems(set(group.common_questions), missing, unknown) + [
+        f"{EVAL_FILE}: the Group {group.name}'s common question for {competency} "
+        f"asks more than one thing: {why}"
+        for competency, question in group.common_questions.items()
+        if (why := more_than_one_ask(question.wording))
+    ]
 
 
 def _group_problems(described: Eval, groups: Collection[str]) -> list[str]:

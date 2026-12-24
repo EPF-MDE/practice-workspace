@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
 
@@ -103,9 +104,8 @@ def row(
     at_the_desk: bool,
 ) -> RowOut:
     student = record.student
-    version = progress.version
-    question_set = None if version is None else record.question_set(version)
-    if version is None or question_set is None:
+    on_the_set = OnTheSet.of(record, progress.version, scale)
+    if on_the_set is None:
         return RowOut(
             name=student.name,
             github_id=student.github_id,
@@ -113,10 +113,8 @@ def row(
             stage=Stage.NO_QUESTION_SET,
             at_the_desk=at_the_desk,
         )
-    answers = on_the_set(record, EvalAnswerPayload, version)
-    proposals = on_the_set(record, ProposalPayload, version)
+    answers = on_the_set.answers
     evidence = record.evidence_record()
-    reading = Reading(None if evidence is None else evidence.payload, scale)
     current = progress.current
     stage = _STAGES[progress.screen] if progress.started else Stage.NOT_STARTED
     return RowOut(
@@ -137,21 +135,8 @@ def row(
         defocus_seconds=progress.current_defocus_seconds
         + sum(d.seconds for a in answers for d in a.payload.defocus),
         record=None if evidence is None else evidence.payload.standing,
-        points=[
-            point_of(question, answers, proposals, reading)
-            for question in question_set.payload.questions
-            if any(
-                a.payload.question == question.number and not a.payload.follow_up
-                for a in answers
-            )
-        ],
+        points=[on_the_set.point_of(question) for question, _ in on_the_set.answered],
     )
-
-
-def on_the_set[P: (EvalAnswerPayload, ProposalPayload, DeskNotePayload)](
-    record: Record, payload: type[P], version: int
-) -> list[Entry[P]]:
-    return [e for e in record.all(payload) if e.payload.question_set_version == version]
 
 
 class Reading:
@@ -183,15 +168,66 @@ class Reading:
         return AgainstReadingDay.SAME
 
 
-def _latest(
-    proposals: Sequence[Entry[ProposalPayload]], question: int, follow_up: bool
-) -> ProposalPayload | None:
-    found = [
-        p.payload
-        for p in proposals
-        if p.payload.question == question and p.payload.follow_up == follow_up
-    ]
-    return found[-1] if found else None
+@dataclass(frozen=True)
+class OnTheSet:
+    questions: Sequence[EvalQuestionPayload]
+    answers: Sequence[Entry[EvalAnswerPayload]]
+    proposals: Sequence[Entry[ProposalPayload]]
+    notes: Sequence[Entry[DeskNotePayload]]
+    reading: Reading
+
+    @classmethod
+    def of(cls, record: Record, version: int | None, scale: Scale) -> OnTheSet | None:
+        question_set = None if version is None else record.question_set(version)
+        if version is None or question_set is None:
+            return None
+        evidence = record.evidence_record()
+        return cls(
+            question_set.payload.questions,
+            _on(version, record.all(EvalAnswerPayload)),
+            _on(version, record.all(ProposalPayload)),
+            _on(version, record.all(DeskNotePayload)),
+            Reading(None if evidence is None else evidence.payload, scale),
+        )
+
+    @property
+    def answered(self) -> list[tuple[EvalQuestionPayload, EvalAnswerPayload]]:
+        return [
+            (question, first.payload)
+            for question in self.questions
+            if (first := self.answer(question.number, follow_up=False)) is not None
+        ]
+
+    def answer(self, question: int, follow_up: bool) -> Entry[EvalAnswerPayload] | None:
+        found = _about(self.answers, question, follow_up)
+        return found[0] if found else None
+
+    def proposal(self, question: int, follow_up: bool) -> ProposalPayload | None:
+        found = _about(self.proposals, question, follow_up)
+        return found[-1].payload if found else None
+
+    def notes_on(self, question: int, follow_up: bool) -> list[Entry[DeskNotePayload]]:
+        return _about(self.notes, question, follow_up)
+
+    def deciding(self, question: int) -> Deciding:
+        followed_up = self.answer(question, follow_up=True) is not None
+        after_follow_up = self.proposal(question, follow_up=True)
+        return Deciding(
+            (followed_up and after_follow_up)
+            or self.proposal(question, follow_up=False),
+            followed_up and after_follow_up is None,
+        )
+
+    def settled_at_the_desk(self, question: int) -> bool:
+        proposal = self.deciding(question).proposal
+        read_the_follow_up = proposal is not None and proposal.follow_up
+        return bool(
+            self.notes_on(question, follow_up=True)
+            or (not read_the_follow_up and self.notes_on(question, follow_up=False))
+        )
+
+    def point_of(self, question: EvalQuestionPayload) -> PointOut:
+        return _point_of(question, self.deciding(question.number), self.reading)
 
 
 class Deciding(NamedTuple):
@@ -199,29 +235,26 @@ class Deciding(NamedTuple):
     follow_up_pending: bool
 
 
-def deciding(
-    question: EvalQuestionPayload,
-    answers: Sequence[Entry[EvalAnswerPayload]],
-    proposals: Sequence[Entry[ProposalPayload]],
-) -> Deciding:
-    followed_up = any(
-        a.payload.question == question.number and a.payload.follow_up for a in answers
-    )
-    after_follow_up = _latest(proposals, question.number, follow_up=True)
-    return Deciding(
-        (followed_up and after_follow_up)
-        or _latest(proposals, question.number, follow_up=False),
-        followed_up and after_follow_up is None,
-    )
+def _on[P: (EvalAnswerPayload, ProposalPayload, DeskNotePayload)](
+    version: int, entries: Sequence[Entry[P]]
+) -> list[Entry[P]]:
+    return [e for e in entries if e.payload.question_set_version == version]
 
 
-def point_of(
-    question: EvalQuestionPayload,
-    answers: Sequence[Entry[EvalAnswerPayload]],
-    proposals: Sequence[Entry[ProposalPayload]],
-    reading: Reading,
+def _about[P: (EvalAnswerPayload, ProposalPayload, DeskNotePayload)](
+    entries: Sequence[Entry[P]], question: int, follow_up: bool
+) -> list[Entry[P]]:
+    return [
+        e
+        for e in entries
+        if e.payload.question == question and e.payload.follow_up == follow_up
+    ]
+
+
+def _point_of(
+    question: EvalQuestionPayload, deciding: Deciding, reading: Reading
 ) -> PointOut:
-    proposal, follow_up_pending = deciding(question, answers, proposals)
+    proposal, follow_up_pending = deciding
     reading_day = None if question.type.takes_a_verdict else reading.level_of(question)
     point = PointOut(
         question=question.number,

@@ -39,6 +39,7 @@ from app.store._internal.payloads import (
     GITLAB,
     OTHER,
     AnswerPayload,
+    CanDoPayload,
     CheckPointsPayload,
     CompetencyBandPayload,
     DeclarationPayload,
@@ -78,6 +79,7 @@ __all__ = [
     "MAX_SEND_CHARS",
     "OTHER",
     "AnswerPayload",
+    "CanDoPayload",
     "CompetencyBandPayload",
     "CopiedReadingPayload",
     "DeclarationPayload",
@@ -296,6 +298,11 @@ class InMemoryStore:
         self, student: Student, session: SoloSessionPayload
     ) -> Entry[SoloSessionPayload]:
         return self._append(student, EVERY_COMPETENCY, None, session)
+
+    def send_can_do(
+        self, student: Student, competency: str, can_do: CanDoPayload
+    ) -> Entry[CanDoPayload]:
+        return self._append(student, competency, None, can_do)
 
     def send_evidence_record(
         self,

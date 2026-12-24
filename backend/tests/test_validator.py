@@ -27,10 +27,6 @@ def _alter_the_common_question(s: QuestionSet) -> None:
     s["questions"][0]["wording"] += " Explain."
 
 
-def _swap_the_drawn_points(s: QuestionSet) -> None:
-    s["questions"][1], s["questions"][2] = s["questions"][2], s["questions"][1]
-
-
 def _drop_the_justification(s: QuestionSet) -> None:
     s["questions"].remove(the(s, "C1.a", "justification"))
 
@@ -108,7 +104,6 @@ def _drop_the_follow_up_of_a_question_on_the_course_material(s: QuestionSet) -> 
 
 BROKEN_WAYS: list[tuple[str, Callable[[QuestionSet], None], int]] = [
     ("alan-willow", _alter_the_common_question, 1),
-    ("grace-cedar", _swap_the_drawn_points, 2),
     ("katherine-cedar", _drop_the_justification, 1),
     ("katherine-cedar", _drop_its_warning, 1),
     ("katherine-cedar", _move_it_before_a_drawn_question, 2),

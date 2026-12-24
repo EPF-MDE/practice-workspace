@@ -11,6 +11,27 @@ const PLAIN_WAITS_FOR_THE_COUNTING_ONE_MS = 1_500;
 export const toTheDefocus = (request: Request) =>
   request.url().endsWith("/api/eval/defocus");
 
+export async function defocusRecorded(
+  instructor: Page,
+  { name, studentId }: { name: string; studentId: number }
+): Promise<number> {
+  const dashboard = await instructor.request.get(
+    `/api/instructor/groups/${encodeURIComponent(name)}/dashboard`
+  );
+  const { rows } = await dashboard.json();
+  return rows.find((row: { github_id: number }) => row.github_id === studentId)
+    .defocus_seconds;
+}
+
+export async function sayWhy(student: Page, reason: string) {
+  const panel = student.getByTestId("eval-defocus-panel");
+  await expect(student.getByLabel("Your answer")).toHaveCount(0);
+  await panel.getByLabel("Why you left the Eval").fill(reason);
+  await panel.getByRole("button", { name: "Back to the question" }).click();
+  await expect(student.getByLabel("Your answer")).toBeVisible();
+  await expect(student.getByText("outside the Eval")).toHaveCount(0);
+}
+
 export async function defocusCounted(student: Page) {
   const counted = await student.waitForResponse(
     (response) => toTheDefocus(response.request()) && response.ok()
@@ -58,12 +79,7 @@ export async function aHeartbeatThatNeverAnswersHoldsNothingUp(student: Page) {
   await student.clock.fastForward("00:10");
   const panel = student.getByTestId("eval-defocus-panel");
   await expect(panel).toContainText("You spent 0:06 outside the Eval. Why?");
-  await panel.getByLabel("Why you left the Eval").fill("Checked the time.");
-  await panel.getByRole("button", { name: "Back to the question" }).click();
-  await expect(student.getByTestId("eval-defocus")).toHaveAttribute(
-    "data-seconds",
-    "36"
-  );
+  await sayWhy(student, "Checked the time.");
   await held?.abort();
   await student.unroute(HEARTBEAT);
 }

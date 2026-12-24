@@ -1,13 +1,3 @@
-export function EndScreen() {
-  return (
-    <section data-testid="eval-end" className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Your Eval is over</h2>
-      <p>Every answer you sent is stored.</p>
-      <p>The debrief follows. Your Bands come with your Feedback Letter.</p>
-    </section>
-  );
-}
-
 export function BreakNext() {
   return (
     <section data-testid="eval-break-next" className="flex flex-col gap-3">

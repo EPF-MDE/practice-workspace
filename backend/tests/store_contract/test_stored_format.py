@@ -119,9 +119,14 @@ WRITTEN: dict[Kind, dict[str, Any]] = {
         "question_set_version": 2,
         "break_started_at": "2026-06-01T10:30:00Z",
     },
+    Kind.CAN_DO: {
+        "question_set_version": 1,
+        "question": 2,
+        "i_can": "bound a retry, été",
+    },
 }
 
-_ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE}
+_ABOUT_AN_ANSWER = {Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE, Kind.CAN_DO}
 _WRITTEN_WITH_A_COMMIT = {Kind.EVIDENCE_RECORD}
 
 

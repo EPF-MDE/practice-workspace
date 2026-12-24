@@ -9,6 +9,7 @@ from fake_github import FakeGitHub
 
 from app.store import (
     MAX_SEND_CHARS,
+    CanDoPayload,
     DeskNotePayload,
     EvalAnswerPayload,
     EvalQuestionPayload,
@@ -35,7 +36,13 @@ from .conftest import (
     question_set,
 )
 
-EVAL_KINDS = [Kind.QUESTION_SET, Kind.EVAL_ANSWER, Kind.PROPOSAL, Kind.DESK_NOTE]
+EVAL_KINDS = [
+    Kind.QUESTION_SET,
+    Kind.EVAL_ANSWER,
+    Kind.PROPOSAL,
+    Kind.DESK_NOTE,
+    Kind.CAN_DO,
+]
 
 
 def _wordings(payload: QuestionSetPayload) -> list[str]:
@@ -221,8 +228,20 @@ def test_an_eval_entry_whose_competency_is_not_its_questions_is_refused(
             competency,
             DeskNotePayload.model_validate(about | {"asked": "a", "settled_by": "s"}),
         )
+    with pytest.raises(NotInTheQuestionSet):
+        store.send_can_do(
+            ADA_OF_WILLOW,
+            competency,
+            CanDoPayload.model_validate(about | {"i_can": "size a queue"}),
+        )
 
     assert [e.kind for e in store.record(ADA_OF_WILLOW).entries] == [Kind.QUESTION_SET]
+
+
+@pytest.mark.parametrize("i_can", ["", " \n"])
+def test_a_can_do_without_its_sentence_is_refused(i_can: str) -> None:
+    with pytest.raises(ValueError):
+        CanDoPayload(question_set_version=1, question=1, i_can=i_can)
 
 
 def _with_a_justification(questions: QuestionSetPayload) -> QuestionSetPayload:

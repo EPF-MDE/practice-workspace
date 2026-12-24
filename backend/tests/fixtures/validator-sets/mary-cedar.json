@@ -52,7 +52,7 @@
       "competency": "C2",
       "point": "C2.a",
       "type": "common",
-      "wording": "A pull request sends a warning text with an empty town name, and every required job of Skywatch passes. Which job could have stopped it, and what would it check?",
+      "wording": "A pull request sends a warning text with an empty town name, and every required job of Skywatch passes. What would a job have to check to stop it?",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",
@@ -99,7 +99,7 @@
       "competency": "C3",
       "point": "C3.a",
       "type": "common",
-      "wording": "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Which do you read first, and why?",
+      "wording": "Skywatch logged two errors during the last storm: one 800 times for 1 subscriber, one 60 times for 60 subscribers. Explain which one you would read first.",
       "expectation": {
         "done": "Names the evidence and where it shows.",
         "redo": "Applies it to the Evidence Project.",

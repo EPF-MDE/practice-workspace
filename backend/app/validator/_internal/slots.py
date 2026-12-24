@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.course import more_than_one_ask
 from app.store import EvalQuestionPayload, QuestionType
 
-from .facts import DRAWN, NEEDS_WORK, Facts
+from .facts import DRAWN_IN_ORDER, NEEDS_WORK, Facts
 from .wording import leaked, names_a_project, sentences
 
-WITH_A_SECTION = (*DRAWN, QuestionType.JUSTIFICATION)
+WITH_A_SECTION = (*DRAWN_IN_ORDER, QuestionType.JUSTIFICATION)
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class Slot:
                     _missing_field,
                     _written_without_a_link,
                     _section,
+                    _one_ask,
                     _leak,
                     _project,
                 )
@@ -60,7 +62,11 @@ class Slot:
         if q.type != self.type:
             return f"it is of type {q.type}, where the set calls for a {self._what}"
         if q.point == self.point:
-            if self.type in DRAWN and self.level and q.reading_day_level != self.level:
+            if (
+                self.type in DRAWN_IN_ORDER
+                and self.level
+                and q.reading_day_level != self.level
+            ):
                 return (
                     f"its Reading Day level is {q.reading_day_level}, "
                     f"the record's is {self.level}"
@@ -121,6 +127,17 @@ def _section(q: EvalQuestionPayload, facts: Facts) -> str | None:
 
 def wordings(q: EvalQuestionPayload) -> list[str]:
     return [w for w in (q.wording, q.follow_up, q.follow_up_fallback) if w]
+
+
+def _one_ask(q: EvalQuestionPayload, facts: Facts) -> str | None:
+    for part, wording in (
+        ("its wording", q.wording),
+        ("its follow-up", q.follow_up),
+        ("its fallback wording", q.follow_up_fallback),
+    ):
+        if why := more_than_one_ask(wording or ""):
+            return f"{part} asks more than one thing: {why}"
+    return None
 
 
 def _leak(q: EvalQuestionPayload, facts: Facts) -> str | None:

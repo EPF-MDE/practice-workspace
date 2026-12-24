@@ -32,9 +32,11 @@ function useSending(
 
 export function AnswerForm({
   question,
+  callsForALink,
   onSent,
 }: {
   question: DraftOf;
+  callsForALink: boolean;
   onSent: (next: EvalScreenOut) => void;
 }) {
   const { draft, change, forget } = useDraft(question);
@@ -53,6 +55,7 @@ export function AnswerForm({
     >
       <FieldInputs
         draft={draft}
+        callsForALink={callsForALink}
         locked={confirming !== null}
         onChange={change}
       />

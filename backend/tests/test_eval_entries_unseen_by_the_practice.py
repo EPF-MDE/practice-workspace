@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.roster import Repository
 from app.store import (
+    CanDoPayload,
     CopiedReadingPayload,
     DefocusPayload,
     DeskNotePayload,
@@ -81,6 +82,9 @@ def _sit_the_eval(store: Store, course: CourseFolder, student: OnTheRoster) -> N
         who,
         "C1",
         DeskNotePayload.model_validate(about | {"asked": "Where?", "settled_by": "l"}),
+    )
+    store.send_can_do(
+        who, "C1", CanDoPayload.model_validate(about | {"i_can": "size a queue"})
     )
 
 

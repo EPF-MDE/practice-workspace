@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from app.closing import plain
+from app.course import more_than_one_ask
 from app.store import EvalQuestionPayload, QuestionType, Verdict
 
 from .facts import NEEDS_WORK, Facts
 from .slots import Given, Slot, wordings
-from .wording import leaked, plain, sentences
+from .wording import leaked, said_to_the_student, sentences
 
 _VERDICT_EXPECTATION = {
     Verdict.YES: "The answer justifies the point, as its proof asks.",
@@ -13,18 +15,16 @@ _VERDICT_EXPECTATION = {
 
 
 def fallback(slot: Slot, given: Given | None, facts: Facts) -> EvalQuestionPayload:
-    proof, to_get_there = _proof_and_to_get_there(slot, given, facts)
-    wording = _wording(slot, proof, to_get_there, facts)
     link = _link(slot, given, facts)
-    follow_up, fallback_wording = _follow_ups(slot, proof, link)
+    follow_up, fallback_wording = _follow_ups(slot, link)
     question = EvalQuestionPayload(
-        number=given.number if isinstance(given, EvalQuestionPayload) else 0,
+        number=0,
         competency=slot.competency,
         point=slot.point,
         reading_day_level=slot.level,
         type=slot.type,
         section=facts.section_of(slot.competency, slot.point),
-        wording=wording,
+        wording=_wording(slot, facts),
         expectation={},
         follow_up=follow_up,
         follow_up_fallback=fallback_wording,
@@ -35,20 +35,9 @@ def fallback(slot: Slot, given: Given | None, facts: Facts) -> EvalQuestionPaylo
     )
 
 
-def _proof_and_to_get_there(
-    slot: Slot, given: Given | None, facts: Facts
-) -> tuple[str, str]:
+def _wording(slot: Slot, facts: Facts) -> str:
     point = facts.points(slot.competency)[slot.point]
-    proof = plain(point.proof_html) or plain(point.statement_html)
-    level = slot.level
-    if level is None and isinstance(given, EvalQuestionPayload):
-        level = given.reading_day_level
-    if level not in point.to_get_there_html:
-        level = facts.level_ids[0]
-    return proof, plain(point.to_get_there_html.get(level)) or proof
-
-
-def _wording(slot: Slot, proof: str, to_get_there: str, facts: Facts) -> str:
+    proof = _said(point.proof_html, slot.point)
     match slot.type:
         case QuestionType.COMMON:
             return facts.group.common_questions[slot.competency].wording
@@ -56,21 +45,32 @@ def _wording(slot: Slot, proof: str, to_get_there: str, facts: Facts) -> str:
             return f"Show where your Evidence Project holds this proof: {proof}"
         case QuestionType.APPLY:
             return (
-                "Apply it to your Evidence Project. The course material says how to "
-                f"get there: {to_get_there} What would you change, and what would "
-                f"then show it? {proof}"
+                "Explain how you would get this proof in your Evidence Project: "
+                f"{proof}"
             )
         case QuestionType.COURSE_MATERIAL:
             return (
-                f"From the course material: {to_get_there} Explain how you would do "
-                f"it, and what would then show it: {proof}"
+                "Use an example from the course material to show that you can "
+                f"{_skill(_said(point.statement_html, slot.point))}"
             )
         case _:
             return (
-                f"In {slot.competency}, Solid's criteria are there and the Basic "
-                f"point {slot.point} is not. Justify it: {proof} Without a "
-                f"justification, the Band is {NEEDS_WORK}."
+                f"In {slot.competency}, you meet Solid's criteria, but not the Basic "
+                f"point {slot.point}. Justify that point with this proof: {proof} "
+                f"Without a justification, the Band is {NEEDS_WORK}."
             )
+
+
+def _said(rendered: str | None, point: str) -> str:
+    said = said_to_the_student(plain(rendered))
+    if not said or more_than_one_ask(said):
+        return f"what the course material asks for on {point}."
+    return said
+
+
+def _skill(statement: str) -> str:
+    skill = statement.removeprefix("You can ")
+    return skill if skill != statement else f"do this: {statement}"
 
 
 def _link(slot: Slot, given: Given | None, facts: Facts) -> str | None:
@@ -86,15 +86,12 @@ def _link(slot: Slot, given: Given | None, facts: Facts) -> str | None:
     return None
 
 
-def _follow_ups(slot: Slot, proof: str, link: str | None) -> tuple[str | None, str]:
+def _follow_ups(slot: Slot, link: str | None) -> tuple[str | None, str]:
     if slot.type == QuestionType.SHOW:
-        written = (
-            None
-            if link is None
-            else f"In the link you gave in your Self-assessment, show where: {proof}"
-        )
-        return written, f"In the link you gave, show where: {proof}"
-    desk = f"At the desk: what in your answer would show this? {proof}"
+        why = "why did you do it this way?"
+        written = f"In the link you gave in your Self-assessment, {why}"
+        return written if link else None, f"In the link you gave, {why}"
+    desk = "At the desk: what makes you sure of your answer?"
     return desk, desk
 
 
@@ -102,7 +99,7 @@ def _expectation(
     slot: Slot, given: Given | None, question: EvalQuestionPayload, facts: Facts
 ) -> dict[str, str]:
     keys = facts.expectation_keys(slot.type)
-    if isinstance(given, EvalQuestionPayload):
+    if isinstance(given, EvalQuestionPayload) and given.point == slot.point:
         kept = {k: given.expectation.get(k, "").strip() for k in keys}
         own = [s for text in kept.values() for s in sentences(text, facts.names)]
         if all(kept.values()) and not leaked(wordings(question), own):

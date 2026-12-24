@@ -1,16 +1,19 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useNoPasteNorDrop } from "./clipboard";
 
 export type Fields = { text: string; link: string };
 
 export function FieldInputs({
   draft,
+  callsForALink,
   locked,
   onChange,
   onPasteRefused,
   onLinkPasted,
 }: {
   draft: Fields;
+  callsForALink: boolean;
   locked: boolean;
   onChange: (fields: Fields) => void;
   onPasteRefused?: () => void;
@@ -40,8 +43,9 @@ export function FieldInputs({
         />
       </label>
       {refused && <PasteRefused />}
-      <LinkField
+      <OptionalLink
         link={draft.link}
+        callsForALink={callsForALink}
         locked={locked}
         onPaste={onLinkPasted}
         onChange={(link) => onChange({ ...draft, link })}
@@ -50,21 +54,52 @@ export function FieldInputs({
   );
 }
 
-function LinkField({
-  link,
-  locked,
-  onPaste,
-  onChange,
-}: {
+type LinkProps = {
   link: string;
   locked: boolean;
   onPaste?: () => void;
   onChange: (link: string) => void;
-}) {
+};
+
+function OptionalLink({
+  callsForALink,
+  ...field
+}: LinkProps & { callsForALink: boolean }) {
+  const [shown, setShown] = useState<"hidden" | "shown" | "added">(
+    callsForALink || field.link !== "" ? "shown" : "hidden"
+  );
+  if (shown === "hidden")
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="self-start px-0 text-muted-foreground"
+        disabled={field.locked}
+        onClick={() => setShown("added")}
+      >
+        Add a link
+      </Button>
+    );
+  return <LinkField {...field} justAdded={shown === "added"} />;
+}
+
+function LinkField({
+  link,
+  locked,
+  justAdded,
+  onPaste,
+  onChange,
+}: LinkProps & { justAdded: boolean }) {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (justAdded) field.current?.focus();
+  }, [justAdded]);
   return (
     <label className="flex flex-col gap-1">
       <span className="font-medium">Link (optional)</span>
       <input
+        ref={field}
         type="text"
         inputMode="url"
         placeholder="https://"
@@ -82,7 +117,7 @@ function PasteRefused() {
   return (
     <output data-testid="eval-paste-refused" className="text-sm">
       Pasting and dropping text are blocked in your answer: type it in your own
-      words. The link field below accepts a paste.
+      words. A link can be pasted in its own field.
     </output>
   );
 }

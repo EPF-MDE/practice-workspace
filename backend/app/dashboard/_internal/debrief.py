@@ -9,9 +9,9 @@ from pydantic import BaseModel
 
 from app.closing import Scale
 from app.group_session import GroupSession, SessionState
-from app.store import EvalAnswerPayload, ProposalPayload, Record
+from app.store import Record
 
-from .rows import Reading, deciding, on_the_set
+from .rows import OnTheSet
 
 type PointKey = tuple[str, str]
 
@@ -72,21 +72,14 @@ def debrief(records: Iterable[tuple[Record, int | None]], scale: Scale) -> Debri
 def students_levels(
     record: Record, version: int | None, scale: Scale
 ) -> StudentsLevels:
-    question_set = None if version is None else record.question_set(version)
-    if version is None or question_set is None:
+    on_the_set = OnTheSet.of(record, version, scale)
+    if on_the_set is None:
         return StudentsLevels({}, 0, Counter())
-    answers = on_the_set(record, EvalAnswerPayload, version)
-    proposals = on_the_set(record, ProposalPayload, version)
-    evidence = record.evidence_record()
-    reading = Reading(None if evidence is None else evidence.payload, scale)
-    answered = {a.payload.question for a in answers if not a.payload.follow_up}
     levels: dict[PointKey, ProposedLevel] = {}
     pending = 0
     pending_on_a_point: Counter[PointKey] = Counter()
-    for question in question_set.payload.questions:
-        if question.number not in answered:
-            continue
-        proposal, follow_up_pending = deciding(question, answers, proposals)
+    for question, _ in on_the_set.answered:
+        proposal, follow_up_pending = on_the_set.deciding(question.number)
         pending += (proposal is None) + follow_up_pending
         if question.type.takes_a_verdict:
             continue
@@ -95,7 +88,9 @@ def students_levels(
             pending_on_a_point[point] += 1
         if proposal is None or proposal.level is None:
             continue
-        levels[point] = ProposedLevel(proposal.level, reading.level_of(question))
+        levels[point] = ProposedLevel(
+            proposal.level, on_the_set.reading.level_of(question)
+        )
     return StudentsLevels(levels, pending, pending_on_a_point)
 
 
