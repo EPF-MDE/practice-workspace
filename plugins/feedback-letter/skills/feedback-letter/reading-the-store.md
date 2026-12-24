@@ -51,6 +51,17 @@ The Evidence Project for a Competency is the latest one declared for that Compet
   ```
 - **What the Student declared**: their latest `self-assessment` per Competency created at or before the Reading Day's instant, for each point's level and `link`.
 
+## What a version 3 letter reads
+
+Everything version 2 reads, with no cut-off, then the Eval's Sends. Each of these holds `"competency"`, but a `question-set`, whose `competency` is null.
+
+- **`question-set`**: `payload.questions`, one Question set, each question with its `number`, `competency`, `point`, `reading_day_level` (none when the record gave none), `type` (`show`, `apply`, `course-material`, `common` or `justification`), `section`, `wording`, `expectation`, which maps each level to what it expects, and its Follow-up: `follow_up`, `follow_up_fallback` and `follow_up_link`. A set's version is its place, counting from 1, among the Student's `question-set` Sends by date. The set they sat is the one their Eval answers name; a newer one they never answered is not it.
+- **`eval-answer`**, per Competency: `payload.question_set_version` and `payload.question`, the question it answers, by its `number` in that set; `payload.follow_up`, true for the answer to its Follow-up; `payload.text` and `payload.link`, or `payload.dont_know`, true for "I don't know"; `payload.defocus`, each Defocus with its `seconds` and `reason`; `payload.shown_at` and `payload.sent_at`. A Student with no `eval-answer` did not sit the Eval.
+- **`proposal`**, per Competency, on one answer, named by the same three fields: `payload.by`, always `AI`; `payload.point`; `payload.level`, a level of the Scale, or `payload.verdict`, `yes` or `not-yet`, for a `justification` question; `payload.quote`, or `payload.quote_dropped`; `payload.borderline`, `payload.strong_after_defocus`, `payload.link_read`; and `payload.summary`, AI's summary of the Student. The latest by date on an answer is the one to show. It is for the Instructor alone.
+- **`desk-note`**, per Competency, on one answer, named by the same three fields: `payload.asked`, what the Instructor asked at the desk, and `payload.settled_by`, what settled it. An answer can have several, read in order of date.
+
+A payload leaves out every field at its default here too: a missing `follow_up`, `dont_know`, `quote_dropped`, `borderline`, `strong_after_defocus` or `link_read` is false, a missing `link`, `level`, `verdict` or `quote` is none.
+
 ## What the copies read
 
 The `copy-evidence` skill reads, besides `self-assessment` above, each declaration, the `payload` of a `declaration` Send or the `payload.declaration` of an `evidence-plan`:

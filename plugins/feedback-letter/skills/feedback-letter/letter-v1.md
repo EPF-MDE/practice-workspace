@@ -13,7 +13,7 @@ The Course's rules for its letter win over this file on the wording of an entry,
 
 **Provisional Band: <Band>**, from <the points that give it>. <That it comes from your Self-assessment as this letter corrects it, and that the Eval will confirm or move it.>
 
-### <point id>: <the point's statement, from the grid>
+### <point id>: <the point's statement, from the Course folder>
 
 <the entry>
 
@@ -27,7 +27,7 @@ The Course's rules for its letter win over this file on the wording of an entry,
 ```
 
 - **One section per Competency**, C1, C2 then C3, each under its title, opening on its Provisional Band in one or two lines.
-- **One entry per point of the Student's Evidence Plan** for that Competency, in the grid's order, and **one per point whose level this letter corrected**, though the Evidence Plan leaves out a point rated at the top level. Any other point gets no entry. One the Student rated at the top level, with a valid proof, is done: the section may say so in one line, with the links they gave. One they have not rated yet is not done: the section says in one line which, that it counts at the lowest level, that rating it may move the Band, and that their Self-assessment is where to rate it.
+- **One entry per point of the Student's Evidence Plan** for that Competency, in the Course folder's order, and **one per point whose level this letter corrected**, though the Evidence Plan leaves out a point rated at the top level. Any other point gets no entry. One the Student rated at the top level, with a valid proof, is done: the section may say so in one line, with the links they gave. One they have not rated yet is not done: the section says in one line which, that it counts at the lowest level, that rating it may move the Band, and that their Self-assessment is where to rate it.
 
 ## The level each point counts at
 

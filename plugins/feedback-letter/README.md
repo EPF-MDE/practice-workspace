@@ -1,15 +1,16 @@
 # The `feedback-letter` plugin
 
-A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor approves it in the chat. It builds two versions:
+A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor approves it in the chat. It builds three versions:
 
 - **version 1**, the hints sent before the Reading Day, with each Competency's Provisional Band: the Band the Student's Self-assessment gives, as the letter corrects it, which the Eval will confirm or move;
-- **version 2**, sent after the Reading Day and before the Eval: the Provisional Bands of the Student's validated Evidence reading record, and what each rests on.
+- **version 2**, sent after the Reading Day and before the Eval: the Provisional Bands of the Student's validated Evidence reading record, and what each rests on;
+- **version 3**, sent after the Eval: each Competency's final Band and what each point's final level rests on, with one next step per Competency. The skill first proposes each point's final level in the chat, one Student at a time, and the Instructor validates or corrects them; only then is the letter drafted. The final levels are kept nowhere but in the letter.
 
 Every version of a Student's letter is a revision of their one secret gist, so its link never changes, and each publication is marked by a comment on their issue in the Store, with the version, the date and the link.
 
 It also copies, just after the Reading Day, what the Students gave to read that is not a repository the Practice workspace reads, transcribes its videos, and posts the facts it reads there as Copied readings. Then it proposes the Evidence reading's levels and Provisional Bands, and records the Instructor's validation.
 
-It holds no course. The Course's grid and its rules for the letter's wording stay in the Instructor's own Course repository, which the plugin reads when it runs from there.
+It holds no course. The Course folder, the only source of the letter's points, and the Course's rules for the letter's wording stay in the Instructor's own Course repository, which the plugin reads when it runs from there.
 
 ## Install, pinned to a tag
 
@@ -45,7 +46,7 @@ Moving to a later version is changing the tag.
 /feedback-letter:feedback-letter
 ```
 
-Give it the version, the Students, or "every Student", and, for version 1, the send date. It needs, in the Course repository, `publisher.json` with its `grid`, the Course folder, and the Course's rules for the letter; and `gh` signed in with the `gist` scope and an account that can comment on the Instance's Store repository. Version 2 also needs each Student's record validated, as below: a Student whose record is only proposed, or who has none, gets no letter, and the report says why.
+Give it the version, the Students, or "every Student", and, for version 1, the send date. It needs, in the Course repository, the Course folder, whose points, in their order and with their statements, are the letter's, and the Course's rules for the letter; and `gh` signed in with the `gist` scope and an account that can comment on the Instance's Store repository. Version 2 also needs each Student's record validated, as below: a Student whose record is only proposed, or who has none, gets no letter, and the report says why. Version 3 needs the same record, and the Eval's Store entries; for a Student with no validated record, it asks you what to do.
 
 The first time it meets a Student with no mark, it asks whether a letter was already sent to them, and for its link, so that the next version goes to the same place.
 
@@ -137,6 +138,7 @@ plugins/feedback-letter/
         ├── SKILL.md                  # gathers, starts the drafters, asks approval, publishes
         ├── letter-v1.md              # version 1's shape and entries
         ├── letter-v2.md              # version 2's shape and entries, from the validated record
+        ├── letter-v3.md              # version 3's final levels, shape and entries, after the Eval
         ├── never-in-a-letter.md      # what no version holds
         ├── publishing.md             # the Student's one gist, and its mark in the Store
         ├── band-rule.md              # the one rule from the levels of a Competency's points to a Band
