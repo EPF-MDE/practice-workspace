@@ -125,6 +125,24 @@ export type AnsweredDefocusOut = {
 };
 
 /**
+ * AnsweredOut
+ */
+export type AnsweredOut = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Statement Html
+     */
+    statement_html?: string | null;
+    /**
+     * Sent
+     */
+    sent: Array<SentOut>;
+};
+
+/**
  * AnsweredQuestionOut
  */
 export type AnsweredQuestionOut = {
@@ -186,6 +204,34 @@ export type AwayIn = {
      * Seconds
      */
     seconds: number;
+};
+
+/**
+ * CanDoIn
+ */
+export type CanDoIn = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * I Can
+     */
+    i_can: string;
+};
+
+/**
+ * CanDoOut
+ */
+export type CanDoOut = {
+    /**
+     * I Can
+     */
+    i_can: string;
+    /**
+     * Sent
+     */
+    sent: Array<SentOut>;
 };
 
 /**
@@ -298,6 +344,24 @@ export type ClosingIn = {
      */
     drafted?: boolean;
     declaration?: DeclarationIn | null;
+};
+
+/**
+ * CompetencyAnsweredOut
+ */
+export type CompetencyAnsweredOut = {
+    /**
+     * Competency
+     */
+    competency: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Answered
+     */
+    answered: Array<AnsweredOut>;
 };
 
 /**
@@ -752,6 +816,23 @@ export type DrawingStored = {
      */
     unlocked: Array<string>;
 };
+
+/**
+ * EndingOut
+ */
+export type EndingOut = {
+    screen: EndingScreen;
+    /**
+     * Competencies
+     */
+    competencies?: Array<CompetencyAnsweredOut>;
+    can_do?: CanDoOut | null;
+};
+
+/**
+ * EndingScreen
+ */
+export type EndingScreen = 'choice' | 'can-do' | 'only-dont-know' | 'no-answer';
 
 /**
  * EvalAnswerIn
@@ -1628,13 +1709,13 @@ export type QuestionOut = {
      */
     link?: string | null;
     /**
+     * Calls For A Link
+     */
+    calls_for_a_link: boolean;
+    /**
      * Competency
      */
     competency: string;
-    /**
-     * Competency Title
-     */
-    competency_title: string;
     /**
      * Budget Minutes
      */
@@ -1863,6 +1944,24 @@ export type Sent = {
      * History
      */
     history: Array<SentVersion>;
+};
+
+/**
+ * SentOut
+ */
+export type SentOut = {
+    /**
+     * Follow Up
+     */
+    follow_up: boolean;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Link
+     */
+    link?: string | null;
 };
 
 /**
@@ -3055,6 +3154,47 @@ export type evalTakeSoloBreakResponses = {
      */
     200: unknown;
 };
+
+export type evalEndingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/eval/ending';
+};
+
+export type evalEndingResponses = {
+    /**
+     * Successful Response
+     */
+    200: EndingOut;
+};
+
+export type evalEndingResponse = evalEndingResponses[keyof evalEndingResponses];
+
+export type evalSendCanDoData = {
+    body: CanDoIn;
+    path?: never;
+    query?: never;
+    url: '/api/eval/can-do';
+};
+
+export type evalSendCanDoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type evalSendCanDoError = evalSendCanDoErrors[keyof evalSendCanDoErrors];
+
+export type evalSendCanDoResponses = {
+    /**
+     * Successful Response
+     */
+    200: EndingOut;
+};
+
+export type evalSendCanDoResponse = evalSendCanDoResponses[keyof evalSendCanDoResponses];
 
 export type instructorDashboardData = {
     body?: never;

@@ -68,6 +68,10 @@ class Current:
     def link(self) -> str | None:
         return None if self.follow_up is None else self.follow_up.link
 
+    @property
+    def calls_for_a_link(self) -> bool:
+        return self.follow_up is not None or self.question.type.calls_for_a_link
+
 
 @dataclass(frozen=True)
 class Place:

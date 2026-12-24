@@ -143,3 +143,17 @@ export const evalDrafts = {
   forget: (studentId: number, question: string) =>
     localStorage.removeItem(evalDraftKey(studentId, question)),
 };
+
+export type CanDoDraft = { number: number | null; i_can: string };
+
+const canDoDraftKey = (studentId: number) =>
+  ["practice-workspace", studentId, "eval-can-do"].join(":");
+
+export const canDoDrafts = {
+  get: (studentId: number) =>
+    read<CanDoDraft>(canDoDraftKey(studentId), { number: null, i_can: "" }),
+  set: (studentId: number, draft: CanDoDraft) =>
+    writeIfRoom(canDoDraftKey(studentId), draft),
+  forget: (studentId: number) =>
+    localStorage.removeItem(canDoDraftKey(studentId)),
+};

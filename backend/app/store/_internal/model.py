@@ -13,6 +13,7 @@ from app.store._internal.copied_readings import (
 )
 from app.store._internal.payloads import (
     AnswerPayload,
+    CanDoPayload,
     CheckPointsPayload,
     DeclarationPayload,
     DeskNotePayload,
@@ -432,6 +433,10 @@ class Store(Protocol):
     def send_solo_session(
         self, student: Student, session: SoloSessionPayload
     ) -> Entry[SoloSessionPayload]: ...
+
+    def send_can_do(
+        self, student: Student, competency: str, can_do: CanDoPayload
+    ) -> Entry[CanDoPayload]: ...
 
     def send_evidence_record(
         self,

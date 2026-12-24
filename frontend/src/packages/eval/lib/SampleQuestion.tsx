@@ -66,6 +66,7 @@ export function SampleQuestion({
       <SampleWording />
       <FieldInputs
         draft={fields}
+        callsForALink
         locked={false}
         onChange={setFields}
         onPasteRefused={onPasteRefused}

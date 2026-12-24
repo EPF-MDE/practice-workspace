@@ -1,22 +1,26 @@
 import { useEffect, useState } from "react";
 import type { QuestionOut } from "@/client";
-import { minutesAndSeconds } from "./minutesAndSeconds";
+import { isFollowUp } from "./asked";
 
 const SECOND = 1_000;
+const MINUTE = 60 * SECOND;
 
-function useSecondsSince(seconds: number, since: number) {
+function useMinutesSpent(secondsSpent: number, shownAt: number) {
   const [now, setNow] = useState(() => Date.now());
+  const spent = secondsSpent * SECOND + Math.max(0, now - shownAt);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), SECOND);
-    return () => clearInterval(timer);
-  }, []);
-  return seconds + Math.max(0, Math.floor((now - since) / SECOND));
+    const nextMinute = setTimeout(
+      () => setNow(Date.now()),
+      MINUTE - (spent % MINUTE)
+    );
+    return () => clearTimeout(nextMinute);
+  }, [spent]);
+  return Math.floor(spent / MINUTE);
 }
 
-function numbered(question: QuestionOut) {
-  if (question.asked === "follow-up")
-    return `Follow-up of question ${question.number} of ${question.total}`;
-  return `Question ${question.number} of ${question.total}`;
+function placeOf({ asked, competency, number, total }: QuestionOut) {
+  const followUp = isFollowUp(asked) ? "follow-up of " : "";
+  return `${competency}, ${followUp}question ${number} of ${total}`;
 }
 
 export function QuestionView({
@@ -26,20 +30,19 @@ export function QuestionView({
   question: QuestionOut;
   shownAt: number;
 }) {
-  const spent = useSecondsSince(question.seconds_spent, shownAt);
+  const minutes = useMinutesSpent(question.seconds_spent, shownAt);
   return (
-    <section aria-label="Question" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
-        <p>
-          {question.competency}, {question.competency_title}
-        </p>
-        <p data-testid="eval-question-number">{numbered(question)}</p>
-        <p data-testid="eval-clock">
-          {minutesAndSeconds(spent)} spent on {question.competency}, of{" "}
-          {question.budget_minutes} minutes
+    <section aria-label="Question" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <h2 data-testid="eval-question-number">{placeOf(question)}</h2>
+        <p data-testid="eval-time">
+          {minutes} min on {question.competency}. {question.budget_minutes} min
+          is a guide, not a limit.
         </p>
       </div>
-      <p className="whitespace-pre-line text-lg">{question.wording}</p>
+      <p className="whitespace-pre-line text-xl leading-relaxed wrap-anywhere">
+        {question.wording}
+      </p>
       {question.link && (
         <p className="text-sm text-muted-foreground">
           About the link you gave:{" "}

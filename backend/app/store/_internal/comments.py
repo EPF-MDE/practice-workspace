@@ -10,6 +10,7 @@ from app.roster import Student
 from app.store._internal.model import LINE_CHARS, Entry
 from app.store._internal.payloads import (
     AnswerPayload,
+    CanDoPayload,
     CheckPointsPayload,
     DeclarationPayload,
     DeskNotePayload,
@@ -19,6 +20,7 @@ from app.store._internal.payloads import (
     EvidencePlanPayload,
     EvidenceRecordPayload,
     Kind,
+    OnAnEvalAnswer,
     OnAnEvalQuestion,
     Payload,
     ProposalPayload,
@@ -113,6 +115,11 @@ def _line(
             return (
                 f"**Desk note** on the Eval answer to {_answered(competency, payload)}"
             )
+        case CanDoPayload():
+            return (
+                "**Can-do**, its proof the Eval answer to "
+                f"{_question(competency, payload)}"
+            )
         case SoloSessionPayload():
             return f"**Solo session** for the Eval {v}: {_solo(payload)}"
         case EvidenceRecordPayload(nothing_to_read=True):
@@ -132,12 +139,16 @@ def _line(
     raise ValueError(payload)
 
 
-def _answered(competency: str | None, about: OnAnEvalQuestion) -> str:
-    follow_up = "the follow-up of " if about.follow_up else ""
+def _question(competency: str | None, about: OnAnEvalQuestion) -> str:
     return (
-        f"{follow_up}question {about.question} of question set version "
+        f"question {about.question} of question set version "
         f"{about.question_set_version}, {competency}"
     )
+
+
+def _answered(competency: str | None, about: OnAnEvalAnswer) -> str:
+    follow_up = "the follow-up of " if about.follow_up else ""
+    return f"{follow_up}{_question(competency, about)}"
 
 
 def _proposed(proposal: ProposalPayload) -> str:

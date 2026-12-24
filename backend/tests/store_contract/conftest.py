@@ -9,6 +9,7 @@ from fake_github import FakeGitHub
 
 from app.roster import Repository, Student
 from app.store import (
+    CanDoPayload,
     DeclarationPayload,
     DefocusPayload,
     DeskNotePayload,
@@ -253,6 +254,11 @@ SENDS: dict[Kind, Callable[[Store, Student], Entry[Payload]]] = {
             asked="Which line bounds the retry?",
             settled_by="Showed line 12, été",
         ),
+    ),
+    Kind.CAN_DO: lambda s, who: with_question_set(s, who).send_can_do(
+        who,
+        "C1",
+        CanDoPayload(question_set_version=1, question=2, i_can="bound a retry, été"),
     ),
 }
 
