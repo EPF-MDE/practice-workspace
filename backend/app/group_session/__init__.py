@@ -2,7 +2,12 @@ from fastapi import APIRouter
 
 from ._internal import routes, solo_routes
 from ._internal.routes import student_in_open_session
-from ._internal.sessions import eval_with_group, session_of, solo_sessions_of
+from ._internal.sessions import (
+    eval_with_group,
+    may_start_alone,
+    session_of,
+    solo_sessions_of,
+)
 from ._internal.solo import SoloSessions
 from ._internal.states import GroupSession, GroupSessions, Pause, SessionState
 
@@ -17,6 +22,7 @@ __all__ = [
     "SessionState",
     "SoloSessions",
     "eval_with_group",
+    "may_start_alone",
     "router",
     "session_of",
     "solo_sessions_of",

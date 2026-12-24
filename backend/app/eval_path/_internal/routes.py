@@ -12,7 +12,7 @@ from app.course import Course, Eval
 from app.group_session import GroupSession, session_of, student_in_open_session
 from app.proposals import Proposals
 from app.roster import Student
-from app.store import EvalAnswerPayload, Store
+from app.store import EvalAnswerPayload, Record, Store
 
 from .memory import EvalPaths
 from .path import (
@@ -89,13 +89,13 @@ def now_of(request: Request) -> datetime:
     return clock()
 
 
-def _course(request: Request) -> Course:
+def course_of(request: Request) -> Course:
     course: Course = request.app.state.course
     return course
 
 
 def _eval(request: Request) -> Eval:
-    described = _course(request).eval
+    described = course_of(request).eval
     if described is None:
         raise HTTPException(404)
     return described
@@ -103,7 +103,11 @@ def _eval(request: Request) -> Eval:
 
 def place_of(request: Request, student: Student) -> tuple[Place, GroupSession]:
     store: Store = request.app.state.store
-    record = store.record(student)
+    return place_in(request, store.record(student))
+
+
+def place_in(request: Request, record: Record) -> tuple[Place, GroupSession]:
+    student = record.student
     session = session_of(request, record)
     paths = paths_of(request)
     found = place(record, session, _eval(request).break_after, paths.passed(student))
@@ -147,7 +151,7 @@ def _screen(request: Request, student: Student) -> EvalScreenOut:
             wording=current.wording,
             link=current.link,
             competency=competency,
-            competency_title=_course(request).competencies[competency].title,
+            competency_title=course_of(request).competencies[competency].title,
             budget_minutes=_eval(request).minutes[competency],
             seconds_spent=seconds_spent(
                 competency, found.answers, shown_at, now, session.pauses

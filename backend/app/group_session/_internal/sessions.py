@@ -49,6 +49,15 @@ def eval_day_of(request: Request) -> EvalDay:
     return EvalDay(eval_of(course).date, course.calendar.time_zone)
 
 
+def may_start_alone(request: Request, record: Record) -> bool:
+    solo = solo_of(record)
+    return (
+        solo is not None
+        and solo.started_at is None
+        and not eval_day_of(request).is_over(now_of(request))
+    )
+
+
 def session_of(request: Request, record: Record) -> GroupSession:
     solo = solo_of(record)
     if solo is None or solo.started_at is None:

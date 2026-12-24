@@ -14,6 +14,8 @@ On 21 December 2026 the Instructor removed the changed constraint: until then, a
 
 On 22 December 2026 the Instructor chose Claude Code as the only Proposer of a real Instance. Until then the Instance called an AI service itself, over an OpenAI-style API, with its address and key in the Instance settings and a minimum time between two calls to stay under that service's limits. A fake Proposer stays, for tests and local work.
 
+On 24 December 2026 the Instructor decided that the Eval ends on what the Student showed, since its end is what they will remember. Until then its last screen said only that every answer was stored. Once their Eval is over, after their last answer or when their session closes first, the Student sees the questions they answered, each as its point's statement with their own answer under it, chooses one, and completes "I can ..." in their own words. That is their Can-do, with that answer as its proof, and the last thing they see. The page says that the Instructor has not read the answers yet. It shows no level, quote or expectation, and no question's wording, since another Group may take the Eval later the same day. Nothing in it waits for an AI call. The Can-do is a Store entry of its own, `can-do`, which names the question and copies no answer.
+
 ## Considered options
 
 - **The Instructor reviews every generated question.** A few hundred questions in the days before the Eval, and the same again for each regenerated Student. Rejected.
