@@ -21,7 +21,7 @@ export const A_STUDENT_PER_GROUP = {
 };
 export type GroupName = keyof typeof A_STUDENT_PER_GROUP;
 
-const RUNS_PER_GROUP = 20;
+const RUNS_PER_GROUP = 10;
 const GROUPS_PER_RUN = 2;
 const FIXTURES = ["repository-readings", "question-sets", "evidence-records"];
 const COURSE_SETTINGS = ["course.toml", "eval.toml"];
