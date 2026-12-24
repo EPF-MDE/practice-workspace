@@ -26,6 +26,7 @@ redo = "apply-to-the-evidence-project"
 understand = "on-the-course-material"
 not-yet = "on-the-course-material"
 
+# Each common question asks for one thing: one question mark at most, and no numbered list.
 [[groups]]
 name = "Willow"
 
