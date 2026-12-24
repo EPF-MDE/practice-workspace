@@ -10,6 +10,8 @@ from eval_path_helpers import (
     Clock,
     Eval,
     answer,
+    fixture_set,
+    post_set,
     post_sets,
     start_eval,
 )
@@ -26,6 +28,23 @@ NAMES = {
     ALAN: "Alan Turing",
     JOAN: "Joan Clarke",
 }
+
+JUSTIFIED = {"yes": "Gives the reason.", "not-yet": "Gives no reason."}
+
+
+def open_on(
+    make_client: MakeClient,
+    settings: Settings,
+    store: Store,
+    folder: Path,
+    **first_question: Any,
+) -> Eval:
+    held = fixture_set("ada-willow")
+    held["questions"][0] |= first_question
+    post_set(store, folder, "ada-willow", held)
+    eval_ = open_willow(make_client, settings, store)
+    sent(eval_, ADA, 1)
+    return eval_
 
 
 def open_willow_with_a_set_each(

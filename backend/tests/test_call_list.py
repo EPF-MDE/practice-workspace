@@ -5,10 +5,12 @@ import pytest
 from call_list_helpers import (
     ALAN,
     JOAN,
+    JUSTIFIED,
     MARGARET,
     NAMES,
     call_list,
     mark_at_the_desk,
+    open_on,
     open_willow,
     open_willow_with_a_set_each,
     sent,
@@ -103,6 +105,28 @@ def test_a_proposal_calls_its_student_with_the_point_and_the_question_to_ask(
     )
     written = fixture_set("ada-willow")["questions"][0]
     assert called["call"]["to_ask_at_the_desk"] == written["follow_up"]
+
+
+def test_a_justification_calls_its_student_when_it_is_read_not_yet(
+    make_client: MakeClient,
+    test_settings: Settings,
+    store: InMemoryStore,
+    tmp_path: Path,
+) -> None:
+    eval_ = open_on(
+        make_client,
+        test_settings,
+        store,
+        tmp_path / "sets",
+        type="justification",
+        expectation=JUSTIFIED,
+    )
+    propose(store, ADA, "C1", 1, point="C1.b", verdict="not-yet")
+    not_yet = to_call(eval_)
+    propose(store, ADA, "C1", 1, point="C1.b", verdict="yes")
+
+    assert (NAMES[ADA], "not-justified", 1) in not_yet
+    assert NAMES[ADA] not in [name for name, _, _ in to_call(eval_)]
 
 
 def test_an_answer_at_its_reading_day_level_or_with_no_proposal_calls_nobody(

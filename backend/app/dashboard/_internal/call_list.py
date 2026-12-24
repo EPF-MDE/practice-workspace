@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app.closing import Scale
 from app.group_session import GroupSession
 from app.roster import Student
-from app.store import Record
+from app.store import Record, Verdict
 
 from .detail import to_ask_at_the_desk
 from .rows import AgainstReadingDay, OnTheSet, PointOut
@@ -20,6 +20,7 @@ class CallReason(StrEnum):
     NO_QUESTION_SET = "no-question-set"
     STRONG_AFTER_DEFOCUS = "strong-after-defocus"
     BORDERLINE = "borderline"
+    NOT_JUSTIFIED = "not-justified"
     BELOW_READING_DAY = "below-reading-day"
 
 
@@ -28,6 +29,7 @@ _MOST_URGENT_FIRST = tuple(CallReason)
 _A_POINT_CALLS: dict[CallReason, Callable[[PointOut], bool]] = {
     CallReason.STRONG_AFTER_DEFOCUS: lambda point: point.strong_after_defocus,
     CallReason.BORDERLINE: lambda point: point.borderline,
+    CallReason.NOT_JUSTIFIED: lambda point: point.verdict == Verdict.NOT_YET,
     CallReason.BELOW_READING_DAY: lambda point: (
         point.against_reading_day == AgainstReadingDay.BELOW
     ),
