@@ -60,7 +60,7 @@ Everything version 2 reads, with no cut-off, then the Eval's Sends. Each of thes
 - **`proposal`**, per Competency, on one answer, named by the same three fields: `payload.by`, always `AI`; `payload.point`; `payload.level`, a level of the Scale, or `payload.verdict`, `yes` or `not-yet`, for a `justification` question; `payload.quote`, or `payload.quote_dropped`; `payload.borderline`, `payload.strong_after_defocus`, `payload.link_read`; and `payload.summary`, AI's summary of the Student. The latest by date on an answer is the one to show. It is for the Instructor alone.
 - **`desk-note`**, per Competency, on one answer, named by the same three fields: `payload.asked`, what the Instructor asked at the desk, and `payload.settled_by`, what settled it. An answer can have several, read in order of date.
 
-A payload leaves out every field at its default here too: a missing `follow_up`, `dont_know`, `quote_dropped`, `borderline`, `strong_after_defocus` or `link_read` is false, a missing `link`, `level`, `verdict` or `quote` is none.
+A payload leaves out every field at its default here too: on an answer, a Proposal or a Desk note, a missing `follow_up`, `dont_know`, `quote_dropped`, `borderline`, `strong_after_defocus` or `link_read` is false, a missing `text` or Defocus `reason` is empty, a missing `defocus` is no Defocus, and a missing `link`, `level`, `verdict` or `quote` is none; in a question, a missing `reading_day_level`, `section`, `follow_up`, `follow_up_fallback` or `follow_up_link` is none.
 
 ## What the copies read
 
