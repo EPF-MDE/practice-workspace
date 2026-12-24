@@ -10,7 +10,7 @@ function sentChoice(step: StepOut, block: FieldBlock) {
   return step.sent?.fields[block.id] ?? "";
 }
 
-export function isMarked(step: StepOut, block: FieldBlock) {
+function isMarked(step: StepOut, block: FieldBlock) {
   return !!step.sent && block.kind === "choice" && !!block.correct;
 }
 

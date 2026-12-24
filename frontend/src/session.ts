@@ -10,7 +10,7 @@ function refusedWith(error: unknown, statuses: number[]): boolean {
   );
 }
 
-export const meQuery = {
+const meQuery = {
   queryKey: ["me"],
   queryFn: async (): Promise<Me | null> => {
     try {

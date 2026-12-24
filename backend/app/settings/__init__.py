@@ -45,8 +45,6 @@ class Settings(BaseSettings):
 
     store_app_id: str = ""
     store_app_slug: str = ""
-    store_app_client_id: str = ""
-    store_app_client_secret: str = ""
     store_app_private_key_base64: str = ""
     store_app_installation_id: str = ""
 
