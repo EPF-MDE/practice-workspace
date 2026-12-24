@@ -1,336 +1,117 @@
 name: Agent — Review A Pull Request
 
-# The second workflow in the software factory. It reviews what the first one
-# built.
+# Reviews a pull request, fixes what it can, and says whether it may merge.
+# The agent is .sandcastle/agent-workflows/review/review.ts, with its prompt
+# beside it. The decisions behind the factory are in docs/adr/: 0013 (the
+# agent never acts on GitHub), 0014 (secrets), 0018 (agent slots), 0019
+# (doors and auto-merge), 0020 (github-write).
 #
 # WHAT TRIGGERS IT
-#   Someone puts the `agent:review` label on a pull request. The
-#   implementer does this itself for every pull request it opens, and so does
-#   agent-implement-spec.yml. agent-answer.yml adds it once a person has
-#   answered the findings an earlier review left, and no finding's thread is
-#   open (#293). Add it by hand to review again, or when that hand-off
-#   failed.
+#   The `agent:review` label. The implementer and agent-implement-spec.yml
+#   add it to the pull requests they open, agent-answer.yml once a person has
+#   answered every finding, and a person to review again or to retry.
 #
-# THE POINT OF THIS FILE: IT IS MEMORY-LESS
-#   This workflow shares nothing with the implementer run. No session, no
-#   transcript, no scratch files, no "as we discussed". It starts from a cold
-#   checkout and three primary sources it fetches itself:
-#
-#     1. the diff              — what actually changed, or only what
-#                                changed since the last passing review
-#                                (see "A SMALL CHANGE TO A PASSED HEAD")
-#     2. CODING_STANDARDS.md   — the rules, at the repo root, and
-#        the glossaries        — the words, each glossary GLOSSARY-MAP.md
-#                                lists
-#     3. the originating issue — what was asked for, read from the ticket the
-#                                PR closes, not from the PR description:
-#                                the ticket and its parent spec, each with
-#                                the comments of people with write access,
-#                                what the ticket links to in this repo, and
-#                                the titles of the spec's other tickets,
-#                                which are built separately. The builder
-#                                read the same, so the review does not ask
-#                                what they already answer (#290).
-#
-#   And one thing that is not the implementer's: the PR's earlier review
-#   threads, each finding with the answers a person gave on it. The review
-#   applies an answer rather than asking again, and the workflow replies on
-#   the thread with the commit, so the next review reads it as applied and
-#   does not ask again. Only the workflow replies, never the agent
-#   (ADR-0013), and only for a commit this run pushed.
-#
-#   That independence is the whole value. An implementer that has argued
-#   itself into a shortcut will argue a reviewer that shares its context into
-#   the same shortcut. A reviewer that has never seen the argument cannot be.
-#   If you find yourself wanting to pass context from the build run into this
-#   one — that is the instinct to resist. The one thing it reads from an
-#   earlier review is a fact on GitHub, not a transcript: which head it
-#   passed, from the `agent-review` status.
-#
-#   The agent itself is a Sandcastle script:
-#   .sandcastle/agent-workflows/review/review.ts, with its prompt next to it
-#   in prompt.md. The prompt hands it the repo's own code-review skill.
+# IT IS MEMORY-LESS
+#   It shares nothing with the implementer's run: an implementer that has
+#   argued itself into a shortcut would argue a reviewer that shares its
+#   context into the same one. It reads the diff, the standards with the
+#   glossaries, and the ticket with what the ticket links to (#290). From
+#   earlier reviews it takes only facts on GitHub: the threads with their
+#   answers, and the head that last passed. Do not pass it anything else.
 #
 # IT FIXES WHAT IT CAN
-#   A review that only lists findings hands the work to a human. This one
-#   fixes every finding it can, as commits on the PR's branch, and leaves the
-#   rest. One about a stored format, security or what a Student sees blocks:
-#   an inline comment on its file and line, for a person. Any other becomes
-#   an issue (see below). The workflow pushes the
-#   commits, never forced. If someone pushed to the branch during the run,
-#   GitHub rejects the push, and the commits go to a new branch,
-#   `<pr branch>-<run id>`, opened as a draft PR against the same base. The
-#   original PR gets the `agent:blocked` label, because a person has to pick
-#   which to keep.
-#   If the agent's step breaks after it committed (on 11 December, #187 and
-#   #188 lost their fixes to an idle timeout), the commits exist only on the
-#   runner, so the push still runs, but sends them to `<pr branch>-<run id>`,
-#   never to the branch under review: the agent may have died mid-work. An
-#   open PR gets the draft PR as above. The verdict comment leads with the
-#   broken run and where its commits are, and any verdict the agent wrote
-#   goes under it, collapsed, as never extracted: it is not a review. The
-#   run stays red: `agent-review` fails on the head it read, `agent:blocked`
-#   goes on, no auto-merge.
-#   An agent that has finished but whose `claude` process never exits is not
-#   a broken run (#339): on 13 and 14 December, #319, #333 and #331 broke
-#   that way, 600 s after a final message that held their verdict. The
-#   agent ends its last message with a signal (review/finished.ts,
-#   FINISHED_SIGNAL), and Sandcastle ends its run 60 s after that last
-#   output instead of throwing. review.ts then stops every process still
-#   under it, and extracts from the same session, as for a process that
-#   exited. If the last thing the agent printed was not the signal, say it
-#   named it early and went silent mid-work, the run breaks as above. Any
-#   silence, recovered or broken, logs whether `claude` printed its
-#   `result` event and the process tree it left, names and ids only: why it
-#   hangs is not known yet.
+#   Fixes are commits on the pull request's branch, never forced. If the
+#   branch moved during the run, or the agent broke after it committed, the
+#   commits go to `<pr branch>-<run id>`, opened as a draft pull request. A
+#   broken run never pushes to the branch under review: its agent may have
+#   stopped mid-work, and its verdict was never extracted.
+#   An agent that has finished but whose process hangs is not a broken run
+#   (#339): see review/finished.ts.
 #
 # A FINDING THAT DOES NOT BLOCK BECOMES AN ISSUE (#327)
-#   The agent gives each finding it leaves a kind, and code decides from it
-#   (`blocks` in review/review-schema.ts). A finding of kind `other` opens an
-#   issue that names the pull request and its ticket, with no label, so it
-#   starts no agent. The verdict links it. It has no thread, and nobody is
-#   told to answer it. GitHub lists each issue on the pull request's
-#   timeline, as it names the pull request: the next review reads them
-#   there, open or closed, and opens none of them twice.
+#   Code decides from the finding's kind (`blocks` in review-schema.ts), not
+#   the agent. The issue has no label, so it starts no agent. The next review
+#   finds it on the pull request's timeline and does not open it twice.
 #
-# HOW IT ENDS: THE PR GOES READY
-#   The implementer opens every PR as a draft, and the draft means "nobody
-#   has read this yet". Once the verdict is posted, somebody has. So the last
-#   step marks the PR ready for review — on a fail as well as a pass. Ready is
-#   not approved. A failing verdict is for a human to read, and the merge is
-#   still a human's.
-#
-# AND IT SETS THE `agent-review` STATUS (#89)
-#   On the head it leaves: pending while it runs, success when the verdict
-#   can be read, no finding left blocks, no thread of an earlier review
-#   waits for an answer or for its answer to be applied, the fixes reached
-#   the branch and check passes after them, failure otherwise. An axis that requests
-#   changes with no blocking finding left does not fail it: the review fixed
-#   what it had asked for (#318). With `agent-review` a required check, a
-#   head no review has read never merges: a new push has no `agent-review`
-#   status yet.
-#   When both axes pass and the only cause of the failure is blocking
-#   findings, left for a person, the status says so in a description of its own. A person
-#   answers each on its thread, and the last answer starts the next review
-#   (agent-answer.yml), which applies them. An answer that keeps the code as
-#   it is changes nothing: that review replies on its thread and does not
-#   leave the finding again, so it can turn green. Nothing else turns it
-#   green: the label that accepted findings without a review went (#293).
-#   A delta review sets it the same way: success on a delta review is a pass
-#   for the whole pull request, which is its risk (see below).
+# HOW IT ENDS: READY, AND THE `agent-review` STATUS (#89)
+#   Ready for review means somebody has read it, not that it passed: a failed
+#   verdict marks it ready too. The status, on the head the review leaves, is
+#   what a merge requires. It is success when the verdict can be read, no
+#   finding or earlier thread blocks, the fixes reached the branch and check
+#   passes after them.
 #
 # A SMALL CHANGE TO A PASSED HEAD GETS A DELTA REVIEW (#220)
-#   Any push or rebase leaves the new head with no `agent-review` status, and
-#   reading the whole pull request again, after a rebase agent resolved a
-#   conflict or after a one-line fix, re-reads a diff already passed.
-#   agent-rebase.yml and agent-update-open-prs.yml already copy a passing
-#   status onto a rebase that leaves the diff unchanged; this covers a delta
-#   that is small but not empty.
-#   `Find the last reviewed head` reads the pull request's history, its
-#   pushed commits and force-pushes (the heads a force-push replaced), each
-#   with its `agent-review` status, in one GraphQL query. `Choose the delta
-#   or the full review` (.sandcastle/agent-workflows/review/choose.ts, the
-#   choice in review/delta.ts) takes the most recent earlier head with a
-#   final status. The delta review runs only when
-#     - that status is success (a passing review),
-#     - its commit is in the checkout, or can be fetched,
-#     - no merge commit came after it: a branch is brought up to date by
-#       rebasing it onto its base, never by merging the base into it, so a
-#       merge gets no delta reading of its own,
-#     - the delta is at most 150 changed lines: `git diff <old>..<new>` when
-#       the old head is in the new head's history (commits were added), else
-#       `git range-diff <old base>..<old> <new base>..<new>` (a rebase),
-#       counting only the range-diff's own `+`/`-` lines and the whole patch
-#       of a commit it could not pair, never the plain diff, which after a
-#       rebase holds what came from the base,
-#     - and `npm run check` passes on the new head, run in that step, only
-#       when the rest allows a delta. A docs-only pull request gets the full
-#       review: that run installs no browser, so it cannot run the check.
-#       `Run check` after the review still runs: the review may push fixes.
-#   Otherwise, and whenever any of it cannot be read, the full review runs,
-#   as before. The agent is told the delta and its narrower question: is the
-#   conflict resolution or the fix faithful to both sides, and does it break
-#   a standard? It keeps every other duty: threads, answers, fixes, status,
-#   verdict. Inline comments still go on any line of the full diff against
-#   the base. The verdict's first line says which review ran, and against
-#   which reviewed head.
-#   THE RISK: a delta review does not read the rest of the pull request, so
-#   it misses how the delta interacts with it. `npm run check` on the pull
-#   request, and again on `main` plus the pull request in the merge queue,
-#   covers the mechanical part. That holds only for a pull request merged
-#   through the queue (`gh pr merge <n>`), not with `--admin`.
+#   review/delta.ts holds the conditions. In doubt, the full review runs.
+#   THE RISK: a delta review misses how the delta interacts with the rest of
+#   the pull request. `npm run check` in the merge queue covers the
+#   mechanical part, and an `--admin` merge skips it.
 #
 # HOW A PULL REQUEST MERGES: THROUGH THE MERGE QUEUE (#110)
-#   `gh pr merge <n> --auto`. The workflow runs it itself, in the step that
-#   posts `agent-review` = success, tied to that head, when the pull
-#   request is a two-way door: its body's one `**Door:**` line reads
-#   `two-way`, and its diff touches none of the paths the base branch's
-#   `scripts/door.jq` keeps for a person (.github/, the factory's brakes,
-#   the rule itself). Any other pull request keeps auto-merge off,
-#   gets the `merge:by-hand` label and a comment saying why, and a person
-#   runs the command once they have read it (ADR-0019).
-#   GitHub puts it in the queue once `check` and `agent-review` pass on its
-#   head, and the queue squashes it (the method is the queue's, so no
-#   `--squash`). The queue tests the pull request on top of `main` and of
-#   those ahead of it, on a merge group commit of its own, and merges that
-#   commit only if every required check passes on it there too.
-#   The review does not run again on that commit: it read the pull request's
-#   diff, which the queue does not change. After a delta review, the queue's
-#   `check` on that commit is what catches a delta that breaks the rest of
-#   the pull request mechanically; an `--admin` merge skips it. So on
-#   `merge_group` the job `queue-only-agent-review` below only answers the
-#   queue, setting `agent-review` to success on the merge group's commit.
-#   Without it the queue waits for a status nobody sends, and drops the pull
-#   request at its timeout.
-#
-# EVERY WRITE TO GITHUB GOES THROUGH github-write (ADR-0020)
-#   Each label, comment and review goes through
-#   .sandcastle/agent-workflows/shared/github-write.sh, which the job's
-#   first step fetches from this run's own workflow commit, before any
-#   checkout or agent. It writes through GitHub's REST API and tries a write
-#   for 11 minutes before it fails the step: on 11 December a 9-minute
-#   GraphQL outage left #187 `agent:in-progress` with no verdict. A write
-#   that still fails turns the run red, cleanup steps included, and
-#   `agent:blocked` still goes on before `agent:in-progress` comes off.
-#   Not a refused issue: its finding goes in the verdict, with a warning.
-#   github-write comes from the workflow's commit, never from the checkout
-#   of the pull request's head that the review's later steps run.
+#   A two-way door gets auto-merge from this workflow; any other waits for a
+#   person, with `merge:by-hand` (ADR-0019). The queue tests a commit of its
+#   own but does not change the diff, so no review runs there. The job
+#   `queue-only-agent-review` answers it: without that status, the queue
+#   waits, then drops the pull request.
 #
 # A SETUP INSTALL IS TRIED THREE TIMES, THE AGENT ONCE (#174)
-#   The installs before the agent (npm, Playwright's headless shell, uv,
-#   agent-browser, the PostHog plugin) fail now and then
-#   on the runner, and work a moment later. Each is tried three times, 15
-#   then 30 seconds apart, with a one-line `with_retries` in each step. The
-#   step `Review the pull request` is never tried again: it may have failed
-#   on the Claude quota, and another try would only use more of it.
-#   A setup step that still fails ran no agent, so the verdict says so,
-#   naming the first step whose outcome is `failure`, read from this run's
-#   own `steps` context (the jobs API has no step's conclusion while the
-#   job still runs), and the runner image (`ImageOS`, `ImageVersion`), so
-#   a broken image reads apart from a broken step (#195), instead of "no
-#   verdict". `agent:blocked` stays on.
-#   At attempt 1, the last step then asks agent-rerun-failed-setup.yml to
-#   re-run the run once, on a fresh runner (#192): only a new job leaves a
-#   broken runner.
+#   Installs fail now and then on the runner. The agent is never tried again:
+#   it may have failed on the Claude quota, and another try would use more.
+#   Setup that still fails at attempt 1 re-runs once on a fresh runner
+#   (agent-rerun-failed-setup.yml, #192).
 #
 # A PULL REQUEST THAT ONLY CHANGES DOCS SKIPS THE BROWSERS (#174)
-#   When every path the diff against the base touches is under `docs/`, or
-#   is a Markdown file at the root other than the factory's own
-#   (CODING_STANDARDS.md, every glossary and GLOSSARY-MAP.md, CLAUDE.md,
-#   AGENTS.md, which the review reads as its rules), nothing the browser
-#   tests run changed. So the run skips Playwright's Chromium and
-#   agent-browser, `Run check` passes without running `npm run check`, and
-#   the agent is told not to run it. `Run check` still runs only when
-#   every step before it passed, so `agent-review` reads its outcome the
-#   same way on both paths; `check` still runs on the pull request and in
-#   the merge queue, and stays required on its own. Markdown anywhere
-#   else is not docs: the Demo course, the test fixtures and the agents'
-#   prompts are Markdown that code reads. uv and the back end stay
-#   installed: the pre-commit hook runs the back end's types and
-#   boundaries through uv on each of the review's commits.
+#   Docs are `docs/` and the root's Markdown, except the standards, the
+#   glossaries, CLAUDE.md and AGENTS.md, which the review reads as its rules.
+#   Markdown anywhere else is read by code. `Run check` then passes without
+#   running: the check workflow still runs it. uv and the back end stay, as
+#   the pre-commit hook needs them.
 #
 # ONE REQUEST, ONE REVIEW (#194)
-#   `agent:review` may go on twice for one head, a few seconds apart: the
-#   second run waits in the concurrency group, then would run the agent
-#   again on a head just reviewed. So a first job, `request`, reads the
-#   `agent-review` status on the pull request's current head, and the
-#   `review` job does not run when that status is
-#     - pending, from another review run still in progress, or
-#     - a verdict set after this run was created, which is when its label
-#       went on: any status but "The review run broke before its verdict."
-#       (setup failed, no agent slot, the agent broke) and "The review
-#       produced no verdict.", which are retries.
-#   A label added after the last verdict still runs, and so does a re-run
-#   of this run: that is how a person asks for a fresh review. A skipped run only takes `agent:review` off,
-#   says in a notice which run answered, and posts nothing; `agent:in-progress`,
-#   `agent:blocked` and the status stay the answering run's. If GitHub does
-#   not answer, the review runs. Not cancelling the run in progress: a
-#   cancelled review loses its commits.
+#   The label may go on twice for one head. The `request` job skips the
+#   review when another is in progress on that head, or gave its verdict
+#   after this run was created. A run that broke or produced no verdict
+#   answers nothing, and neither does this run's own earlier attempt. If
+#   GitHub does not answer, the review runs. The run in progress is never
+#   cancelled: that would lose its commits.
 #
 # AN ANSWER SENT DURING THE REVIEW (#293)
-#   The review reads the threads once, before its agent starts. An answer
-#   sent after that adds `agent:review` through agent-answer.yml, and that
-#   request is skipped: a review is running on the head (see "ONE REQUEST,
-#   ONE REVIEW"). So, once the verdict's status is set, the review job reads
-#   the threads again, and when an `answered` thread holds an answer that
-#   was not among the comments it read, it takes `agent:review` off and puts
-#   it back on, which starts a run created after the verdict. Which answers
-#   it read is known exactly from the comments it fetched, rather than from
-#   a time on the runner's clock. Its "applied" reply names the answer it
-#   applied, so an answer that replaced it during the run leaves the thread
-#   `answered`, not `applied` (seen on #285): it ends applied by the next
-#   review. A run that broke before its agent, or a closed pull request,
-#   asks for nothing: a person retries.
+#   Its `agent:review` is skipped, as a review is running. So after the
+#   status is set, the job reads the threads again, and puts the label back
+#   on if they hold an answer the review had not fetched.
 #
 # A CLOSED PULL REQUEST ENDS QUIETLY (#174)
-#   A person may merge or close the pull request while its review runs.
-#   Then the run neither marks it ready nor labels it `agent:blocked`, opens
-#   no draft PR for the commits of a run that broke, and reads no door:
-#   there is nothing left to merge. Its verdict comment still names the
-#   branch those commits went to, as no person looks at the PR's own branch
-#   any more. If
-#   GitHub does not say whether it is open, the run ends as if it were, as
-#   before.
+#   Merged or closed during its review, it gets no ready mark, no
+#   `agent:blocked`, no draft for a broken run's commits, and no door is read.
 #
 # WHO IS TOLD, AND WHEN (#292)
-#   A run that stops and waits for a person tells them, in one comment by
-#   github-actions[bot] that mentions the pull request's author, read from
-#   the pull request, and nobody when the author is a bot. Every other
-#   comment goes out with FACTORY_PAT, the account that opens the pull
-#   requests, and GitHub notifies no account of its own activity: on 13
-#   December three pull requests stopped and none showed in that person's
-#   notifications. The one comment names each stop the run left:
-#     - each blocking finding, left for a person: its question, a link to its thread,
-#       and how to answer;
-#     - `merge:by-hand`: why a person merges it, and the command;
-#     - `agent:blocked`: what stopped, the run's logs, and what to do next.
-#       Not for a setup that failed at attempt 1: the run re-runs on its
-#       own, and nobody waits on it.
-#   A run that stops nothing posts nothing, and a pull request closed by
-#   then waits for nobody. Each step that sets a stop writes it to
-#   /tmp/stops, the review job's last step hands those files over as an
-#   artifact, and the `tell` job posts them with `github-write tell`. That
-#   job runs no agent, and its only write permission is the comment's: the
-#   review job gains none (ADR-0014). An `@` in a stop, which an agent may
-#   have written, gets a zero-width joiner after it, so the author's is the
-#   only mention. Not a workflow that listens to the labels: adding a label
-#   already on fires no event, so `merge:by-hand` from an earlier review
-#   would tell nobody, and a finding left sets no label at all.
-#   agent-relaunch-blocked-reviews.yml reads only FACTORY_PAT's comments,
-#   so this one is never taken for a verdict, nor hides one.
+#   GitHub notifies no account of its own activity, and FACTORY_PAT's account
+#   opens the pull requests. So the `tell` job posts, as github-actions[bot],
+#   one comment that mentions the author and names each stop the run left:
+#   blocking findings, `merge:by-hand`, `agent:blocked`. Steps leave stops as
+#   files in /tmp/stops. The job is apart so that the review job gets no
+#   write permission (ADR-0014). Not a workflow on the labels: adding a label
+#   already on fires no event.
+#   agent-relaunch-blocked-reviews.yml reads only FACTORY_PAT's comments, so
+#   it never takes this one for a verdict.
 #
 # WHAT IT NEEDS
-#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
-#   secrets.POSTHOG_API_KEY — the project token of the factory's own PostHog
-#     project (EU), which can only write events. On the agent's step only:
-#     the PostHog plugin's hook reads it there to send the session's trace.
-#   secrets.FACTORY_PAT — the factory's one token. Only the steps that call
-#     GitHub get it; the agent's step does not. It pushes the review's
-#     commits, posts its verdict, inline comments and replies, opens an
-#     issue for each finding that does not block (Issues: write), lists who has
-#     write access, sets the `agent-review` status and enables auto-merge
-#     on a two-way door, so it needs Contents, Pull requests and Commit
-#     statuses: write. It asks for the re-run of a failed setup, so Actions:
-#     write too. Auto-merge goes through it, not the GITHUB_TOKEN,
-#     so the merge starts the workflows that follow one (ADR-0019). Keeping
-#     it out of the agent's environment is tidiness, not a wall: the agent shares the machine with
-#     the steps that push and post. The real defence is who can reach the
-#     agent — same-repo PRs only, and a label only a collaborator can apply.
-#   secrets.GITHUB_TOKEN — supplied by Actions, used only for the checkout,
-#     to count the agent runs, to read when this run began and whether
-#     another review run is still in progress, and in the `tell` job, with
-#     Pull requests: write, to post the comment that tells a person.
-#   The `agent:review` label. A fresh clone of this repository does not have
-#     it, and no workflow can create the label that starts it. Create it once:
+#   secrets.CLAUDE_CODE_OAUTH_TOKEN and secrets.POSTHOG_API_KEY, on the
+#     agent's step only.
+#   secrets.FACTORY_PAT, with Contents, Pull requests, Commit statuses,
+#     Issues and Actions: write. Never on a step that runs the pull request's
+#     code. Auto-merge uses it because a merge by the GITHUB_TOKEN starts no
+#     workflow. Keeping it from the agent and from `Run check` is tidiness,
+#     not a wall: code they run can write to $GITHUB_ENV or $GITHUB_PATH,
+#     which every later step inherits. The defence is who can reach the run:
+#     same-repo pull requests, and a label only a collaborator can apply.
+#   The `agent:review` label, which no workflow can create for itself:
 #       gh label create "agent:review" --color 5319E7 \
 #         --description "Ask the review workflow to read this pull request"
 #
-# A CAUTION THAT COMES WITH IT
-#   `pull_request` (not `pull_request_target`), so a PR from a fork runs with
-#   a read-only token and no secrets — no FACTORY_PAT either, so the run
-#   fails at its first `gh` call. That means this workflow will not review a
-#   fork PR. That is the correct trade: reviewing a stranger's code
-#   with a writable token is how a factory gets robbed.
+# NO FORKS
+#   `pull_request`, not `pull_request_target`: a fork's run gets no secret,
+#   so it fails at its first `gh` call. Reviewing a stranger's code with a
+#   writable token is how a factory gets robbed.
 
 on:
   pull_request:
@@ -339,21 +120,14 @@ on:
   merge_group:
     types: [checks_requested]
 
-# A ceiling on the GITHUB_TOKEN, which only checks the code out, counts the
-# agent runs and reads when a run began. Only the `tell` job, which runs no
-# agent, raises it, to post its one comment. Reading the PR and the ticket,
-# pushing the fixes, posting the
-# verdict and the inline comments, and marking the PR ready all go through
-# FACTORY_PAT.
+# The GITHUB_TOKEN's ceiling. Only the `tell` job, which runs no agent,
+# raises it. Every other write goes through FACTORY_PAT.
 permissions:
   contents: read # the checkout
   actions: read # the agent slot and whether a request is answered: the runs and their jobs
 
-# One review per PR, never cancelled: a cancelled review would lose the
-# commits it made. A fresh `agent:review` waits for the one running. Only
-# that label joins the group: every other label gets a throwaway group of its
-# own, so labelling a PR under review `bug` queues nothing.
-# A merge group has no label, so it gets a throwaway group too.
+# One review per PR, never cancelled: that would lose its commits. Any other
+# label, and a merge group, gets a throwaway group, so it queues nothing.
 concurrency:
   group: ${{ github.event.label.name == 'agent:review' && format('agent-review-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -373,8 +147,7 @@ jobs:
       RUN_ID: ${{ github.run_id }}
     steps:
       - name: Fetch github-write
-        # Every write to GitHub goes through it (ADR-0020), from this run's
-        # own workflow commit, so it matches the steps that call it.
+        # From this run's workflow commit, so it matches the steps that call it (ADR-0020).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -467,8 +240,7 @@ jobs:
     steps:
       - name: Fetch github-write
         id: github-write
-        # Every write to GitHub goes through it (ADR-0020), from this run's
-        # own workflow commit, so it matches the steps that call it.
+        # From this run's workflow commit, so it matches the steps that call it (ADR-0020).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -720,17 +492,9 @@ jobs:
 
       - name: Install Playwright's Chromium
         id: playwright
-        # `npm run check` runs the browser tests, both in the agent's session
-        # and in `Run check` below. They run headless, which needs only the
-        # headless shell. The version is the one the front end's lockfile
-        # pins, as in check.yml, which installs it the same way.
-        # No `--with-deps` (#193): it runs apt, and an image whose apt
-        # sources hold no Ubuntu archive (ubuntu-26.04 20261207.648) fails it
-        # every time. The headless shell does not need it. In run
-        # 48813944009, on 20261129.15.1, `--with-deps` installed seven font
-        # packages and nothing else: the image already held every library.
-        # Those seven are the ones 20261207.648 could not find. With them
-        # removed, `npm run check -- frontend` passed all its browser tests.
+        # The browser tests need only the headless shell, installed as in check.yml.
+        # No `--with-deps` (#193): it runs apt, which fails on some runner images,
+        # and the headless shell does not need it.
         if: steps.scope.outputs.docs_only != 'true'
         working-directory: frontend
         run: |
@@ -815,9 +579,7 @@ jobs:
 
       - name: Find the last reviewed head
         id: reviewed
-        # The pull request's last 100 pushed commits and force-pushes, each
-        # head with its `agent-review` status, in one query. The next step
-        # picks the most recent head with a final status. If GitHub does not
+        # Each earlier head with its `agent-review` status. If GitHub does not
         # answer, there is no history, and the full review runs.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -848,10 +610,8 @@ jobs:
 
       - name: Choose the delta or the full review
         id: delta
-        # See the header, "A SMALL CHANGE TO A PASSED HEAD GETS A DELTA
-        # REVIEW". Runs `npm run check` on this head only when a delta review
-        # is otherwise possible. Runs the PR's code, so no secret in its env.
-        # Never fails the run: in doubt, the full review runs.
+        # Runs the PR's code, so no secret in its env. Never fails the run: in
+        # doubt, the full review runs.
         env:
           DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
         run: |
@@ -872,10 +632,7 @@ jobs:
 
       - name: Wait for an agent slot
         id: slot
-        # At most AGENT_SLOTS agent runs talk to Claude at once, across the agent
-        # workflows: the repository variable, or the default in
-        # .sandcastle/agent-workflows/agent-slot/slots.ts when it is unset or invalid.
-        # This job waits its turn here, for up to three hours (ADR-0018).
+        # For up to three hours (ADR-0018).
         timeout-minutes: 185
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -993,13 +750,9 @@ jobs:
           echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
 
       - name: Reply on the answered threads
-        # The agent applied these answers and said with which commit;
-        # review.ts kept only this run's commits. The workflow replies, not
-        # the agent (ADR-0013). Each reply carries a marker the next review
-        # reads as "already applied". A reply that fails is a warning: the
-        # next review applies that answer again. Not after a rejected push:
-        # the commits are not on this pull request, so its threads stay
-        # answered.
+        # Each reply carries a marker the next review reads as "already applied";
+        # if one fails, the next review applies that answer again. Not after a
+        # rejected push: the commits are not on this pull request.
         if: steps.push.outputs.fallback != 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -1015,13 +768,9 @@ jobs:
           done
 
       - name: Open an issue for each finding that does not block
-        # See the header, "A FINDING THAT DOES NOT BLOCK BECOMES AN ISSUE".
-        # Before the verdict is posted, which links each issue. No label: an
-        # issue waits for a person to start an agent on it.
-        # No file when the pull request's head predates #327: this workflow
-        # comes from the merge with `main`, review.ts from that head.
-        # A refused issue stops nothing: its finding goes whole in the
-        # verdict, and the blocking findings still get their threads.
+        # Before the verdict, which links each issue. No file when the pull
+        # request's head predates #327: this workflow comes from the merge with
+        # `main`, review.ts from that head.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -1156,12 +905,9 @@ jobs:
           github-write comment "$PR_NUMBER" --body-file /tmp/review-verdict.md "${attach[@]}"
 
       - name: Post the inline comments
-        # One review, event COMMENT, with a comment on each line the agent
-        # left a blocking finding on. They go where the fixes went: the fallback PR if
-        # the push was rejected. review.ts already dropped every comment
-        # outside the diff, because GitHub rejects the whole review for one.
-        # Then every blocking finding, each with a link to its thread, goes in
-        # /tmp/stops for the `tell` job (see the header, "WHO IS TOLD").
+        # They go where the fixes went: the fallback PR if the push was rejected.
+        # review.ts already dropped every comment outside the diff, because GitHub
+        # rejects the whole review for one.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           TARGET: ${{ steps.fallback.outputs.number || github.event.pull_request.number }}
@@ -1200,19 +946,8 @@ jobs:
           ' "$left" > /tmp/stops/1-findings.md
 
       - name: Run check
-        # The review's own run of `npm run check`, on the branch after its
-        # fixes, so its output is on this run's page whatever the agent did.
-        # It runs the PR's code, so no secret goes in its env. That is
-        # tidiness, not a wall: the PR's code can write to $GITHUB_ENV or
-        # $GITHUB_PATH, and every later step inherits them, the ones holding
-        # FACTORY_PAT included. The real defence is who can reach this run —
-        # same-repo PRs only, and a label only a collaborator can apply.
-        # If it fails, `Mark the pull request ready` is skipped, the PR
-        # stays a draft, and the failure path below adds `agent:blocked` and
-        # says how to retry.
-        # Passes without running on a docs-only diff: see the header. It
-        # still runs only when every step before it passed, so its outcome
-        # says the same thing on both paths.
+        # On the branch after the review's fixes, whatever the agent ran. It runs
+        # the PR's code, so no secret goes in its env.
         id: check
         env:
           DOCS_ONLY: ${{ steps.scope.outputs.docs_only }}
@@ -1224,8 +959,6 @@ jobs:
           fi
 
       - name: Find whether the pull request is still open
-        # A person may have merged or closed it during the run. Then it is
-        # not marked ready, not labelled blocked, and its door is not read.
         # Read after check, so the minutes check takes are covered too.
         id: open
         if: always()
@@ -1241,12 +974,8 @@ jobs:
           fi
 
       - name: Mark the pull request ready
-        # No `always()` here. If the agent broke, nobody has read the PR, so
-        # it stays a draft. And it goes ready only when a real verdict was
-        # posted: the fallback note above is not a review. The verdict's own
-        # `## Standards:` heading is how we tell. Pass or fail does not
-        # matter. This step runs nothing the agent or the PR wrote: it reads
-        # the verdict as text and calls `gh`.
+        # No `always()`: if the agent broke, nobody has read the PR. The verdict's
+        # `## Standards:` heading tells a real one from a fallback note.
         if: steps.open.outputs.closed != 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -1259,10 +988,8 @@ jobs:
           fi
 
       - name: Mark blocked on failure or a rejected push
-        # A rejected push is blocked too: the fixes are on another branch, and
-        # a person has to choose between the two PRs. What stopped goes in
-        # /tmp/stops for the `tell` job, but not for a setup that failed at
-        # attempt 1: the run is re-run on its own, and nobody waits on it.
+        # A rejected push is blocked too: a person has to choose between the two
+        # PRs. A setup that failed at attempt 1 tells nobody: it re-runs on its own.
         if: steps.open.outputs.closed != 'true' && (failure() || steps.push.outputs.fallback == 'true')
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -1316,12 +1043,8 @@ jobs:
           github-write comment "$PR_NUMBER" --body-file /tmp/review-check-failed.md
 
       - name: Publish the verdict as the agent-review status
-        # On the head the review leaves: its own last commit if the push
-        # to the branch went through, else the head it read, which a run
-        # that broke never moves. Success needs a verdict that can be read,
-        # no blocking finding (review.ts) and a passing check.
-        # On success, the same step reads the door and, for a two-way one,
-        # enables auto-merge on that head.
+        # On the review's own last commit if its push went through, else on the
+        # head it read.
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -1486,8 +1209,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Fetch github-write
-        # Every write to GitHub goes through it (ADR-0020), from this run's
-        # own workflow commit, so it matches the steps that call it.
+        # From this run's workflow commit, so it matches the steps that call it (ADR-0020).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
