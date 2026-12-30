@@ -4,7 +4,7 @@ description: "Draft and publish each Student's Feedback Letter: version 1, the h
 disable-model-invocation: true
 ---
 
-The Instructor has asked for **Feedback Letters**: one per Student, for the whole Roster or the Students named, each approved in the chat before it is published. You run from the Instructor's own Course repository. The Course's material, its Students and its rules live there; this plugin holds none of them.
+The Instructor has asked for **Feedback Letters**: one per Student, for the whole Roster or the Students named, each approved in the chat, left to **rest** a night, then reread by the Instructor before it is published. When they come back to letters already resting, go straight to step 6. You run from the Instructor's own Course repository. The Course's material, its Students and its rules live there; this plugin holds none of them.
 
 Three versions exist. When the Instructor does not say which, ask, and wait for the answer:
 
@@ -25,7 +25,7 @@ Do this once, before any letter.
 6. **For version 3 only**, the Competencies [band-rule.md](./band-rule.md)'s "When it applies" leaves out, which you tell the Instructor before validating: they set those Bands themselves in step 3.
 7. **The Store.** The Instance's settings name its repository (`WORKSPACE_REPOSITORY`), its label (`WORKSPACE_STORE_LABEL`) and its Store App (`WORKSPACE_STORE_APP_SLUG`). Ask the Instructor for whichever you cannot find. Read it with `gh`, as [reading-the-store.md](./reading-the-store.md) says.
 8. **The Students.** The Instructor names them, or says "every Student": then take the Roster, keyed by numeric GitHub id. Confirm the list with the Instructor. Every Student on it ends in the report.
-9. **The working folder**, new for this run and outside every repository. It holds Students' personal data: give the Instructor its path, to delete once the letters are sent.
+9. **The working folder**, new for this run, outside every repository and outside the system's temporary folders, since the letters rest there overnight. It holds Students' personal data: give the Instructor its path, to delete once the letters are sent.
 
 ## 2. Sort the Students
 
@@ -65,23 +65,40 @@ Each subagent reads only its own Student's part of the Store and, for version 1,
 
 Before showing a letter, check it: it holds nothing that [never-in-a-letter.md](./never-in-a-letter.md) lists and, for version 2, its Bands and levels are the record's, one by one; for version 3, the ones validated in step 3. A letter that fails goes back to its subagent, or you fix it, before the Instructor sees it.
 
-Then show the Instructor one letter at a time, in full, each under the Student's id, with its subagent's note and what approving it will do: create their gist, or revise it, and mark it on their issue. For each letter, the Instructor answers one of:
+Then show the Instructor one letter at a time, in full, each under the Student's id, with its subagent's note. For each letter, the Instructor answers one of:
 
-- **approve**: publish it as it stands, and mark it;
+- **approve**: the letter rests as it stands, and nothing is published yet;
 - **edit**: they say what to change; change it, show it again and wait for their answer. In version 2, a level or a Band is corrected in the record, with `/feedback-letter:evidence-reading validate`, and the letter drafted again from it. In version 3, a level or a Band is corrected as in step 3, and the letter drafted again from the new levels;
 - **skip**: publish nothing for this Student and move on.
 
-One answer is for one letter, the one just shown: never publish a letter the Instructor has not approved in this chat, and never batch the approvals.
+One answer is for one letter, the one just shown: never batch the approvals.
 
-As soon as a letter is approved, publish and mark it as [publishing.md](./publishing.md)'s "Once a letter is approved" says, before showing the next.
+As soon as a letter is approved, and before showing the next, write two files in a folder of the Student's own in the working folder: the letter, and nothing else, in `feedback-letter.md`; and in `resting.md`, the Student's id, the version, the date of the approval in the Course's time zone, the link of their gist or "no gist yet", and the Store's repository with the number of the issue to mark. Then the letter is **resting**.
 
-## 6. Report
+Once every letter is shown, report as step 7 says and stop. The Instructor comes back when they choose: send no reminder.
 
-Done when every Student of the list has exactly one line, under one of:
+## 6. After a night, reread and publish
 
+The letter rests before it is published, not after: a Student who already has their gist's link sees a new version as soon as it is there.
+
+When the Instructor comes back, find the working folder, asking for its path if this chat does not have it, and take each letter that has a `resting.md`. If a letter was approved the same day, say once that it has not had its night, then do as they decide.
+
+Show one letter at a time, in full, with one question: does anything bother you? Say what a no will do: create their gist, or revise it, and mark it on their issue. Keep your own opinion of the letter for when they ask.
+
+- **Something bothers them**: change that, looking first for what can go, check it as step 5 does, write it to `feedback-letter.md`, show it and ask again. A level or a Band is corrected as in step 5. In version 3, the levels the letter words are the validated ones, since they are kept nowhere else: a corrected level is validated as in step 3 before the letter is drafted again. If this chat has not done step 1, do it before a check or a new draft, but for the Students and the working folder, which the resting letters give. The letter has had its night and does not rest again.
+- **Nothing bothers them**: publish and mark it as [publishing.md](./publishing.md)'s "Once a letter has rested" says, then delete its `resting.md`, marked or not, and show the next. A letter published but not marked keeps its link in the report alone.
+- **Skip**: publish nothing, and ask whether the letter goes on resting or is dropped. For a dropped one, delete its `resting.md`.
+
+Never publish a letter the Instructor has not reread in this step, and never take one answer for several letters.
+
+## 7. Report
+
+Done when every Student of the list, or, in a run that starts at step 6, every Student with a resting letter, has exactly one line, under one of:
+
+- **resting**, with the version and the path of the working folder, which the Instructor keeps until the letter is published: an approved letter, or one skipped in step 6 that goes on resting;
 - **published**, with the version and the gist's link;
 - **published but not marked**, with the link and why: the Instructor keeps it, as the next version will ask for it;
-- **skipped**: in step 5, or before drafting, when the Instructor did not want a version already sent written again;
+- **skipped**: in step 5, dropped in step 6, or before drafting, when the Instructor did not want a version already sent written again;
 - **no letter**, with the reason: the record is only proposed, there is no record, the Instructor said so, or what failed.
 
 Name too each link the Instructor gave that you marked. Sending the links to the Students is the Instructor's.

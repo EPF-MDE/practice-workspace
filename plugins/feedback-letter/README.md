@@ -1,6 +1,6 @@
 # The `feedback-letter` plugin
 
-A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor approves it in the chat. It builds three versions:
+A Claude Code plugin for the Instructor: it drafts each Student's Feedback Letter from their Store, one subagent per Student, and publishes each letter only once the Instructor has approved it in the chat, let it rest a night and reread it. It builds three versions:
 
 - **version 1**, the hints sent before the Reading Day, with each Competency's Provisional Band: the Band the Student's Self-assessment gives, as the letter corrects it, which the Eval will confirm or move;
 - **version 2**, sent after the Reading Day and before the Eval: the Provisional Bands of the Student's validated Evidence reading record, and what each rests on;
@@ -47,6 +47,8 @@ Moving to a later version is changing the tag.
 ```
 
 Give it the version, the Students, or "every Student", and, for version 1, the send date. It needs, in the Course repository, the Course folder, whose points, in their order and with their statements, are the letter's, and the Course's rules for the letter; and `gh` signed in with the `gist` scope and an account that can comment on the Instance's Store repository. Version 2 also needs each Student's record validated, as below: a Student whose record is only proposed, or who has none, gets no letter, and the report says why. Version 3 needs the same record, and the Eval's Store entries; for a Student with no validated record, it asks you what to do.
+
+An approved letter is not published yet: it rests in the working folder, whose path the skill gives. After a night, run the skill again with that path. It shows each letter and asks whether anything bothers you, then publishes it once nothing does.
 
 The first time it meets a Student with no mark, it asks whether a letter was already sent to them, and for its link, so that the next version goes to the same place.
 
@@ -135,7 +137,7 @@ plugins/feedback-letter/
     │   ├── stored-evidence.md        # the record and the readings, as the Store keeps them
     │   └── validating.md             # shows the proposals, applies the Instructor's answer, posts it
     └── feedback-letter/
-        ├── SKILL.md                  # gathers, starts the drafters, asks approval, publishes
+        ├── SKILL.md                  # gathers, starts the drafters, asks approval, lets rest, publishes
         ├── letter-v1.md              # version 1's shape and entries
         ├── letter-v2.md              # version 2's shape and entries, from the validated record
         ├── letter-v3.md              # version 3's final levels, shape and entries, after the Eval

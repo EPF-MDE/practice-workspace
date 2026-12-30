@@ -31,11 +31,11 @@ Leave out the Students who get no letter: look for nothing and ask nothing for t
 
 Done when every Student who gets a letter has a gist, or the Instructor's word that this letter starts one.
 
-## Once a letter is approved
+## Once a letter has rested
 
-The approval covers the gist and its mark: do both, then show the next letter. A gist keeps every revision readable, so what is published once cannot be taken back by the next version.
+The Instructor has reread the letter and nothing bothers them. That covers the gist and its mark: do both. A gist keeps every revision readable, so what is published once cannot be taken back by the next version.
 
-1. Write the approved letter, and nothing else, to `feedback-letter.md`, in a folder of the Student's own in the working folder.
+1. Check that `feedback-letter.md`, in the Student's folder, is the letter just shown, and look for the Student's marks again: one may date from after the approval. If a mark already holds this version, or names a gist other than the one `resting.md` gives, or any gist when it gives "no gist yet", ask the Instructor before going on.
 2. With no gist yet, create it, which prints its link. Without `--public`, a gist is secret. The file's name and the description are the same for every Student, and name none:
 
    ```sh
@@ -47,7 +47,7 @@ The approval covers the gist and its mark: do both, then show the next letter. A
    ```sh
    gh gist edit <link> --filename <the gist's file> <folder>/feedback-letter.md
    ```
-3. Read it back, `gh gist view <link> --raw --filename <the gist's file>`, and compare it with the approved letter. A revision that fails is that Student's failure: keep the gist, and never create a second one in its place.
+3. Read it back, `gh gist view <link> --raw --filename <the gist's file>`, and compare it with that file. A revision that fails is that Student's failure: keep the gist, and never create a second one in its place.
 4. Post the mark, from a file that holds its two lines:
 
    ```sh
