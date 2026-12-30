@@ -85,7 +85,7 @@ When the Instructor comes back, find the working folder, asking for its path if 
 
 Show one letter at a time, in full, with one question: does anything bother you? Say what a no will do: create their gist, or revise it, and mark it on their issue. Keep your own opinion of the letter for when they ask.
 
-- **Something bothers them**: change that, looking first for what can go, check it as step 5 does, write it to `feedback-letter.md`, show it and ask again. A level or a Band is corrected as in step 5. The letter has had its night and does not rest again.
+- **Something bothers them**: change that, looking first for what can go, check it as step 5 does, write it to `feedback-letter.md`, show it and ask again. A level or a Band is corrected as in step 5. In version 3, the levels the letter words are the validated ones, since they are kept nowhere else: a corrected level is validated as in step 3 before the letter is drafted again. If this chat has not done step 1, do it before a check or a new draft, but for the Students and the working folder, which the resting letters give. The letter has had its night and does not rest again.
 - **Nothing bothers them**: publish and mark it as [publishing.md](./publishing.md)'s "Once a letter has rested" says, delete its `resting.md`, then show the next.
 - **Skip**: publish nothing, and ask whether the letter goes on resting or is dropped. For a dropped one, delete its `resting.md`.
 
