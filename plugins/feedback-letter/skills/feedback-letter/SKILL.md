@@ -93,12 +93,12 @@ Never publish a letter the Instructor has not reread in this step, and never tak
 
 ## 7. Report
 
-Done when every Student of the list has exactly one line, under one of:
+Done when every Student of the list, or, in a run that starts at step 6, every Student with a resting letter, has exactly one line, under one of:
 
-- **resting**, with the version and the path of the working folder, which the Instructor keeps until the letter is published;
+- **resting**, with the version and the path of the working folder, which the Instructor keeps until the letter is published: an approved letter, or one skipped in step 6 that goes on resting;
 - **published**, with the version and the gist's link;
 - **published but not marked**, with the link and why: the Instructor keeps it, as the next version will ask for it;
-- **skipped**: in step 5 or 6, or before drafting, when the Instructor did not want a version already sent written again;
+- **skipped**: in step 5, dropped in step 6, or before drafting, when the Instructor did not want a version already sent written again;
 - **no letter**, with the reason: the record is only proposed, there is no record, the Instructor said so, or what failed.
 
 Name too each link the Instructor gave that you marked. Sending the links to the Students is the Instructor's.
