@@ -33,9 +33,9 @@ Done when every Student who gets a letter has a gist, or the Instructor's word t
 
 ## Once a letter has rested
 
-The Instructor has reread the letter and nothing bothers them. That covers the gist and its mark: do both, then show the next letter. A gist keeps every revision readable, so what is published once cannot be taken back by the next version.
+The Instructor has reread the letter and nothing bothers them. That covers the gist and its mark: do both. A gist keeps every revision readable, so what is published once cannot be taken back by the next version.
 
-1. Check that `feedback-letter.md`, in the Student's folder, is the letter just shown, and look for the Student's marks again: one may date from after the draft. If it holds this version, or names another gist than `resting.md`, ask the Instructor before going on.
+1. Check that `feedback-letter.md`, in the Student's folder, is the letter just shown, and look for the Student's marks again: one may date from after the approval. If a mark already holds this version, or names a gist other than the one `resting.md` gives, or any gist when it gives "no gist yet", ask the Instructor before going on.
 2. With no gist yet, create it, which prints its link. Without `--public`, a gist is secret. The file's name and the description are the same for every Student, and name none:
 
    ```sh
