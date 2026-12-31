@@ -7,6 +7,6 @@ What no version of the Feedback Letter holds:
 - An **Eval question**, or a hint at what the Eval will ask. Two exceptions: for "Solid, to be justified", that the Eval will ask for the Basic point's justification; and in version 2, what would show a point, in the words of its `proof`. Version 3 may recall a question the Student was asked at the Eval.
 - A grade, a verdict, a ranking, or a comparison with another Student. The Provisional Band, and the final Band version 3 gives, are none of these: keep them.
 - A question's **expectation** per level, or its **Follow-up** when the Student was not shown it.
-- AI's **Proposal**, quoted or paraphrased: its level or verdict, its quote, its summary of the Student, nor that AI proposed a level.
+- The content of AI's **Proposal**, quoted or paraphrased: its level or verdict, its quote, its summary of the Student. The letter does say that an AI agent analysed the project and, from version 2, that the Instructor validated the levels, as [frame-and-judgement.md](./frame-and-judgement.md)'s frame says.
 - A **Desk note** quoted: version 3 rewords what it settled for the Student.
 - Another Student, by name, by login or by id.
