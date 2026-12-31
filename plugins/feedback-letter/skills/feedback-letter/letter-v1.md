@@ -2,12 +2,14 @@
 
 Version 1 is sent before the Reading Day. It replies to what a Student sent, as their Store stood on the send date, with hints to act on while they can still put evidence in their Evidence Project. For each Competency, it names their **Provisional Band**: the Band their Self-assessment gives, as this letter corrects it, which the Eval will confirm or move. A Provisional Band is not a verdict.
 
-The Course's rules for its letter win over this file on the wording of an entry, its edge cases and the letter's opening and closing. They never add what [never-in-a-letter.md](./never-in-a-letter.md) lists. On the Provisional Band, the level each point counts at, the Band rule and the wording below, this file wins, even where the Course's rules say version 1 names no Band.
+It opens on the frame and the empty judgement, and speaks in the report's voice, as [frame-and-judgement.md](./frame-and-judgement.md) says: this is step 1. The Course's rules for its letter win over this file on the wording of an entry, its edge cases and the rest of the letter's opening, and its closing. They never add what [never-in-a-letter.md](./never-in-a-letter.md) lists. On the Provisional Band, the level each point counts at, the Band rule and the wording below, this file wins, even where the Course's rules say version 1 names no Band.
 
 ## Its shape
 
 ```markdown
-<the opening the Course's rules give, addressed to the Student>
+<the frame and the empty judgement, as frame-and-judgement.md gives them>
+
+<the rest of the opening the Course's rules give, addressed to the Student>
 
 ## C1: <the Competency's title>
 
@@ -56,4 +58,4 @@ An entry replies to what this Student wrote for this point. It reads, in this or
 2. **What the Store adds**, if anything: a Competency Check on this point they missed first time; check points of a drawing on this point they ticked as missed; no Evidence Project declared for the Competency, or one declared with no word of where this point shows in it.
 3. **The hint**: one or two concrete things to do or put in their Evidence Project before the Reading Day, that would show the point. Build it on their Evidence Plan, their Evidence Project, the point's `proof` and the Course's material; a hint may send them back to a Step of the Path by its title.
 
-Keep an entry to a few sentences. Write to the Student, as "you". Where the Evidence Plan is the Practice workspace's draft left untouched, say so once per Competency, not once per point, and ask what they will actually do.
+Keep an entry to a few sentences. Write to the Student, as "you", in the report's voice. Where the Evidence Plan is the Practice workspace's draft left untouched, say so once per Competency, not once per point, and ask what they will actually do.

@@ -4,12 +4,14 @@ Version 2 is sent after the Reading Day and before the Eval. It tells a Student 
 
 It **words the Student's validated record**, and judges nothing again: every level, verification, reason and Provisional Band in the letter is the record's, even where you would have decided otherwise. A record that looks wrong goes in your note to the Instructor, and the letter still follows it.
 
-The Course's rules for version 2 win over this file on the opening, the closing and the wording of an entry. With none for version 2, open on one sentence that says what the letter is, and close on one that says the Eval comes next.
+It opens on the frame and the empty judgement, and speaks in the report's voice, as [frame-and-judgement.md](./frame-and-judgement.md) says: this is step 2. The Course's rules for version 2 win over this file on the rest of the opening, the closing and the wording of an entry. With none for version 2, the frame is the whole opening, and the letter closes on one sentence that says the Eval comes next.
 
 ## Its shape
 
 ```markdown
-<the opening, addressed to the Student>
+<the frame and the empty judgement, as frame-and-judgement.md gives them>
+
+<the rest of the opening, addressed to the Student>
 
 ## C1: <the Competency's title>
 
@@ -40,7 +42,7 @@ The record's Band, then the points that give it, then that **the Eval will confi
 
 ## An entry
 
-Write to the Student, as "you", in a few sentences, in this order:
+Write to the Student, as "you", in the report's voice, in a few sentences, in this order:
 
 1. **The level the point counts at**: the record's, by its label on the Scale.
 2. **What was read, and where.** Take every fact that bears on this point's `proof`; a fact's own `point` is a hint, and can name the Competency alone. Give each with its place: a repository's with its link, a copied one with its file and its minute when it has one. Facts that show the same thing can share a sentence, each keeping its own place. Say it when a fact is someone else's work, naming a course branch but never a person, or dates from after the Reading Day: neither gives the level. When no fact was kept for the point but the reason says what was seen, give that, with the link the Student gave for the point. When nothing was, say that nothing was found for it. When the reason says that nothing was found and a fact is there, name the fact, keep the level, and put it in your note.
@@ -51,4 +53,4 @@ The Banding Anchors help you choose which facts matter in an entry. The words co
 
 ## Nothing to read
 
-A validated record with `nothing_to_read` has no level and no Band. The letter is then the opening, one short paragraph and the closing: there was nothing to read for them on the Reading Day, so this letter names no Provisional Band, and they still sit the Eval, on every Competency.
+A validated record with `nothing_to_read` has no level and no Band. The letter is then the frame and the empty judgement, the rest of the opening, one short paragraph and the closing: there was nothing to read for them on the Reading Day, so this letter names no Provisional Band, and they still sit the Eval, on every Competency.
