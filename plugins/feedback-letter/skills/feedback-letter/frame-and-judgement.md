@@ -66,7 +66,7 @@ One section per letter, `## <Instructor>'s judgement`, right after the frame. On
 A letter resting from before the frame, with no frame and no judgement section, is brought to the new form at step 6, before it is shown, without a new draft:
 
 1. Add the frame, with its two date placeholders, and the empty judgement section.
-2. Reword only the sentences where the Instructor seems to speak: an "I", a "we" for the Instructor, a signature as their words. Reword each into the report's voice, saying the same thing: "I read your pull request" becomes "The agent read your pull request". What the report cannot say in its voice, an opinion given as theirs, such as "I was impressed", or the signature, comes out: list it apart, as theirs to carry into their judgement if they wish.
+2. Reword only the sentences where the Instructor seems to speak: an "I", a "we" for the Instructor, a signature as their words. Reword each into the report's voice, saying the same thing: "I read your pull request" becomes "The agent read your pull request". What the report cannot say in its voice, an opinion given as theirs, such as "I was impressed", or the signature, comes out, but for any fact, quote or link it holds, which stays in the report's voice: list it apart, as theirs to carry into their judgement if they wish.
 3. Keep every level, Band, fact, quote and link as it is, and every other sentence.
 4. Check it as the skill's step 5 does, write it to `feedback-letter.md`, then show the whole letter, with the reworded sentences listed, each before and after, and what came out, and go on with step 6.
 
