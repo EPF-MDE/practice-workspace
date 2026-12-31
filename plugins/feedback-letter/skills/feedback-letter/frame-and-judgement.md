@@ -58,7 +58,7 @@ One section per letter, `## <Instructor>'s judgement`, right after the frame. On
 
 - **In a draft it is empty**: the heading, then nothing before the `---`. No agent drafts it, suggests its text or fills it in, and the drafter's note says it is left empty.
 - **The Instructor gives it at step 6**, once nothing in the report bothers them. It goes in **word for word**: no correction, no rewording, no translation.
-- **Before it goes in**, read it against [never-in-a-letter.md](./never-in-a-letter.md) and against the letter's levels and Bands. If it holds something listed there, or contradicts a level or a Band, tell the Instructor what, and let them reword it or correct the level, as step 6 corrects one. Never change it yourself: if they keep it as it is, it is theirs, and goes in as they gave it.
+- **Before it goes in**, read it against [never-in-a-letter.md](./never-in-a-letter.md) and against the letter's levels and Bands. If it holds something listed there, or contradicts a level or a Band, tell the Instructor what, and let them reword it or correct the level, as step 6 corrects one. Never change it yourself. Until they reword it or correct the level, it does not go in, and the letter goes on resting.
 - **A letter with an empty judgement is not published**: it goes on resting.
 
 ## A letter in the old form
